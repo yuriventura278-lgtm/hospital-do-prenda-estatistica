@@ -1530,7 +1530,7 @@ function formProduto(id) {
   const p = id ? produto(id) : { nome: "", descricao: "", seccao: filtroP.sec !== "Todas" ? filtroP.sec : E.config.seccoes[0], tipo: "produto", modo: "fixo", preco: "", tier_qtd: "", tier_preco: "", stock: "", stock_min: 5 };
   const secs = todasSeccoes();
   abrir(`<form class="sheet" id="frm"><div class="sheet-h"><h2>${id ? "Editar " + esc(p.codigo) : "Registar produto ou serviço"}</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
-    <div class="sheet-b">
+    <div class="sheet-b"><div class="passo" data-titulo="O que vai registar">
       <label class="field"><span>Nome</span><input class="f" id="p-nome" value="${esc(p.nome)}" placeholder="Ex.: Caneca personalizada" required></label>
       <label class="field"><span>Descrição</span><input class="f" id="p-desc" value="${esc(p.descricao)}" placeholder="Ex.: Com o nosso material"></label>
       <div class="grid2">
@@ -1538,6 +1538,7 @@ function formProduto(id) {
           <input class="f" id="p-sec-nova" placeholder="Nome da nova secção (ex.: Electrodomésticos)" aria-label="Nome da nova secção" maxlength="60" hidden style="margin-top:8px"></label>
         <div class="field"><span>Tipo</span><div class="seg" id="p-tipo">${[["produto", "Produto (com stock)"], ["servico", "Serviço"]].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${p.tipo === v}">${t}</button>`).join("")}</div></div>
       </div>
+      </div><div class="passo" data-titulo="Preço">
       <div class="grid2">
         <div class="field"><span>Preço</span><div class="seg" id="p-modo">${[["fixo", "Fixo"], ["a_partir", "A partir de"], ["consulta", "Por consulta"]].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${p.modo === v}">${t}</button>`).join("")}</div></div>
         <label class="field" id="p-preco-f"><span>Preço em Kz</span><input class="f num kz-in" id="p-preco" inputmode="numeric" autocomplete="off" value="${p.preco ? fmt(p.preco) : ""}" placeholder="Ex.: 3.999"></label>
@@ -1546,9 +1547,11 @@ function formProduto(id) {
         <label class="field"><span>Preço por quantidade (opcional)</span><input class="f num" id="p-tq" inputmode="numeric" value="${p.tier_qtd || ""}" placeholder="A partir de quantas unidades"></label>
         <label class="field"><span>Preço unitário nessa quantidade</span><input class="f num kz-in" id="p-tp" inputmode="numeric" autocomplete="off" value="${p.tier_preco ? fmt(p.tier_preco) : ""}" placeholder="Ex.: 10.999"></label>
       </div>
+      </div><div class="passo" data-titulo="Stock" data-saltar-se="#p-stock-g">
       <div class="grid2" id="p-stock-g">
         ${id ? `<div class="field"><span>Stock atual</span><div class="num" style="padding:9px 0;font-weight:700">${p.stock} un. <small style="font-weight:400;color:var(--ink-3)">(altere em Stock)</small></div></div>` : `<label class="field"><span>Stock inicial</span><input class="f num" id="p-stock" inputmode="numeric" value="" placeholder="0"></label>`}
         <label class="field"><span>Stock mínimo (alerta)</span><input class="f num" id="p-min" inputmode="numeric" value="${p.stock_min ?? ""}"></label>
+      </div>
       </div>
       <div id="frm-err"></div>
     </div>
@@ -1865,17 +1868,19 @@ function vUtilizadores() {
 function formUtilizador(id) {
   const u = id ? utilizador(id) : { nome: "", utilizador: "", papel: "vendedor", permissoes: {}, ativo: true };
   abrir(`<form class="sheet" id="frm" autocomplete="off"><div class="sheet-h"><h2>${id ? "Editar utilizador" : "Novo utilizador"}</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
-    <div class="sheet-b">
+    <div class="sheet-b"><div class="passo" data-titulo="Dados de entrada">
       <label class="field"><span>Nome (aparece nas faturas)</span><input class="f" id="u-nome" value="${esc(u.nome)}" placeholder="Ex.: Maria Domingos" required></label>
       <div class="grid2">
         <label class="field"><span>Utilizador (para entrar)</span><input class="f" id="u-user" value="${esc(u.utilizador)}" ${id ? "disabled" : ""} placeholder="Ex.: maria" autocapitalize="none" spellcheck="false"><small>Letras minúsculas e números, sem espaços.</small></label>
         ${campoSenha("u-senha", id ? "Nova senha (opcional)" : "Senha", "new-password", `placeholder="Mínimo 6 caracteres" ${id ? "" : "required"}`)}
       </div>
+      </div><div class="passo" data-titulo="Papel e permissões">
       <div class="field"><span>Papel</span><div class="seg" id="u-papel"><button type="button" data-v="vendedor" aria-pressed="${u.papel !== "admin"}">Vendedor</button><button type="button" data-v="admin" aria-pressed="${u.papel === "admin"}">Administrador (acesso total)</button></div></div>
       <div class="field" id="u-perm-f"><span>Permissões extra do vendedor</span>
         <div class="perms">${PERMISSOES.map(([k, t]) => `<label class="perm"><input type="checkbox" data-k="${k}" ${(u.permissoes || {})[k] ? "checked" : ""}><span>${t}</span></label>`).join("")}</div>
         <small>Sem nenhuma marcada, a pessoa só vende e vê as suas vendas.</small></div>
       ${id ? `<label class="perm"><input type="checkbox" id="u-ativo" ${u.ativo ? "checked" : ""}><span><b>Conta ativa</b> (desmarque para bloquear a entrada)</span></label>` : ""}
+      </div>
       <div id="frm-err"></div>
     </div>
     <div class="sheet-f"><span class="sp"></span><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri">${id ? "Guardar" : "Criar utilizador"}</button></div></form>`,
@@ -2481,9 +2486,9 @@ function erroParaCampo(frm, msg) {
   const sem = t => t.toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-zà-ú ]/g, " ").trim();
   for (const lab of frm.querySelectorAll(".field")) {
     const ctrl = lab.querySelector("input.f, select.f, textarea.f, input:not([type=hidden]):not([type=checkbox])"); const sp = lab.querySelector(":scope > span");
-    if (!ctrl || !sp || !visivel(ctrl)) continue;
+    if (!ctrl || !sp || (!visivel(ctrl) && !ctrl.closest(".passo"))) continue;
     const nome = sem(sp.textContent), palavras = nome.split(/\s+/).filter(w => w.length > 3);
-    if ((nome && m.includes(nome)) || (palavras[0] && m.includes(palavras[0]))) { erroNoCampo(ctrl, msg); return ctrl; }
+    if ((nome && m.includes(nome)) || (palavras[0] && m.includes(palavras[0]))) { frm._irPara?.(ctrl); erroNoCampo(ctrl, msg); return ctrl; }
   }
   return null;
 }
@@ -2498,12 +2503,39 @@ document.addEventListener("input", e => {
   let k = 0, q = 0; while (q < novo.length && k < antes) { if (/\d/.test(novo[q])) k++; q++; }
   try { el.setSelectionRange(q, q); } catch (er) { /* alguns tipos de campo não deixam */ }
 }, true);
+/* formulários longos por passos no telemóvel (no computador fica tudo à vista) */
+function ligarPassos(frm) {
+  const passos = [...frm.querySelectorAll(".passo")];
+  if (passos.length < 2 || !matchMedia("(max-width: 900px)").matches) return;
+  frm.classList.add("por-passos");
+  const corpo = frm.querySelector(".sheet-b"), pe = frm.querySelector(".sheet-f"), pri = pe.querySelector("button.pri");
+  const head = document.createElement("div"); head.className = "passos-h"; corpo.prepend(head);
+  const ant = document.createElement("button"); ant.type = "button"; ant.className = "btn"; ant.innerHTML = icon("left") + "Anterior";
+  const seg = document.createElement("button"); seg.type = "button"; seg.className = "btn pri"; seg.innerHTML = "Seguinte" + icon("right");
+  pri.before(ant); pri.after(seg);
+  const ativos = () => passos.filter(p => !(p.dataset.saltarSe && frm.querySelector(p.dataset.saltarSe)?.hidden));
+  let i = 0;
+  const mostrar = k => {
+    const l = ativos(); i = Math.max(0, Math.min(k, l.length - 1));
+    passos.forEach(p => p.hidden = p !== l[i]);
+    head.innerHTML = `<div class="ph-t"><span>Passo ${i + 1} de ${l.length}</span><b>${esc(l[i].dataset.titulo)}</b></div><div class="ph-b">${l.map((_, j) => `<i class="${j <= i ? "on" : ""}"></i>`).join("")}</div>`;
+    const ult = i === l.length - 1; ant.hidden = i === 0; seg.hidden = ult; pri.hidden = !ult;
+    corpo.scrollTop = 0;
+  };
+  frm._seguinte = () => { limparErros(frm); const l = ativos(), v = camposVazios(frm, l[i]); if (v.length) { v[0].focus(); return; } mostrar(i + 1); };
+  frm._ultimo = () => i === ativos().length - 1;
+  frm._irPara = el => { const k = ativos().findIndex(p => p.contains(el)); if (k >= 0) mostrar(k); };
+  seg.onclick = frm._seguinte; ant.onclick = () => mostrar(i - 1);
+  mostrar(0);
+}
 function abrir(html, aoSubmeter) {
   $("#layer").innerHTML = `<div class="sheet-bg" data-act="fundo">${html}</div>`;
   const frm = $("#frm");
+  if (frm) ligarPassos(frm);
   if (frm && aoSubmeter) frm.noValidate = true;
   if (frm && aoSubmeter) frm.onsubmit = async e => {
     e.preventDefault(); const b = frm.querySelector("button.pri"); if (b && b.disabled) return;
+    if (frm._ultimo && !frm._ultimo()) { frm._seguinte(); return; }
     limparErros(frm); const ferr = $("#frm-err"); if (ferr) ferr.innerHTML = "";
     const vazios = camposVazios(frm);
     if (vazios.length) { vazios[0].focus(); vazios[0].scrollIntoView({ block: "center", behavior: "smooth" }); if (ferr) ferr.innerHTML = `<div class="err">Faltam ${vazios.length} campo${vazios.length === 1 ? "" : "s"} obrigatório${vazios.length === 1 ? "" : "s"}.</div>`; return; }
