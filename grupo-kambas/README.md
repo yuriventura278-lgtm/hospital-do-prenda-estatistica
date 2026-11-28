@@ -79,6 +79,12 @@ utilizador e sincronização entre dispositivos.
 - Depois de 5 senhas erradas espera 30 segundos. "Entrar com outra conta" termina a sessão (avisa se há registos offline por enviar).
 - Enquanto se emite uma fatura ou gera um PDF, o tempo não conta.
 
+## Base de dados sempre ativa e cópia de segurança (grátis)
+
+- **Supabase gratuito pausa por inatividade.** O workflow `.github/workflows/grupo-kambas-manter-ativo.yml` faz um pedido só de leitura de 2 em 2 dias para isso não acontecer. Se falhar (fica a vermelho em Actions), abrir supabase.com → projeto → **Restore**.
+- **Cópia de segurança:** o plano gratuito não guarda cópias. Em **Definições → Cópia de segurança** (ou **Mais → Cópia de segurança**), o administrador descarrega um Excel com todas as folhas: Resumo, Documentos, Itens vendidos, Produtos, Clientes, Movimentos de stock, Saldos de recarga, Movimentos de saldo e Utilizadores. No telemóvel fica em Documentos › Grupo Kambas e abre a partilha (Drive, WhatsApp, e-mail).
+- Se passarem 7 dias sem cópia, o Início do administrador mostra o lembrete **Fazer cópia de segurança**.
+
 ## Sem internet (modo offline)
 
 - Cada vez que os dados chegam do servidor, fica uma cópia no aparelho (IndexedDB).
