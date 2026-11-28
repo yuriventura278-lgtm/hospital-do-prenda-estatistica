@@ -859,6 +859,16 @@ body.ocupado .prog-topo i { animation: corre-topo 1.1s ease-in-out infinite; }
 @keyframes in-deriva { 0% { transform: translate(-8px, -10px); } 100% { transform: translate(8px, 12px); } }
 @media (prefers-reduced-motion: reduce) { .inativo, .inativo *, .cena i, .auth-card { animation: none !important; } }
 @media print { .inativo, .cena { display: none !important; } }
+/* listas: tabela no computador, cartões no telemóvel (nada fica cortado à direita) */
+.so-m { display: none; }
+@media (max-width: 900px) { .so-m { display: block; } .so-m.dlist { display: flex; } .so-d { display: none; } }
+.dfim small { display: block; font-size: 12.5px; color: var(--ink-3); text-align: right; }
+.drow .cav { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; flex: none; background: var(--mist); color: var(--brand-deep); font-family: var(--f-display); font-weight: 800; font-size: 14px; }
+@media (max-width: 900px) { .seg button { min-height: 36px; padding-inline: 12px; } }
+@media (max-width: 900px) {
+  #ftipo { flex-wrap: wrap; overflow: visible; }
+  #xsec { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); padding-right: 40px; }
+}
 </style>
 <!--KAMBAS_SUPABASE-->
 <div id="arranque" class="arranque" role="status" aria-live="polite">
