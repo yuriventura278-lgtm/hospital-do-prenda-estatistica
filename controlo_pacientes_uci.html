@@ -22,7 +22,7 @@
 <script type="module" src="zelo_pagegate.js"></script>
 <script src="zelo_pagegate_watchdog.js"></script>
 <script src="zelo_indexeddb.js"></script>
-<script src="zelo_sync.js?v=4"></script>
+<script src="zelo_sync.js?v=5"></script>
 <script src="zelo_pdf.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1975,12 +1975,16 @@ function _cpSync() {
         antigos.forEach(p => { if (p && (p.nup || p.n != null)) { const k = _cpChave(p); if (!obj.pacientes[k]) obj.pacientes[k] = p; } });
         delete obj.patients;
       }
+      // Restos de um doente eliminado (só um ou outro campo, sem nome, NUP nem
+      // data de entrada — ex.: um computador desatualizado alterou um campo
+      // depois da eliminação): não é um doente, não volta a aparecer na lista.
+      Object.keys(obj.pacientes || {}).forEach(k => { const p = obj.pacientes[k]; if (!p || typeof p !== 'object' || (!p.nome && !p.nup && !p.dataEntrada)) delete obj.pacientes[k]; });
       // O mesmo número atribuído em dois computadores: fica com o número quem
       // entrou primeiro; os outros passam para o fim (igual em todos os aparelhos).
       const lista = Object.keys(obj.pacientes || {}).map(k => obj.pacientes[k]).filter(Boolean);
       let max = lista.reduce((m, p) => Math.max(m, Number(p.n) || 0), 0);
       const porN = {};
-      lista.forEach(p => { (porN[p.n] = porN[p.n] || []).push(p); });
+      lista.forEach(p => { if (p.n == null || isNaN(Number(p.n))) p.n = ++max; (porN[p.n] = porN[p.n] || []).push(p); });
       Object.keys(porN).map(Number).sort((a, b) => a - b).forEach(n => {
         const g = porN[n];
         if (g.length < 2) return;
