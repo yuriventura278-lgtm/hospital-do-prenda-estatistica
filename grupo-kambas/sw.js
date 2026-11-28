@@ -1,5 +1,5 @@
 // Gerado por construir.py. Guarda a aplicação no aparelho para abrir sem internet.
-const CACHE = "grupo-kambas-f7441e5fc4";
+const CACHE = "grupo-kambas-9970f3ad01";
 const BASE = ["./", "index.html", "instalar.html", "manifest.webmanifest", "vendor/supabase.js",
   "vendor/jspdf.umd.min.js", "vendor/jspdf.plugin.autotable.min.js", "static/icone-192.png",
   "static/icone-512.png", "static/logo_azul.png", "static/logo_branco.png"];
