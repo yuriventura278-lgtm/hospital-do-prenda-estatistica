@@ -59,8 +59,8 @@
       });
       plano.push({ t: 'fim' });
       var TOTAL = plano.length, SLIDE_RESUMO = nIndice + 2;
-      function dif(m) { var d = Math.round((m.difMedia || 0) * 10) / 10; return (d > 0 ? '+' : d < 0 ? '−' : '') + n1(Math.abs(d)); }
-      function posicao(m) { return m.difMedia > 0.05 ? 'acima da média' : m.difMedia < -0.05 ? 'abaixo da média' : 'na média'; }
+      function dif(m) { if (m.partilhado) return '—'; var d = Math.round((m.difMedia || 0) * 10) / 10; return (d > 0 ? '+' : d < 0 ? '−' : '') + n1(Math.abs(d)); }
+      function posicao(m) { if (m.partilhado) return 'consultório partilhado'; return m.difMedia > 0.05 ? 'acima da média' : m.difMedia < -0.05 ? 'abaixo da média' : 'na média'; }
       var GRUPO_CURTO = { dcnt: 'DCNT', cronico: 'Crónica', agudo: 'Aguda', outro: 'Outro' };
 
       // ── Peças comuns ──
@@ -143,7 +143,7 @@
             s.addShape(pptx.ShapeType.roundRect, { x: 0.6, y: y, w: W - 1.2, h: hLin, fill: { color: C.card }, line: { color: C.br, width: 1 }, rectRadius: 0.1 });
             s.addShape(pptx.ShapeType.rect, { x: 0.6, y: y + 0.07, w: 0.08, h: hLin - 0.14, fill: { color: cor }, line: { color: cor } });
             s.addText([{ text: g.especialidade, options: { bold: true, fontSize: 15, color: C.tx, breakLine: true } },
-              { text: g.medicos.length + ' médico(s) · ' + g.realizadas + ' atend. · média ' + n1(g.mediaPorMedico), options: { fontSize: 10.5, color: C.tx3 } }],
+              { text: (g.numMedicos || g.medicos.length) + ' médico(s) · ' + g.realizadas + ' atend. · média ' + n1(g.mediaPorMedico), options: { fontSize: 10.5, color: C.tx3 } }],
               { x: 0.85, y: y, w: 4.2, h: hLin, fontFace: FONTE, valign: 'middle', hyperlink: { slide: g._slide, tooltip: 'Abrir o primeiro médico de ' + g.especialidade } });
             var runs = [];
             g.medicos.forEach(function (m, mi) {
@@ -157,7 +157,7 @@
         }
 
         if (pl.t === 'resumo') {
-          var totMed = grupos.reduce(function (a, g) { return a + g.medicos.length; }, 0);
+          var totMed = grupos.reduce(function (a, g) { return a + (g.numMedicos || g.medicos.length); }, 0);
           var totRe = grupos.reduce(function (a, g) { return a + g.realizadas; }, 0);
           var totDo = grupos.reduce(function (a, g) { return a + g.totalDoentes; }, 0);
           cabecalho(s, 'Resumo geral', 'Visão de conjunto', periodoTxt);
