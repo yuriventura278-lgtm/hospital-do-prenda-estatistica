@@ -4154,7 +4154,7 @@ CE.Relatorio = (function(){
               var parecida = Object.keys(porEsp[esp]).filter(function(c){ return c.length >= 10 && CE.distanciaLevenshtein(c, chave) <= 1; })[0];
               if (parecida) chave = parecida;
             }
-            var reg = porEsp[esp][chave] = porEsp[esp][chave] || { variantes: {}, dias: {}, consultorios: 0, partilhados: 0, agendadas: 0, realizadas: 0, ausentes: 0, porDia: {}, fm: {}, ff: {}, diag: {} };
+            var reg = porEsp[esp][chave] = porEsp[esp][chave] || { variantes: {}, dias: {}, consultorios: 0, partilhados: 0, agendadas: 0, realizadas: 0, ausentes: 0, porDia: {}, fm: {}, ff: {}, diag: {}, diagFaixa: {}, diagExato: {} };
             var rotulo = CE.paraNomeProprio(nome.replace(/^\s*(dr|dra|dr\(a\)|doutor|doutora)\.?\s+/i, ''));
             reg.variantes[rotulo] = (reg.variantes[rotulo] || 0) + 1;
             reg.dias[s.data] = true; reg.consultorios++;
@@ -4162,6 +4162,20 @@ CE.Relatorio = (function(){
             reg.agendadas += Number(m.agendados) || 0; reg.realizadas += Number(m.realizadas) || 0; reg.ausentes += Number(m.canceladas) || 0;
             reg.porDia[s.data] = (reg.porDia[s.data] || 0) + (Number(m.realizadas) || 0);
             somar(reg.fm, t.faixaMasculino); somar(reg.ff, t.faixaFeminino); somar(reg.diag, t.diagnosticos);
+            // Faixa etária de cada diagnóstico: o registo guarda as contagens por faixa e por
+            // diagnóstico em separado, por isso reparte-se cada diagnóstico pelas faixas
+            // atendidas nesse consultório (exato quando só há um diagnóstico ou uma faixa).
+            var fx = {}, nFx = 0;
+            Object.keys(t.faixaMasculino || {}).forEach(function(f){ fx[f] = (fx[f] || 0) + (Number(t.faixaMasculino[f]) || 0); });
+            Object.keys(t.faixaFeminino || {}).forEach(function(f){ fx[f] = (fx[f] || 0) + (Number(t.faixaFeminino[f]) || 0); });
+            Object.keys(fx).forEach(function(f){ if (!fx[f]) delete fx[f]; else nFx += fx[f]; });
+            var dks = Object.keys(t.diagnosticos || {}).filter(function(k){ return Number(t.diagnosticos[k]) > 0; });
+            if (nFx) dks.forEach(function(k){
+              var kk = CE.normalizarChave(k).toLowerCase(), c = Number(t.diagnosticos[k]) || 0;
+              var dst = reg.diagFaixa[kk] = reg.diagFaixa[kk] || {};
+              Object.keys(fx).forEach(function(f){ dst[f] = (dst[f] || 0) + c * fx[f] / nFx; });
+              if (dks.length === 1 || Object.keys(fx).length === 1) reg.diagExato[kk] = (reg.diagExato[kk] || 0) + c;
+            });
           });
         });
       });
@@ -4183,7 +4197,15 @@ CE.Relatorio = (function(){
             classificacao: CE.organizarDiagnosticos(diagnosticos),
             totalDiagnosticos: diagnosticos.reduce(function(a, d){ return a + d[1]; }, 0),
             diagnosticos: diagnosticos,
-            atendimentosPorDia: Object.keys(r0.porDia).sort().map(function(dia){ return [dia, r0.porDia[dia]]; })
+            atendimentosPorDia: Object.keys(r0.porDia).sort().map(function(dia){ return [dia, r0.porDia[dia]]; }),
+            // Principais diagnósticos (os 5 mais frequentes) com a faixa etária que predomina em cada um.
+            principais: diagnosticos.slice(0, 5).map(function(d){
+              var kk = CE.normalizarChave(d[0]).toLowerCase(), df = r0.diagFaixa[kk] || {};
+              var ordem = Object.keys(df).sort(function(a, b){ return df[b] - df[a] || CE.FAIXAS_ORDEM.indexOf(a) - CE.FAIXAS_ORDEM.indexOf(b); });
+              var tot = Object.keys(df).reduce(function(a, f){ return a + df[f]; }, 0);
+              return { diagnostico: d[0], n: d[1], grupo: CE.classificarDiagnostico(d[0]), faixa: ordem[0] || '—',
+                pctFaixa: tot && ordem[0] ? df[ordem[0]] / tot * 100 : 0, exato: (r0.diagExato[kk] || 0) >= d[1] };
+            })
           };
         }).sort(function(a, b){ return a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' }); }); // ordem alfabética
         var totalEsp = medicos.reduce(function(a, m){ return a + m.realizadas; }, 0);
@@ -4196,9 +4218,15 @@ CE.Relatorio = (function(){
           m.modaDia = CE.moda(porDia);
           m.pctMasculino = m.totalDoentes ? m.totalM / m.totalDoentes * 100 : 0;
           m.pctFeminino = m.totalDoentes ? m.totalF / m.totalDoentes * 100 : 0;
+          var fxOrd = m.faixas.slice().sort(function(a, b){ return b.total - a.total; });
+          m.faixaPredominante = fxOrd[0] && fxOrd[0].total ? fxOrd[0].faixa : '—';
+          m.pctFaixaPredominante = fxOrd[0] && m.totalDoentes ? fxOrd[0].total / m.totalDoentes * 100 : 0;
           m.pctDcnt = m.totalDoentes ? m.dcnt.reduce(function(a, d){ return a + d[1]; }, 0) / m.totalDoentes * 100 : 0;
         });
         var totais = medicos.map(function(m){ return m.realizadas; });
+        // Média de atendimento por médico (da especialidade) e a posição de cada médico.
+        var mediaEsp = medicos.length ? totalEsp / medicos.length : 0;
+        medicos.forEach(function(m){ m.mediaPorMedicoEsp = mediaEsp; m.difMedia = m.realizadas - mediaEsp; m.pctDaMedia = mediaEsp ? m.realizadas / mediaEsp * 100 : 0; });
         return {
           especialidade: esp, medicos: medicos, realizadas: totalEsp, totalDoentes: totalDoeEsp,
           mediaPorMedico: medicos.length ? totalEsp / medicos.length : 0,
@@ -4299,47 +4327,65 @@ CE.Relatorio = (function(){
       '<b style="display:block;font-size:19px;line-height:1.15">' + valor + '</b><span style="font-size:11.5px;color:var(--mut)">' + rotulo + '</span></div>';
   }
 
+  function difTxt(m){ var d = Math.round(m.difMedia * 10) / 10; return (d > 0 ? '+' : d < 0 ? '-' : '') + n1(Math.abs(d)); }
+  function posicaoTxt(m){ return m.difMedia > 0.05 ? 'acima da média' : m.difMedia < -0.05 ? 'abaixo da média' : 'na média'; }
+  var NOME_GRUPO_CURTO = { dcnt: 'DCNT', cronico: 'Crónica', agudo: 'Aguda/infecciosa', outro: 'Outro' };
+
+  /* Principais diagnósticos do médico com a faixa etária que predomina em cada um. */
+  function htmlPrincipais(m){
+    if (!m.principais || !m.principais.length) return '<p class="empty">Sem diagnósticos registados.</p>';
+    var est = m.principais.some(function(p){ return !p.exato; });
+    return '<div class="data-table-wrap"><table class="data-table"><tr><th>Nº</th><th>Diagnóstico</th><th>Grupo</th><th style="text-align:right">Casos</th><th style="text-align:right">%</th><th>Faixa etária predominante</th></tr>' +
+      m.principais.map(function(p, i){
+        return '<tr><td>' + (i + 1) + '</td><td><b>' + escHTMLRel(p.diagnostico) + '</b></td><td style="color:' + (COR_GRUPO[p.grupo] || '#334155') + ';font-weight:700">' + NOME_GRUPO_CURTO[p.grupo] + '</td>' +
+          '<td style="text-align:right">' + p.n + '</td><td style="text-align:right">' + pct1(m.totalDiagnosticos ? p.n / m.totalDiagnosticos * 100 : 0) + '</td>' +
+          '<td>' + escHTMLRel(p.faixa) + (p.faixa !== '—' ? ' <span style="color:var(--mut)">(' + pct1(p.pctFaixa) + ')' + (p.exato ? '' : ' *') + '</span>' : '') + '</td></tr>';
+      }).join('') + '</table></div>' +
+      (est ? '<p class="field-hint" style="margin-top:4px">* Estimado: o registo guarda as faixas etárias e os diagnósticos de cada consultório em separado; a faixa é a que predomina nos consultórios onde o diagnóstico apareceu.</p>' : '');
+  }
+
   /* Produtividade por médico — HTML (relatório no ecrã). */
   function htmlProdutividadeMedicos(grupos, tableWrap){
     if (!grupos || !grupos.length) return '<p class="empty">Sem médicos registados neste período.</p>';
     var h = '<p class="field-hint" style="margin-bottom:12px;">Médicos por ordem alfabética, cada um uma só vez por especialidade (o mesmo nome escrito de formas diferentes é juntado). ' +
-      '<b>Média</b> = consultas realizadas por dia de trabalho; <b>Moda</b> = número de consultas por dia que mais se repetiu; <b>%</b> = parte das consultas da especialidade. ' +
+      '<b>Média de atendimento por médico</b> = total de atendimentos da especialidade ÷ número de médicos; <b>Moda</b> = total de atendimentos que mais se repete entre os médicos. ' +
       'Num consultório com mais de um médico, os doentes contam para cada um.</p>';
     grupos.forEach(function(g){
       h += '<div style="border:1.5px solid var(--line);border-radius:16px;padding:16px;margin-bottom:18px;background:#fbfcfe">';
       h += '<h3 style="font-size:15.5px;margin:0 0 12px;color:var(--accent)">Produtividade por médicos de ' + escHTMLRel(g.especialidade) + '</h3>';
       h += '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px">' +
         chip(g.medicos.length, 'Médico(s)', '#1A56DB') +
-        chip(g.realizadas, 'Consultas realizadas', '#059669') +
+        chip(g.realizadas, 'Total de atendimentos', '#059669') +
+        chip(n1(g.mediaPorMedico), 'Média de atendimento por médico', '#7C3AED') +
+        chip(g.modaPorMedico.valores.length ? g.modaPorMedico.valores.join(' e ') : '—', 'Moda (atendimentos por médico)', '#D97706') +
         chip(g.totalDoentes, 'Doentes atendidos', '#0EA5E9') +
-        chip(n1(g.mediaPorMedico), 'Média de consultas por médico', '#7C3AED') +
-        chip(g.modaPorMedico.valores.length ? g.modaPorMedico.valores.join(' e ') : '—', 'Moda (consultas por médico)', '#D97706') +
-        chip(pct1(g.pctTotal), 'Das consultas de todas as especialidades', '#475569') +
+        chip(pct1(g.pctTotal), 'Do total de atendimentos', '#475569') +
         '</div>';
-      if (g.maior && g.medicos.length > 1) h += '<p class="field-hint" style="margin:-4px 0 12px">Mais consultas: <b>' + escHTMLRel(g.maior.nome) + '</b> (' + g.maior.realizadas + ' · ' + pct1(g.maior.pctEspecialidade) + ').</p>';
+      if (g.maior && g.medicos.length > 1) h += '<p class="field-hint" style="margin:-4px 0 12px">Mais atendimentos: <b>' + escHTMLRel(g.maior.nome) + '</b> (' + g.maior.realizadas + ' · ' + pct1(g.maior.pctEspecialidade) + ').</p>';
       var max = Math.max.apply(null, g.medicos.map(function(m){ return m.realizadas; }).concat([1]));
-      h += tableWrap('<tr><th>Nº</th><th>Médico</th><th>Dias</th><th>Realizadas</th><th style="min-width:120px">% da especialidade</th><th>Média/dia</th><th>Moda/dia</th><th>Doentes</th><th>% Masc.</th><th>% Fem.</th><th>% DCNT</th></tr>' +
+      h += tableWrap('<tr><th>Nº</th><th>Médico</th><th>Total de atendimentos</th><th style="min-width:120px">% da especialidade</th><th>Diferença p/ a média</th><th>Doentes</th><th>Faixa predominante</th><th>Principal diagnóstico</th></tr>' +
         g.medicos.map(function(m, i){
-          return '<tr><td>' + (i + 1) + '</td><td><b>' + escHTMLRel(m.nome) + '</b></td><td>' + m.dias + '</td><td>' + m.realizadas + '</td>' +
+          var p0 = m.principais && m.principais[0];
+          return '<tr><td>' + (i + 1) + '</td><td><b>' + escHTMLRel(m.nome) + '</b></td><td><b>' + m.realizadas + '</b></td>' +
             '<td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;background:#eef2f7;border-radius:4px;height:10px;overflow:hidden"><div style="height:100%;width:' + Math.round(m.realizadas / max * 100) + '%;background:linear-gradient(90deg,#1A56DB,#22D3EE)"></div></div><span>' + pct1(m.pctEspecialidade) + '</span></div></td>' +
-            '<td>' + n1(m.mediaDia) + '</td><td>' + (m.modaDia.valores.length ? m.modaDia.valores.join(' e ') : '—') + '</td><td>' + m.totalDoentes + '</td><td>' + pct1(m.pctMasculino) + '</td><td>' + pct1(m.pctFeminino) + '</td><td>' + pct1(m.pctDcnt) + '</td></tr>';
+            '<td style="color:' + (m.difMedia > 0.05 ? '#047857' : m.difMedia < -0.05 ? '#B91C1C' : 'inherit') + ';font-weight:700">' + difTxt(m) + '</td><td>' + m.totalDoentes + '</td><td>' + escHTMLRel(m.faixaPredominante) + '</td><td>' + (p0 ? escHTMLRel(p0.diagnostico) + ' (' + p0.n + ')' : '—') + '</td></tr>';
         }).join('') +
-        '<tr class="total-row"><td></td><td>TOTAL</td><td>—</td><td>' + g.realizadas + '</td><td>100%</td><td>—</td><td>—</td><td>' + g.totalDoentes + '</td><td colspan="3"></td></tr>');
+        '<tr class="total-row"><td></td><td>TOTAL · média por médico ' + n1(g.mediaPorMedico) + '</td><td>' + g.realizadas + '</td><td>100%</td><td>—</td><td>' + g.totalDoentes + '</td><td colspan="2"></td></tr>');
       h += '<details class="rep-block"><summary>Classificação dos diagnósticos — ' + escHTMLRel(g.especialidade) + '</summary>' +
         htmlClassificacao(g.classificacao, g.classificacao.reduce(function(a, x){ return a + x.total; }, 0)) + '</details>';
       g.medicos.forEach(function(m, i){
-        h += '<details class="rep-block"><summary>' + (i + 1) + '- ' + escHTMLRel(m.nome) + ' — ' + m.realizadas + ' consulta(s) · ' + pct1(m.pctEspecialidade) + ' da especialidade</summary>';
+        h += '<details class="rep-block"><summary>' + (i + 1) + '- ' + escHTMLRel(m.nome) + ' — ' + m.realizadas + ' atendimento(s) · ' + posicaoTxt(m) + '</summary>';
         h += '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px">' +
-          chip(m.dias, 'Dias de consulta') + chip(m.agendadas, 'Agendadas', '#1A56DB') + chip(m.realizadas, 'Realizadas', '#059669') + chip(m.ausentes, 'Ausentes', '#DC2626') +
-          chip(pct1(m.pct), 'Cumprimento', '#0EA5E9') + chip(n1(m.mediaDia), 'Média de consultas por dia', '#7C3AED') +
-          chip(m.modaDia.valores.length ? m.modaDia.valores.join(' e ') : '—', 'Moda de consultas por dia', '#D97706') + chip(pct1(m.pctTotal), 'Das consultas de todas as especialidades', '#475569') + '</div>';
-        if (m.partilhados) h += '<p class="field-hint">' + m.partilhados + ' consultório(s) partilhado(s) com outro médico.</p>';
-        h += '<b style="display:block;margin:10px 2px 4px;font-size:12.5px;">Atendimentos por género e faixa etária</b>';
+          chip(m.realizadas, 'Total de atendimentos', '#059669') + chip(pct1(m.pctEspecialidade), 'Da especialidade', '#1A56DB') +
+          chip(n1(m.mediaPorMedicoEsp), 'Média de atendimento por médico', '#7C3AED') + chip(difTxt(m), 'Diferença p/ a média (' + posicaoTxt(m) + ')', m.difMedia >= 0 ? '#047857' : '#B91C1C') +
+          chip(m.totalDoentes, 'Doentes · ' + pct1(m.pctMasculino) + ' M / ' + pct1(m.pctFeminino) + ' F', '#0EA5E9') + chip(escHTMLRel(m.faixaPredominante), 'Faixa etária predominante (' + pct1(m.pctFaixaPredominante) + ')', '#D97706') + '</div>';
+        h += '<p class="field-hint">' + m.dias + ' dia(s) de consulta · ' + m.agendadas + ' agendadas · ' + m.ausentes + ' ausentes · cumprimento ' + pct1(m.pct) + (m.partilhados ? ' · ' + m.partilhados + ' consultório(s) partilhado(s)' : '') + '</p>';
+        h += '<b style="display:block;margin:10px 2px 4px;font-size:12.5px;">Principais diagnósticos e faixa etária predominante</b>' + htmlPrincipais(m);
+        h += '<b style="display:block;margin:12px 2px 4px;font-size:12.5px;">Atendimentos por género e faixa etária</b>';
         h += tableWrap('<tr><th>Faixa etária</th><th>Masculino</th><th>Feminino</th><th>Total</th><th>%</th></tr>' +
-          m.faixas.map(function(x){ return '<tr><td>' + escHTMLRel(x.faixa) + '</td><td>' + x.masculino + '</td><td>' + x.feminino + '</td><td><b>' + x.total + '</b></td><td>' + pct1(m.totalDoentes ? x.total / m.totalDoentes * 100 : 0) + '</td></tr>'; }).join('') +
+          m.faixas.map(function(x){ return '<tr' + (x.faixa === m.faixaPredominante ? ' style="font-weight:700;background:#FFFBEB"' : '') + '><td>' + escHTMLRel(x.faixa) + '</td><td>' + x.masculino + '</td><td>' + x.feminino + '</td><td><b>' + x.total + '</b></td><td>' + pct1(m.totalDoentes ? x.total / m.totalDoentes * 100 : 0) + '</td></tr>'; }).join('') +
           '<tr class="total-row"><td>TOTAL</td><td>' + m.totalM + ' (' + pct1(m.pctMasculino) + ')</td><td>' + m.totalF + ' (' + pct1(m.pctFeminino) + ')</td><td>' + m.totalDoentes + '</td><td>100%</td></tr>');
-        h += '<b style="display:block;margin:12px 2px 4px;font-size:12.5px;">Classificação dos diagnósticos</b>';
-        h += htmlClassificacao(m.classificacao, m.totalDiagnosticos);
+        h += '<b style="display:block;margin:12px 2px 4px;font-size:12.5px;">Classificação de todos os diagnósticos</b>' + htmlClassificacao(m.classificacao, m.totalDiagnosticos);
         h += '</details>';
       });
       h += '</div>';
@@ -4380,37 +4426,66 @@ CE.Relatorio = (function(){
     return y + 3;
   }
 
-  /* Produtividade por médico — PDF (no relatório completo e no relatório separado). */
+  /* Faixa do título de um bloco no PDF (especialidade ou médico). */
+  function faixaTituloPDF(pdf, y, titulo, sub){
+    var d = pdf.d, M = pdf.M, CW = pdf.CW;
+    d.setFillColor(11, 23, 48); d.roundedRect(M, y, CW, sub ? 14 : 10, 2, 2, 'F');
+    d.setFillColor(34, 211, 238); d.rect(M, y, 1.8, sub ? 14 : 10, 'F');
+    d.setTextColor(255, 255, 255); d.setFont('helvetica', 'bold'); d.setFontSize(12);
+    d.text(String(titulo), M + 5, y + 6.6);
+    if (sub){ d.setFont('helvetica', 'normal'); d.setFontSize(8.6); d.setTextColor(199, 210, 232); d.text(String(sub), M + 5, y + 11.4); }
+    d.setTextColor(30, 41, 59); d.setFont('helvetica', 'normal');
+    return y + (sub ? 18 : 14);
+  }
+  function subtituloPDF(pdf, y, txt){
+    var d = pdf.d; y = pdf.quebra(y, 16);
+    d.setTextColor(43, 65, 94); d.setFont('helvetica', 'bold'); d.setFontSize(9.6);
+    d.text(txt, pdf.M, y + 3.5); d.setDrawColor(226, 232, 240); d.line(pdf.M, y + 5.2, pdf.M + pdf.CW, y + 5.2);
+    d.setFont('helvetica', 'normal');
+    return y + 8;
+  }
+
+  /* Produtividade por médico — PDF: cada especialidade e cada médico começam numa página nova. */
   function pdfProdutividadeMedicos(pdf, y, grupos, numero){
     var d = pdf.d, secT = pdf.secT, tabela = pdf.tabela, txt = pdf.txt, kv = pdf.kv, quebra = pdf.quebra, CW = pdf.CW, M = pdf.M, NAVY3 = pdf.NAVY3;
+    var NOVA = 9999; // força página nova
     y = secT(y, (numero ? numero + '. ' : '') + 'Produtividade por Médico');
     if (!grupos || !grupos.length) return txt(y, ' ', 'Sem médicos registados neste período.');
-    y = txt(y, 'Como ler', 'Médicos por ordem alfabética. Média = consultas realizadas por dia de trabalho; Moda = número de consultas por dia que mais se repetiu; % = parte das consultas da especialidade.');
-    grupos.forEach(function(g){
-      y = quebra(y, 40);
-      d.setTextColor(NAVY3); d.setFont('helvetica', 'bold'); d.setFontSize(10.5);
-      d.text('Produtividade por médicos de ' + g.especialidade, M, y); y += 6;
-      y = kv(y, [['Médicos', g.medicos.length], ['Consultas realizadas', g.realizadas], ['Doentes atendidos', g.totalDoentes]]);
-      y = kv(y, [['Média por médico', n1(g.mediaPorMedico)], ['Moda por médico', g.modaPorMedico.valores.length ? g.modaPorMedico.valores.join(' e ') : '—'], ['% de todas as consultas', pct1(g.pctTotal)]]);
-      y = tabela(y, ['Nº', 'Médico', 'Dias', 'Realiz.', '% Esp.', 'Média/dia', 'Moda/dia', 'Doentes', '% DCNT'], [8, CW - 136, 12, 16, 18, 20, 20, 20, 22],
-        g.medicos.map(function(m, i){ return [String(i + 1), m.nome, String(m.dias), String(m.realizadas), pct1(m.pctEspecialidade), n1(m.mediaDia), m.modaDia.valores.length ? m.modaDia.valores.join(' e ') : '—', String(m.totalDoentes), pct1(m.pctDcnt)]; })
-          .concat([['', 'TOTAL', '—', String(g.realizadas), '100%', '—', '—', String(g.totalDoentes), '']]));
+    y = txt(y, 'Como ler', 'Especialidades e médicos por ordem alfabética. Média de atendimento por médico = total de atendimentos da especialidade ÷ número de médicos. Moda = total de atendimentos que mais se repete entre os médicos. A faixa etária predominante de cada diagnóstico com * é estimada (o registo guarda faixas e diagnósticos em separado).');
+    var estimou = false;
+    grupos.forEach(function(g, gi){
+      if (gi > 0 && y > 20) y = quebra(y, NOVA); // (nunca deixa uma página em branco)
+      y = faixaTituloPDF(pdf, y, 'Produtividade por médicos de ' + g.especialidade, g.medicos.length + ' médico(s) · ' + g.realizadas + ' atendimentos · ' + pct1(g.pctTotal) + ' do total');
+      y = kv(y, [['Total de atendimentos', g.realizadas], ['Média por médico', n1(g.mediaPorMedico)], ['Moda por médico', g.modaPorMedico.valores.length ? g.modaPorMedico.valores.join(' e ') : '—']]);
+      y = subtituloPDF(pdf, y, 'Médicos (ordem alfabética)');
+      y = tabela(y, ['Nº', 'Médico', 'Atend.', '% Esp.', 'Dif. média', 'Doentes', 'Faixa predom.', 'Principal diagnóstico'], [8, 44, 16, 17, 19, 17, 24, CW - 145],
+        g.medicos.map(function(m, i){ var p0 = m.principais && m.principais[0]; return [String(i + 1), m.nome, String(m.realizadas), pct1(m.pctEspecialidade), difTxt(m), String(m.totalDoentes), m.faixaPredominante, p0 ? p0.diagnostico + ' (' + p0.n + ')' : '—']; })
+          .concat([['', 'TOTAL', String(g.realizadas), '100%', '', String(g.totalDoentes), '', 'Média por médico: ' + n1(g.mediaPorMedico)]]));
+      y = subtituloPDF(pdf, y, 'Total de atendimentos por médico');
       y = barrasPDF(pdf, y, g.medicos.map(function(m){ return [m.nome, m.realizadas, pct1(m.pctEspecialidade)]; }));
       var totEsp = g.classificacao.reduce(function(a, x){ return a + x.total; }, 0);
-      if (totEsp) y = tabela(y, ['Classificação dos diagnósticos — ' + g.especialidade, 'Nº', '%'], [CW - 50, 25, 25], linhasClassificacaoPDF(g.classificacao, totEsp));
+      if (totEsp){ y = subtituloPDF(pdf, y, 'Classificação dos diagnósticos da especialidade'); y = tabela(y, ['Grupo / categoria / diagnóstico', 'Nº', '%'], [CW - 50, 25, 25], linhasClassificacaoPDF(g.classificacao, totEsp)); }
+
       g.medicos.forEach(function(m, i){
-        y = quebra(y, 46);
-        d.setTextColor(NAVY3); d.setFont('helvetica', 'bold'); d.setFontSize(9.8);
-        d.text((i + 1) + '- ' + m.nome, M, y); y += 5.5;
-        y = kv(y, [['Realizadas', m.realizadas + ' (' + pct1(m.pctEspecialidade) + ' da esp.)'], ['Média por dia', n1(m.mediaDia)], ['Moda por dia', CE.modaTexto(m.modaDia)]]);
-        y = kv(y, [['Agendadas / Ausentes', m.agendadas + ' / ' + m.ausentes], ['Cumprimento', pct1(m.pct)], ['Dias de consulta', m.dias]]);
+        if (y > 20) y = quebra(y, NOVA);
+        y = faixaTituloPDF(pdf, y, (i + 1) + '- ' + m.nome, g.especialidade + ' · médico ' + (i + 1) + ' de ' + g.medicos.length + ' · ' + posicaoTxt(m));
+        y = kv(y, [['Total de atendimentos', m.realizadas], ['% da especialidade', pct1(m.pctEspecialidade)], ['Média por médico (esp.)', n1(m.mediaPorMedicoEsp)], ['Diferença p/ média', difTxt(m)]]);
+        y = kv(y, [['Doentes atendidos', m.totalDoentes], ['Masc. / Fem.', pct1(m.pctMasculino) + ' / ' + pct1(m.pctFeminino)], ['Faixa predominante', m.faixaPredominante], ['Cumprimento', pct1(m.pct)]]);
+        y += 2;
+        y = txt(y, 'Atividade', m.dias + ' dia(s) de consulta · ' + m.agendadas + ' agendadas · ' + m.realizadas + ' realizadas · ' + m.ausentes + ' ausentes' + (m.partilhados ? ' · ' + m.partilhados + ' consultório(s) partilhado(s) com outro médico' : ''));
+        y = subtituloPDF(pdf, y, 'Principais diagnósticos e faixa etária predominante');
+        if (m.principais && m.principais.length){
+          y = tabela(y, ['Nº', 'Diagnóstico', 'Grupo', 'Casos', '%', 'Faixa predominante'], [8, CW - 128, 32, 16, 18, 54],
+            m.principais.map(function(p, k){ if (!p.exato) estimou = true; return [String(k + 1), p.diagnostico, NOME_GRUPO_CURTO[p.grupo], String(p.n), pct1(m.totalDiagnosticos ? p.n / m.totalDiagnosticos * 100 : 0), p.faixa === '—' ? '—' : p.faixa + ' (' + pct1(p.pctFaixa) + ')' + (p.exato ? '' : ' *')]; }));
+        } else y = txt(y, ' ', 'Sem diagnósticos registados.');
+        y = subtituloPDF(pdf, y, 'Atendimentos por género e faixa etária');
         y = tabela(y, ['Faixa etária', 'Masculino', 'Feminino', 'Total', '%'], [CW - 100, 25, 25, 25, 25],
-          m.faixas.map(function(x){ return [x.faixa, String(x.masculino), String(x.feminino), String(x.total), pct1(m.totalDoentes ? x.total / m.totalDoentes * 100 : 0)]; })
+          (m.faixas.some(function(x){ return x.total > 0; }) ? m.faixas.filter(function(x){ return x.total > 0; }) : m.faixas).map(function(x){ return [x.faixa + (x.faixa === m.faixaPredominante ? '  (predominante)' : ''), String(x.masculino), String(x.feminino), String(x.total), pct1(m.totalDoentes ? x.total / m.totalDoentes * 100 : 0)]; })
             .concat([['TOTAL', m.totalM + ' (' + pct1(m.pctMasculino) + ')', m.totalF + ' (' + pct1(m.pctFeminino) + ')', String(m.totalDoentes), '100%']]));
-        if (m.totalDiagnosticos) y = tabela(y, ['Classificação dos diagnósticos', 'Nº', '%'], [CW - 50, 25, 25], linhasClassificacaoPDF(m.classificacao, m.totalDiagnosticos));
-        if (m.partilhados) y = txt(y, 'Nota', m.partilhados + ' consultório(s) partilhado(s) com outro médico (os doentes contam para cada médico).');
+        if (m.totalDiagnosticos){ y = subtituloPDF(pdf, y, 'Classificação de todos os diagnósticos'); y = tabela(y, ['Grupo / categoria / diagnóstico', 'Nº', '%'], [CW - 50, 25, 25], linhasClassificacaoPDF(m.classificacao, m.totalDiagnosticos)); }
       });
     });
+    if (estimou) y = txt(y, '* Estimado', 'A faixa etária predominante é a que mais aparece nos consultórios onde o diagnóstico foi registado.');
     y = quebra(y, 12);
     d.setFont('helvetica', 'bold'); d.setFontSize(8.5); d.setTextColor(NAVY3);
     d.text('Serviço de Admissão e Arquivo Médico Estatístico · Hospital do Prenda', M + CW / 2, y + 4, { align: 'center' });
@@ -4870,7 +4945,7 @@ CE.Backup = (function(){
 
 <script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-4.2.1.min.js" data-at="nenhum"></script>
 
-<script src="zelo_pptx_produtividade.js?v=1"></script>
+<script src="zelo_pptx_produtividade.js?v=2"></script>
 <script src="zelo_servicos_menu.js?v=8"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
 <script src="zelo_theme.js"></script>

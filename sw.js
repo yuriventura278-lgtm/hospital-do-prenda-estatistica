@@ -13,7 +13,7 @@
 //   os dados vivem no aparelho (localStorage/IndexedDB) e a fila de
 //   sincronização (zelo_sync.js) envia-os quando a rede voltar.
 const VERSAO = 'v48';
-const SHELL_CACHE = 'zelo-shell-v51';
+const SHELL_CACHE = 'zelo-shell-v52';
 const SDK_CACHE = 'zelo-sdk-v3';
 const NETWORK_TIMEOUT_MS = 3000;
 const NAV_TIMEOUT_MS = 10000;
