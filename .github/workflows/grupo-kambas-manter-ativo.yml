@@ -1,0 +1,33 @@
+name: Grupo Kambas — manter a base de dados ativa
+
+# O plano gratuito do Supabase pausa o projeto depois de alguns dias sem uso.
+# Este pedido de 2 em 2 dias conta como uso e evita a pausa.
+# Só lê uma resposta (precisa_configurar): não altera dados.
+on:
+  schedule:
+    - cron: '17 6 */2 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: grupo-kambas/construir.py
+          sparse-checkout-cone-mode: false
+      - name: Pedido à base de dados
+        run: |
+          read URL CHAVE < <(python3 -c "import re;s=open('grupo-kambas/construir.py').read();print(re.search(r'\"url\": \"([^\"]+)\"',s)[1], re.search(r'\"chave\": \"([^\"]+)\"',s)[1])")
+          for i in 1 2 3; do
+            code=$(curl -s -o resp.txt -w '%{http_code}' -X POST "$URL/rest/v1/rpc/precisa_configurar" \
+              -H "apikey: $CHAVE" -H "Authorization: Bearer $CHAVE" -H "Content-Type: application/json" -d '{}')
+            echo "Tentativa $i: HTTP $code — $(cat resp.txt)"
+            [ "$code" = "200" ] && exit 0
+            sleep 30
+          done
+          echo "::error::A base de dados não respondeu. Pode estar pausada: abra supabase.com e carregue em Restore."
+          exit 1
