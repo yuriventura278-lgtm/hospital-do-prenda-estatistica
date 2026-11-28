@@ -870,6 +870,11 @@ body.ocupado .prog-topo i { animation: corre-topo 1.1s ease-in-out infinite; }
   #ftipo { flex-wrap: wrap; overflow: visible; }
   #xsec { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); padding-right: 40px; }
 }
+/* erros junto ao campo */
+.f.invalido, .invalido { border-color: var(--bad) !important; box-shadow: 0 0 0 3px var(--bad-bg) !important; }
+.f-erro { display: flex; align-items: center; gap: 6px; color: var(--bad); font-size: 13px; font-weight: 600; margin-top: 2px; letter-spacing: 0; text-transform: none; font-family: var(--f-body); }
+.f-erro::before { content: "!"; width: 16px; height: 16px; border-radius: 50%; background: var(--bad); color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 800; flex: none; }
+.kz-in { font-variant-numeric: tabular-nums; }
 /* recibos (RC) e pagamentos parciais */
 .pp-val .pp-linha { display: flex; align-items: center; gap: 12px; }
 .pp-val .pp-linha > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -2224,11 +2229,11 @@ function carrinho() {
       }).join("")}</div>` : `<div class="empty vazio-cart">${icon("cart")}<span>Toque no <b>+</b> de um produto ou serviço para o adicionar.</span></div>`}</div>
       <div class="extras">
         ${verDesc ? `<div class="extra"><span class="ex-l">Desconto <span class="seg mini">${[["kz", "Kz"], ["pct", "%"]].map(([v, t]) => `<button data-act="desc-modo" data-v="${v}" aria-pressed="${venda.descModo === v}">${t}</button>`).join("")}</span></span>
-          <input id="vdesc" class="f num" inputmode="numeric" value="${venda.desconto ? fmt(venda.desconto) : ""}" placeholder="0" aria-label="Desconto">${desc ? `<span class="ex-v num">− ${kz(desc)}</span>` : ""}</div>` : `<button class="btn-extra" data-act="ver-extra" data-v="desc">${icon("plus")}Desconto</button>`}
+          <input id="vdesc" class="f num kz-in" inputmode="numeric" value="${venda.desconto ? fmt(venda.desconto) : ""}" placeholder="0" aria-label="Desconto">${desc ? `<span class="ex-v num">− ${kz(desc)}</span>` : ""}</div>` : `<button class="btn-extra" data-act="ver-extra" data-v="desc">${icon("plus")}Desconto</button>`}
         ${verObs ? `<label class="extra col"><span class="ex-l">Observação</span><textarea class="f" id="vobs" rows="2" placeholder="Ex.: entrega em 2 dias úteis, arte enviada por WhatsApp">${esc(venda.obs)}</textarea></label>` : `<button class="btn-extra" data-act="ver-extra" data-v="obs">${icon("plus")}Observação</button>`}
       </div>
       ${venda.tipo === "FR" ? `<div class="field"><span>Pagamento</span><div class="pay">${E.config.formas_pagamento.map(m => `<button data-act="forma" data-v="${esc(m)}" aria-pressed="${venda.forma === m}">${esc(m)}</button>`).join("")}</div>
-        ${numerario ? `<div class="receb"><label for="vrec">Recebido</label><input id="vrec" class="f num" inputmode="numeric" value="${venda.recebido ? fmt(venda.recebido) : ""}" placeholder="0">
+        ${numerario ? `<div class="receb"><label for="vrec">Recebido</label><input id="vrec" class="f num kz-in" inputmode="numeric" value="${venda.recebido ? fmt(venda.recebido) : ""}" placeholder="0">
           ${venda.recebido ? `<span class="${troco < 0 ? "falta" : "troco"}">${troco < 0 ? "Falta" : "Troco"} <b class="num">${kz(Math.abs(troco))}</b></span>` : ""}</div>` : ""}</div>` : ""}
       <div id="v-err"></div>
     </div>
@@ -2269,7 +2274,7 @@ function itemAvulso() {
     <div class="sheet-b"><p class="note" style="margin:0">Para vender algo que não está no catálogo (ex.: um trabalho por medida). Não mexe no stock.</p>
       <label class="field"><span>Descrição</span><input class="f" id="av-d" placeholder="Ex.: Banner 3 × 1 m com ilhós" required></label>
       <div class="grid2"><label class="field"><span>Quantidade</span><input class="f num" id="av-q" inputmode="numeric" value="1"></label>
-        <label class="field"><span>Preço unitário (Kz)</span><input class="f num" id="av-p" inputmode="numeric" placeholder="Ex.: 15000"></label></div><div id="frm-err"></div></div>
+        <label class="field"><span>Preço unitário (Kz)</span><input class="f num kz-in" id="av-p" inputmode="numeric" autocomplete="off" placeholder="Ex.: 15000"></label></div><div id="frm-err"></div></div>
     <div class="sheet-f"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri">Adicionar à venda</button></div></form>`,
     async () => {
       const descricao = $("#av-d").value.trim(), qtd = inteiro($("#av-q").value), preco = inteiro($("#av-p").value);
@@ -2353,7 +2358,7 @@ function formRecarga(id) {
         <small id="rc-fica">${pp ? "Pró-forma: o saldo só sai quando for convertida em fatura." : usado ? `Já há ${kz(usado)} desta operadora nesta venda.` : "Escolha o valor da recarga."}</small></div>
       <div class="field"><span>Valor da recarga (Kz)</span>
         <div class="rc-rapidos">${rapidos.map(v => `<button type="button" data-act="rc-valor" data-v="${v}" ${!pp && v > livre ? "disabled" : ""}>${fmt(v)}</button>`).join("")}</div>
-        <input class="f num rc-in" id="rc-valor" inputmode="numeric" placeholder="Outro valor" autocomplete="off" required></div>
+        <input class="f num rc-in kz-in" id="rc-valor" inputmode="numeric" placeholder="Outro valor" autocomplete="off" required></div>
       <label class="field"><span>${esc(o.referencia)} <em class="opc-l">(opcional)</em></span><input class="f" id="rc-ref" inputmode="${o.categoria === "Telemóvel" ? "tel" : "text"}" maxlength="40" autocomplete="off" placeholder="${o.categoria === "Telemóvel" ? "Ex.: 923 456 789" : ""}"></label>
       <div id="frm-err"></div></div>
     <div class="sheet-f"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri" data-espera="A adicionar…">${icon("plus")}Adicionar à venda</button></div></form>`,
@@ -2422,8 +2427,8 @@ function formCarga(id) {
   const ops = E.operadores || [], o0 = operador(id) || ops[0];
   abrir(`<form class="sheet" id="frm"><div class="sheet-h"><h2>Carregar saldo</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
     <div class="sheet-b"><div class="field"><span>Operador</span><div class="seg wrap" id="cs-op">${ops.map(o => `<button type="button" data-v="${o.id}" aria-pressed="${o === o0}">${esc(o.nome)}</button>`).join("")}</div></div>
-      <div class="grid2"><label class="field"><span>Saldo recebido (Kz)</span><input class="f num" id="cs-valor" inputmode="numeric" placeholder="Ex.: 10000" required></label>
-        <label class="field"><span>Quanto pagou (Kz)</span><input class="f num" id="cs-pago" inputmode="numeric" placeholder="Igual ao saldo"></label></div>
+      <div class="grid2"><label class="field"><span>Saldo recebido (Kz)</span><input class="f num kz-in" id="cs-valor" inputmode="numeric" autocomplete="off" placeholder="Ex.: 10000" required></label>
+        <label class="field"><span>Quanto pagou (Kz)</span><input class="f num kz-in" id="cs-pago" inputmode="numeric" autocomplete="off" placeholder="Igual ao saldo"></label></div>
       <div class="cs-atual" id="cs-atual"></div>
       <div class="note" id="cs-prev">Se o operador lhe dá desconto (ex.: paga 9.500 e recebe 10.000), escreva o valor pago: a diferença é o seu lucro.</div>
       <label class="field"><span>Nota (opcional)</span><input class="f" id="cs-mot" placeholder="Ex.: comprado no agente da Mutamba"></label><div id="frm-err"></div></div>
@@ -2448,7 +2453,7 @@ function formAjusteSaldo(id) {
   const o = operador(id); if (!o) return;
   abrir(`<form class="sheet" id="frm"><div class="sheet-h"><h2>Corrigir saldo ${esc(o.nome)}</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
     <div class="sheet-b"><p class="note" style="margin:0">Use quando o saldo no telemóvel/agente não bate com o do sistema. O sistema mostra <b>${kz(o.saldo)}</b>.</p>
-      <label class="field"><span>Saldo certo agora (Kz)</span><input class="f num" id="as-saldo" inputmode="numeric" value="${o.saldo}" required></label>
+      <label class="field"><span>Saldo certo agora (Kz)</span><input class="f num kz-in" id="as-saldo" inputmode="numeric" autocomplete="off" value="${fmt(o.saldo)}" required></label>
       <label class="field"><span>Motivo</span><input class="f" id="as-mot" placeholder="Ex.: recarga falhada devolvida"></label><div id="frm-err"></div></div>
     <div class="sheet-f"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri" data-espera="A corrigir…">Corrigir saldo</button></div></form>`,
     async () => { const r = await acao("ajustarSaldo", { operador_id: o.id, saldo: inteiro($("#as-saldo").value), motivo: $("#as-mot").value }); fechar(); render(); toast(`${r.nome}: saldo ${kz(r.saldo)}`, "ok"); });
@@ -2459,10 +2464,10 @@ function formOperador(id) {
   abrir(`<form class="sheet" id="frm"><div class="sheet-h"><h2>${id ? "Editar " + esc(o.nome) : "Novo operador de recarga"}</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
     <div class="sheet-b"><label class="field"><span>Nome</span><input class="f" id="op-nome" value="${esc(o.nome)}" required placeholder="Ex.: Movicel"></label>
       <div class="grid2"><label class="field"><span>Tipo</span><select class="f" id="op-cat">${["Telemóvel", "Televisão", "Energia", "Água", "Outros"].map(c => `<option ${c === o.categoria ? "selected" : ""}>${c}</option>`).join("")}</select></label>
-        <label class="field"><span>Avisar abaixo de (Kz)</span><input class="f num" id="op-min" inputmode="numeric" value="${o.saldo_min}"></label></div>
+        <label class="field"><span>Avisar abaixo de (Kz)</span><input class="f num kz-in" id="op-min" inputmode="numeric" autocomplete="off" value="${fmt(o.saldo_min)}"></label></div>
       <label class="field"><span>O que pedir ao cliente</span><input class="f" id="op-ref" value="${esc(o.referencia)}" placeholder="Ex.: Número de telefone"></label><div id="frm-err"></div></div>
     <div class="sheet-f"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri">Guardar</button></div></form>`,
-    async () => { await acao("guardarOperador", { nome: $("#op-nome").value, categoria: $("#op-cat").value, referencia: $("#op-ref").value, saldo_min: $("#op-min").value }, id || null); fechar(); render(); toast("Operador guardado", "ok"); });
+    async () => { await acao("guardarOperador", { nome: $("#op-nome").value, categoria: $("#op-cat").value, referencia: $("#op-ref").value, saldo_min: $("#op-min").value.trim() ? inteiro($("#op-min").value) : "" }, id || null); fechar(); render(); toast("Operador guardado", "ok"); });
   setTimeout(() => $("#op-nome").focus(), 50);
 }
 
@@ -2530,11 +2535,11 @@ function formProduto(id) {
       </div>
       <div class="grid2">
         <div class="field"><span>Preço</span><div class="seg" id="p-modo">${[["fixo", "Fixo"], ["a_partir", "A partir de"], ["consulta", "Por consulta"]].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${p.modo === v}">${t}</button>`).join("")}</div></div>
-        <label class="field" id="p-preco-f"><span>Preço em Kz</span><input class="f num" id="p-preco" inputmode="numeric" value="${p.preco || ""}" placeholder="Ex.: 3999"></label>
+        <label class="field" id="p-preco-f"><span>Preço em Kz</span><input class="f num kz-in" id="p-preco" inputmode="numeric" autocomplete="off" value="${p.preco ? fmt(p.preco) : ""}" placeholder="Ex.: 3.999"></label>
       </div>
       <div class="grid2">
         <label class="field"><span>Preço por quantidade (opcional)</span><input class="f num" id="p-tq" inputmode="numeric" value="${p.tier_qtd || ""}" placeholder="A partir de quantas unidades"></label>
-        <label class="field"><span>Preço unitário nessa quantidade</span><input class="f num" id="p-tp" inputmode="numeric" value="${p.tier_preco || ""}" placeholder="Ex.: 10999"></label>
+        <label class="field"><span>Preço unitário nessa quantidade</span><input class="f num kz-in" id="p-tp" inputmode="numeric" autocomplete="off" value="${p.tier_preco ? fmt(p.tier_preco) : ""}" placeholder="Ex.: 10.999"></label>
       </div>
       <div class="grid2" id="p-stock-g">
         ${id ? `<div class="field"><span>Stock atual</span><div class="num" style="padding:9px 0;font-weight:700">${p.stock} un. <small style="font-weight:400;color:var(--ink-3)">(altere em Stock)</small></div></div>` : `<label class="field"><span>Stock inicial</span><input class="f num" id="p-stock" inputmode="numeric" value="" placeholder="0"></label>`}
@@ -3453,14 +3458,58 @@ async function pdfRelatorio(R) {
 }
 
 /* ============================================================ folhas, confirmações, avisos */
+/* erros junto ao campo: campos obrigatórios vazios e mensagens que falam de um campo ("Indique o nome…") */
+function limparErros(frm) { frm.querySelectorAll(".invalido").forEach(x => x.classList.remove("invalido")); frm.querySelectorAll(".f-erro").forEach(x => x.remove()); }
+function erroNoCampo(ctrl, msg) {
+  ctrl.classList.add("invalido"); ctrl.setAttribute("aria-invalid", "true");
+  const box = ctrl.closest(".field") || ctrl.parentElement;
+  if (box && !box.querySelector(".f-erro")) box.insertAdjacentHTML("beforeend", `<small class="f-erro" role="alert">${esc(msg)}</small>`);
+}
+const visivel = el => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+function camposVazios(frm, raiz = frm) {
+  const vazios = [...raiz.querySelectorAll("input[required], select[required], textarea[required]")].filter(c => visivel(c) && !c.disabled && !String(c.value).trim());
+  vazios.forEach(c => erroNoCampo(c, "Preencha este campo."));
+  return vazios;
+}
+function erroParaCampo(frm, msg) {
+  const m = msg.toLowerCase();
+  const sem = t => t.toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-zà-ú ]/g, " ").trim();
+  for (const lab of frm.querySelectorAll(".field")) {
+    const ctrl = lab.querySelector("input.f, select.f, textarea.f, input:not([type=hidden]):not([type=checkbox])"); const sp = lab.querySelector(":scope > span");
+    if (!ctrl || !sp || !visivel(ctrl)) continue;
+    const nome = sem(sp.textContent), palavras = nome.split(/\s+/).filter(w => w.length > 3);
+    if ((nome && m.includes(nome)) || (palavras[0] && m.includes(palavras[0]))) { erroNoCampo(ctrl, msg); return ctrl; }
+  }
+  return null;
+}
+document.addEventListener("input", e => { const c = e.target; if (c.classList && c.classList.contains("invalido")) { c.classList.remove("invalido"); c.removeAttribute("aria-invalid"); c.closest(".field")?.querySelector(".f-erro")?.remove(); } }, true);
+/* valores em Kz formatados enquanto se escreve: 12500 → 12.500 (o cursor fica no sítio) */
+document.addEventListener("input", e => {
+  const el = e.target; if (!el.classList || !el.classList.contains("kz-in")) return;
+  const pos = el.selectionStart ?? el.value.length, antes = el.value.slice(0, pos).replace(/\D/g, "").length;
+  const dig = el.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 12), novo = dig ? fmt(+dig) : "";
+  if (novo === el.value) return;
+  el.value = novo;
+  let k = 0, q = 0; while (q < novo.length && k < antes) { if (/\d/.test(novo[q])) k++; q++; }
+  try { el.setSelectionRange(q, q); } catch (er) { /* alguns tipos de campo não deixam */ }
+}, true);
 function abrir(html, aoSubmeter) {
   $("#layer").innerHTML = `<div class="sheet-bg" data-act="fundo">${html}</div>`;
   const frm = $("#frm");
+  if (frm && aoSubmeter) frm.noValidate = true;
   if (frm && aoSubmeter) frm.onsubmit = async e => {
     e.preventDefault(); const b = frm.querySelector("button.pri"); if (b && b.disabled) return;
+    limparErros(frm); const ferr = $("#frm-err"); if (ferr) ferr.innerHTML = "";
+    const vazios = camposVazios(frm);
+    if (vazios.length) { vazios[0].focus(); vazios[0].scrollIntoView({ block: "center", behavior: "smooth" }); if (ferr) ferr.innerHTML = `<div class="err">Faltam ${vazios.length} campo${vazios.length === 1 ? "" : "s"} obrigatório${vazios.length === 1 ? "" : "s"}.</div>`; return; }
     const txt = b ? b.innerHTML : ""; if (b) { b.disabled = true; b.innerHTML = `<span class="spin" aria-hidden="true"></span>${esc(b.dataset.espera || "A guardar…")}`; }
     if (!DEMO) ocupado(true);
-    try { await aoSubmeter(); } catch (er) { const el = $("#frm-err"); if (el) el.innerHTML = `<div class="err">${esc(mensagemErro(er))}</div>`; if (!(er instanceof ErroNegocio)) console.error(er); }
+    try { await aoSubmeter(); } catch (er) {
+      const msg = mensagemErro(er), campo = er instanceof ErroNegocio && frm.isConnected ? erroParaCampo(frm, msg) : null, el = $("#frm-err");
+      if (campo) { campo.focus(); campo.scrollIntoView({ block: "center", behavior: "smooth" }); if (el) el.innerHTML = ""; }
+      else if (el) el.innerHTML = `<div class="err">${esc(msg)}</div>`;
+      if (!(er instanceof ErroNegocio)) console.error(er);
+    }
     finally { if (!DEMO) ocupado(false); if (b && b.isConnected) { b.disabled = false; b.innerHTML = txt; } }
   };
 }

@@ -869,6 +869,11 @@ body.ocupado .prog-topo i { animation: corre-topo 1.1s ease-in-out infinite; }
   #ftipo { flex-wrap: wrap; overflow: visible; }
   #xsec { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); padding-right: 40px; }
 }
+/* erros junto ao campo */
+.f.invalido, .invalido { border-color: var(--bad) !important; box-shadow: 0 0 0 3px var(--bad-bg) !important; }
+.f-erro { display: flex; align-items: center; gap: 6px; color: var(--bad); font-size: 13px; font-weight: 600; margin-top: 2px; letter-spacing: 0; text-transform: none; font-family: var(--f-body); }
+.f-erro::before { content: "!"; width: 16px; height: 16px; border-radius: 50%; background: var(--bad); color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 800; flex: none; }
+.kz-in { font-variant-numeric: tabular-nums; }
 /* recibos (RC) e pagamentos parciais */
 .pp-val .pp-linha { display: flex; align-items: center; gap: 12px; }
 .pp-val .pp-linha > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
