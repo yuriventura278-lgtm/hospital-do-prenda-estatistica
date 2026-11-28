@@ -8,6 +8,7 @@
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
 <script>window.ZELO_ITEM='imagiologia_radiologia_geral';</script>
 <script src="zelo_indexeddb.js"></script>
+<script src="zelo_armazem.js?v=1"></script>
 <script src="zelo_sync.js?v=5"></script>
 <script src="zelo_pdf.js"></script>
 <script src="zelo_merge.js"></script>
@@ -15,7 +16,7 @@
 <!-- Sincronização entre dispositivos (Firebase Realtime Database) -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-  import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+  import { getDatabase, ref, set, get, onValue, query, orderByKey, startAt, endAt } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
   import { firebaseConfig } from './zelo_firebase_config.js';
   try{
     const app = initializeApp(firebaseConfig);
@@ -23,6 +24,7 @@
     window.__fbSet = (path,val)=>set(ref(db,path),val);
     window.__fbGet = (path)=>get(ref(db,path)).then(snap=>snap.exists()?snap.val():null);
     window.__fbListen = (path,cb)=>onValue(ref(db,path), snap=>cb(snap.exists()?snap.val():null));
+    window.__fbGetRange = (path,de,ate)=>get(query(ref(db,path), orderByKey(), startAt(de), endAt(ate))).then(snap=>snap.exists()?snap.val():null);
     window.__fbReady = true;
   }catch(e){
     console.warn('Firebase indisponível — a sincronização entre dispositivos fica desactivada, mas o registo local continua a funcionar normalmente.', e);
@@ -1395,10 +1397,14 @@ let currentData = { date:'', turno:'manha', techs:[], tac:{}, eco:{}, rx:{} };
 // ════════════════════════════════════════════════════════════════════
 function todayKey(){ const n=new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`; }
 function sk(d){ return 'imag_'+d; }
+// Os registos de cada dia ficam na IndexedDB (zelo_armazem.js), não no
+// localStorage: este é pequeno e partilhado por todo o ZELO e, cheio, fazia
+// a gravação falhar («erro ao salvar», dados que não apareciam).
+const IMG_LS = ZeloArmazem.criar('imagiologia', k => k === 'imag_saved_dates' || /^imag_\d{4}-\d{2}-\d{2}$/.test(k));
 function fmtDate(d){ if(!d) return '—'; const [y,m,day]=d.split('-'); return `${day}/${m}/${y}`; }
 function safeKey(s){ return s.replace(/[^a-z0-9]/gi,'_'); }
-function getSavedDates(){ return JSON.parse(localStorage.getItem('imag_saved_dates')||'[]'); }
-function addSavedDate(d){ const a=getSavedDates(); if(!a.includes(d)){ a.push(d); a.sort(); localStorage.setItem('imag_saved_dates',JSON.stringify(a)); } }
+function getSavedDates(){ return JSON.parse(IMG_LS.getItem('imag_saved_dates')||'[]'); }
+function addSavedDate(d){ const a=getSavedDates(); if(!a.includes(d)){ a.push(d); a.sort(); IMG_LS.setItem('imag_saved_dates',JSON.stringify(a)); } }
 
 
 
@@ -1972,7 +1978,7 @@ function updateKPIs(){
   const saved=getSavedDates();
   if(saved.length>0){
     let sum=0;
-    saved.forEach(d=>{ const r=localStorage.getItem(sk(d)); if(!r) return; try{ sum+=_calcTotal(JSON.parse(r)); }catch(e){} });
+    saved.forEach(d=>{ const r=IMG_LS.getItem(sk(d)); if(!r) return; try{ sum+=_calcTotal(JSON.parse(r)); }catch(e){} });
     s('kpi-avg',(sum/saved.length).toFixed(1));
   }
   const combTbody=document.getElementById('tbody-combinado');
@@ -2259,9 +2265,9 @@ function _fbMostrarAvisoNovosDados(remoto, date){
         // já ultrapassada).
         if (date === (currentData && currentData.date) && _diaAlterado) persistImagiologia(date,{silent:true});
         let localRaw = null;
-        try{ const rawStr = localStorage.getItem(sk(date)); localRaw = rawStr ? JSON.parse(rawStr) : null; }catch(e){}
+        try{ const rawStr = IMG_LS.getItem(sk(date)); localRaw = rawStr ? JSON.parse(rawStr) : null; }catch(e){}
         const mesclado = _mesclarDadosImagiologia(localRaw, remoto.snapshot);
-        localStorage.setItem(sk(date), JSON.stringify(mesclado));
+        IMG_LS.setItem(sk(date), JSON.stringify(mesclado));
         localStorage.setItem(_FB_IMG_SAVEDAT_PREFIX + date, remoto.savedAt);
       }catch(e){}
     }
@@ -2296,9 +2302,9 @@ async function _fbEscutarDia(date){
     // utilizadores em simultâneo, sem notificações a interromper).
     try{
       let localRaw = null;
-      try{ const rawStr = localStorage.getItem(sk(date)); localRaw = rawStr ? JSON.parse(rawStr) : null; }catch(e){}
+      try{ const rawStr = IMG_LS.getItem(sk(date)); localRaw = rawStr ? JSON.parse(rawStr) : null; }catch(e){}
       const mesclado = _mesclarDadosImagiologia(localRaw, remoto.snapshot);
-      localStorage.setItem(sk(date), JSON.stringify(mesclado));
+      IMG_LS.setItem(sk(date), JSON.stringify(mesclado));
       try{ localStorage.setItem(_FB_IMG_SAVEDAT_PREFIX + date, savedAt); }catch(e){}
       if (date === (currentData && currentData.date)){ _aplicarDadosImagiologiaNoEcra(mesclado); }
       // Se a mesclagem recuperou campos que o Firebase não tinha (o outro
@@ -2314,6 +2320,41 @@ async function _fbEscutarDia(date){
   });
 }
 
+// ── Todos os dias do servidor aparecem neste computador ──
+// Antes só se ia buscar ao servidor o dia aberto: o histórico, as
+// estatísticas e os relatórios mostravam apenas o que fora gravado NESTE
+// computador. Agora, ao abrir, juntam-se os dias gravados noutros
+// computadores (campo a campo — nunca se apaga o que já está aqui).
+// zeloLerHistorico descarrega tudo só uma vez por mês e, nas outras vezes,
+// apenas os últimos 60 dias (poupa o limite do Firebase).
+async function _imgPuxarDiasDoServidor(){
+  const ok = await _fbEsperarPronto();
+  if (!ok || typeof window.zeloLerHistorico !== 'function') return;
+  let todos = null;
+  try{ todos = await window.zeloLerHistorico('registos_sistemas_locais/imagiologia'); }catch(e){ return; }
+  if (!todos || typeof todos !== 'object') return;
+  let mudou = 0, diaAbertoMudou = false;
+  Object.keys(todos).forEach(date=>{
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    const rem = todos[date] && todos[date].snapshot;
+    if (!rem || typeof rem !== 'object') return;
+    if (date === (currentData && currentData.date) && _diaAlterado) return; // a pessoa está a escrever neste dia: a escuta em tempo real trata dele
+    let local = null;
+    try{ const raw = IMG_LS.getItem(sk(date)); local = raw ? JSON.parse(raw) : null; }catch(e){}
+    const novo = local ? _mesclarDadosImagiologia(local, rem) : rem;
+    if (local && JSON.stringify(novo) === JSON.stringify(local)) return;
+    IMG_LS.setItem(sk(date), JSON.stringify(Object.assign({}, novo, { date: date })));
+    addSavedDate(date);
+    mudou++;
+    if (date === (currentData && currentData.date)) diaAbertoMudou = true;
+  });
+  if (!mudou) return;
+  try{ renderHistory(); }catch(e){}
+  try{ _statsCache = null; }catch(e){}
+  if (diaAbertoMudou && !_diaAlterado) loadDay(currentData.date);
+}
+IMG_LS.pronto.then(()=>{ _imgPuxarDiasDoServidor(); });
+
 // Reenvio em massa: percorre todos os dias guardados neste dispositivo e
 // envia cada um para o Firebase — útil depois de corrigir um problema de
 // sincronização, para os dias antigos (só locais) passarem a existir lá
@@ -2327,7 +2368,7 @@ async function reenviarTudoParaFirebase(){
   toast('A enviar 0/' + dates.length + '…','info');
   for (const date of dates){
     try{
-      const raw = localStorage.getItem(sk(date));
+      const raw = IMG_LS.getItem(sk(date));
       if (raw) await _fbSyncImagiologia(date, JSON.parse(raw));
     }catch(e){ console.warn('ZELO: falha ao reenviar', date, e); }
     done++;
@@ -2395,7 +2436,7 @@ function persistImagiologia(date, opts){
   _diaAlterado=false;
 
   let prevData=null;
-  try{ const raw=localStorage.getItem(sk(d)); prevData=raw?JSON.parse(raw):null; }catch(e){}
+  try{ const raw=IMG_LS.getItem(sk(d)); prevData=raw?JSON.parse(raw):null; }catch(e){}
   const mudouDeVerdade=JSON.stringify({tac:prevData&&prevData.tac,eco:prevData&&prevData.eco,rx:prevData&&prevData.rx,turno:prevData&&prevData.turno,techs:prevData&&prevData.techs})
     !==JSON.stringify({tac:payload.tac,eco:payload.eco,rx:payload.rx,turno:payload.turno,techs:payload.techs});
   if(!mudouDeVerdade){
@@ -2406,7 +2447,7 @@ function persistImagiologia(date, opts){
   payload.camposTs=_construirCamposTsImagiologia(prevData&&prevData.camposTs, prevData, payload, Date.now());
   payload.criadoPor={ nome: sessionStorage.getItem('zeloNome')||null, email: sessionStorage.getItem('zeloEmail')||null };
   payload._ts=Date.now();
-  localStorage.setItem(sk(d),JSON.stringify(payload));
+  IMG_LS.setItem(sk(d),JSON.stringify(payload));
   addSavedDate(d);
   document.getElementById('sync-label').textContent='Guardado às '+new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
   document.getElementById('save-status-date').textContent=fmtDate(d);
@@ -2457,7 +2498,7 @@ function _documentoExportadoPorTxtAtual(){
 }
 
 function loadDay(date){
-  const raw=localStorage.getItem(sk(date));
+  const raw=IMG_LS.getItem(sk(date));
   if(raw){
     const d=JSON.parse(raw);
     currentData={ date, turno:'manha', techs:[], tac:{}, eco:{}, rx:{}, ...d };
@@ -2505,7 +2546,7 @@ function renderHistory(){
   const list=document.getElementById('history-list');
   if(!dates.length){ list.innerHTML='<div style="padding:20px;color:var(--muted);font-size:.75rem;">Nenhum registo guardado.</div>'; return; }
   list.innerHTML=dates.map(d=>{
-    const raw=localStorage.getItem(sk(d));
+    const raw=IMG_LS.getItem(sk(d));
     let total=0;
     if(raw){ try{ total=_calcTotal(JSON.parse(raw)); }catch(e){} }
     return `<div class="history-item">
@@ -2530,8 +2571,8 @@ function loadHistoryDay(d){
 
 function clearHistory(){
   if(!confirm('Apagar todo o histórico local?')) return;
-  getSavedDates().forEach(d=>localStorage.removeItem(sk(d)));
-  localStorage.removeItem('imag_saved_dates');
+  getSavedDates().forEach(d=>IMG_LS.removeItem(sk(d)));
+  IMG_LS.removeItem('imag_saved_dates');
   renderHistory();
   toast('Histórico apagado');
 }
@@ -2571,10 +2612,10 @@ function selectPeriod(p,btn){
 
 function _getAllData(){
   const data={};
-  Object.keys(localStorage).forEach(k=>{
+  IMG_LS.keys().forEach(k=>{
     if(k.startsWith('imag_')&&k!=='imag_saved_dates'){
       const date=k.replace('imag_','');
-      if(/^\d{4}-\d{2}-\d{2}$/.test(date)){ try{ data[date]=JSON.parse(localStorage.getItem(k)); }catch(e){} }
+      if(/^\d{4}-\d{2}-\d{2}$/.test(date)){ try{ data[date]=JSON.parse(IMG_LS.getItem(k)); }catch(e){} }
     }
   });
   return data;
@@ -3139,13 +3180,13 @@ function exportPeriodDirect(period){
 // ════════════════════════════════════════════════════════════════════
 function _imagCollectBackup(dateFilterFn){
   const all={};
-  Object.keys(localStorage).forEach(k=>{
+  IMG_LS.keys().forEach(k=>{
     if(!k.startsWith('imag_')) return;
     if(k!=='imag_saved_dates' && /^imag_\d{4}-\d{2}-\d{2}$/.test(k)){
       const d=k.replace('imag_','');
       if(!dateFilterFn(d)) return;
     }
-    try{all[k]=JSON.parse(localStorage.getItem(k));}catch(e){}
+    try{all[k]=JSON.parse(IMG_LS.getItem(k));}catch(e){}
   });
   return all;
 }
@@ -3320,7 +3361,7 @@ window.ZBK_getBackupJSON = function (cadencia, fimISO) {
   const registos = {};
   getSavedDates().forEach(function (d) {
     if (d >= limites.inicioISO && d <= limites.fimISO) {
-      try { registos[d] = JSON.parse(localStorage.getItem(sk(d))); } catch (e) {}
+      try { registos[d] = JSON.parse(IMG_LS.getItem(sk(d))); } catch (e) {}
     }
   });
   return { nome: `backup_imagiologia_${cadencia}_${limites.fimISO}.json`, conteudo: registos };
@@ -3337,7 +3378,7 @@ function importBackup(input){
       const parsed=JSON.parse(e.target.result);
       const data=parsed.data||parsed;
       if(typeof data!=='object') throw 0;
-      Object.entries(data).forEach(([k,v])=>{ if(k.startsWith('imag_')) localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v)); });
+      Object.entries(data).forEach(([k,v])=>{ if(k.startsWith('imag_')) IMG_LS.setItem(k,typeof v==='string'?v:JSON.stringify(v)); });
       loadDay(document.getElementById('data-registo').value||todayKey());
       toast('<svg class="hp-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.125em;flex:none;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Backup importado com sucesso!','success');
     }catch(err){ toast('<svg class="hp-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.125em;flex:none;"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Ficheiro de backup inválido!','error'); }
@@ -3421,7 +3462,12 @@ renderTACTable();
 renderECOTable();
 renderRXTable();
 updateKPIs();
-loadDay(document.getElementById('data-registo').value);
+// Abre o dia só depois de o armazém local estar carregado (é rápido): assim
+// os registos guardados aparecem sempre, mesmo os que ainda estavam no localStorage.
+IMG_LS.pronto.then(()=>{
+  loadDay(document.getElementById('data-registo').value);
+  try{ renderHistory(); }catch(e){}
+});
 
 // Deep-link do menu ZELO: abre diretamente Historico/Exportacao/Estatisticas via ?abrir=
 (function(){
