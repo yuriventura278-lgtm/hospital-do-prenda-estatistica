@@ -26,6 +26,7 @@
   if (!LS || typeof Storage === 'undefined') return;
 
   var P = Storage.prototype, oSet = P.setItem, oGet = P.getItem, oRem = P.removeItem;
+  var oKeyFn = P.key, oLenDesc = Object.getOwnPropertyDescriptor(P, 'length');
   var K_FORA = 'zelo_lsseg_fora';        // chaves que estão só na IndexedDB (lista pequena)
   var K_SESS = 'zelo_lsseg_sessao';      // cópia temporária (sessionStorage) para recarregar sem perdas
   var K_RECARREGOU = 'zelo_lsseg_recarregou';
@@ -48,7 +49,7 @@
   } catch (e) {}
 
   // ── IndexedDB ──
-  var dbP = null;
+  var dbP = null, idbIndisponivel = false;
   function db() {
     if (dbP) return dbP;
     dbP = new Promise(function (res) {
@@ -59,6 +60,7 @@
       req.onerror = req.onblocked = function () { res(null); };
       setTimeout(function () { res(null); }, 8000);
     });
+    dbP.then(function (d) { idbIndisponivel = !d; });
     return dbP;
   }
   function idbOp(modo, fn) {
@@ -80,14 +82,20 @@
       idbOp('readwrite', function (st) { Object.keys(lote).forEach(function (kk) { st.put({ v: lote[kk], em: Date.now() }, kk); }); });
     }, 400);
   }
-  function tirarEspelho(k) { delete pendentes[k]; idbOp('readwrite', function (st) { st.delete(k); }); }
+  // Apagar não destrói a cópia: fica guardada como «apagada» (nunca volta sozinha,
+  // mas pode ser recuperada com ZeloLsSeguro.copia(chave)).
+  function tirarEspelho(k) {
+    delete pendentes[k];
+    idbOp('readwrite', function (st) { var r = st.get(k); r.onsuccess = function () { if (r.result) st.put({ v: r.result.v, em: r.result.em, apagadoEm: Date.now() }, k); }; });
+  }
 
   // Liberta espaço: tira do localStorage as cópias dispensáveis (já guardadas na
   // IndexedDB), das maiores para as menores, até caberem 'precisa' caracteres.
   function libertar(chaveAtual, precisa) {
     var cand = [];
-    for (var i = 0; i < LS.length; i++) {
-      var k = LS.key(i); if (!k || k === chaveAtual) continue;
+    var nReal = oLenDesc && oLenDesc.get ? oLenDesc.get.call(LS) : 0;
+    for (var i = 0; i < nReal; i++) {
+      var k = oKeyFn.call(LS, i); if (!k || k === chaveAtual) continue;
       if (!DISPENSAVEIS.some(function (re) { return re.test(k); })) continue;
       var v = oGet.call(LS, k); if (v == null) continue;
       cand.push([k, v]);
@@ -128,6 +136,9 @@
       espelhar(k, v);
       return;
     } catch (e2) {}
+    // Sem IndexedDB (ex.: modo privado) não há onde guardar: o erro segue para a
+    // página, como antes — nunca se finge que gravou.
+    if (idbIndisponivel) { var err = new Error('Sem espaço para gravar «' + k + '» neste navegador.'); err.name = 'QuotaExceededError'; throw err; }
     // Último recurso: fica na IndexedDB e em memória (a página continua a lê-lo).
     memoria[k] = v; fora[k] = 1; gravarFora(Object.keys(fora));
     idbOp('readwrite', function (st) { st.put({ v: v, em: Date.now() }, k); });
@@ -153,6 +164,50 @@
     return r;
   };
 
+  // ── Vista completa: o que está só na IndexedDB também aparece ──
+  // Object.keys(localStorage), localStorage.length, localStorage.key(i) e
+  // localStorage[chave] passam a incluir os registos que estão só na IndexedDB,
+  // para nenhuma página deixar de os ver (históricos, relatórios, cópias).
+  function chavesVisiveis() {
+    var l = [], vistas = {};
+    for (var i = 0; i < oLength(); i++) { var k = oKey(i); if (k != null && !vistas[k]) { vistas[k] = 1; l.push(k); } }
+    Object.keys(fora).forEach(function (k) { if (!vistas[k]) { vistas[k] = 1; l.push(k); } });
+    return l;
+  }
+  function oKey(i) { return oKeyFn.call(LS, i); }
+  function oLength() { return oLenDesc && oLenDesc.get ? oLenDesc.get.call(LS) : LS.length; }
+  P.key = function (i) { if (!eLS(this)) return oKeyFn.apply(this, arguments); var l = chavesVisiveis(); return i >= 0 && i < l.length ? l[i] : null; };
+  if (oLenDesc && oLenDesc.get && oLenDesc.configurable) {
+    Object.defineProperty(P, 'length', { configurable: true, enumerable: oLenDesc.enumerable, get: function () { return eLS(this) ? chavesVisiveis().length : oLenDesc.get.call(this); } });
+  }
+  var oClear = P.clear;
+  P.clear = function () { var r = oClear.apply(this, arguments); if (eLS(this)) { memoria = {}; fora = {}; try { oRem.call(LS, K_FORA); } catch (e) {} } return r; };
+  try {
+    var vista = new Proxy(LS, {
+      get: function (alvo, prop) {
+        if (typeof prop === 'symbol') { var vs = Reflect.get(alvo, prop); return typeof vs === 'function' ? vs.bind(alvo) : vs; }
+        if (prop === 'length') return chavesVisiveis().length;
+        if (prop in P) { var f = P[prop]; return typeof f === 'function' ? f.bind(alvo) : Reflect.get(alvo, prop); }
+        var v = P.getItem.call(alvo, prop);
+        return v === null ? undefined : v;
+      },
+      set: function (alvo, prop, valor) { if (typeof prop === 'symbol' || prop in P) return Reflect.set(alvo, prop, valor); P.setItem.call(alvo, prop, valor); return true; },
+      deleteProperty: function (alvo, prop) { P.removeItem.call(alvo, prop); return true; },
+      has: function (alvo, prop) { return (prop in alvo) || (typeof prop === 'string' && !!fora[prop]); },
+      ownKeys: function () { return chavesVisiveis(); },
+      getOwnPropertyDescriptor: function (alvo, prop) {
+        if (typeof prop !== 'string') return undefined;
+        // Listar chaves não é «ler o valor»: não conta como pedido antes do tempo.
+        var v = oGet.call(alvo, prop);
+        if (v === null && Object.prototype.hasOwnProperty.call(memoria, prop)) v = memoria[prop];
+        if (v === null && !fora[prop]) return undefined;
+        return { value: v === null ? '' : v, writable: true, enumerable: true, configurable: true };
+      }
+    });
+    var desc = Object.getOwnPropertyDescriptor(window, 'localStorage');
+    if (!desc || desc.configurable) Object.defineProperty(window, 'localStorage', { configurable: true, enumerable: true, get: function () { return vista; } });
+  } catch (e) { console.warn('ZELO: vista completa do localStorage indisponível neste navegador.', e); }
+
   // ── Ao abrir: valores que estão só na IndexedDB voltam para a memória ──
   var chavesFora = Object.keys(fora);
   var aCarregar = chavesFora.filter(function (k) { return !Object.prototype.hasOwnProperty.call(memoria, k); });
@@ -172,22 +227,36 @@
         if (pediu.length) {
           var jaRecarregou = false; try { jaRecarregou = sessionStorage.getItem(K_RECARREGOU) === location.pathname; } catch (e) {}
           if (!jaRecarregou) {
+            var podeRecarregar = true;
             try {
               var paraSessao = {}; pediu.forEach(function (k) { if (fora[k]) paraSessao[k] = res[k]; });
               if (Object.keys(paraSessao).length) sessionStorage.setItem(K_SESS, JSON.stringify(paraSessao));
               sessionStorage.setItem(K_RECARREGOU, location.pathname);
-            } catch (e) {}
-            location.reload();
-            return;
+            } catch (e) { podeRecarregar = false; try { sessionStorage.removeItem(K_SESS); } catch (x) {} }
+            if (podeRecarregar) { location.reload(); return; }
+            avisarRecarregar();
           }
         }
         try { sessionStorage.removeItem(K_RECARREGOU); } catch (e) {}
       });
   }
 
+  // Aviso discreto (os dados estão guardados; só o ecrã precisa de ser atualizado).
+  function avisarRecarregar() {
+    function mostrar() {
+      if (!document.body || document.getElementById('zelo-lsseg-aviso')) return;
+      var b = document.createElement('div'); b.id = 'zelo-lsseg-aviso';
+      b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483000;background:#0B1730;color:#fff;border-radius:12px;padding:10px 14px;font:600 13px Inter,Segoe UI,Arial,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:92vw';
+      b.innerHTML = '<span>Alguns registos guardados neste computador acabaram de carregar.</span><button type="button" style="background:#22D3EE;color:#0B1730;border:0;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer">Recarregar</button>';
+      b.querySelector('button').onclick = function () { location.reload(); };
+      document.body.appendChild(b);
+    }
+    if (document.body) mostrar(); else document.addEventListener('DOMContentLoaded', mostrar);
+  }
+
   window.ZeloLsSeguro = {
     // Diagnóstico: o que está só na IndexedDB e quanto ocupa o localStorage.
-    estado: function () { var t = 0; for (var i = 0; i < LS.length; i++) { var k = LS.key(i); t += k.length + (oGet.call(LS, k) || '').length; } return { usadoKB: Math.round(t * 2 / 1024), soNaIndexedDB: Object.keys(fora) }; },
+    estado: function () { var t = 0, nR = oLenDesc && oLenDesc.get ? oLenDesc.get.call(LS) : 0; for (var i = 0; i < nR; i++) { var k = oKeyFn.call(LS, i); t += k.length + (oGet.call(LS, k) || '').length; } return { usadoKB: Math.round(t * 2 / 1024), soNaIndexedDB: Object.keys(fora) }; },
     // Lê a cópia guardada na IndexedDB de uma chave (Promise).
     copia: function (k) { return idbOp('readonly', function (st) { return st.get(k); }).then(function (r) { return r ? r.v : null; }); }
   };
