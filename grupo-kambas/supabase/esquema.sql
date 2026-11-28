@@ -87,6 +87,21 @@ create table if not exists public.documento_itens (
 );
 create index if not exists documento_itens_doc_idx on public.documento_itens (documento_id);
 
+-- pagamentos de faturas (FT): cada pagamento, total ou parcial, é um Recibo (RC) com número próprio
+alter table public.documentos add column if not exists valor_pago integer not null default 0;
+create table if not exists public.recibos (
+  id bigint generated always as identity primary key,
+  numero integer not null unique,
+  documento_id bigint not null references public.documentos(id) on delete cascade,
+  data timestamptz not null default now(),
+  valor integer not null check (valor > 0),
+  forma_pagamento text not null,
+  utilizador_id uuid references public.perfis(id) on delete set null,
+  utilizador_nome text not null default '',
+  estado text not null default 'emitido' check (estado in ('emitido', 'anulado'))
+);
+create index if not exists recibos_doc_idx on public.recibos (documento_id);
+
 create table if not exists public.movimentos (
   id bigint generated always as identity primary key,
   data timestamptz not null default now(),
@@ -150,6 +165,10 @@ create policy ler on public.clientes for select to authenticated using (ativo())
 drop policy if exists ler on public.documentos;
 create policy ler on public.documentos for select to authenticated
   using (vendedor_id = auth.uid() or tem_permissao('ver_todas') or tem_permissao('relatorios'));
+drop policy if exists ler on public.recibos;
+alter table public.recibos enable row level security;
+create policy ler on public.recibos for select to authenticated
+  using (exists (select 1 from documentos d where d.id = documento_id));
 drop policy if exists ler on public.documento_itens;
 create policy ler on public.documento_itens for select to authenticated
   using (exists (select 1 from documentos d where d.id = documento_id));
@@ -187,7 +206,9 @@ language sql stable security invoker set search_path = public as $$
          || jsonb_build_object(
               'data', to_char(d.data at time zone 'Africa/Luanda', 'YYYY-MM-DD"T"HH24:MI:SS'),
               'pago_em', to_char(d.pago_em at time zone 'Africa/Luanda', 'YYYY-MM-DD"T"HH24:MI:SS'),
-              'itens', coalesce((select jsonb_agg(to_jsonb(i) order by i.id) from documento_itens i where i.documento_id = d.id), '[]'::jsonb))
+              'itens', coalesce((select jsonb_agg(to_jsonb(i) order by i.id) from documento_itens i where i.documento_id = d.id), '[]'::jsonb),
+              'recibos', coalesce((select jsonb_agg(to_jsonb(r) - 'data' || jsonb_build_object('data', to_char(r.data at time zone 'Africa/Luanda', 'YYYY-MM-DD"T"HH24:MI:SS'))
+                                   order by r.numero) from recibos r where r.documento_id = d.id), '[]'::jsonb))
   from documentos d where d.id = p_id
 $$;
 
@@ -346,6 +367,7 @@ begin
   end if;
   v_nota := case when trim(coalesce(p_motivo, '')) <> '' then 'ANULADA: ' || trim(p_motivo) else 'ANULADA' end;
   update documentos set estado = 'anulada', observacoes = trim(both E'\n' from observacoes || E'\n' || v_nota) where id = p_id;
+  update recibos set estado = 'anulado' where documento_id = p_id and estado = 'emitido';
   return _doc_json(p_id);
 end $$;
 
@@ -371,18 +393,33 @@ begin
   return v_novo;
 end $$;
 
-create or replace function public.registar_pagamento(p_id bigint, p_forma text) returns jsonb
+drop function if exists public.registar_pagamento(bigint, text);
+create or replace function public.registar_pagamento(p_id bigint, p_forma text, p_valor integer default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_d documentos;
+declare v_eu perfis; v_d documentos; v_falta integer; v_valor integer; v_cfg jsonb; v_num integer;
 begin
-  perform exigir('vender');
+  v_eu := exigir('vender');
   select * into v_d from documentos where id = p_id for update;
   if not found or v_d.tipo <> 'FT' then perform _erro('Fatura não encontrada.'); end if;
   if not _pode_ver(v_d) then perform _erro('Não tem permissão para esta fatura.'); end if;
   if v_d.estado <> 'emitida' then perform _erro('Fatura anulada.'); end if;
-  if v_d.pago then perform _erro('Esta fatura já está paga.'); end if;
+  v_falta := v_d.total - v_d.valor_pago;
+  if v_d.pago or v_falta <= 0 then perform _erro('Esta fatura já está paga.'); end if;
+  v_valor := coalesce(p_valor, v_falta);
+  if v_valor <= 0 then perform _erro('Indique o valor recebido.'); end if;
+  if v_valor > v_falta then
+    perform _erro(format('O valor recebido é maior do que o que falta pagar (%s Kz).', replace(to_char(v_falta, 'FM999,999,999'), ',', '.')));
+  end if;
   if p_forma is null or not (cfg_valor('formas_pagamento') ? p_forma) then perform _erro('Escolha a forma de pagamento.'); end if;
-  update documentos set pago = true, pago_em = now(), forma_pagamento = p_forma where id = p_id;
+  select valor into v_cfg from config where chave = 'numeracao' for update;
+  select greatest(coalesce((v_cfg ->> 'RC')::integer, 1), coalesce(max(numero), 0) + 1) into v_num from recibos;
+  update config set valor = jsonb_set(valor, '{RC}', to_jsonb(v_num + 1)) where chave = 'numeracao';
+  insert into recibos (numero, documento_id, valor, forma_pagamento, utilizador_id, utilizador_nome)
+  values (v_num, p_id, v_valor, p_forma, v_eu.id, v_eu.nome);
+  update documentos set valor_pago = valor_pago + v_valor, forma_pagamento = p_forma,
+         pago = (valor_pago + v_valor >= total),
+         pago_em = case when valor_pago + v_valor >= total then now() else pago_em end
+   where id = p_id;
   return _doc_json(p_id);
 end $$;
 
@@ -541,9 +578,10 @@ begin
   end if;
   if d ? 'numeracao' then
     for v_k in select jsonb_object_keys(d -> 'numeracao') loop
-      if v_k not in ('FR', 'FT', 'PP') then continue; end if;
+      if v_k not in ('FR', 'FT', 'PP', 'RC') then continue; end if;
       v_n := (d -> 'numeracao' ->> v_k)::integer;
-      select coalesce(max(numero), 0) into v_maior from documentos where tipo = v_k;
+      if v_k = 'RC' then select coalesce(max(numero), 0) into v_maior from recibos;
+      else select coalesce(max(numero), 0) into v_maior from documentos where tipo = v_k; end if;
       if v_n is null or v_n <= v_maior then
         perform _erro(format('O próximo número de %s tem de ser maior que %s.', v_k, lpad(v_maior::text, 4, '0')));
       end if;
@@ -594,12 +632,12 @@ revoke execute on function public._erro(text), public._mover(bigint, text, integ
 revoke execute on function public._doc_json(bigint) from public, anon;
 grant execute on function public._doc_json(bigint) to authenticated;
 revoke execute on function public.registar_documento(jsonb), public.anular_documento(bigint, text),
-  public.converter_proforma(bigint, text, text), public.registar_pagamento(bigint, text), public.movimento_stock(jsonb),
+  public.converter_proforma(bigint, text, text), public.registar_pagamento(bigint, text, integer), public.movimento_stock(jsonb),
   public.contagem_stock(jsonb, text), public.guardar_produto(jsonb, bigint), public.remover_produto(bigint),
   public.guardar_cliente(jsonb, bigint), public.remover_cliente(bigint), public.guardar_config(jsonb), public.estado()
   from public, anon;
 grant execute on function public.registar_documento(jsonb), public.anular_documento(bigint, text),
-  public.converter_proforma(bigint, text, text), public.registar_pagamento(bigint, text), public.movimento_stock(jsonb),
+  public.converter_proforma(bigint, text, text), public.registar_pagamento(bigint, text, integer), public.movimento_stock(jsonb),
   public.contagem_stock(jsonb, text), public.guardar_produto(jsonb, bigint), public.remover_produto(bigint),
   public.guardar_cliente(jsonb, bigint), public.remover_cliente(bigint), public.guardar_config(jsonb), public.estado()
   to authenticated;
@@ -609,7 +647,7 @@ grant execute on function public.precisa_configurar() to anon, authenticated;
 do $$
 declare t text;
 begin
-  foreach t in array array['produtos', 'clientes', 'documentos', 'movimentos', 'config', 'perfis'] loop
+  foreach t in array array['produtos', 'clientes', 'documentos', 'movimentos', 'config', 'perfis', 'recibos'] loop
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = t) then
       execute format('alter publication supabase_realtime add table public.%I', t);
     end if;
@@ -861,3 +899,7 @@ grant execute on function public.guardar_seccao(text, boolean) to authenticated;
 
 -- secções novas pedidas pela loja
 select public._garantir_seccao(s) from unnest(array['Electrodomésticos', 'CCTV & Segurança', 'Material de Papelaria']) s;
+
+-- pagamentos parciais: faturas já pagas antes desta versão e numeração dos recibos
+update public.documentos set valor_pago = total where tipo = 'FT' and pago and valor_pago = 0;
+update public.config set valor = valor || '{"RC": 1}'::jsonb where chave = 'numeracao' and not (valor ? 'RC');

@@ -41,12 +41,12 @@ const precoCurto = p => p.modo === "consulta" ? "Por consulta" : (p.modo === "a_
 
 const TIPOS_DOC = { FR: "Fatura-Recibo", FT: "Fatura", PP: "Fatura Pró-forma" };
 const TITULO_DOC = { FR: "FATURA-RECIBO", FT: "FATURA", PP: "FATURA PRÓ-FORMA" };
-const COR_DOC = { FR: [30, 138, 90], FT: [168, 100, 0], PP: [11, 106, 128] };
+const COR_DOC = { FR: [30, 138, 90], FT: [168, 100, 0], PP: [11, 106, 128], RC: [20, 112, 82] };
 function significadoDoc(f) {
   if (f.estado === "anulada") return "Documento anulado: sem valor";
   if (f.estado === "convertida") return "Pró-forma já convertida em fatura";
   if (f.tipo === "FR") return "Pagamento recebido: vale como fatura e recibo";
-  if (f.tipo === "FT") return f.pago ? `Paga em ${dataPt(f.pago_em)}` : "Pagamento pendente";
+  if (f.tipo === "FT") return f.pago ? `Paga em ${dataPt(f.pago_em)}` : pagoDe(f) > 0 ? `Pago ${kz(pagoDe(f))} · falta ${kz(f.total - pagoDe(f))}` : "Pagamento pendente";
   return "Orçamento: não serve de fatura nem de recibo";
 }
 /* campo de senha com botão para mostrar/esconder */
@@ -64,12 +64,57 @@ const pode = p => !!(E && E.eu && E.eu.perm && E.eu.perm[p]);
 const docs = () => (pode("ver_todas") || pode("relatorios")) ? E.faturas : E.faturas.filter(f => f.vendedor_id === E.eu.id);
 /* contam para faturação: FR e FT emitidas (pró-formas não) */
 const emitidas = () => docs().filter(f => f.tipo !== "PP" && f.estado === "emitida");
+/* pagamentos: FR paga logo; FT pode receber vários pagamentos (recibos RC) até ficar paga */
+const pagoDe = f => f.tipo === "FR" ? f.total : f.tipo === "FT" ? (f.valor_pago ?? (f.pago ? f.total : 0)) : 0;
+const emFalta = f => f.tipo === "FT" && f.estado === "emitida" && !f.pago && !f.pendente ? Math.max(0, f.total - pagoDe(f)) : 0;
+const rcNum = r => `RC ${nf(r.numero)}`;
+/* lista vazia com desenho simples e um botão para começar */
+const vazio = (ic, titulo, texto = "", acao = "") => `<div class="vazio"><div class="vz-ilu" aria-hidden="true"><span class="vz-c"></span><span class="vz-d d1"></span><span class="vz-d d2"></span><span class="vz-d d3"></span><span class="vz-ic">${icon(ic)}</span></div><b>${titulo}</b>${texto ? `<p>${texto}</p>` : ""}${acao}</div>`;
+/* pró-forma: quantos dias faltam até ao fim da validade */
+function validadePP(f) {
+  if (f.tipo !== "PP" || !f.validade) return null;
+  const dias = Math.round((Date.parse(f.validade + "T12:00:00") - Date.parse(hoje() + "T12:00:00")) / 864e5);
+  const total = Math.max(1, Math.round((Date.parse(f.validade + "T12:00:00") - Date.parse(String(f.data).slice(0, 10) + "T12:00:00")) / 864e5));
+  const txt = dias > 1 ? `faltam ${dias} dias` : dias === 1 ? "expira amanhã" : dias === 0 ? "expira hoje" : `expirou há ${-dias} dia${dias === -1 ? "" : "s"}`;
+  return { dias, total, txt, expirada: dias < 0, perto: dias >= 0 && dias <= 3 };
+}
+function normalizarDocs() {
+  E.config.numeracao = { RC: 1, ...(E.config.numeracao || {}) };
+  for (const f of E.faturas) { f.recibos = f.recibos || []; if (f.valor_pago == null) f.valor_pago = f.tipo === "FT" && f.pago ? f.total : 0; }
+}
+/* valor por extenso (português), ex.: 78 990 → "setenta e oito mil novecentos e noventa kwanzas" */
+function porExtenso(n) {
+  n = Math.round(Math.abs(n || 0));
+  if (!n) return "zero kwanzas";
+  const U = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "catorze", "quinze", "dezasseis", "dezassete", "dezoito", "dezanove"];
+  const D = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+  const C = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+  const ate999 = x => {
+    if (x === 100) return "cem";
+    const c = Math.floor(x / 100), r = x % 100, p = [];
+    if (c) p.push(C[c]);
+    if (r) p.push(r < 20 ? U[r] : D[Math.floor(r / 10)] + (r % 10 ? " e " + U[r % 10] : ""));
+    return p.join(" e ");
+  };
+  const g = []; for (let x = n; x > 0; x = Math.floor(x / 1000)) g.push(x % 1000);
+  const partes = [];
+  for (let i = g.length - 1; i >= 0; i--) {
+    const v = g[i]; if (!v) continue;
+    const t = i === 0 ? ate999(v) : i === 1 ? (v === 1 ? "mil" : ate999(v) + " mil")
+      : i === 2 ? ate999(v) + (v === 1 ? " milhão" : " milhões") : ate999(v) + " mil milhões";
+    partes.push({ t, v, i });
+  }
+  let s = partes[0].t;
+  for (let k = 1; k < partes.length; k++) { const q = partes[k]; s += (k === partes.length - 1 && (q.v < 100 || q.v % 100 === 0)) ? " e " + q.t : " " + q.t; }
+  return s + (n >= 1e6 && n % 1e6 === 0 ? " de kwanzas" : n === 1 ? " kwanza" : " kwanzas");
+}
+const extenso = n => { const t = porExtenso(n); return t.charAt(0).toUpperCase() + t.slice(1); };
 function estadoDoc(f) {
   if (f.pendente) return f.erro ? ["Não aceite", "bad"] : ["Por enviar", "warn"];
   if (f.estado === "anulada") return ["Anulada", "bad"];
   if (f.estado === "convertida") return ["Convertida", ""];
-  if (f.tipo === "PP") return ["Em aberto", "brand"];
-  if (f.tipo === "FT" && !f.pago) return ["Por pagar", "warn"];
+  if (f.tipo === "PP") { const v = validadePP(f); return v && v.expirada ? ["Expirada", "bad"] : v && v.perto ? [v.dias === 0 ? "Expira hoje" : `Expira em ${v.dias} d`, "warn"] : ["Em aberto", "brand"]; }
+  if (f.tipo === "FT" && !f.pago) return pagoDe(f) > 0 ? ["Pago em parte", "warn"] : ["Por pagar", "warn"];
   return ["Paga", "ok"];
 }
 const PERMISSOES = [
@@ -97,7 +142,7 @@ function permDe(u) {
 function guardarLocal() { try { localStorage.setItem(CHAVE, JSON.stringify(E)); } catch (e) { /* sem armazenamento: só em memória */ } }
 const Local = {
   novo() {
-    E = { config: { empresa: SEED.empresa, formas_pagamento: SEED.formas, seccoes: SEED.seccoes, seccoes_cod: SEED.seccoes_cod, numeracao: { FR: 1, FT: 1, PP: 1 }, validade_proforma: 15 },
+    E = { config: { empresa: SEED.empresa, formas_pagamento: SEED.formas, seccoes: SEED.seccoes, seccoes_cod: SEED.seccoes_cod, numeracao: { FR: 1, FT: 1, PP: 1, RC: 1 }, validade_proforma: 15 },
           produtos: [], clientes: [], faturas: [], movimentos: [], _seq: { p: 0, c: 0, f: 0, i: 0, m: 0, u: 2 },
           utilizadores: [
             { id: "u1", nome: "Yuri Ventura", utilizador: "admin", papel: "admin", permissoes: {}, ativo: true },
@@ -226,7 +271,7 @@ const Local = {
     if (tipo === "PP") { const v = new Date(agora.slice(0, 10) + "T12:00:00"); v.setDate(v.getDate() + (E.config.validade_proforma || 15)); validade = isoLocal(v).slice(0, 10); }
     const f = { id: ++E._seq.f, tipo, numero, data: agora, cliente_id: cli.id, cliente_nome: cli.nome, cliente_nif: cli.nif, cliente_endereco: cli.endereco, cliente_telefone: cli.telefone,
       vendedor_id: eu.id, vendedor_nome: eu.nome, forma_pagamento: forma, subtotal, desconto, total: subtotal - desconto, observacoes: (d.observacoes || "").trim(),
-      estado: "emitida", pago: tipo === "FR", pago_em: tipo === "FR" ? agora : null, validade, origem_id: d.origem_id || null,
+      estado: "emitida", pago: tipo === "FR", pago_em: tipo === "FR" ? agora : null, validade, origem_id: d.origem_id || null, valor_pago: 0, recibos: [],
       itens: linhas.map(l => ({ ...l, id: ++E._seq.i })) };
     E.faturas.push(f);
     if (tipo !== "PP") linhas.forEach(l => { if (precisa[l.produto_id]) this.mover(l.produto_id, "saida", l.qtd, "Venda", docNum(f), data); });
@@ -242,6 +287,7 @@ const Local = {
     if (f.tipo !== "PP") f.itens.forEach(it => { const p = produto(it.produto_id); if (p && p.tipo === "produto") this.mover(p.id, "entrada", it.qtd, "Documento anulado", docNum(f)); });
     if (f.tipo !== "PP") f.itens.forEach(it => { if (it.operador_id) this.moverSaldo(it.operador_id, "anulacao", it.total, it.custo || 0, "Documento anulado", docNum(f)); });
     f.estado = "anulada";
+    (f.recibos || []).forEach(r => { if (r.estado === "emitido") r.estado = "anulado"; });
     f.observacoes = `${f.observacoes}\n${motivo.trim() ? "ANULADA: " + motivo.trim() : "ANULADA"}`.trim();
     return f;
   },
@@ -258,15 +304,26 @@ const Local = {
     pp.estado = "convertida"; pp.observacoes = `${pp.observacoes}\nConvertida em ${docNum(novo)}`.trim();
     return novo;
   },
-  registarPagamento(id, forma) {
-    this.exigir("vender");
+  registarPagamento(id, forma, valor = null) {
+    const eu = this.exigir("vender");
     const f = byId(E.faturas, id);
     if (!f || f.tipo !== "FT") falha("Fatura não encontrada.");
     if (!this.podeVer(f)) falha("Não tem permissão para esta fatura.");
     if (f.estado !== "emitida") falha("Fatura anulada.");
-    if (f.pago) falha("Esta fatura já está paga.");
+    f.valor_pago = pagoDe(f); f.recibos = f.recibos || [];
+    const falta = f.total - f.valor_pago;
+    if (f.pago || falta <= 0) falha("Esta fatura já está paga.");
+    const v = valor == null || valor === "" ? falta : inteiro(valor);
+    if (!(v > 0)) falha("Indique o valor recebido.");
+    if (v > falta) falha(`O valor recebido é maior do que o que falta pagar (${kz(falta)}).`);
     if (!forma || !E.config.formas_pagamento.includes(forma)) falha("Escolha a forma de pagamento.");
-    Object.assign(f, { pago: true, pago_em: isoLocal(), forma_pagamento: forma });
+    const todos = E.faturas.flatMap(x => x.recibos || []);
+    const numero = Math.max(E.config.numeracao.RC || 1, Math.max(0, ...todos.map(r => r.numero)) + 1);
+    E.config.numeracao.RC = numero + 1;
+    const agora = isoLocal();
+    f.recibos.push({ id: numero, numero, documento_id: f.id, data: agora, valor: v, forma_pagamento: forma, utilizador_id: eu.id, utilizador_nome: eu.nome, estado: "emitido" });
+    f.valor_pago += v; f.forma_pagamento = forma;
+    if (f.valor_pago >= f.total) { f.pago = true; f.pago_em = agora; }
     return f;
   },
   movimentoStock(d) {
@@ -367,7 +424,7 @@ const Local = {
       E.config.empresa = { ...E.config.empresa, ...e };
     }
     if (d.numeracao) for (const [k, v] of Object.entries(d.numeracao)) {
-      const n = inteiro(v), maior = Math.max(0, ...E.faturas.filter(f => f.tipo === k).map(f => f.numero));
+      const n = inteiro(v), maior = Math.max(0, ...(k === "RC" ? E.faturas.flatMap(f => (f.recibos || []).map(r => r.numero)) : E.faturas.filter(f => f.tipo === k).map(f => f.numero)));
       if (!(n > maior)) falha(`O próximo número de ${k} tem de ser maior que ${nf(maior)}.`);
       E.config.numeracao[k] = n;
     }
@@ -447,6 +504,7 @@ function montarE() {
   E = JSON.parse(JSON.stringify(base));
   E.faturas = E.faturas || []; E.movimentos = E.movimentos || []; E.utilizadores = E.utilizadores || [];
   E.operadores = E.operadores || []; E.movimentos_saldo = E.movimentos_saldo || [];
+  normalizarDocs();
   for (const it of fila) {
     if (it.tipo === "cliente") { E.clientes.push({ ...it.dados, id: it.tmp, ativo: true, pendente: true }); continue; }
     const d = it.dados;
@@ -572,7 +630,7 @@ const RPC = {
   registarDocumento: d => ["registar_documento", { d }],
   anularDocumento: (id, motivo) => ["anular_documento", { p_id: id, p_motivo: motivo || "" }],
   converterProforma: (id, tipo, forma) => ["converter_proforma", { p_id: id, p_tipo: tipo, p_forma: forma || null }],
-  registarPagamento: (id, forma) => ["registar_pagamento", { p_id: id, p_forma: forma }],
+  registarPagamento: (id, forma, valor) => ["registar_pagamento", { p_id: id, p_forma: forma, p_valor: valor ?? null }],
   movimentoStock: d => ["movimento_stock", { d }],
   contagemStock: (itens, motivo) => ["contagem_stock", { p_itens: itens, p_motivo: motivo || "Contagem de stock" }],
   guardarProduto: (d, id) => ["guardar_produto", { d, p_id: id || null }],
@@ -710,7 +768,7 @@ function quando(iso) {
 }
 /* lista de documentos em cartões: no telemóvel não sai do ecrã */
 function listaDocs(lista) {
-  if (!lista.length) return `<div class="empty">Ainda não há documentos.</div>`;
+  if (!lista.length) return vazio("receipt", "Ainda não há documentos", "As faturas, os recibos e as pró-formas aparecem aqui.", pode("vender") ? `<a class="btn pri" href="#vender">${icon("plus")}Fazer a primeira venda</a>` : "");
   return `<div class="dlist">${lista.map(f => { const [et, ec] = estadoDoc(f); return `<button class="drow ${f.estado === "anulada" ? "anulada" : ""}" data-act="ver-fatura" data-id="${f.id}">
     <span class="dtipo t-${f.tipo}">${f.tipo}</span>
     <span class="dmeio"><b>${esc(f.cliente_nome)}</b><small>${docNum(f)} · ${quando(f.data)}</small></span>
@@ -723,7 +781,7 @@ function vPainel() {
   const deHoje = fs.filter(f => diaDe(f.data) === h), deOntem = fs.filter(f => diaDe(f.data) === ontem), doMes = fs.filter(f => f.data.startsWith(mes));
   const vHoje = soma(deHoje), vOntem = soma(deOntem);
   const variacao = vOntem ? Math.round((vHoje - vOntem) / vOntem * 100) : null;
-  const porReceber = fs.filter(f => f.tipo === "FT" && !f.pago);
+  const porReceber = fs.filter(f => emFalta(f) > 0);
   const ppAbertas = docs().filter(f => f.tipo === "PP" && f.estado === "emitida");
   const alertas = pode("stock") ? E.produtos.filter(p => estadoStock(p) && estadoStock(p) !== "ok").sort((a, b) => a.stock - b.stock) : [];
   const nd = ini.dias;
@@ -746,13 +804,13 @@ function vPainel() {
   ].filter(Boolean);
 
   const atencao = [
-    ...porReceber.slice(0, 3).map(f => `<div class="aten"><span class="aic warn">${icon("receipt")}</span><span class="atx"><b>${docNum(f)} por pagar</b><small>${esc(f.cliente_nome)} · ${kz(f.total)}</small></span>
+    ...porReceber.slice(0, 3).map(f => `<div class="aten"><span class="aic warn">${icon("receipt")}</span><span class="atx"><b>${docNum(f)} ${pagoDe(f) > 0 ? "pago em parte" : "por pagar"}</b><small>${esc(f.cliente_nome)} · falta ${kz(emFalta(f))}</small></span>
       <button class="btn sm" data-act="${meu(f) ? "pagar" : "ver-fatura"}" data-id="${f.id}">${meu(f) ? "Receber" : "Ver"}</button></div>`),
     alertas.length ? `<div class="aten"><span class="aic bad">${icon("box")}</span><span class="atx"><b>${alertas.length} produto${alertas.length === 1 ? "" : "s"} com stock baixo</b><small>${esc(alertas[0].nome)}: ${alertas[0].stock <= 0 ? "esgotado" : "só " + alertas[0].stock + " un."}</small></span>
       <a class="btn sm" href="#stock">Repor</a></div>` : "",
     ...saldoBaixo.slice(0, 3).map(o => `<div class="aten"><span class="aic ${opEstado(o)}">${opIcon(o)}</span><span class="atx"><b>Saldo ${esc(o.nome)} ${o.saldo <= 0 ? "esgotado" : "baixo"}</b><small>Restam ${kz(o.saldo)}</small></span>
       <button class="btn sm" data-act="carregar-saldo" data-id="${o.id}">Carregar</button></div>`),
-    ppAbertas.length ? `<div class="aten"><span class="aic brand">${icon("receipt")}</span><span class="atx"><b>${ppAbertas.length} pró-forma${ppAbertas.length === 1 ? "" : "s"} em aberto</b><small>${kz(soma(ppAbertas))} orçados</small></span>
+    ppAbertas.length ? `<div class="aten"><span class="aic ${ppAbertas.some(f => validadePP(f)?.perto || validadePP(f)?.expirada) ? "warn" : "brand"}">${icon("receipt")}</span><span class="atx"><b>${ppAbertas.length} pró-forma${ppAbertas.length === 1 ? "" : "s"} em aberto</b><small>${(n => n ? `${n} a expirar ou expirada${n === 1 ? "" : "s"} · ` : "")(ppAbertas.filter(f => validadePP(f)?.perto || validadePP(f)?.expirada).length)}${kz(soma(ppAbertas))} orçados</small></span>
       <a class="btn sm" href="#faturas" data-act="ver-abertas">Ver</a></div>` : "",
     pode("admin") && (diasDesdeCopia() === null || diasDesdeCopia() >= 7) ? `<div class="aten"><span class="aic brand">${icon("down")}</span><span class="atx"><b>Fazer cópia de segurança</b><small>${diasDesdeCopia() === null ? "Ainda não há nenhuma cópia neste aparelho" : `A última foi há ${diasDesdeCopia()} dias`}</small></span>
       <button class="btn sm" data-act="exportar-dados" data-espera="A preparar…">Exportar</button></div>` : "",
@@ -772,7 +830,7 @@ function vPainel() {
         <span class="ft">${deHoje.length} documento${deHoje.length === 1 ? "" : "s"}${variacao === null ? "" : ` · <b class="${variacao >= 0 ? "sobe" : "desce"}">${variacao >= 0 ? "▲" : "▼"} ${Math.abs(variacao)}%</b> face a ontem`}</span>
         ${pode("vender") ? `<a class="btn pri big kpi-venda" href="#vender">${icon("plus")}Nova venda</a>` : ""}</div>
       <div class="kpi"><span class="lab">Este mês</span><span class="val num">${fmt(soma(doMes))} <small>Kz</small></span><span class="ft">${doMes.length} faturas · média ${kz(doMes.length ? soma(doMes) / doMes.length : 0)}</span></div>
-      <div class="kpi"><span class="lab">Por receber</span><span class="val num" style="color:${porReceber.length ? "var(--warn)" : "inherit"}">${fmt(soma(porReceber))} <small>Kz</small></span><span class="ft">${porReceber.length} fatura${porReceber.length === 1 ? "" : "s"} por pagar</span></div>
+      <div class="kpi"><span class="lab">Por receber</span><span class="val num" style="color:${porReceber.length ? "var(--warn)" : "inherit"}">${fmt(porReceber.reduce((t, f) => t + emFalta(f), 0))} <small>Kz</small></span><span class="ft">${porReceber.length} fatura${porReceber.length === 1 ? "" : "s"} por pagar</span></div>
       ${pode("stock") ? `<div class="kpi k4"><span class="lab">Stock baixo</span><span class="val num" style="color:${alertas.length ? "var(--bad)" : "var(--ok)"}">${alertas.length} <small>produto${alertas.length === 1 ? "" : "s"}</small></span><span class="ft">${alertas.filter(p => p.stock <= 0).length ? alertas.filter(p => p.stock <= 0).length + " esgotado(s)" : "nenhum esgotado"}</span></div>`
         : `<div class="kpi k4"><span class="lab">Pró-formas em aberto</span><span class="val num">${ppAbertas.length}</span><span class="ft">${kz(soma(ppAbertas))}</span></div>`}
     </section>
@@ -814,7 +872,7 @@ function grafico(dias, valores) {
 
 /* ============================================================ documentos (FR / FT / PP) */
 function tabelaFaturas(lista, curta = false) {
-  if (!lista.length) return `<div class="empty">Nenhum documento encontrado.</div>`;
+  if (!lista.length) return vazio("search", "Nenhum documento encontrado", "Experimente outro período, estado ou palavra.");
   const comVend = pode("ver_todas") && !curta;
   return `<div class="tbl-wrap"><table class="t"><thead><tr><th>Nº</th><th>Data</th><th>Cliente</th>${comVend ? '<th class="hide-m">Vendedor</th>' : ""}<th class="r">Total</th><th>Estado</th></tr></thead><tbody>
     ${lista.map(f => { const [et, ec] = estadoDoc(f); return `<tr class="click ${f.estado === "anulada" ? "anulada" : ""}" data-act="ver-fatura" data-id="${f.id}">
@@ -845,7 +903,7 @@ function vFaturas() {
       (filtroF.periodo === "tudo" || (filtroF.periodo === "hoje" ? diaDe(f.data) === h : filtroF.periodo === "mes" ? f.data.startsWith(h.slice(0, 7)) : diaDe(f.data) >= d7)));
     const tot = l.filter(f => f.tipo !== "PP" && f.estado === "emitida").reduce((s, f) => s + f.total, 0);
     $("#f-res").textContent = `${l.length} documento${l.length === 1 ? "" : "s"} · faturado ${kz(tot)}`;
-    $("#f-lista").innerHTML = `<div class="so-d">${tabelaFaturas(l)}</div><div class="so-m">${listaDocs(l)}</div>`;
+    $("#f-lista").innerHTML = !l.length ? (docs().length ? vazio("search", "Nenhum documento encontrado", "Experimente outro período, estado ou palavra.") : listaDocs(l)) : `<div class="so-d">${tabelaFaturas(l)}</div><div class="so-m">${listaDocs(l)}</div>`;
   };
   $("#fq").oninput = upd; $("#fp").onchange = upd; $("#fe").onchange = upd; upd();
   vFaturas.upd = upd;
@@ -856,9 +914,9 @@ function papelFatura(f) {
   const titulo = TITULO_DOC[f.tipo];
   const carimbo = f.estado === "anulada" ? "ANULADA" : f.estado === "convertida" ? "CONVERTIDA" : "";
   const pagamento = f.tipo === "PP"
-    ? `<div class="fp"><div class="lb">Validade</div><div>Válida até <b>${dataPt(f.validade || "")}</b></div><div class="nota-pp">Documento de orçamento. Não serve de fatura nem de recibo.</div></div>`
+    ? `<div class="fp"><div class="lb">Validade</div><div>Válida até <b>${dataPt(f.validade || "")}</b>${f.estado === "emitida" && validadePP(f) ? ` <span style="color:${validadePP(f).expirada ? "#B42318" : "#6B8792"}">(${validadePP(f).txt})</span>` : ""}</div><div class="nota-pp">Documento de orçamento. Não serve de fatura nem de recibo.</div></div>`
     : `<div class="fp"><div class="lb">Forma de pagamento</div>${formas.map(m => `<div class="ck"><i>${m === f.forma_pagamento ? "✓" : ""}</i>${esc(m)}</div>`).join("")}
-        ${f.tipo === "FT" ? `<div class="estado-pag ${f.pago ? "pg" : ""}">${f.pago ? `Paga em ${dataPt(f.pago_em)}` : "Por pagar"}</div>` : ""}</div>`;
+        ${f.tipo === "FT" ? `<div class="estado-pag ${f.pago ? "pg" : ""}">${f.pago ? `Paga em ${dataPt(f.pago_em)}` : pagoDe(f) > 0 ? `Pago ${kz(pagoDe(f))} · falta ${kz(f.total - pagoDe(f))}` : "Por pagar"}</div>` : ""}</div>`;
   return `<div class="paper"><div class="pp">
     <div class="tipo-faixa f-${carimbo ? "anulada" : f.tipo}"><b>${titulo}${carimbo ? ` · ${carimbo}` : ""}</b><span>${significadoDoc(f)}</span></div>
     <div class="hd">
@@ -877,6 +935,7 @@ function papelFatura(f) {
     <div class="bt">${pagamento}
       <div class="tt"><div><span class="lb">Subtotal</span><span class="num">${kz(f.subtotal)}</span></div><div><span class="lb">Desconto</span><span class="num">${kz(f.desconto)}</span></div><div class="g"><span class="lb">${{ FR: "Total pago", FT: "Total a pagar", PP: "Total" }[f.tipo]}</span><b class="num">${kz(f.total)}</b></div></div>
     </div>
+    <div class="ext"><span class="lb">Valor por extenso</span> ${esc(extenso(f.total))}</div>
     <div class="obs"><div class="lb">Observações</div><div>${esc(f.observacoes)}</div></div>
     <div class="sig"><div><span class="vend">${esc(f.vendedor_nome)}</span>O vendedor / carimbo</div></div>
     <div class="ft"><b>${esc(emp.slogan)}</b><span class="num">${emp.contas && emp.contas[0] ? `${esc(emp.contas[0].banco)} &nbsp;${esc(emp.contas[0].iban)}` : ""}</span></div>
@@ -887,14 +946,51 @@ function verFatura(id, acabada = false) {
   const meu = (f.vendedor_id === E.eu.id || pode("ver_todas")) && !f.pendente;
   const acoes = [];
   if (f.estado === "emitida" && f.tipo === "PP" && meu && pode("vender")) acoes.push(`<button class="btn pri" data-act="converter" data-id="${f.id}">Converter em fatura</button>`);
-  if (f.estado === "emitida" && f.tipo === "FT" && !f.pago && meu) acoes.push(`<button class="btn pri" data-act="pagar" data-id="${f.id}">Registar pagamento</button>`);
+  if (f.estado === "emitida" && f.tipo === "FT" && !f.pago && meu) acoes.push(`<button class="btn pri" data-act="pagar" data-id="${f.id}">${pagoDe(f) > 0 ? "Receber o resto" : "Registar pagamento"}</button>`);
   abrir(`<div class="sheet wide"><div class="sheet-h"><h2>${TIPOS_DOC[f.tipo]} ${docNum(f)}</h2><button class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
-    <div class="sheet-b">${acabada ? cabecalhoEmitida(f, typeof acabada === "object" ? acabada : {}) : ""}${papelFatura(f)}
+    <div class="sheet-b">${acabada ? cabecalhoEmitida(f, typeof acabada === "object" ? acabada : {}) : ""}${painelPagamentos(f)}${painelProforma(f)}${papelFatura(f)}
       ${f.pendente ? `<div class="note warn">${f.erro ? `O servidor não aceitou este documento: ${esc(f.erro)}` : "Feito sem internet. O número oficial é atribuído quando a ligação voltar; o PDF fica disponível depois disso."}</div>` : ""}</div>
     <div class="sheet-f">${f.estado === "emitida" && pode("anular") && !acabada && !f.pendente ? `<button class="btn danger" data-act="anular" data-id="${f.id}">Anular</button>` : ""}<span class="sp"></span>
-      <button class="btn" data-act="copiar-fatura" data-id="${f.id}">Copiar resumo</button>
+      ${pode("vender") && !f.pendente ? `<button class="btn" data-act="duplicar" data-id="${f.id}" title="Nova venda com os mesmos itens">${icon("plus")}Duplicar</button>` : ""}<button class="btn" data-act="copiar-fatura" data-id="${f.id}">Copiar resumo</button>
       ${f.pendente ? "" : `<button class="btn" data-act="pdf-fatura" data-id="${f.id}" data-espera="A gerar PDF…">${icon("down")}PDF</button><button class="btn" data-act="imprimir" data-id="${f.id}" data-espera="A preparar…">${icon("print")}Imprimir</button>`}
       ${acabada ? acoes.join("").replaceAll('class="btn pri"', 'class="btn"') : acoes.join("")}${acabada ? `<button class="btn pri" data-act="nova-venda">${icon("plus")}Nova venda</button>` : ""}</div></div>`);
+}
+/* pró-forma: validade bem à vista e o passo seguinte */
+function painelProforma(f) {
+  const v = validadePP(f); if (!v || f.estado !== "emitida") return "";
+  const pct = Math.max(0, Math.min(100, Math.round((v.total - Math.max(0, v.dias)) / v.total * 100)));
+  return `<section class="pagos pp-val ${v.expirada ? "exp" : v.perto ? "perto" : ""}">
+    <div class="pp-linha"><span class="pp-ic">${icon(v.expirada ? "x" : "receipt")}</span><div><b>${v.expirada ? "Pró-forma expirada" : "Válida até " + dataPt(f.validade)}</b><small>${v.expirada ? `Terminou a ${dataPt(f.validade)} · ${v.txt}. Confirme os preços antes de converter.` : `${v.txt[0].toUpperCase() + v.txt.slice(1)} · quando o cliente confirmar, converta em fatura.`}</small></div></div>
+    <div class="pagos-barra" role="progressbar" aria-label="Tempo de validade passado" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+  </section>`;
+}
+/* nova venda com os mesmos itens (preços atuais do catálogo) e o mesmo cliente */
+function duplicar(id) {
+  const f = byId(E.faturas, id); if (!f) return;
+  const fazer = () => {
+    const itens = f.itens.map(i => {
+      const p = i.produto_id && !i.operador_id ? produto(i.produto_id) : null;
+      return p ? { produto_id: p.id, descricao: p.nome, qtd: i.qtd, preco_unit: p.modo === "consulta" ? i.preco_unit : precoPara(p, i.qtd), manual: false }
+        : { produto_id: null, operador_id: i.operador_id || null, referencia: i.referencia || "", descricao: i.descricao, qtd: i.qtd, preco_unit: i.preco_unit, manual: true };
+    });
+    Object.assign(venda, { tipo: f.tipo, itens, cliente_id: f.cliente_id && byId(E.clientes, f.cliente_id) ? String(f.cliente_id) : "", forma: "", desconto: f.desconto || 0, descModo: "kz", recebido: 0, obs: "", novoCli: null });
+    fechar(); if (location.hash === "#vender") render(); else location.hash = "#vender";
+    toast(`Itens de ${docNum(f)} no carrinho`, "ok", "Com os preços atuais do catálogo. Reveja e emita.");
+  };
+  if (venda.itens.length) confirmar("Substituir o carrinho?", `O carrinho atual tem <b>${venda.itens.length}</b> item(ns). Vão ser trocados pelos itens de ${docNum(f)}.`, "Substituir", async () => fazer());
+  else fazer();
+}
+/* resumo dos pagamentos de uma FT, por cima do papel: pago, em falta e os recibos */
+function painelPagamentos(f) {
+  if (f.tipo !== "FT" || f.pendente) return "";
+  const pago = pagoDe(f), falta = f.total - pago, recs = f.recibos || [], pct = Math.min(100, Math.round(pago / f.total * 100));
+  return `<section class="pagos ${f.pago ? "ok" : ""}">
+    <div class="pagos-top"><div><span class="lab">Pago</span><b class="num">${kz(pago)}</b></div><div><span class="lab">${f.pago ? "Situação" : "Em falta"}</span><b class="num ${f.pago ? "ok-txt" : "warn-txt"}">${f.pago ? "Paga" : kz(falta)}</b></div><div><span class="lab">Total</span><b class="num">${kz(f.total)}</b></div></div>
+    <div class="pagos-barra" role="progressbar" aria-label="Valor pago" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    ${recs.length ? `<div class="recs">${recs.map(r => `<button class="rec ${r.estado === "anulado" ? "anulado" : ""}" data-act="ver-recibo" data-id="${f.id}" data-n="${r.numero}">
+      <span class="rtag">RC</span><span class="dmeio"><b>${rcNum(r)}${r.estado === "anulado" ? " · anulado" : ""}</b><small>${dataPt(r.data)} ${horaPt(r.data)} · ${esc(r.forma_pagamento)}</small></span><b class="num">${kz(r.valor)}</b>${icon("right")}</button>`).join("")}</div>`
+      : pago > 0 ? `<small class="muted">Paga antes dos recibos numerados (sem recibo RC).</small>` : `<small class="muted">Ainda sem pagamentos. Cada pagamento recebido gera um recibo (RC).</small>`}
+  </section>`;
 }
 function anular(id) {
   const f = byId(E.faturas, id);
@@ -915,7 +1011,7 @@ function ligarEscolha(sel) {
 function converter(id) {
   const pp = byId(E.faturas, id);
   abrir(`<form class="sheet" id="frm"><div class="sheet-h"><h2>Converter ${docNum(pp)}</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
-    <div class="sheet-b"><p style="margin:0">Cria um documento novo com os mesmos itens, cliente e desconto (${kz(pp.total)}). Os produtos saem do stock agora.</p>
+    <div class="sheet-b">${validadePP(pp)?.expirada ? `<div class="note warn">Esta pró-forma expirou a ${dataPt(pp.validade)}. Os preços ficam como na pró-forma; se mudaram, use antes <b>Duplicar</b> (preços atuais).</div>` : ""}<p style="margin:0">Cria um documento novo com os mesmos itens, cliente e desconto (${kz(pp.total)}). Os produtos saem do stock agora.</p>
       <div class="field"><span>Converter em</span><div class="seg" id="cv-tipo"><button type="button" data-v="FR" aria-pressed="true">Fatura-Recibo (pago agora)</button><button type="button" data-v="FT" aria-pressed="false">Fatura (a pagar)</button></div></div>
       <div class="field" id="cv-forma-f"><span>Forma de pagamento</span>${escolherForma("cv-forma")}</div><div id="frm-err"></div></div>
     <div class="sheet-f"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri">Converter</button></div></form>`,
@@ -929,20 +1025,78 @@ function converter(id) {
   $("#cv-tipo").addEventListener("change", () => $("#cv-forma-f").hidden = tipoSel() !== "FR");
 }
 function pagar(id) {
-  const f = byId(E.faturas, id);
-  abrir(`<form class="sheet" id="frm"><div class="sheet-h"><h2>Pagamento de ${docNum(f)}</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
-    <div class="sheet-b"><p style="margin:0">Cliente: <b>${esc(f.cliente_nome)}</b> · Valor: <b>${kz(f.total)}</b></p>
+  const f = byId(E.faturas, id), falta = f.total - pagoDe(f);
+  abrir(`<form class="sheet" id="frm"><div class="sheet-h"><h2>Receber pagamento · ${docNum(f)}</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
+    <div class="sheet-b">
+      <div class="pg-resumo"><div><span>Cliente</span><b>${esc(f.cliente_nome)}</b></div><div><span>Total da fatura</span><b class="num">${kz(f.total)}</b></div>
+        ${pagoDe(f) ? `<div><span>Já pago</span><b class="num">${kz(pagoDe(f))}</b></div>` : ""}<div class="falta"><span>Em falta</span><b class="num">${kz(falta)}</b></div></div>
+      <label class="field"><span>Valor recebido agora</span><span class="kz-campo"><input class="f num kz-in" id="pg-valor" inputmode="numeric" autocomplete="off" value="${fmt(falta)}"><i>Kz</i></span></label>
+      <div class="rapidos" id="pg-rapidos"><button type="button" data-v="${falta}">Tudo (${kz(falta)})</button>${falta >= 2 ? `<button type="button" data-v="${Math.round(falta / 2)}">Metade (${kz(Math.round(falta / 2))})</button>` : ""}</div>
+      <div class="note" id="pg-prev"></div>
       <div class="field"><span>Forma de pagamento</span>${escolherForma("pg-forma")}</div><div id="frm-err"></div></div>
-    <div class="sheet-f"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri">Confirmar pagamento</button></div></form>`,
-    async () => { const forma = formaSel(); if (!forma) falha("Escolha a forma de pagamento."); await acao("registarPagamento", f.id, forma); fechar(); render(); toast(`${docNum(f)} paga`); verFatura(f.id); });
+    <div class="sheet-f"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri" data-espera="A registar…">${icon("check")}Confirmar e emitir recibo</button></div></form>`,
+    async () => {
+      const forma = formaSel(), v = inteiro($("#pg-valor").value);
+      if (!(v > 0)) falha("Indique o valor recebido.");
+      if (v > falta) falha(`O valor é maior do que o que falta pagar (${kz(falta)}).`);
+      if (!forma) falha("Escolha a forma de pagamento.");
+      const novo = await acao("registarPagamento", f.id, forma, v);
+      fechar(); render();
+      const r = (novo.recibos || [])[novo.recibos.length - 1];
+      toast(novo.pago ? `${docNum(f)} paga` : `Recebido ${kz(v)} · falta ${kz(novo.total - pagoDe(novo))}`, "ok");
+      if (r) verRecibo(novo.id, r.numero, true); else verFatura(novo.id);
+    });
   const formaSel = ligarEscolha("#pg-forma");
+  const prev = () => { const v = inteiro($("#pg-valor").value) || 0, fica = falta - v;
+    $("#pg-prev").innerHTML = v > falta ? `<b style="color:var(--bad)">Mais do que o que falta (${kz(falta)}).</b>` : v <= 0 ? "Escreva o valor recebido." : fica === 0 ? `A fatura fica <b>paga</b>. Sai o recibo de ${kz(v)}.` : `Pagamento parcial: fica a faltar <b>${kz(fica)}</b>. Sai um recibo de ${kz(v)}.`; };
+  $("#pg-valor").addEventListener("input", prev);
+  $("#pg-rapidos").onclick = e => { const b = e.target.closest("button"); if (!b) return; $("#pg-valor").value = fmt(+b.dataset.v); prev(); };
+  prev();
+}
+/* ---------- recibo (RC): comprovativo de cada pagamento de uma fatura */
+function dadosRecibo(f, num) {
+  const r = (f.recibos || []).find(x => String(x.numero) === String(num)); if (!r) return null;
+  const antes = (f.recibos || []).filter(x => x.numero < r.numero && x.estado === "emitido").reduce((t, x) => t + x.valor, 0)
+    + Math.max(0, pagoDe(f) - (f.recibos || []).filter(x => x.estado === "emitido").reduce((t, x) => t + x.valor, 0));   // pago antes dos recibos
+  return { r, antes, depois: Math.max(0, f.total - antes - r.valor) };
+}
+function papelRecibo(f, num) {
+  const d = dadosRecibo(f, num); if (!d) return "";
+  const { r, antes, depois } = d, emp = E.config.empresa, anul = r.estado === "anulado";
+  return `<div class="paper"><div class="pp">
+    <div class="tipo-faixa f-${anul ? "anulada" : "RC"}"><b>RECIBO${anul ? " · ANULADO" : ""}</b><span>Comprovativo de pagamento</span></div>
+    <div class="hd">
+      <div><img src="${LOGO_AZUL}" alt="Grupo Kambas"><div class="act">${esc(emp.actividade)}</div><div class="ct">${esc(emp.telefones)}<br>${esc(emp.email)}${emp.nif ? `<br>NIF ${esc(emp.nif)}` : ""}${emp.endereco ? `<br>${esc(emp.endereco)}` : ""}</div></div>
+      <div class="ttl"><span class="w w-RC">RECIBO</span><span class="n">Nº ${rcNum(r)}</span>${anul ? `<span class="an">ANULADO</span>` : ""}
+        <div class="dt"><div class="lb">Data</div><div class="num">${dataPt(r.data)} &nbsp;${horaPt(r.data)}</div></div></div>
+    </div>
+    <div class="cli">
+      <div><div class="lb">Recebemos de</div><div>${esc(f.cliente_nome)}</div></div>
+      <div><div class="lb">NIF</div><div>${esc(f.cliente_nif)}</div></div>
+    </div>
+    <div class="rc-valor"><div class="lb">A quantia de</div><b class="num">${kz(r.valor)}</b><div class="rc-ext">${esc(extenso(r.valor))}</div></div>
+    <table class="rc-tab"><thead><tr><th>Referente a</th><th class="rt">Total da fatura</th><th class="rt">Pago antes</th><th class="rt">Este recibo</th><th class="rt">Em falta</th></tr></thead>
+      <tbody><tr><td><b>${TIPOS_DOC[f.tipo]} ${docNum(f)}</b><br><span style="color:#6B8792">de ${dataPt(f.data)}</span></td><td class="rt num">${kz(f.total)}</td><td class="rt num">${kz(antes)}</td><td class="rt num"><b>${kz(r.valor)}</b></td><td class="rt num"><b>${depois ? kz(depois) : "Paga"}</b></td></tr></tbody></table>
+    <div class="bt"><div class="fp"><div class="lb">Forma de pagamento</div>${E.config.formas_pagamento.map(m => `<div class="ck"><i>${m === r.forma_pagamento ? "✓" : ""}</i>${esc(m)}</div>`).join("")}</div>
+      <div class="tt"><div class="g"><span class="lb">Valor recebido</span><b class="num">${kz(r.valor)}</b></div><div><span class="lb">Situação da fatura</span><span>${depois ? "Pago em parte" : "Paga"}</span></div></div></div>
+    <div class="sig"><div><span class="vend">${esc(r.utilizador_nome || f.vendedor_nome)}</span>Recebido por / carimbo</div><div>O cliente</div></div>
+    <div class="ft"><b>${esc(emp.slogan)}</b><span class="num">${emp.contas && emp.contas[0] ? `${esc(emp.contas[0].banco)} &nbsp;${esc(emp.contas[0].iban)}` : ""}</span></div>
+  </div></div>`;
+}
+function verRecibo(id, num, novo = false) {
+  const f = byId(E.faturas, id), d = f && dadosRecibo(f, num); if (!d) return;
+  abrir(`<div class="sheet wide"><div class="sheet-h"><h2>Recibo ${rcNum(d.r)}</h2><button class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
+    <div class="sheet-b">${novo ? `<div class="note ok-note">${icon("check")}<span>Pagamento registado. ${d.depois ? `Fica a faltar <b>${kz(d.depois)}</b> na ${docNum(f)}.` : `A ${docNum(f)} está <b>paga</b>.`}</span></div>` : ""}${papelRecibo(f, num)}</div>
+    <div class="sheet-f"><button class="btn" data-act="ver-fatura" data-id="${f.id}">${icon("receipt")}Ver ${docNum(f)}</button><span class="sp"></span>
+      <button class="btn" data-act="pdf-recibo" data-id="${f.id}" data-n="${num}" data-espera="A gerar PDF…">${icon("down")}PDF</button>
+      <button class="btn pri" data-act="imprimir-recibo" data-id="${f.id}" data-n="${num}" data-espera="A preparar…">${icon("print")}Imprimir</button></div></div>`);
 }
 function resumoFatura(f) {
   const emp = E.config.empresa;
   return [`*${emp.nome}* — ${TIPOS_DOC[f.tipo]} ${docNum(f)}`, `Data: ${dataPt(f.data)} ${horaPt(f.data)}`, `Cliente: ${f.cliente_nome}`, `Atendido por: ${f.vendedor_nome}`, "",
     ...f.itens.map(it => `${it.qtd} × ${it.descricao} — ${kz(it.total)}`), "",
     ...(f.desconto ? [`Subtotal: ${kz(f.subtotal)}`, `Desconto: ${kz(f.desconto)}`] : []), `*Total: ${kz(f.total)}*`,
-    f.tipo === "PP" ? `Pró-forma válida até ${dataPt(f.validade || "")}` : f.tipo === "FT" && !f.pago ? "Por pagar" : `Pagamento: ${f.forma_pagamento || ""}`,
+    f.tipo === "PP" ? `Pró-forma válida até ${dataPt(f.validade || "")}` : f.tipo === "FT" && !f.pago ? (pagoDe(f) > 0 ? `Pago ${kz(pagoDe(f))} · falta ${kz(f.total - pagoDe(f))}` : "Por pagar") : `Pagamento: ${f.forma_pagamento || ""}`,
     ...((f.tipo !== "FR" && !f.pago) || f.forma_pagamento === "Transferência bancária" ? ["", ...(emp.contas || []).slice(0, 3).map(c => `${c.banco}: ${c.iban}`), `Titular: ${emp.titular}`] : []),
     "", emp.slogan].join("\n");
 }
@@ -1007,7 +1161,7 @@ function tiles() {
   const grade = ps => `<div class="${cls}">${ps.map(p => tileHtml(p, noCarrinho[p.id])).join("")}</div>`;
   if (!l.length && topoOps) { $("#ptiles").innerHTML = topoOps; return; }
   if (!l.length) {
-    $("#ptiles").innerHTML = `<div class="empty">${q ? `Nada encontrado para “${esc(q)}”. Use <b>Item avulso</b> para vender algo fora do catálogo.` : "Ainda sem vendas para mostrar os mais vendidos."}</div>`;
+    $("#ptiles").innerHTML = q ? vazio("search", `Nada encontrado para “${esc(q)}”`, "Use <b>Item avulso</b> para vender algo que não está no catálogo.") : `<div class="empty">Ainda sem vendas para mostrar os mais vendidos.</div>`;
     return;
   }
   if (q || venda.sec !== "Todas") { $("#ptiles").innerHTML = topoOps + (q ? `<h3 class="sec-h">${l.length} resultado${l.length === 1 ? "" : "s"}</h3>` : "") + grade(l); return; }
@@ -1082,11 +1236,11 @@ function carrinho() {
       }).join("")}</div>` : `<div class="empty vazio-cart">${icon("cart")}<span>Toque no <b>+</b> de um produto ou serviço para o adicionar.</span></div>`}</div>
       <div class="extras">
         ${verDesc ? `<div class="extra"><span class="ex-l">Desconto <span class="seg mini">${[["kz", "Kz"], ["pct", "%"]].map(([v, t]) => `<button data-act="desc-modo" data-v="${v}" aria-pressed="${venda.descModo === v}">${t}</button>`).join("")}</span></span>
-          <input id="vdesc" class="f num" inputmode="numeric" value="${venda.desconto ? fmt(venda.desconto) : ""}" placeholder="0" aria-label="Desconto">${desc ? `<span class="ex-v num">− ${kz(desc)}</span>` : ""}</div>` : `<button class="btn-extra" data-act="ver-extra" data-v="desc">${icon("plus")}Desconto</button>`}
+          <input id="vdesc" class="f num kz-in" inputmode="numeric" value="${venda.desconto ? fmt(venda.desconto) : ""}" placeholder="0" aria-label="Desconto">${desc ? `<span class="ex-v num">− ${kz(desc)}</span>` : ""}</div>` : `<button class="btn-extra" data-act="ver-extra" data-v="desc">${icon("plus")}Desconto</button>`}
         ${verObs ? `<label class="extra col"><span class="ex-l">Observação</span><textarea class="f" id="vobs" rows="2" placeholder="Ex.: entrega em 2 dias úteis, arte enviada por WhatsApp">${esc(venda.obs)}</textarea></label>` : `<button class="btn-extra" data-act="ver-extra" data-v="obs">${icon("plus")}Observação</button>`}
       </div>
       ${venda.tipo === "FR" ? `<div class="field"><span>Pagamento</span><div class="pay">${E.config.formas_pagamento.map(m => `<button data-act="forma" data-v="${esc(m)}" aria-pressed="${venda.forma === m}">${esc(m)}</button>`).join("")}</div>
-        ${numerario ? `<div class="receb"><label for="vrec">Recebido</label><input id="vrec" class="f num" inputmode="numeric" value="${venda.recebido ? fmt(venda.recebido) : ""}" placeholder="0">
+        ${numerario ? `<div class="receb"><label for="vrec">Recebido</label><input id="vrec" class="f num kz-in" inputmode="numeric" value="${venda.recebido ? fmt(venda.recebido) : ""}" placeholder="0">
           ${venda.recebido ? `<span class="${troco < 0 ? "falta" : "troco"}">${troco < 0 ? "Falta" : "Troco"} <b class="num">${kz(Math.abs(troco))}</b></span>` : ""}</div>` : ""}</div>` : ""}
       <div id="v-err"></div>
     </div>
@@ -1127,7 +1281,7 @@ function itemAvulso() {
     <div class="sheet-b"><p class="note" style="margin:0">Para vender algo que não está no catálogo (ex.: um trabalho por medida). Não mexe no stock.</p>
       <label class="field"><span>Descrição</span><input class="f" id="av-d" placeholder="Ex.: Banner 3 × 1 m com ilhós" required></label>
       <div class="grid2"><label class="field"><span>Quantidade</span><input class="f num" id="av-q" inputmode="numeric" value="1"></label>
-        <label class="field"><span>Preço unitário (Kz)</span><input class="f num" id="av-p" inputmode="numeric" placeholder="Ex.: 15000"></label></div><div id="frm-err"></div></div>
+        <label class="field"><span>Preço unitário (Kz)</span><input class="f num kz-in" id="av-p" inputmode="numeric" autocomplete="off" placeholder="Ex.: 15000"></label></div><div id="frm-err"></div></div>
     <div class="sheet-f"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri">Adicionar à venda</button></div></form>`,
     async () => {
       const descricao = $("#av-d").value.trim(), qtd = inteiro($("#av-q").value), preco = inteiro($("#av-p").value);
@@ -1200,7 +1354,7 @@ function opCard(o) {
     <span class="opi">${opIcon(o)}</span><span class="opt"><b>${esc(o.nome)}</b><small>${esc(o.categoria)}</small></span>
     <span class="ops-s"><small>Saldo</small><b class="num">${kz(Math.max(0, livre))}</b></span>${n ? `<span class="badge">${n}</span>` : ""}</button>`;
 }
-const opGrade = ops => ops.length ? `<div class="ops">${ops.map(opCard).join("")}</div>` : `<div class="empty">Sem operadores de recarga.</div>`;
+const opGrade = ops => ops.length ? `<div class="ops">${ops.map(opCard).join("")}</div>` : vazio("phone", "Sem operadores de recarga", "Acrescente um operador para começar a vender recargas.");
 function formRecarga(id) {
   const o = operador(id); if (!o) return;
   const pp = venda.tipo === "PP", usado = pp ? 0 : noCarrinhoOp(o.id), livre = o.saldo - usado;
@@ -1211,7 +1365,7 @@ function formRecarga(id) {
         <small id="rc-fica">${pp ? "Pró-forma: o saldo só sai quando for convertida em fatura." : usado ? `Já há ${kz(usado)} desta operadora nesta venda.` : "Escolha o valor da recarga."}</small></div>
       <div class="field"><span>Valor da recarga (Kz)</span>
         <div class="rc-rapidos">${rapidos.map(v => `<button type="button" data-act="rc-valor" data-v="${v}" ${!pp && v > livre ? "disabled" : ""}>${fmt(v)}</button>`).join("")}</div>
-        <input class="f num rc-in" id="rc-valor" inputmode="numeric" placeholder="Outro valor" autocomplete="off" required></div>
+        <input class="f num rc-in kz-in" id="rc-valor" inputmode="numeric" placeholder="Outro valor" autocomplete="off" required></div>
       <label class="field"><span>${esc(o.referencia)} <em class="opc-l">(opcional)</em></span><input class="f" id="rc-ref" inputmode="${o.categoria === "Telemóvel" ? "tel" : "text"}" maxlength="40" autocomplete="off" placeholder="${o.categoria === "Telemóvel" ? "Ex.: 923 456 789" : ""}"></label>
       <div id="frm-err"></div></div>
     <div class="sheet-f"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri" data-espera="A adicionar…">${icon("plus")}Adicionar à venda</button></div></form>`,
@@ -1280,8 +1434,8 @@ function formCarga(id) {
   const ops = E.operadores || [], o0 = operador(id) || ops[0];
   abrir(`<form class="sheet" id="frm"><div class="sheet-h"><h2>Carregar saldo</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
     <div class="sheet-b"><div class="field"><span>Operador</span><div class="seg wrap" id="cs-op">${ops.map(o => `<button type="button" data-v="${o.id}" aria-pressed="${o === o0}">${esc(o.nome)}</button>`).join("")}</div></div>
-      <div class="grid2"><label class="field"><span>Saldo recebido (Kz)</span><input class="f num" id="cs-valor" inputmode="numeric" placeholder="Ex.: 10000" required></label>
-        <label class="field"><span>Quanto pagou (Kz)</span><input class="f num" id="cs-pago" inputmode="numeric" placeholder="Igual ao saldo"></label></div>
+      <div class="grid2"><label class="field"><span>Saldo recebido (Kz)</span><input class="f num kz-in" id="cs-valor" inputmode="numeric" autocomplete="off" placeholder="Ex.: 10000" required></label>
+        <label class="field"><span>Quanto pagou (Kz)</span><input class="f num kz-in" id="cs-pago" inputmode="numeric" autocomplete="off" placeholder="Igual ao saldo"></label></div>
       <div class="cs-atual" id="cs-atual"></div>
       <div class="note" id="cs-prev">Se o operador lhe dá desconto (ex.: paga 9.500 e recebe 10.000), escreva o valor pago: a diferença é o seu lucro.</div>
       <label class="field"><span>Nota (opcional)</span><input class="f" id="cs-mot" placeholder="Ex.: comprado no agente da Mutamba"></label><div id="frm-err"></div></div>
@@ -1306,7 +1460,7 @@ function formAjusteSaldo(id) {
   const o = operador(id); if (!o) return;
   abrir(`<form class="sheet" id="frm"><div class="sheet-h"><h2>Corrigir saldo ${esc(o.nome)}</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
     <div class="sheet-b"><p class="note" style="margin:0">Use quando o saldo no telemóvel/agente não bate com o do sistema. O sistema mostra <b>${kz(o.saldo)}</b>.</p>
-      <label class="field"><span>Saldo certo agora (Kz)</span><input class="f num" id="as-saldo" inputmode="numeric" value="${o.saldo}" required></label>
+      <label class="field"><span>Saldo certo agora (Kz)</span><input class="f num kz-in" id="as-saldo" inputmode="numeric" autocomplete="off" value="${fmt(o.saldo)}" required></label>
       <label class="field"><span>Motivo</span><input class="f" id="as-mot" placeholder="Ex.: recarga falhada devolvida"></label><div id="frm-err"></div></div>
     <div class="sheet-f"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri" data-espera="A corrigir…">Corrigir saldo</button></div></form>`,
     async () => { const r = await acao("ajustarSaldo", { operador_id: o.id, saldo: inteiro($("#as-saldo").value), motivo: $("#as-mot").value }); fechar(); render(); toast(`${r.nome}: saldo ${kz(r.saldo)}`, "ok"); });
@@ -1317,10 +1471,10 @@ function formOperador(id) {
   abrir(`<form class="sheet" id="frm"><div class="sheet-h"><h2>${id ? "Editar " + esc(o.nome) : "Novo operador de recarga"}</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
     <div class="sheet-b"><label class="field"><span>Nome</span><input class="f" id="op-nome" value="${esc(o.nome)}" required placeholder="Ex.: Movicel"></label>
       <div class="grid2"><label class="field"><span>Tipo</span><select class="f" id="op-cat">${["Telemóvel", "Televisão", "Energia", "Água", "Outros"].map(c => `<option ${c === o.categoria ? "selected" : ""}>${c}</option>`).join("")}</select></label>
-        <label class="field"><span>Avisar abaixo de (Kz)</span><input class="f num" id="op-min" inputmode="numeric" value="${o.saldo_min}"></label></div>
+        <label class="field"><span>Avisar abaixo de (Kz)</span><input class="f num kz-in" id="op-min" inputmode="numeric" autocomplete="off" value="${fmt(o.saldo_min)}"></label></div>
       <label class="field"><span>O que pedir ao cliente</span><input class="f" id="op-ref" value="${esc(o.referencia)}" placeholder="Ex.: Número de telefone"></label><div id="frm-err"></div></div>
     <div class="sheet-f"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri">Guardar</button></div></form>`,
-    async () => { await acao("guardarOperador", { nome: $("#op-nome").value, categoria: $("#op-cat").value, referencia: $("#op-ref").value, saldo_min: $("#op-min").value }, id || null); fechar(); render(); toast("Operador guardado", "ok"); });
+    async () => { await acao("guardarOperador", { nome: $("#op-nome").value, categoria: $("#op-cat").value, referencia: $("#op-ref").value, saldo_min: $("#op-min").value.trim() ? inteiro($("#op-min").value) : "" }, id || null); fechar(); render(); toast("Operador guardado", "ok"); });
   setTimeout(() => $("#op-nome").focus(), 50);
 }
 
@@ -1353,8 +1507,8 @@ function vProdutos() {
         <td class="r num">${p.tipo === "produto" ? `<span class="chip ${estadoStock(p)}">${p.stock}</span>` : '<span class="muted">—</span>'}</td>
         ${pode("produtos") ? `<td class="r acoes-l hide-m"><button class="icon-btn hide-m" data-act="editar-produto" data-id="${p.id}" aria-label="Editar ${esc(p.nome)}">${icon("adj")}</button><button class="icon-btn perigo hide-m" data-act="remover-produto" data-id="${p.id}" aria-label="Remover ${esc(p.nome)}">${icon("trash")}</button></td>` : ""}</tr>`).join("")}
     </tbody></table></div>` : filtroP.sec !== "Todas" && !q && !(conta[filtroP.sec] > 0)
-      ? `<div class="empty">Ainda não há itens em <b>${esc(filtroP.sec)}</b>.${pode("produtos") ? `<div style="margin-top:12px"><button class="btn pri" data-act="novo-produto">${icon("plus")}Registar o primeiro</button></div>` : ""}</div>`
-      : `<div class="empty">Nenhum item encontrado.</div>`;
+      ? vazio("box", `Ainda não há itens em ${esc(filtroP.sec)}`, "Registe o primeiro produto ou serviço desta secção.", pode("produtos") ? `<button class="btn pri" data-act="novo-produto">${icon("plus")}Registar o primeiro</button>` : "")
+      : vazio("search", "Nenhum item encontrado", "Experimente outra palavra ou outra secção.");
   };
   $("#xq").oninput = upd; upd();
   vProdutos.upd = upd;
@@ -1378,7 +1532,7 @@ function formProduto(id) {
   const p = id ? produto(id) : { nome: "", descricao: "", seccao: filtroP.sec !== "Todas" ? filtroP.sec : E.config.seccoes[0], tipo: "produto", modo: "fixo", preco: "", tier_qtd: "", tier_preco: "", stock: "", stock_min: 5 };
   const secs = todasSeccoes();
   abrir(`<form class="sheet" id="frm"><div class="sheet-h"><h2>${id ? "Editar " + esc(p.codigo) : "Registar produto ou serviço"}</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
-    <div class="sheet-b">
+    <div class="sheet-b"><div class="passo" data-titulo="O que vai registar">
       <label class="field"><span>Nome</span><input class="f" id="p-nome" value="${esc(p.nome)}" placeholder="Ex.: Caneca personalizada" required></label>
       <label class="field"><span>Descrição</span><input class="f" id="p-desc" value="${esc(p.descricao)}" placeholder="Ex.: Com o nosso material"></label>
       <div class="grid2">
@@ -1386,17 +1540,20 @@ function formProduto(id) {
           <input class="f" id="p-sec-nova" placeholder="Nome da nova secção (ex.: Electrodomésticos)" aria-label="Nome da nova secção" maxlength="60" hidden style="margin-top:8px"></label>
         <div class="field"><span>Tipo</span><div class="seg" id="p-tipo">${[["produto", "Produto (com stock)"], ["servico", "Serviço"]].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${p.tipo === v}">${t}</button>`).join("")}</div></div>
       </div>
+      </div><div class="passo" data-titulo="Preço">
       <div class="grid2">
         <div class="field"><span>Preço</span><div class="seg" id="p-modo">${[["fixo", "Fixo"], ["a_partir", "A partir de"], ["consulta", "Por consulta"]].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${p.modo === v}">${t}</button>`).join("")}</div></div>
-        <label class="field" id="p-preco-f"><span>Preço em Kz</span><input class="f num" id="p-preco" inputmode="numeric" value="${p.preco || ""}" placeholder="Ex.: 3999"></label>
+        <label class="field" id="p-preco-f"><span>Preço em Kz</span><input class="f num kz-in" id="p-preco" inputmode="numeric" autocomplete="off" value="${p.preco ? fmt(p.preco) : ""}" placeholder="Ex.: 3.999"></label>
       </div>
       <div class="grid2">
         <label class="field"><span>Preço por quantidade (opcional)</span><input class="f num" id="p-tq" inputmode="numeric" value="${p.tier_qtd || ""}" placeholder="A partir de quantas unidades"></label>
-        <label class="field"><span>Preço unitário nessa quantidade</span><input class="f num" id="p-tp" inputmode="numeric" value="${p.tier_preco || ""}" placeholder="Ex.: 10999"></label>
+        <label class="field"><span>Preço unitário nessa quantidade</span><input class="f num kz-in" id="p-tp" inputmode="numeric" autocomplete="off" value="${p.tier_preco ? fmt(p.tier_preco) : ""}" placeholder="Ex.: 10.999"></label>
       </div>
+      </div><div class="passo" data-titulo="Stock" data-saltar-se="#p-stock-g">
       <div class="grid2" id="p-stock-g">
         ${id ? `<div class="field"><span>Stock atual</span><div class="num" style="padding:9px 0;font-weight:700">${p.stock} un. <small style="font-weight:400;color:var(--ink-3)">(altere em Stock)</small></div></div>` : `<label class="field"><span>Stock inicial</span><input class="f num" id="p-stock" inputmode="numeric" value="" placeholder="0"></label>`}
         <label class="field"><span>Stock mínimo (alerta)</span><input class="f num" id="p-min" inputmode="numeric" value="${p.stock_min ?? ""}"></label>
+      </div>
       </div>
       <div id="frm-err"></div>
     </div>
@@ -1483,7 +1640,7 @@ function vClientes() {
       ${l.map(c => { const s = stats[c.id] || { n: 0, v: 0 }; return `<tr class="click" data-act="editar-cliente" data-id="${c.id}"><td><span class="strong">${esc(c.nome)}</span> ${c.exemplo ? '<span class="chip ex">exemplo</span>' : ""}<div class="muted">${esc(c.endereco)}</div></td><td class="hide-m num">${esc(c.nif) || '<span class="muted">—</span>'}</td><td class="num">${esc(c.telefone)}</td><td class="r num">${s.n}</td><td class="r num strong">${kz(s.v)}</td></tr>`; }).join("")}
     </tbody></table></div><div class="so-m dlist">${l.map(c => { const s = stats[c.id] || { n: 0, v: 0 }; return `<button class="drow" data-act="editar-cliente" data-id="${c.id}"><span class="cav">${esc(iniciaisDe(c.nome))}</span>
       <span class="dmeio"><b>${esc(c.nome)}</b><small>${[c.telefone, c.endereco].filter(Boolean).map(esc).join(" · ") || "Sem contacto"}</small></span>
-      <span class="dfim"><b class="num">${kz(s.v)}</b><small>${s.n} fatura${s.n === 1 ? "" : "s"}</small></span></button>`; }).join("")}</div>` : `<div class="empty">Ainda não há clientes registados. Toque em “Novo cliente” para registar o primeiro.</div>`;
+      <span class="dfim"><b class="num">${kz(s.v)}</b><small>${s.n} fatura${s.n === 1 ? "" : "s"}</small></span></button>`; }).join("")}</div>` : vazio("users", "Ainda não há clientes", "Registe os clientes para os escolher num toque nas vendas e nas faturas.", `<button class="btn pri" data-act="novo-cliente">${icon("plus")}Registar o primeiro</button>`);
   };
   $("#cq").oninput = upd; upd();
 }
@@ -1555,8 +1712,13 @@ function calcularRelatorio(tipo, ref) {
   const faturacao = soma(emit);
   const itens = {}, secs = {}, pags = {}, clis = {}, vends = {}, recs = {}; let vp = 0, vs = 0, qt = 0;
   emit.forEach(f => {
-    const fp = f.pago ? f.forma_pagamento : "Por pagar";
-    const pg = pags[fp] ||= { forma: fp, n: 0, valor: 0 }; pg.n++; pg.valor += f.total;
+    const soma_pg = (fp, v) => { const pg = pags[fp] ||= { forma: fp, n: 0, valor: 0 }; pg.n++; pg.valor += v; };
+    if (f.tipo === "FT") {
+      const recs = (f.recibos || []).filter(r => r.estado === "emitido"), viaRc = recs.reduce((t, r) => t + r.valor, 0);
+      recs.forEach(r => soma_pg(r.forma_pagamento, r.valor));
+      const semRc = pagoDe(f) - viaRc; if (semRc > 0) soma_pg(f.forma_pagamento || "Outro", semRc);
+      if (f.total - pagoDe(f) > 0) soma_pg("Por pagar", f.total - pagoDe(f));
+    } else soma_pg(f.forma_pagamento || "Outro", f.total);
     const vd = vends[f.vendedor_nome || "—"] ||= { nome: f.vendedor_nome || "—", n: 0, valor: 0 }; vd.n++; vd.valor += f.total;
     const cl = clis[f.cliente_nome] ||= { nome: f.cliente_nome, n: 0, valor: 0 }; cl.n++; cl.valor += f.total;
     f.itens.forEach(it => {
@@ -1593,7 +1755,7 @@ function calcularRelatorio(tipo, ref) {
     tipo, nome: TIPOS_REL.find(t => t[0] === tipo)[1], titulo, inicio: si, fim: dISO(somaDias(fim, -1)), anterior_titulo: ant.titulo,
     resumo: { faturacao, n_faturas: emit.length, media: emit.length ? Math.round(faturacao / emit.length) : 0, subtotal: soma(emit, "subtotal"), descontos: soma(emit, "desconto"),
       anuladas_n: anul.length, anuladas_valor: soma(anul), itens_qtd: qt, produtos_valor: vp, servicos_valor: vs, anterior,
-      por_receber: soma(emit.filter(f => f.tipo === "FT" && !f.pago)), recebido: soma(emit.filter(f => f.pago)),
+      por_receber: emit.reduce((t, f) => t + emFalta(f), 0), recebido: emit.reduce((t, f) => t + pagoDe(f), 0),
       proformas_n: proformas.length, proformas_valor: soma(proformas.filter(f => f.estado !== "anulada")),
       variacao: anterior ? Math.round((faturacao - anterior) / anterior * 1000) / 10 : null },
     evolucao, pagamentos: ord(pags), seccoes: ord(secs), itens: Object.values(itens).sort((a, b) => b.valor - a.valor || a.descricao.localeCompare(b.descricao)),
@@ -1652,20 +1814,20 @@ function vRelatorios() {
     faturacao: () => `
       <div class="panel chart"><div class="panel-h"><h2>Evolução da faturação</h2><span class="sub">${{ diario: "por hora", semanal: "por dia", mensal: "por dia" }[R.tipo] || "por mês"}, em Kz</span></div>${barras(R.evolucao.map(e => e.rotulo), R.evolucao.map(e => e.valor), "Faturação por " + (R.tipo === "diario" ? "hora" : ["semanal", "mensal"].includes(R.tipo) ? "dia" : "mês"))}</div>
       <section class="dash">
-        <div class="panel"><div class="panel-h"><h2>Por forma de pagamento</h2></div>${R.pagamentos.length ? `<div class="hbars">${R.pagamentos.map(p => `<div class="hbar"><span class="n">${esc(p.forma)} <span class="muted" style="color:var(--ink-3)">· ${p.n}</span></span><span class="num strong">${kz(p.valor)}</span><div class="track"><div class="fill" style="width:${(p.valor / (r.faturacao || 1) * 100).toFixed(1)}%"></div></div></div>`).join("")}</div>` : `<div class="empty">Sem vendas neste período.</div>`}
+        <div class="panel"><div class="panel-h"><h2>Por forma de pagamento</h2></div>${R.pagamentos.length ? `<div class="hbars">${R.pagamentos.map(p => `<div class="hbar"><span class="n">${esc(p.forma)} <span class="muted" style="color:var(--ink-3)">· ${p.n}</span></span><span class="num strong">${kz(p.valor)}</span><div class="track"><div class="fill" style="width:${(p.valor / (r.faturacao || 1) * 100).toFixed(1)}%"></div></div></div>`).join("")}</div>` : vazio("chart", "Sem vendas neste período", "Escolha outro período em cima.")}
           <div class="panel-h" style="margin:20px 0 6px"><h2>Produtos e serviços</h2></div>
           <div class="split"><div style="width:${(r.produtos_valor / tot * 100).toFixed(1)}%"></div><div style="flex:1"></div></div>
           <div class="legend"><span><i style="background:var(--brand-deep)"></i>Produtos ${kz(r.produtos_valor)}</span><span><i style="background:var(--brand);opacity:.45"></i>Serviços ${kz(r.servicos_valor)}</span></div></div>
-        <div class="panel"><div class="panel-h"><h2>Por secção do catálogo</h2></div>${R.seccoes.length ? `<div class="hbars">${R.seccoes.map(s => `<div class="hbar"><span class="n">${esc(s.seccao)}</span><span class="num strong">${kz(s.valor)}</span><div class="track"><div class="fill" style="width:${(s.valor / R.seccoes[0].valor * 100).toFixed(1)}%"></div></div></div>`).join("")}</div>` : `<div class="empty">Sem vendas neste período.</div>`}</div>
+        <div class="panel"><div class="panel-h"><h2>Por secção do catálogo</h2></div>${R.seccoes.length ? `<div class="hbars">${R.seccoes.map(s => `<div class="hbar"><span class="n">${esc(s.seccao)}</span><span class="num strong">${kz(s.valor)}</span><div class="track"><div class="fill" style="width:${(s.valor / R.seccoes[0].valor * 100).toFixed(1)}%"></div></div></div>`).join("")}</div>` : vazio("chart", "Sem vendas neste período", "Escolha outro período em cima.")}</div>
       </section>
       ${R.recargas.length ? `<div class="panel"><div class="panel-h"><h2>Recargas</h2><span class="sub">lucro = valor vendido − custo do saldo</span></div><div class="tbl-wrap"><table class="t"><thead><tr><th>Operador</th><th class="r">Recargas</th><th class="r">Vendido</th><th class="r">Lucro</th></tr></thead><tbody>${R.recargas.map(x => `<tr><td>${esc(x.nome)}</td><td class="r num">${x.n}</td><td class="r num">${kz(x.valor)}</td><td class="r num strong" style="color:var(--ok)">${kz(x.lucro)}</td></tr>`).join("")}</tbody><tfoot><tr><td class="strong">Total</td><td class="r num">${R.recargas.reduce((s, x) => s + x.n, 0)}</td><td class="r num strong">${kz(R.recargas.reduce((s, x) => s + x.valor, 0))}</td><td class="r num strong" style="color:var(--ok)">${kz(R.recargas.reduce((s, x) => s + x.lucro, 0))}</td></tr></tfoot></table></div></div>` : ""}
-      ${R.vendedores.length > 1 || pode("ver_todas") ? `<div class="panel"><div class="panel-h"><h2>Por vendedor</h2></div>${R.vendedores.length ? `<div class="hbars">${R.vendedores.map(v => `<div class="hbar"><span class="n">${esc(v.nome)} <span style="color:var(--ink-3)">· ${v.n}</span></span><span class="num strong">${kz(v.valor)}</span><div class="track"><div class="fill" style="width:${(v.valor / (R.vendedores[0].valor || 1) * 100).toFixed(1)}%"></div></div></div>`).join("")}</div>` : `<div class="empty">Sem vendas neste período.</div>`}</div>` : ""}
-      <div class="panel"><div class="panel-h"><h2>Principais clientes</h2></div>${R.clientes.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Cliente</th><th class="r">Faturas</th><th class="r">Valor</th></tr></thead><tbody>${R.clientes.map(c => `<tr><td>${esc(c.nome)}</td><td class="r num">${c.n}</td><td class="r num strong">${kz(c.valor)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">Sem vendas neste período.</div>`}</div>`,
+      ${R.vendedores.length > 1 || pode("ver_todas") ? `<div class="panel"><div class="panel-h"><h2>Por vendedor</h2></div>${R.vendedores.length ? `<div class="hbars">${R.vendedores.map(v => `<div class="hbar"><span class="n">${esc(v.nome)} <span style="color:var(--ink-3)">· ${v.n}</span></span><span class="num strong">${kz(v.valor)}</span><div class="track"><div class="fill" style="width:${(v.valor / (R.vendedores[0].valor || 1) * 100).toFixed(1)}%"></div></div></div>`).join("")}</div>` : vazio("chart", "Sem vendas neste período", "Escolha outro período em cima.")}</div>` : ""}
+      <div class="panel"><div class="panel-h"><h2>Principais clientes</h2></div>${R.clientes.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Cliente</th><th class="r">Faturas</th><th class="r">Valor</th></tr></thead><tbody>${R.clientes.map(c => `<tr><td>${esc(c.nome)}</td><td class="r num">${c.n}</td><td class="r num strong">${kz(c.valor)}</td></tr>`).join("")}</tbody></table></div>` : vazio("chart", "Sem vendas neste período", "Escolha outro período em cima.")}</div>`,
     vendas: () => `<div class="panel"><div class="panel-h"><h2>${R.itens.length} produtos e serviços vendidos</h2><span class="sub">valores antes de descontos</span></div>
       ${R.itens.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th class="hide-m">Código</th><th>Descrição</th><th class="hide-m">Tipo</th><th class="r">Qtd.</th><th class="r">Valor</th><th class="r hide-m">%</th></tr></thead><tbody>
         ${R.itens.map(it => `<tr><td class="cod hide-m">${esc(it.codigo)}</td><td><span class="strong">${esc(it.descricao)}</span><div class="cod">${it.codigo ? esc(it.codigo) + " · " : ""}${it.tipo === "produto" ? "Produto" : it.tipo === "recarga" ? "Recarga" : "Serviço"}</div></td><td class="hide-m">${it.tipo === "produto" ? '<span class="chip brand">Produto</span>' : it.tipo === "recarga" ? '<span class="chip ok">Recarga</span>' : '<span class="chip">Serviço</span>'}</td><td class="r num">${fmt(it.qtd)}</td><td class="r num strong">${kz(it.valor)}</td><td class="r num hide-m muted">${(it.valor / sub * 100).toFixed(1).replace(".", ",")}%</td></tr>`).join("")}
         <tr class="tot"><td class="hide-m"></td><td class="strong">Total</td><td class="hide-m"></td><td class="r num strong">${fmt(r.itens_qtd)}</td><td class="r num strong">${kz(r.subtotal)}</td><td class="r hide-m strong">100%</td></tr>
-      </tbody></table></div>` : `<div class="empty">Sem vendas neste período.</div>`}</div>`,
+      </tbody></table></div>` : vazio("chart", "Sem vendas neste período", "Escolha outro período em cima.")}</div>`,
     stock: () => `<section class="kpis">
         <div class="kpi"><span class="lab">Valor no fim</span><span class="val num">${fmt(sr.valor)} <small>Kz</small></span><span class="ft">a preço de venda</span></div>
         <div class="kpi"><span class="lab">Unidades no fim</span><span class="val num">${fmt(sr.unidades)}</span><span class="ft">${R.stock.length} produtos</span></div>
@@ -1708,17 +1870,19 @@ function vUtilizadores() {
 function formUtilizador(id) {
   const u = id ? utilizador(id) : { nome: "", utilizador: "", papel: "vendedor", permissoes: {}, ativo: true };
   abrir(`<form class="sheet" id="frm" autocomplete="off"><div class="sheet-h"><h2>${id ? "Editar utilizador" : "Novo utilizador"}</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
-    <div class="sheet-b">
+    <div class="sheet-b"><div class="passo" data-titulo="Dados de entrada">
       <label class="field"><span>Nome (aparece nas faturas)</span><input class="f" id="u-nome" value="${esc(u.nome)}" placeholder="Ex.: Maria Domingos" required></label>
       <div class="grid2">
         <label class="field"><span>Utilizador (para entrar)</span><input class="f" id="u-user" value="${esc(u.utilizador)}" ${id ? "disabled" : ""} placeholder="Ex.: maria" autocapitalize="none" spellcheck="false"><small>Letras minúsculas e números, sem espaços.</small></label>
         ${campoSenha("u-senha", id ? "Nova senha (opcional)" : "Senha", "new-password", `placeholder="Mínimo 6 caracteres" ${id ? "" : "required"}`)}
       </div>
+      </div><div class="passo" data-titulo="Papel e permissões">
       <div class="field"><span>Papel</span><div class="seg" id="u-papel"><button type="button" data-v="vendedor" aria-pressed="${u.papel !== "admin"}">Vendedor</button><button type="button" data-v="admin" aria-pressed="${u.papel === "admin"}">Administrador (acesso total)</button></div></div>
       <div class="field" id="u-perm-f"><span>Permissões extra do vendedor</span>
         <div class="perms">${PERMISSOES.map(([k, t]) => `<label class="perm"><input type="checkbox" data-k="${k}" ${(u.permissoes || {})[k] ? "checked" : ""}><span>${t}</span></label>`).join("")}</div>
         <small>Sem nenhuma marcada, a pessoa só vende e vê as suas vendas.</small></div>
       ${id ? `<label class="perm"><input type="checkbox" id="u-ativo" ${u.ativo ? "checked" : ""}><span><b>Conta ativa</b> (desmarque para bloquear a entrada)</span></label>` : ""}
+      </div>
       <div id="frm-err"></div>
     </div>
     <div class="sheet-f"><span class="sp"></span><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri">${id ? "Guardar" : "Criar utilizador"}</button></div></form>`,
@@ -1780,7 +1944,8 @@ function vDefinicoes() {
         <form class="panel" id="frm-num" style="display:flex;flex-direction:column;gap:12px"><div class="panel-h" style="margin:0"><h2>Numeração dos documentos</h2></div>
           <div class="grid3"><label class="field"><span>Próxima FR</span><input class="f num" id="n-FR" inputmode="numeric" value="${n.FR}"></label>
             <label class="field"><span>Próxima FT</span><input class="f num" id="n-FT" inputmode="numeric" value="${n.FT}"></label>
-            <label class="field"><span>Próxima PP</span><input class="f num" id="n-PP" inputmode="numeric" value="${n.PP}"></label></div>
+            <label class="field"><span>Próxima PP</span><input class="f num" id="n-PP" inputmode="numeric" value="${n.PP}"></label>
+            <label class="field"><span>Próximo RC (recibo)</span><input class="f num" id="n-RC" inputmode="numeric" value="${n.RC || 1}"></label></div>
           <small style="color:var(--ink-3)">Use para continuar a sequência do bloco em papel (ex.: se o bloco vai na 0057, ponha 58).</small>
           <label class="field"><span>Validade das pró-formas (dias)</span><input class="f num" id="n-val" inputmode="numeric" value="${E.config.validade_proforma || 15}"></label>
           <div id="num-err"></div><div><button class="btn pri">Guardar</button></div></form>
@@ -1809,7 +1974,7 @@ function vDefinicoes() {
   $("#frm-num").onsubmit = async e => {
     e.preventDefault();
     try {
-      const numeracao = {}; ["FR", "FT", "PP"].forEach(k => { const v = inteiro($("#n-" + k).value); if (v !== E.config.numeracao[k]) numeracao[k] = v; });
+      const numeracao = {}; ["FR", "FT", "PP", "RC"].forEach(k => { const v = inteiro($("#n-" + k).value); if (v !== E.config.numeracao[k]) numeracao[k] = v; });
       await acao("guardarConfig", { numeracao, validade_proforma: inteiro($("#n-val").value) });
       toast("Numeração guardada"); render();
     } catch (er) { $("#num-err").innerHTML = `<div class="err">${esc(er.message)}</div>`; }
@@ -1817,6 +1982,13 @@ function vDefinicoes() {
 }
 
 /* ============================================================ a minha conta */
+/* aparência: automático (segue o telemóvel), claro ou escuro; guardado neste aparelho */
+const CH_TEMA = "grupo-kambas-tema";
+function temaAtual() { try { return localStorage.getItem(CH_TEMA) || "auto"; } catch (e) { return "auto"; } }
+function aplicarTema(t) {
+  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  try { t === "auto" ? localStorage.removeItem(CH_TEMA) : localStorage.setItem(CH_TEMA, t); } catch (e) { /* sem armazenamento: só nesta sessão */ }
+}
 function conta() {
   const u = E.eu;
   const extras = u.papel === "admin" ? "Acesso total" : PERMISSOES.filter(([k]) => u.perm[k]).map(([, t]) => t).join(" · ") || "Só vender";
@@ -1825,6 +1997,8 @@ function conta() {
       <div class="cli-card"><div><div class="strong">${esc(u.nome)}</div><div class="cod">${u.papel === "admin" ? "Administrador" : "Vendedor"} · entra como ${esc(u.utilizador)}</div><div class="cod">${esc(extras)}</div></div></div>
       <div class="toolbar"><button type="button" class="btn" data-act="pdf-coordenadas" data-espera="A gerar PDF…">${icon("down")}Coordenadas bancárias (PDF)</button>${pode("admin") ? `<a class="btn" href="#utilizadores">${icon("user")}Utilizadores</a><a class="btn" href="#definicoes">${icon("cog")}Definições</a>` : ""}</div>
       ${DEMO || eNativo() || navigator.userAgent.includes("Electron") ? "" : `<a class="btn" href="instalar.html" target="_blank" rel="noopener">${icon("down")}Instalar no Android, iPhone ou Windows</a>`}
+      <div class="field"><span>Aparência</span><div class="seg tema-seg" id="tema">${[["auto", "Automático"], ["light", "Claro"], ["dark", "Escuro"]].map(([v, t]) => `<button type="button" data-act="tema" data-v="${v}" aria-pressed="${temaAtual() === v}">${t}</button>`).join("")}</div>
+        <small style="color:var(--ink-3)">Automático segue o modo do telemóvel ou do computador.</small></div>
       ${DEMO ? `<div class="field"><span>Ver a demonstração como</span><div class="seg" id="demo-u">${E.utilizadores.filter(x => x.ativo).map(x => `<button type="button" data-act="demo-ver" data-id="${esc(x.id)}" aria-pressed="${x.id === u.id}">${esc(x.nome)}</button>`).join("")}</div>
           <small style="color:var(--ink-3)">Mude para a vendedora para ver o sistema com permissões limitadas.</small></div>`
       : `<input type="text" name="username" autocomplete="username" value="${esc(u.utilizador)}" hidden>
@@ -1957,14 +2131,16 @@ function folhasDados() {
   return [
     { nome: "Resumo", cab: ["Item", "Valor"], larg: [34, 40], linhas: [
       ["Empresa", emp.nome || "Grupo Kambas"], ["Cópia feita em", dt(isoLocal())], ["Feita por", E.eu.nome],
-      ["Documentos (todos)", docs.length], ["Faturas válidas (FR + FT)", validos.length], ["Total faturado (Kz)", validos.reduce((s, f) => s + (f.total || 0), 0)],
+      ["Documentos (todos)", docs.length], ["Recibos (RC)", docs.reduce((t, f) => t + (f.recibos || []).length, 0)], ["Por receber (Kz)", docs.reduce((t, f) => t + emFalta(f), 0)], ["Faturas válidas (FR + FT)", validos.length], ["Total faturado (Kz)", validos.reduce((s, f) => s + (f.total || 0), 0)],
       ["Produtos e serviços", E.produtos.length], ["Clientes", E.clientes.length], ["Operadores de recarga", E.operadores.length],
       ["Primeiro documento", dt(docs[0]?.data)], ["Último documento", dt(docs[docs.length - 1]?.data)],
       ["Nota", "Ficheiro de cópia de segurança. Guarde-o no Google Drive, e-mail ou computador."]] },
-    { nome: "Documentos", cab: ["Documento", "Tipo", "Data", "Estado", "Pago", "Pago em", "Cliente", "NIF", "Telefone", "Endereço", "Vendedor", "Pagamento", "Subtotal (Kz)", "Desconto (Kz)", "Total (Kz)", "Validade (PP)", "Observações"],
-      larg: [13, 6, 17, 11, 6, 17, 28, 14, 14, 24, 20, 18, 13, 13, 13, 12, 30],
+    { nome: "Documentos", cab: ["Documento", "Tipo", "Data", "Estado", "Pago", "Pago em", "Cliente", "NIF", "Telefone", "Endereço", "Vendedor", "Pagamento", "Subtotal (Kz)", "Desconto (Kz)", "Total (Kz)", "Pago (Kz)", "Em falta (Kz)", "Validade (PP)", "Observações"],
+      larg: [13, 6, 17, 11, 6, 17, 28, 14, 14, 24, 20, 18, 13, 13, 13, 12, 13, 12, 30],
       linhas: docs.map(f => [docNum(f), TITULO_DOC[f.tipo] || f.tipo, dt(f.data), f.pendente ? "Por enviar" : (ESTADO[f.estado] || f.estado), f.tipo === "PP" ? "" : f.pago ? "Sim" : "Não", dt(f.pago_em),
-        f.cliente_nome, f.cliente_nif, f.cliente_telefone, f.cliente_endereco, f.vendedor_nome, f.forma_pagamento, f.subtotal, f.desconto, f.total, f.validade || "", f.observacoes]) },
+        f.cliente_nome, f.cliente_nif, f.cliente_telefone, f.cliente_endereco, f.vendedor_nome, f.forma_pagamento, f.subtotal, f.desconto, f.total, f.tipo === "PP" ? "" : pagoDe(f), f.tipo === "PP" ? "" : emFalta(f), f.validade || "", f.observacoes]) },
+    { nome: "Recibos", cab: ["Recibo", "Data", "Estado", "Fatura", "Cliente", "Valor (Kz)", "Forma de pagamento", "Recebido por"], larg: [11, 17, 10, 12, 28, 13, 20, 20],
+      linhas: docs.flatMap(f => (f.recibos || []).map(r => [rcNum(r), dt(r.data), r.estado === "anulado" ? "Anulado" : "Emitido", docNum(f), f.cliente_nome, r.valor, r.forma_pagamento, r.utilizador_nome])).sort((a, b) => a[1].localeCompare(b[1])) },
     { nome: "Itens vendidos", cab: ["Documento", "Data", "Estado", "Código", "Descrição", "Qtd", "Preço unit. (Kz)", "Total (Kz)", "Operador (recarga)", "Referência"],
       larg: [13, 17, 11, 9, 40, 6, 15, 13, 16, 18],
       linhas: docs.flatMap(f => (f.itens || []).map(i => [docNum(f), dt(f.data), f.pendente ? "Por enviar" : (ESTADO[f.estado] || f.estado), prod(i.produto_id)?.codigo || "", i.descricao, i.qtd, i.preco_unit, i.total, opN(i.operador_id), i.referencia || ""])) },
@@ -2138,22 +2314,85 @@ async function pdfFatura(f, imprimir = false) {
       if (fp === f.forma_pagamento) { dc(COR.pet); doc.setLineWidth(0.45); doc.line(m + 0.6, yy - 0.9, m + 1.3, yy - 0.1); doc.line(m + 1.3, yy - 0.1, m + 2.6, yy - 2.1); doc.setLineWidth(0.2); }
       txt(m + 5, yy, fp, 7);
     });
-    if (f.tipo === "FT") txt(m, by + 23, f.pago ? `Paga em ${dataPt(f.pago_em)}` : "POR PAGAR", 7.5, true, f.pago ? COR.pet : COR.ver);
+    if (f.tipo === "FT") txt(m, by + 22.4, f.pago ? `Paga em ${dataPt(f.pago_em)}` : pagoDe(f) > 0 ? `PAGO ${kzPdf(pagoDe(f))} · FALTA ${kzPdf(f.total - pagoDe(f))}` : "POR PAGAR", 7, true, f.pago ? COR.pet : COR.ver);
   }
   const bx = dir - 58; fc(COR.nev); doc.roundedRect(bx, by - 3, 58, 22, 2, 2, "F");
   [["Subtotal", f.subtotal, false], ["Desconto", f.desconto, false], [{ FR: "Total pago", FT: "Total a pagar", PP: "Total" }[f.tipo], f.total, true]].forEach(([r, v, g], i) => {
     const yy = by + 2.5 + i * 6.5; rot(bx + 3.5, yy, r, g ? COR.tin : COR.cin, g ? 7 : 6.2); txt(dir - 3.5, yy, kzPdf(v), g ? 9.5 : 8, g, COR.tin, "right");
   });
-  // observações
-  const oy = by + 27; rot(m, oy, "Observações");
-  const obs = String(f.observacoes || "").split("\n").slice(0, 2);
-  for (let i = 0; i < 2; i++) { const yy = oy + 5 + i * 4.5; if (obs[i]) txt(m, yy - 1, corta(obs[i], 7, W - 2 * m), 7); dc(COR.lin); doc.line(m, yy, dir, yy); }
+  // valor por extenso (por baixo dos totais)
+  const ey = by + 27; doc.setFont("helvetica", "bold"); doc.setFontSize(5.8); doc.setCharSpace(0.3); tc(COR.azul); doc.text("VALOR POR EXTENSO", m, ey); doc.setCharSpace(0);
+  const ext = doc.setFont("helvetica", "italic").setFontSize(7).splitTextToSize(extenso(f.total), W - 2 * m - 30);
+  tc(COR.tin); doc.text(ext.slice(0, 2), m + 30, ey);
+  // observações (só as linhas que cabem antes da assinatura)
+  const oy = ey + (ext.length > 1 ? 7.5 : 4.5), cabem = Math.max(0, Math.min(2, Math.floor((183.5 - (oy + 5)) / 4.5) + 1));
+  if (cabem) {
+    rot(m, oy, "Observações");
+    const obs = String(f.observacoes || "").split("\n").slice(0, cabem);
+    for (let i = 0; i < cabem; i++) { const yy = oy + 5 + i * 4.5; if (obs[i]) txt(m, yy - 1, corta(obs[i], 7, W - 2 * m), 7); dc(COR.lin); doc.line(m, yy, dir, yy); }
+  }
   // vendedor (assinatura)
   txt(m, 186, f.vendedor_nome, 8.5, true); dc(COR.lin); doc.line(m, 188, m + 60, 188); rot(m, 191, "O vendedor / carimbo", COR.cin, 5.4);
   // rodapé
   fc(COR.pet); doc.roundedRect(m, 195, W - 2 * m, 7, 1.5, 1.5, "F");
   rot(m + 4, 199.6, emp.slogan, COR.branco, 6.4); if (emp.contas && emp.contas[0]) txt(dir - 4, 199.6, `${emp.contas[0].banco}  ${emp.contas[0].iban}`, 6, false, COR.branco, "right");
   await guardarPdf(doc, `${f.tipo}_${nf(f.numero)}_Grupo_Kambas.pdf`, imprimir);
+}
+async function pdfRecibo(f, num, imprimir = false) {
+  const d = dadosRecibo(f, num); if (!d) return;
+  const { r, antes, depois } = d, anul = r.estado === "anulado";
+  const jsPDF = await jsPDFPronto();
+  const doc = new jsPDF({ unit: "mm", format: "a5" });
+  const W = 148, m = 12, dir = W - m, emp = E.config.empresa;
+  const tc = c => doc.setTextColor(...c), fc = c => doc.setFillColor(...c), dc = c => doc.setDrawColor(...c);
+  const rot = (x, y, t, c = COR.azul, s = 6.2, al = "left") => { doc.setFont("helvetica", "bold"); doc.setFontSize(s); doc.setCharSpace(0.3); tc(c); doc.text(String(t).toUpperCase(), x, y, { align: al }); doc.setCharSpace(0); };
+  const txt = (x, y, t, s = 8, b = false, c = COR.tin, al = "left") => { doc.setFont("helvetica", b ? "bold" : "normal"); doc.setFontSize(s); tc(c); doc.text(String(t ?? ""), x, y, { align: al }); };
+  const corta = (t, s, larg, b = false) => { t = String(t ?? ""); doc.setFont("helvetica", b ? "bold" : "normal"); doc.setFontSize(s); if (doc.getTextWidth(t) <= larg) return t; while (t && doc.getTextWidth(t + "...") > larg) t = t.slice(0, -1); return t + "..."; };
+  doc.setProperties({ title: `Recibo ${rcNum(r)} — ${emp.nome}` });
+  fc(anul ? COR.ver : COR_DOC.RC); doc.rect(0, 0, W, 8.5, "F");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setCharSpace(0.6); tc(COR.branco); doc.text("RECIBO" + (anul ? " · ANULADO" : ""), m, 5.6); doc.setCharSpace(0);
+  txt(dir, 5.6, "Comprovativo de pagamento", 6.6, false, COR.branco, "right");
+  doc.addImage(LOGO_AZUL, "PNG", m, 12, 27, 21);
+  rot(m, 37.5, emp.actividade, COR.cin, 5.2); txt(m, 41.5, emp.telefones, 6.6); txt(m, 44.8, emp.email, 6.6);
+  if (emp.nif) txt(m, 48.1, "NIF " + emp.nif, 6.6);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(17); const larg = doc.getTextWidth("RECIBO") + 5;
+  doc.setCharSpace(1); tc(COR.pet); doc.text("RECIBO", dir - larg, 20); doc.setCharSpace(0);
+  dc(COR.azul); doc.setLineWidth(0.5); doc.line(dir - Math.max(larg, 36), 22.5, dir, 22.5);
+  txt(dir, 29, "Nº " + rcNum(r), 10, true, COR.tin, "right");
+  if (anul) txt(dir, 33.5, "ANULADO", 8, true, COR.ver, "right");
+  rot(dir - 52, 37.5, "Data"); txt(dir - 52, 42, `${dataPt(r.data)}  ${horaPt(r.data)}`, 8);
+  dc(COR.lin); doc.setLineWidth(0.2); doc.line(dir - 52, 43.5, dir, 43.5);
+  // recebemos de
+  const y0 = 54; fc(COR.nev); doc.roundedRect(m, y0, W - 2 * m, 13, 2.5, 2.5, "F"); fc(COR.azul); doc.rect(m, y0, 1.3, 13, "F");
+  rot(m + 5, y0 + 4.5, "Recebemos de"); txt(m + 5, y0 + 9.6, corta(f.cliente_nome, 9, 80), 9, true);
+  rot(dir - 36, y0 + 4.5, "NIF"); txt(dir - 36, y0 + 9.6, f.cliente_nif || "—", 8.5);
+  // a quantia de
+  const qy = y0 + 22; rot(m, qy, "A quantia de"); txt(m, qy + 9, kzPdf(r.valor), 20, true, COR.pet);
+  const ext = doc.setFont("helvetica", "italic").setFontSize(8.5).splitTextToSize(extenso(r.valor), W - 2 * m); tc(COR.tin); doc.text(ext.slice(0, 2), m, qy + 15.5);
+  // tabela
+  const ty = qy + 26, col = [m, m + 40, m + 64, m + 86, m + 106, dir];
+  fc(COR.pet); doc.roundedRect(m, ty, W - 2 * m, 7, 1.5, 1.5, "F");
+  [["Referente a", 0, "left"], ["Total fatura", 1, "right"], ["Pago antes", 2, "right"], ["Este recibo", 3, "right"], ["Em falta", 4, "right"]]
+    .forEach(([t, i, al]) => { if (al === "left") rot(col[i] + 2.5, ty + 4.6, t, COR.branco, 5.6); else txt(col[i + 1] - 2, ty + 4.6, t.toUpperCase(), 5.4, true, COR.branco, "right"); });
+  dc(COR.lin); doc.rect(m, ty + 7, W - 2 * m, 11);
+  txt(col[0] + 2.5, ty + 12, `${TIPOS_DOC[f.tipo]} ${docNum(f)}`, 7.6, true); txt(col[0] + 2.5, ty + 15.8, `de ${dataPt(f.data)}`, 6.4, false, COR.cin);
+  [[f.total, 1, false], [antes, 2, false], [r.valor, 3, true], [depois, 4, true]].forEach(([v, i, b]) => txt(col[i + 1] - 2, ty + 13.5, i === 4 && !v ? "Paga" : kzPdf(v), 7.6, b, COR.tin, "right"));
+  // forma de pagamento
+  const fy = ty + 27; rot(m, fy, "Forma de pagamento");
+  E.config.formas_pagamento.forEach((fp, i) => {
+    const yy = fy + 5 + i * 4.3; dc(COR.cin); fc(COR.branco); doc.rect(m, yy - 2.4, 3, 3, "FD");
+    if (fp === r.forma_pagamento) { dc(COR.pet); doc.setLineWidth(0.45); doc.line(m + 0.6, yy - 0.9, m + 1.3, yy - 0.1); doc.line(m + 1.3, yy - 0.1, m + 2.6, yy - 2.1); doc.setLineWidth(0.2); }
+    txt(m + 5, yy, fp, 7);
+  });
+  const bx = dir - 58; fc(COR.nev); doc.roundedRect(bx, fy - 3, 58, 16, 2, 2, "F");
+  rot(bx + 3.5, fy + 2.5, "Valor recebido", COR.tin, 7); txt(dir - 3.5, fy + 2.5, kzPdf(r.valor), 9.5, true, COR.tin, "right");
+  rot(bx + 3.5, fy + 9, "Situação da fatura", COR.cin, 6.2); txt(dir - 3.5, fy + 9, depois ? "Pago em parte" : "Paga", 8, true, depois ? COR.ver : COR.pet, "right");
+  // assinaturas
+  txt(m, 186, r.utilizador_nome || f.vendedor_nome, 8.5, true); dc(COR.lin); doc.line(m, 188, m + 56, 188); rot(m, 191, "Recebido por / carimbo", COR.cin, 5.4);
+  doc.line(dir - 56, 188, dir, 188); rot(dir, 191, "O cliente", COR.cin, 5.4, "right");
+  fc(COR.pet); doc.roundedRect(m, 195, W - 2 * m, 7, 1.5, 1.5, "F");
+  rot(m + 4, 199.6, emp.slogan, COR.branco, 6.4); if (emp.contas && emp.contas[0]) txt(dir - 4, 199.6, `${emp.contas[0].banco}  ${emp.contas[0].iban}`, 6, false, COR.branco, "right");
+  await guardarPdf(doc, `RC_${nf(r.numero)}_Grupo_Kambas.pdf`, imprimir);
 }
 async function pdfRelatorio(R) {
   const jsPDF = await jsPDFPronto();
@@ -2240,14 +2479,85 @@ async function pdfRelatorio(R) {
 }
 
 /* ============================================================ folhas, confirmações, avisos */
+/* erros junto ao campo: campos obrigatórios vazios e mensagens que falam de um campo ("Indique o nome…") */
+function limparErros(frm) { frm.querySelectorAll(".invalido").forEach(x => x.classList.remove("invalido")); frm.querySelectorAll(".f-erro").forEach(x => x.remove()); }
+function erroNoCampo(ctrl, msg) {
+  ctrl.classList.add("invalido"); ctrl.setAttribute("aria-invalid", "true");
+  const box = ctrl.closest(".field") || ctrl.parentElement;
+  if (box && !box.querySelector(".f-erro")) box.insertAdjacentHTML("beforeend", `<small class="f-erro" role="alert">${esc(msg)}</small>`);
+}
+const visivel = el => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+function camposVazios(frm, raiz = frm) {
+  const vazios = [...raiz.querySelectorAll("input[required], select[required], textarea[required]")].filter(c => visivel(c) && !c.disabled && !String(c.value).trim());
+  vazios.forEach(c => erroNoCampo(c, "Preencha este campo."));
+  return vazios;
+}
+function erroParaCampo(frm, msg) {
+  const m = msg.toLowerCase();
+  const sem = t => t.toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-zà-ú ]/g, " ").trim();
+  for (const lab of frm.querySelectorAll(".field")) {
+    const ctrl = lab.querySelector("input.f, select.f, textarea.f, input:not([type=hidden]):not([type=checkbox])"); const sp = lab.querySelector(":scope > span");
+    if (!ctrl || !sp || (!visivel(ctrl) && !ctrl.closest(".passo"))) continue;
+    const nome = sem(sp.textContent), palavras = nome.split(/\s+/).filter(w => w.length > 3);
+    if ((nome && m.includes(nome)) || (palavras[0] && m.includes(palavras[0]))) { frm._irPara?.(ctrl); erroNoCampo(ctrl, msg); return ctrl; }
+  }
+  return null;
+}
+document.addEventListener("input", e => { const c = e.target; if (c.classList && c.classList.contains("invalido")) { c.classList.remove("invalido"); c.removeAttribute("aria-invalid"); c.closest(".field")?.querySelector(".f-erro")?.remove(); } }, true);
+/* valores em Kz formatados enquanto se escreve: 12500 → 12.500 (o cursor fica no sítio) */
+document.addEventListener("input", e => {
+  const el = e.target; if (!el.classList || !el.classList.contains("kz-in")) return;
+  const pos = el.selectionStart ?? el.value.length, antes = el.value.slice(0, pos).replace(/\D/g, "").length;
+  const dig = el.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 12), novo = dig ? fmt(+dig) : "";
+  if (novo === el.value) return;
+  el.value = novo;
+  let k = 0, q = 0; while (q < novo.length && k < antes) { if (/\d/.test(novo[q])) k++; q++; }
+  try { el.setSelectionRange(q, q); } catch (er) { /* alguns tipos de campo não deixam */ }
+}, true);
+/* formulários longos por passos no telemóvel (no computador fica tudo à vista) */
+function ligarPassos(frm) {
+  const passos = [...frm.querySelectorAll(".passo")];
+  if (passos.length < 2 || !matchMedia("(max-width: 900px)").matches) return;
+  frm.classList.add("por-passos");
+  const corpo = frm.querySelector(".sheet-b"), pe = frm.querySelector(".sheet-f"), pri = pe.querySelector("button.pri");
+  const head = document.createElement("div"); head.className = "passos-h"; corpo.prepend(head);
+  const ant = document.createElement("button"); ant.type = "button"; ant.className = "btn"; ant.innerHTML = icon("left") + "Anterior";
+  const seg = document.createElement("button"); seg.type = "button"; seg.className = "btn pri"; seg.innerHTML = "Seguinte" + icon("right");
+  pri.before(ant); pri.after(seg);
+  const ativos = () => passos.filter(p => !(p.dataset.saltarSe && frm.querySelector(p.dataset.saltarSe)?.hidden));
+  let i = 0;
+  const mostrar = k => {
+    const l = ativos(); i = Math.max(0, Math.min(k, l.length - 1));
+    passos.forEach(p => p.hidden = p !== l[i]);
+    head.innerHTML = `<div class="ph-t"><span>Passo ${i + 1} de ${l.length}</span><b>${esc(l[i].dataset.titulo)}</b></div><div class="ph-b">${l.map((_, j) => `<i class="${j <= i ? "on" : ""}"></i>`).join("")}</div>`;
+    const ult = i === l.length - 1; ant.hidden = i === 0; seg.hidden = ult; pri.hidden = !ult;
+    corpo.scrollTop = 0;
+  };
+  frm._seguinte = () => { limparErros(frm); const l = ativos(), v = camposVazios(frm, l[i]); if (v.length) { v[0].focus(); return; } mostrar(i + 1); };
+  frm._ultimo = () => i === ativos().length - 1;
+  frm._irPara = el => { const k = ativos().findIndex(p => p.contains(el)); if (k >= 0) mostrar(k); };
+  seg.onclick = frm._seguinte; ant.onclick = () => mostrar(i - 1);
+  mostrar(0);
+}
 function abrir(html, aoSubmeter) {
   $("#layer").innerHTML = `<div class="sheet-bg" data-act="fundo">${html}</div>`;
   const frm = $("#frm");
+  if (frm) ligarPassos(frm);
+  if (frm && aoSubmeter) frm.noValidate = true;
   if (frm && aoSubmeter) frm.onsubmit = async e => {
     e.preventDefault(); const b = frm.querySelector("button.pri"); if (b && b.disabled) return;
+    if (frm._ultimo && !frm._ultimo()) { frm._seguinte(); return; }
+    limparErros(frm); const ferr = $("#frm-err"); if (ferr) ferr.innerHTML = "";
+    const vazios = camposVazios(frm);
+    if (vazios.length) { vazios[0].focus(); vazios[0].scrollIntoView({ block: "center", behavior: "smooth" }); if (ferr) ferr.innerHTML = `<div class="err">${vazios.length === 1 ? "Falta 1 campo obrigatório." : `Faltam ${vazios.length} campos obrigatórios.`}</div>`; return; }
     const txt = b ? b.innerHTML : ""; if (b) { b.disabled = true; b.innerHTML = `<span class="spin" aria-hidden="true"></span>${esc(b.dataset.espera || "A guardar…")}`; }
     if (!DEMO) ocupado(true);
-    try { await aoSubmeter(); } catch (er) { const el = $("#frm-err"); if (el) el.innerHTML = `<div class="err">${esc(mensagemErro(er))}</div>`; if (!(er instanceof ErroNegocio)) console.error(er); }
+    try { await aoSubmeter(); } catch (er) {
+      const msg = mensagemErro(er), campo = er instanceof ErroNegocio && frm.isConnected ? erroParaCampo(frm, msg) : null, el = $("#frm-err");
+      if (campo) { campo.focus(); campo.scrollIntoView({ block: "center", behavior: "smooth" }); if (el) el.innerHTML = ""; }
+      else if (el) el.innerHTML = `<div class="err">${esc(msg)}</div>`;
+      if (!(er instanceof ErroNegocio)) console.error(er);
+    }
     finally { if (!DEMO) ocupado(false); if (b && b.isConnected) { b.disabled = false; b.innerHTML = txt; } }
   };
 }
@@ -2454,6 +2764,7 @@ const ACOES = {
   "ver-fatura": el => verFatura(el.dataset.id),
   "anular": el => anular(el.dataset.id),
   "converter": el => converter(el.dataset.id),
+  "duplicar": el => duplicar(el.dataset.id),
   "pagar": el => pagar(el.dataset.id),
   "imprimir": el => comEspera(el, () => imprimirDoc(byId(E.faturas, el.dataset.id))),
   "ver-senha": el => { const i = $("#" + el.dataset.alvo); const ver = i.type === "password"; i.type = ver ? "text" : "password"; el.setAttribute("aria-pressed", ver); el.setAttribute("aria-label", ver ? "Esconder senha" : "Mostrar senha"); el.innerHTML = icon(ver ? "olho-fechado" : "olho"); i.focus(); },
@@ -2504,6 +2815,12 @@ const ACOES = {
     if ($("#frm-banco") && bancoAlterado) return toast("Guarde primeiro as coordenadas alteradas e depois gere o PDF.", "erro");
     comEspera(el, async () => { toast("A gerar o PDF das coordenadas…", "prog"); await pdfCoordenadas(); });
   },
+  "ver-recibo": el => verRecibo(el.dataset.id, el.dataset.n),
+  "pdf-recibo": el => comEspera(el, async () => { toast("A gerar o PDF do recibo…", "prog"); await pdfRecibo(byId(E.faturas, el.dataset.id), el.dataset.n); }),
+  "imprimir-recibo": el => comEspera(el, async () => {
+    if (eNativo() || (window.claude && window.claude.use)) { toast("A preparar para imprimir…", "prog"); return pdfRecibo(byId(E.faturas, el.dataset.id), el.dataset.n, true); }
+    document.body.classList.add("a-imprimir"); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove("a-imprimir"), 500); }, 50);
+  }),
   "exportar-dados": el => comEspera(el, async () => { toast("A preparar a cópia de segurança…", "prog"); await exportarDados(); }),
   "conta-nova": () => { bancoAlterado = true; $("#b-contas").insertAdjacentHTML("beforeend", linhaConta()); $("#b-contas .conta-l:last-child input").focus(); },
   "conta-remover": el => { bancoAlterado = true; el.closest(".conta-l").remove(); },
@@ -2524,6 +2841,7 @@ const ACOES = {
   "novo-utilizador": () => formUtilizador(null),
   "editar-utilizador": el => formUtilizador(el.dataset.id),
   "conta": () => conta(),
+  "tema": el => { aplicarTema(el.dataset.v); document.querySelectorAll("#tema button").forEach(b => b.setAttribute("aria-pressed", b === el)); },
   "demo-ver": el => { E._eu = el.dataset.id; Local.atualizarEu(); guardarLocal(); fechar(); Object.assign(venda, { tipo: "FR", itens: [], cliente_id: "", forma: "" }); navegar(); toast(`A ver como ${E.eu.nome}`); },
   "sair": () => fila.length
     ? confirmar("Há registos por enviar", `Tem <b>${fila.length}</b> registo${fila.length === 1 ? "" : "s"} feito${fila.length === 1 ? "" : "s"} sem internet que ainda não ${fila.length === 1 ? "chegou" : "chegaram"} ao servidor. Se terminar a sessão agora, perdem-se. Ligue-se à internet e espere pelo envio, ou confirme para descartar.`, "Terminar e descartar", terminarSessao)
@@ -2695,6 +3013,7 @@ function ecraLoginDemo(msg = "") {
     Arranque.passo(2, "A carregar catálogo e preços…");
     $("#mode").textContent = "Demonstração";
     try { const s = localStorage.getItem(CHAVE); if (s) E = JSON.parse(s); } catch (e) { E = null; }
+    if (E && E.faturas) normalizarDocs();
     if (E && !E.operadores) { Local.semearOperadores(); guardarLocal(); }   // demonstração guardada antes das recargas
     if (E && E.config && !E._secNovas) { SECCOES_NOVAS.forEach(x => Local.garantirSeccao(x)); E._secNovas = true; guardarLocal(); }
     if (!E || !E._seq || !E.utilizadores) { Local.novo(); guardarLocal(); }

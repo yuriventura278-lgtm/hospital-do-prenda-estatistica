@@ -79,6 +79,20 @@ utilizador e sincronização entre dispositivos.
 - Depois de 5 senhas erradas espera 30 segundos. "Entrar com outra conta" termina a sessão (avisa se há registos offline por enviar).
 - Enquanto se emite uma fatura ou gera um PDF, o tempo não conta.
 
+## Recibos, pagamentos parciais e pró-formas
+
+- **Recibo (RC):** cada pagamento recebido numa Fatura (FT) gera um Recibo com número próprio (RC 0001…), que se pode ver, imprimir e guardar em PDF. Uma fatura pode ser paga em várias vezes (ex.: sinal + resto). O valor em falta aparece no documento, nas listas e no Início ("Por receber").
+- **Anular uma FT** anula também os recibos dela. A numeração do próximo RC muda-se em Definições.
+- **Valor por extenso** por baixo do total nas faturas e nos recibos (ecrã e PDF).
+- **Pró-formas:** validade bem à vista ("faltam 5 dias", "expirada"), aviso no Início quando estão a expirar, **Converter em fatura** e **Duplicar** (nova venda com os mesmos itens e os preços atuais). Duplicar existe em todos os documentos.
+
+## Formulários e aparência
+
+- Valores em Kz formatam-se enquanto se escreve (12.500) e os erros aparecem junto ao campo certo.
+- No telemóvel, os formulários de produto e de utilizador vão por passos, com barra de progresso.
+- **A minha conta → Aparência:** Automático, Claro ou Escuro (guardado no aparelho).
+- Listas vazias com desenho e um botão para começar.
+
 ## Base de dados sempre ativa e cópia de segurança (grátis)
 
 - **Supabase gratuito pausa por inatividade.** O workflow `.github/workflows/grupo-kambas-manter-ativo.yml` faz um pedido só de leitura de 2 em 2 dias para isso não acontecer. Se falhar (fica a vermelho em Actions), abrir supabase.com → projeto → **Restore**.
