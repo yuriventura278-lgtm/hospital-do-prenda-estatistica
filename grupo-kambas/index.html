@@ -3590,7 +3590,7 @@ function abrir(html, aoSubmeter) {
     if (frm._ultimo && !frm._ultimo()) { frm._seguinte(); return; }
     limparErros(frm); const ferr = $("#frm-err"); if (ferr) ferr.innerHTML = "";
     const vazios = camposVazios(frm);
-    if (vazios.length) { vazios[0].focus(); vazios[0].scrollIntoView({ block: "center", behavior: "smooth" }); if (ferr) ferr.innerHTML = `<div class="err">Faltam ${vazios.length} campo${vazios.length === 1 ? "" : "s"} obrigatório${vazios.length === 1 ? "" : "s"}.</div>`; return; }
+    if (vazios.length) { vazios[0].focus(); vazios[0].scrollIntoView({ block: "center", behavior: "smooth" }); if (ferr) ferr.innerHTML = `<div class="err">${vazios.length === 1 ? "Falta 1 campo obrigatório." : `Faltam ${vazios.length} campos obrigatórios.`}</div>`; return; }
     const txt = b ? b.innerHTML : ""; if (b) { b.disabled = true; b.innerHTML = `<span class="spin" aria-hidden="true"></span>${esc(b.dataset.espera || "A guardar…")}`; }
     if (!DEMO) ocupado(true);
     try { await aoSubmeter(); } catch (er) {
