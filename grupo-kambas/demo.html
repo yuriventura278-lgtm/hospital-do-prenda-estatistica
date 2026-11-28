@@ -860,6 +860,16 @@ body.ocupado .prog-topo i { animation: corre-topo 1.1s ease-in-out infinite; }
 @keyframes in-deriva { 0% { transform: translate(-8px, -10px); } 100% { transform: translate(8px, 12px); } }
 @media (prefers-reduced-motion: reduce) { .inativo, .inativo *, .cena i, .auth-card { animation: none !important; } }
 @media print { .inativo, .cena { display: none !important; } }
+/* listas: tabela no computador, cartões no telemóvel (nada fica cortado à direita) */
+.so-m { display: none; }
+@media (max-width: 900px) { .so-m { display: block; } .so-m.dlist { display: flex; } .so-d { display: none; } }
+.dfim small { display: block; font-size: 12.5px; color: var(--ink-3); text-align: right; }
+.drow .cav { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; flex: none; background: var(--mist); color: var(--brand-deep); font-family: var(--f-display); font-weight: 800; font-size: 14px; }
+@media (max-width: 900px) { .seg button { min-height: 36px; padding-inline: 12px; } }
+@media (max-width: 900px) {
+  #ftipo { flex-wrap: wrap; overflow: visible; }
+  #xsec { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); padding-right: 40px; }
+}
 </style>
 
 <div id="arranque" class="arranque" role="status" aria-live="polite">
@@ -1778,7 +1788,7 @@ function vFaturas() {
       (filtroF.periodo === "tudo" || (filtroF.periodo === "hoje" ? diaDe(f.data) === h : filtroF.periodo === "mes" ? f.data.startsWith(h.slice(0, 7)) : diaDe(f.data) >= d7)));
     const tot = l.filter(f => f.tipo !== "PP" && f.estado === "emitida").reduce((s, f) => s + f.total, 0);
     $("#f-res").textContent = `${l.length} documento${l.length === 1 ? "" : "s"} · faturado ${kz(tot)}`;
-    $("#f-lista").innerHTML = tabelaFaturas(l);
+    $("#f-lista").innerHTML = `<div class="so-d">${tabelaFaturas(l)}</div><div class="so-m">${listaDocs(l)}</div>`;
   };
   $("#fq").oninput = upd; $("#fp").onchange = upd; $("#fe").onchange = upd; upd();
   vFaturas.upd = upd;
@@ -2277,14 +2287,14 @@ function vProdutos() {
     const q = filtroP.q.trim().toLowerCase();
     const l = E.produtos.filter(p => (filtroP.sec === "Todas" || p.seccao === filtroP.sec) && (filtroP.tipo === "todos" || p.tipo === filtroP.tipo) && (!q || (p.nome + " " + p.codigo + " " + p.descricao).toLowerCase().includes(q)));
     $("#x-res").textContent = filtroP.sec === "Todas" ? `${l.length} ${l.length === 1 ? "item" : "itens"} no catálogo` : `${filtroP.sec} · ${l.length} ${l.length === 1 ? "item" : "itens"}`;
-    $("#x-lista").innerHTML = l.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th class="hide-m">Código</th><th>Nome</th><th class="hide-m">Secção</th><th class="hide-m">Tipo</th><th class="r">Preço</th><th class="r">Stock</th>${pode("produtos") ? '<th class="r"><span class="sr">Ações</span></th>' : ""}</tr></thead><tbody>
+    $("#x-lista").innerHTML = l.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th class="hide-m">Código</th><th>Nome</th><th class="hide-m">Secção</th><th class="hide-m">Tipo</th><th class="r">Preço</th><th class="r">Stock</th>${pode("produtos") ? '<th class="r hide-m"><span class="sr">Ações</span></th>' : ""}</tr></thead><tbody>
       ${l.map(p => `<tr ${pode("produtos") ? `class="click" data-act="editar-produto" data-id="${p.id}"` : ""}><td class="cod hide-m">${p.codigo}</td>
         <td><span class="strong">${esc(p.nome)}</span>${p.descricao ? `<div class="muted">${esc(p.descricao)}</div>` : ""}<div class="cod">${p.codigo} · ${p.tipo === "produto" ? "Produto" : "Serviço"}</div>${p.tier_qtd ? `<div class="muted" style="color:var(--ok)">${p.tier_qtd}+ un.: ${kz(p.tier_preco)}</div>` : ""}</td>
         <td class="hide-m muted">${esc(p.seccao)}</td>
         <td class="hide-m">${p.tipo === "produto" ? '<span class="chip brand">Produto</span>' : '<span class="chip">Serviço</span>'}</td>
         <td class="r num strong" style="white-space:nowrap">${precoCurto(p)}</td>
         <td class="r num">${p.tipo === "produto" ? `<span class="chip ${estadoStock(p)}">${p.stock}</span>` : '<span class="muted">—</span>'}</td>
-        ${pode("produtos") ? `<td class="r acoes-l"><button class="icon-btn hide-m" data-act="editar-produto" data-id="${p.id}" aria-label="Editar ${esc(p.nome)}">${icon("adj")}</button><button class="icon-btn perigo" data-act="remover-produto" data-id="${p.id}" aria-label="Remover ${esc(p.nome)}">${icon("trash")}</button></td>` : ""}</tr>`).join("")}
+        ${pode("produtos") ? `<td class="r acoes-l hide-m"><button class="icon-btn hide-m" data-act="editar-produto" data-id="${p.id}" aria-label="Editar ${esc(p.nome)}">${icon("adj")}</button><button class="icon-btn perigo hide-m" data-act="remover-produto" data-id="${p.id}" aria-label="Remover ${esc(p.nome)}">${icon("trash")}</button></td>` : ""}</tr>`).join("")}
     </tbody></table></div>` : filtroP.sec !== "Todas" && !q && !(conta[filtroP.sec] > 0)
       ? `<div class="empty">Ainda não há itens em <b>${esc(filtroP.sec)}</b>.${pode("produtos") ? `<div style="margin-top:12px"><button class="btn pri" data-act="novo-produto">${icon("plus")}Registar o primeiro</button></div>` : ""}</div>`
       : `<div class="empty">Nenhum item encontrado.</div>`;
@@ -2412,9 +2422,11 @@ function vClientes() {
   const upd = () => {
     const q = $("#cq").value.trim().toLowerCase();
     const l = E.clientes.filter(c => !q || (c.nome + c.nif + c.telefone).toLowerCase().includes(q));
-    $("#c-lista").innerHTML = l.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Nome</th><th class="hide-m">NIF</th><th>Telefone</th><th class="r">Faturas</th><th class="r">Total comprado</th></tr></thead><tbody>
+    $("#c-lista").innerHTML = l.length ? `<div class="tbl-wrap so-d"><table class="t"><thead><tr><th>Nome</th><th class="hide-m">NIF</th><th>Telefone</th><th class="r">Faturas</th><th class="r">Total comprado</th></tr></thead><tbody>
       ${l.map(c => { const s = stats[c.id] || { n: 0, v: 0 }; return `<tr class="click" data-act="editar-cliente" data-id="${c.id}"><td><span class="strong">${esc(c.nome)}</span> ${c.exemplo ? '<span class="chip ex">exemplo</span>' : ""}<div class="muted">${esc(c.endereco)}</div></td><td class="hide-m num">${esc(c.nif) || '<span class="muted">—</span>'}</td><td class="num">${esc(c.telefone)}</td><td class="r num">${s.n}</td><td class="r num strong">${kz(s.v)}</td></tr>`; }).join("")}
-    </tbody></table></div>` : `<div class="empty">Ainda não há clientes registados. Toque em “Novo cliente” para registar o primeiro.</div>`;
+    </tbody></table></div><div class="so-m dlist">${l.map(c => { const s = stats[c.id] || { n: 0, v: 0 }; return `<button class="drow" data-act="editar-cliente" data-id="${c.id}"><span class="cav">${esc(iniciaisDe(c.nome))}</span>
+      <span class="dmeio"><b>${esc(c.nome)}</b><small>${[c.telefone, c.endereco].filter(Boolean).map(esc).join(" · ") || "Sem contacto"}</small></span>
+      <span class="dfim"><b class="num">${kz(s.v)}</b><small>${s.n} fatura${s.n === 1 ? "" : "s"}</small></span></button>`; }).join("")}</div>` : `<div class="empty">Ainda não há clientes registados. Toque em “Novo cliente” para registar o primeiro.</div>`;
   };
   $("#cq").oninput = upd; upd();
 }
