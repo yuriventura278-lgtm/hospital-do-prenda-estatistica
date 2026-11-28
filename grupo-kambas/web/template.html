@@ -870,6 +870,14 @@ body.ocupado .prog-topo i { animation: corre-topo 1.1s ease-in-out infinite; }
   #xsec { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); padding-right: 40px; }
 }
 /* recibos (RC) e pagamentos parciais */
+.pp-val .pp-linha { display: flex; align-items: center; gap: 12px; }
+.pp-val .pp-linha > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-val .pp-linha b { font-family: var(--f-display); font-size: 16px; font-weight: 800; }
+.pp-val .pp-linha small { color: var(--ink-2); font-size: 13.5px; }
+.pp-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--mist); color: var(--brand-deep); }
+.pp-val .pagos-barra i { background: linear-gradient(90deg, var(--brand), #5FD3F5); }
+.pp-val.perto { border-color: color-mix(in srgb, var(--warn) 50%, var(--line)); } .pp-val.perto .pp-ic { background: var(--warn-bg); color: var(--warn); } .pp-val.perto .pagos-barra i { background: var(--warn); }
+.pp-val.exp { border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); } .pp-val.exp .pp-ic { background: var(--bad-bg); color: var(--bad); } .pp-val.exp .pagos-barra i { background: var(--bad); }
 .pp .f-RC { background: #147052; }
 .pp .rc-tab th { white-space: normal; letter-spacing: .05em; font-size: .6em; padding: 1.4cqi 1.4cqi; vertical-align: bottom; }
 .pp .rc-tab td { font-size: .84em; padding: 1.2cqi 1.4cqi; height: auto; }

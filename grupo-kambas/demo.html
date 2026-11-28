@@ -871,6 +871,14 @@ body.ocupado .prog-topo i { animation: corre-topo 1.1s ease-in-out infinite; }
   #xsec { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); padding-right: 40px; }
 }
 /* recibos (RC) e pagamentos parciais */
+.pp-val .pp-linha { display: flex; align-items: center; gap: 12px; }
+.pp-val .pp-linha > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-val .pp-linha b { font-family: var(--f-display); font-size: 16px; font-weight: 800; }
+.pp-val .pp-linha small { color: var(--ink-2); font-size: 13.5px; }
+.pp-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--mist); color: var(--brand-deep); }
+.pp-val .pagos-barra i { background: linear-gradient(90deg, var(--brand), #5FD3F5); }
+.pp-val.perto { border-color: color-mix(in srgb, var(--warn) 50%, var(--line)); } .pp-val.perto .pp-ic { background: var(--warn-bg); color: var(--warn); } .pp-val.perto .pagos-barra i { background: var(--warn); }
+.pp-val.exp { border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); } .pp-val.exp .pp-ic { background: var(--bad-bg); color: var(--bad); } .pp-val.exp .pagos-barra i { background: var(--bad); }
 .pp .f-RC { background: #147052; }
 .pp .rc-tab th { white-space: normal; letter-spacing: .05em; font-size: .6em; padding: 1.4cqi 1.4cqi; vertical-align: bottom; }
 .pp .rc-tab td { font-size: .84em; padding: 1.2cqi 1.4cqi; height: auto; }
@@ -1050,6 +1058,14 @@ const emitidas = () => docs().filter(f => f.tipo !== "PP" && f.estado === "emiti
 const pagoDe = f => f.tipo === "FR" ? f.total : f.tipo === "FT" ? (f.valor_pago ?? (f.pago ? f.total : 0)) : 0;
 const emFalta = f => f.tipo === "FT" && f.estado === "emitida" && !f.pago && !f.pendente ? Math.max(0, f.total - pagoDe(f)) : 0;
 const rcNum = r => `RC ${nf(r.numero)}`;
+/* pró-forma: quantos dias faltam até ao fim da validade */
+function validadePP(f) {
+  if (f.tipo !== "PP" || !f.validade) return null;
+  const dias = Math.round((Date.parse(f.validade + "T12:00:00") - Date.parse(hoje() + "T12:00:00")) / 864e5);
+  const total = Math.max(1, Math.round((Date.parse(f.validade + "T12:00:00") - Date.parse(String(f.data).slice(0, 10) + "T12:00:00")) / 864e5));
+  const txt = dias > 1 ? `faltam ${dias} dias` : dias === 1 ? "expira amanhã" : dias === 0 ? "expira hoje" : `expirou há ${-dias} dia${dias === -1 ? "" : "s"}`;
+  return { dias, total, txt, expirada: dias < 0, perto: dias >= 0 && dias <= 3 };
+}
 function normalizarDocs() {
   E.config.numeracao = { RC: 1, ...(E.config.numeracao || {}) };
   for (const f of E.faturas) { f.recibos = f.recibos || []; if (f.valor_pago == null) f.valor_pago = f.tipo === "FT" && f.pago ? f.total : 0; }
@@ -1085,7 +1101,7 @@ function estadoDoc(f) {
   if (f.pendente) return f.erro ? ["Não aceite", "bad"] : ["Por enviar", "warn"];
   if (f.estado === "anulada") return ["Anulada", "bad"];
   if (f.estado === "convertida") return ["Convertida", ""];
-  if (f.tipo === "PP") return ["Em aberto", "brand"];
+  if (f.tipo === "PP") { const v = validadePP(f); return v && v.expirada ? ["Expirada", "bad"] : v && v.perto ? [v.dias === 0 ? "Expira hoje" : `Expira em ${v.dias} d`, "warn"] : ["Em aberto", "brand"]; }
   if (f.tipo === "FT" && !f.pago) return pagoDe(f) > 0 ? ["Pago em parte", "warn"] : ["Por pagar", "warn"];
   return ["Paga", "ok"];
 }
@@ -1782,7 +1798,7 @@ function vPainel() {
       <a class="btn sm" href="#stock">Repor</a></div>` : "",
     ...saldoBaixo.slice(0, 3).map(o => `<div class="aten"><span class="aic ${opEstado(o)}">${opIcon(o)}</span><span class="atx"><b>Saldo ${esc(o.nome)} ${o.saldo <= 0 ? "esgotado" : "baixo"}</b><small>Restam ${kz(o.saldo)}</small></span>
       <button class="btn sm" data-act="carregar-saldo" data-id="${o.id}">Carregar</button></div>`),
-    ppAbertas.length ? `<div class="aten"><span class="aic brand">${icon("receipt")}</span><span class="atx"><b>${ppAbertas.length} pró-forma${ppAbertas.length === 1 ? "" : "s"} em aberto</b><small>${kz(soma(ppAbertas))} orçados</small></span>
+    ppAbertas.length ? `<div class="aten"><span class="aic ${ppAbertas.some(f => validadePP(f)?.perto || validadePP(f)?.expirada) ? "warn" : "brand"}">${icon("receipt")}</span><span class="atx"><b>${ppAbertas.length} pró-forma${ppAbertas.length === 1 ? "" : "s"} em aberto</b><small>${(n => n ? `${n} a expirar ou expirada${n === 1 ? "" : "s"} · ` : "")(ppAbertas.filter(f => validadePP(f)?.perto || validadePP(f)?.expirada).length)}${kz(soma(ppAbertas))} orçados</small></span>
       <a class="btn sm" href="#faturas" data-act="ver-abertas">Ver</a></div>` : "",
     pode("admin") && (diasDesdeCopia() === null || diasDesdeCopia() >= 7) ? `<div class="aten"><span class="aic brand">${icon("down")}</span><span class="atx"><b>Fazer cópia de segurança</b><small>${diasDesdeCopia() === null ? "Ainda não há nenhuma cópia neste aparelho" : `A última foi há ${diasDesdeCopia()} dias`}</small></span>
       <button class="btn sm" data-act="exportar-dados" data-espera="A preparar…">Exportar</button></div>` : "",
@@ -1886,7 +1902,7 @@ function papelFatura(f) {
   const titulo = TITULO_DOC[f.tipo];
   const carimbo = f.estado === "anulada" ? "ANULADA" : f.estado === "convertida" ? "CONVERTIDA" : "";
   const pagamento = f.tipo === "PP"
-    ? `<div class="fp"><div class="lb">Validade</div><div>Válida até <b>${dataPt(f.validade || "")}</b></div><div class="nota-pp">Documento de orçamento. Não serve de fatura nem de recibo.</div></div>`
+    ? `<div class="fp"><div class="lb">Validade</div><div>Válida até <b>${dataPt(f.validade || "")}</b>${f.estado === "emitida" && validadePP(f) ? ` <span style="color:${validadePP(f).expirada ? "#B42318" : "#6B8792"}">(${validadePP(f).txt})</span>` : ""}</div><div class="nota-pp">Documento de orçamento. Não serve de fatura nem de recibo.</div></div>`
     : `<div class="fp"><div class="lb">Forma de pagamento</div>${formas.map(m => `<div class="ck"><i>${m === f.forma_pagamento ? "✓" : ""}</i>${esc(m)}</div>`).join("")}
         ${f.tipo === "FT" ? `<div class="estado-pag ${f.pago ? "pg" : ""}">${f.pago ? `Paga em ${dataPt(f.pago_em)}` : pagoDe(f) > 0 ? `Pago ${kz(pagoDe(f))} · falta ${kz(f.total - pagoDe(f))}` : "Por pagar"}</div>` : ""}</div>`;
   return `<div class="paper"><div class="pp">
@@ -1920,12 +1936,37 @@ function verFatura(id, acabada = false) {
   if (f.estado === "emitida" && f.tipo === "PP" && meu && pode("vender")) acoes.push(`<button class="btn pri" data-act="converter" data-id="${f.id}">Converter em fatura</button>`);
   if (f.estado === "emitida" && f.tipo === "FT" && !f.pago && meu) acoes.push(`<button class="btn pri" data-act="pagar" data-id="${f.id}">${pagoDe(f) > 0 ? "Receber o resto" : "Registar pagamento"}</button>`);
   abrir(`<div class="sheet wide"><div class="sheet-h"><h2>${TIPOS_DOC[f.tipo]} ${docNum(f)}</h2><button class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
-    <div class="sheet-b">${acabada ? cabecalhoEmitida(f, typeof acabada === "object" ? acabada : {}) : ""}${painelPagamentos(f)}${papelFatura(f)}
+    <div class="sheet-b">${acabada ? cabecalhoEmitida(f, typeof acabada === "object" ? acabada : {}) : ""}${painelPagamentos(f)}${painelProforma(f)}${papelFatura(f)}
       ${f.pendente ? `<div class="note warn">${f.erro ? `O servidor não aceitou este documento: ${esc(f.erro)}` : "Feito sem internet. O número oficial é atribuído quando a ligação voltar; o PDF fica disponível depois disso."}</div>` : ""}</div>
     <div class="sheet-f">${f.estado === "emitida" && pode("anular") && !acabada && !f.pendente ? `<button class="btn danger" data-act="anular" data-id="${f.id}">Anular</button>` : ""}<span class="sp"></span>
-      <button class="btn" data-act="copiar-fatura" data-id="${f.id}">Copiar resumo</button>
+      ${pode("vender") && !f.pendente ? `<button class="btn" data-act="duplicar" data-id="${f.id}" title="Nova venda com os mesmos itens">${icon("plus")}Duplicar</button>` : ""}<button class="btn" data-act="copiar-fatura" data-id="${f.id}">Copiar resumo</button>
       ${f.pendente ? "" : `<button class="btn" data-act="pdf-fatura" data-id="${f.id}" data-espera="A gerar PDF…">${icon("down")}PDF</button><button class="btn" data-act="imprimir" data-id="${f.id}" data-espera="A preparar…">${icon("print")}Imprimir</button>`}
       ${acabada ? acoes.join("").replaceAll('class="btn pri"', 'class="btn"') : acoes.join("")}${acabada ? `<button class="btn pri" data-act="nova-venda">${icon("plus")}Nova venda</button>` : ""}</div></div>`);
+}
+/* pró-forma: validade bem à vista e o passo seguinte */
+function painelProforma(f) {
+  const v = validadePP(f); if (!v || f.estado !== "emitida") return "";
+  const pct = Math.max(0, Math.min(100, Math.round((v.total - Math.max(0, v.dias)) / v.total * 100)));
+  return `<section class="pagos pp-val ${v.expirada ? "exp" : v.perto ? "perto" : ""}">
+    <div class="pp-linha"><span class="pp-ic">${icon(v.expirada ? "x" : "receipt")}</span><div><b>${v.expirada ? "Pró-forma expirada" : "Válida até " + dataPt(f.validade)}</b><small>${v.expirada ? `Terminou a ${dataPt(f.validade)} · ${v.txt}. Confirme os preços antes de converter.` : `${v.txt[0].toUpperCase() + v.txt.slice(1)} · quando o cliente confirmar, converta em fatura.`}</small></div></div>
+    <div class="pagos-barra" role="progressbar" aria-label="Tempo de validade passado" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+  </section>`;
+}
+/* nova venda com os mesmos itens (preços atuais do catálogo) e o mesmo cliente */
+function duplicar(id) {
+  const f = byId(E.faturas, id); if (!f) return;
+  const fazer = () => {
+    const itens = f.itens.map(i => {
+      const p = i.produto_id && !i.operador_id ? produto(i.produto_id) : null;
+      return p ? { produto_id: p.id, descricao: p.nome, qtd: i.qtd, preco_unit: p.modo === "consulta" ? i.preco_unit : precoPara(p, i.qtd), manual: false }
+        : { produto_id: null, operador_id: i.operador_id || null, referencia: i.referencia || "", descricao: i.descricao, qtd: i.qtd, preco_unit: i.preco_unit, manual: true };
+    });
+    Object.assign(venda, { tipo: f.tipo, itens, cliente_id: f.cliente_id && byId(E.clientes, f.cliente_id) ? String(f.cliente_id) : "", forma: "", desconto: f.desconto || 0, descModo: "kz", recebido: 0, obs: "", novoCli: null });
+    fechar(); if (location.hash === "#vender") render(); else location.hash = "#vender";
+    toast(`Itens de ${docNum(f)} no carrinho`, "ok", "Com os preços atuais do catálogo. Reveja e emita.");
+  };
+  if (venda.itens.length) confirmar("Substituir o carrinho?", `O carrinho atual tem <b>${venda.itens.length}</b> item(ns). Vão ser trocados pelos itens de ${docNum(f)}.`, "Substituir", async () => fazer());
+  else fazer();
 }
 /* resumo dos pagamentos de uma FT, por cima do papel: pago, em falta e os recibos */
 function painelPagamentos(f) {
@@ -1958,7 +1999,7 @@ function ligarEscolha(sel) {
 function converter(id) {
   const pp = byId(E.faturas, id);
   abrir(`<form class="sheet" id="frm"><div class="sheet-h"><h2>Converter ${docNum(pp)}</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
-    <div class="sheet-b"><p style="margin:0">Cria um documento novo com os mesmos itens, cliente e desconto (${kz(pp.total)}). Os produtos saem do stock agora.</p>
+    <div class="sheet-b">${validadePP(pp)?.expirada ? `<div class="note warn">Esta pró-forma expirou a ${dataPt(pp.validade)}. Os preços ficam como na pró-forma; se mudaram, use antes <b>Duplicar</b> (preços atuais).</div>` : ""}<p style="margin:0">Cria um documento novo com os mesmos itens, cliente e desconto (${kz(pp.total)}). Os produtos saem do stock agora.</p>
       <div class="field"><span>Converter em</span><div class="seg" id="cv-tipo"><button type="button" data-v="FR" aria-pressed="true">Fatura-Recibo (pago agora)</button><button type="button" data-v="FT" aria-pressed="false">Fatura (a pagar)</button></div></div>
       <div class="field" id="cv-forma-f"><span>Forma de pagamento</span>${escolherForma("cv-forma")}</div><div id="frm-err"></div></div>
     <div class="sheet-f"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri">Converter</button></div></form>`,
@@ -3626,6 +3667,7 @@ const ACOES = {
   "ver-fatura": el => verFatura(el.dataset.id),
   "anular": el => anular(el.dataset.id),
   "converter": el => converter(el.dataset.id),
+  "duplicar": el => duplicar(el.dataset.id),
   "pagar": el => pagar(el.dataset.id),
   "imprimir": el => comEspera(el, () => imprimirDoc(byId(E.faturas, el.dataset.id))),
   "ver-senha": el => { const i = $("#" + el.dataset.alvo); const ver = i.type === "password"; i.type = ver ? "text" : "password"; el.setAttribute("aria-pressed", ver); el.setAttribute("aria-label", ver ? "Esconder senha" : "Mostrar senha"); el.innerHTML = icon(ver ? "olho-fechado" : "olho"); i.focus(); },
