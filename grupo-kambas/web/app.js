@@ -41,12 +41,12 @@ const precoCurto = p => p.modo === "consulta" ? "Por consulta" : (p.modo === "a_
 
 const TIPOS_DOC = { FR: "Fatura-Recibo", FT: "Fatura", PP: "Fatura Pró-forma" };
 const TITULO_DOC = { FR: "FATURA-RECIBO", FT: "FATURA", PP: "FATURA PRÓ-FORMA" };
-const COR_DOC = { FR: [30, 138, 90], FT: [168, 100, 0], PP: [11, 106, 128] };
+const COR_DOC = { FR: [30, 138, 90], FT: [168, 100, 0], PP: [11, 106, 128], RC: [20, 112, 82] };
 function significadoDoc(f) {
   if (f.estado === "anulada") return "Documento anulado: sem valor";
   if (f.estado === "convertida") return "Pró-forma já convertida em fatura";
   if (f.tipo === "FR") return "Pagamento recebido: vale como fatura e recibo";
-  if (f.tipo === "FT") return f.pago ? `Paga em ${dataPt(f.pago_em)}` : "Pagamento pendente";
+  if (f.tipo === "FT") return f.pago ? `Paga em ${dataPt(f.pago_em)}` : pagoDe(f) > 0 ? `Pago ${kz(pagoDe(f))} · falta ${kz(f.total - pagoDe(f))}` : "Pagamento pendente";
   return "Orçamento: não serve de fatura nem de recibo";
 }
 /* campo de senha com botão para mostrar/esconder */
@@ -64,12 +64,47 @@ const pode = p => !!(E && E.eu && E.eu.perm && E.eu.perm[p]);
 const docs = () => (pode("ver_todas") || pode("relatorios")) ? E.faturas : E.faturas.filter(f => f.vendedor_id === E.eu.id);
 /* contam para faturação: FR e FT emitidas (pró-formas não) */
 const emitidas = () => docs().filter(f => f.tipo !== "PP" && f.estado === "emitida");
+/* pagamentos: FR paga logo; FT pode receber vários pagamentos (recibos RC) até ficar paga */
+const pagoDe = f => f.tipo === "FR" ? f.total : f.tipo === "FT" ? (f.valor_pago ?? (f.pago ? f.total : 0)) : 0;
+const emFalta = f => f.tipo === "FT" && f.estado === "emitida" && !f.pago && !f.pendente ? Math.max(0, f.total - pagoDe(f)) : 0;
+const rcNum = r => `RC ${nf(r.numero)}`;
+function normalizarDocs() {
+  E.config.numeracao = { RC: 1, ...(E.config.numeracao || {}) };
+  for (const f of E.faturas) { f.recibos = f.recibos || []; if (f.valor_pago == null) f.valor_pago = f.tipo === "FT" && f.pago ? f.total : 0; }
+}
+/* valor por extenso (português), ex.: 78 990 → "setenta e oito mil novecentos e noventa kwanzas" */
+function porExtenso(n) {
+  n = Math.round(Math.abs(n || 0));
+  if (!n) return "zero kwanzas";
+  const U = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "catorze", "quinze", "dezasseis", "dezassete", "dezoito", "dezanove"];
+  const D = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+  const C = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+  const ate999 = x => {
+    if (x === 100) return "cem";
+    const c = Math.floor(x / 100), r = x % 100, p = [];
+    if (c) p.push(C[c]);
+    if (r) p.push(r < 20 ? U[r] : D[Math.floor(r / 10)] + (r % 10 ? " e " + U[r % 10] : ""));
+    return p.join(" e ");
+  };
+  const g = []; for (let x = n; x > 0; x = Math.floor(x / 1000)) g.push(x % 1000);
+  const partes = [];
+  for (let i = g.length - 1; i >= 0; i--) {
+    const v = g[i]; if (!v) continue;
+    const t = i === 0 ? ate999(v) : i === 1 ? (v === 1 ? "mil" : ate999(v) + " mil")
+      : i === 2 ? ate999(v) + (v === 1 ? " milhão" : " milhões") : ate999(v) + " mil milhões";
+    partes.push({ t, v, i });
+  }
+  let s = partes[0].t;
+  for (let k = 1; k < partes.length; k++) { const q = partes[k]; s += (k === partes.length - 1 && (q.v < 100 || q.v % 100 === 0)) ? " e " + q.t : " " + q.t; }
+  return s + (n >= 1e6 && n % 1e6 === 0 ? " de kwanzas" : n === 1 ? " kwanza" : " kwanzas");
+}
+const extenso = n => { const t = porExtenso(n); return t.charAt(0).toUpperCase() + t.slice(1); };
 function estadoDoc(f) {
   if (f.pendente) return f.erro ? ["Não aceite", "bad"] : ["Por enviar", "warn"];
   if (f.estado === "anulada") return ["Anulada", "bad"];
   if (f.estado === "convertida") return ["Convertida", ""];
   if (f.tipo === "PP") return ["Em aberto", "brand"];
-  if (f.tipo === "FT" && !f.pago) return ["Por pagar", "warn"];
+  if (f.tipo === "FT" && !f.pago) return pagoDe(f) > 0 ? ["Pago em parte", "warn"] : ["Por pagar", "warn"];
   return ["Paga", "ok"];
 }
 const PERMISSOES = [
@@ -97,7 +132,7 @@ function permDe(u) {
 function guardarLocal() { try { localStorage.setItem(CHAVE, JSON.stringify(E)); } catch (e) { /* sem armazenamento: só em memória */ } }
 const Local = {
   novo() {
-    E = { config: { empresa: SEED.empresa, formas_pagamento: SEED.formas, seccoes: SEED.seccoes, seccoes_cod: SEED.seccoes_cod, numeracao: { FR: 1, FT: 1, PP: 1 }, validade_proforma: 15 },
+    E = { config: { empresa: SEED.empresa, formas_pagamento: SEED.formas, seccoes: SEED.seccoes, seccoes_cod: SEED.seccoes_cod, numeracao: { FR: 1, FT: 1, PP: 1, RC: 1 }, validade_proforma: 15 },
           produtos: [], clientes: [], faturas: [], movimentos: [], _seq: { p: 0, c: 0, f: 0, i: 0, m: 0, u: 2 },
           utilizadores: [
             { id: "u1", nome: "Yuri Ventura", utilizador: "admin", papel: "admin", permissoes: {}, ativo: true },
@@ -226,7 +261,7 @@ const Local = {
     if (tipo === "PP") { const v = new Date(agora.slice(0, 10) + "T12:00:00"); v.setDate(v.getDate() + (E.config.validade_proforma || 15)); validade = isoLocal(v).slice(0, 10); }
     const f = { id: ++E._seq.f, tipo, numero, data: agora, cliente_id: cli.id, cliente_nome: cli.nome, cliente_nif: cli.nif, cliente_endereco: cli.endereco, cliente_telefone: cli.telefone,
       vendedor_id: eu.id, vendedor_nome: eu.nome, forma_pagamento: forma, subtotal, desconto, total: subtotal - desconto, observacoes: (d.observacoes || "").trim(),
-      estado: "emitida", pago: tipo === "FR", pago_em: tipo === "FR" ? agora : null, validade, origem_id: d.origem_id || null,
+      estado: "emitida", pago: tipo === "FR", pago_em: tipo === "FR" ? agora : null, validade, origem_id: d.origem_id || null, valor_pago: 0, recibos: [],
       itens: linhas.map(l => ({ ...l, id: ++E._seq.i })) };
     E.faturas.push(f);
     if (tipo !== "PP") linhas.forEach(l => { if (precisa[l.produto_id]) this.mover(l.produto_id, "saida", l.qtd, "Venda", docNum(f), data); });
@@ -242,6 +277,7 @@ const Local = {
     if (f.tipo !== "PP") f.itens.forEach(it => { const p = produto(it.produto_id); if (p && p.tipo === "produto") this.mover(p.id, "entrada", it.qtd, "Documento anulado", docNum(f)); });
     if (f.tipo !== "PP") f.itens.forEach(it => { if (it.operador_id) this.moverSaldo(it.operador_id, "anulacao", it.total, it.custo || 0, "Documento anulado", docNum(f)); });
     f.estado = "anulada";
+    (f.recibos || []).forEach(r => { if (r.estado === "emitido") r.estado = "anulado"; });
     f.observacoes = `${f.observacoes}\n${motivo.trim() ? "ANULADA: " + motivo.trim() : "ANULADA"}`.trim();
     return f;
   },
@@ -258,15 +294,26 @@ const Local = {
     pp.estado = "convertida"; pp.observacoes = `${pp.observacoes}\nConvertida em ${docNum(novo)}`.trim();
     return novo;
   },
-  registarPagamento(id, forma) {
-    this.exigir("vender");
+  registarPagamento(id, forma, valor = null) {
+    const eu = this.exigir("vender");
     const f = byId(E.faturas, id);
     if (!f || f.tipo !== "FT") falha("Fatura não encontrada.");
     if (!this.podeVer(f)) falha("Não tem permissão para esta fatura.");
     if (f.estado !== "emitida") falha("Fatura anulada.");
-    if (f.pago) falha("Esta fatura já está paga.");
+    f.valor_pago = pagoDe(f); f.recibos = f.recibos || [];
+    const falta = f.total - f.valor_pago;
+    if (f.pago || falta <= 0) falha("Esta fatura já está paga.");
+    const v = valor == null || valor === "" ? falta : inteiro(valor);
+    if (!(v > 0)) falha("Indique o valor recebido.");
+    if (v > falta) falha(`O valor recebido é maior do que o que falta pagar (${kz(falta)}).`);
     if (!forma || !E.config.formas_pagamento.includes(forma)) falha("Escolha a forma de pagamento.");
-    Object.assign(f, { pago: true, pago_em: isoLocal(), forma_pagamento: forma });
+    const todos = E.faturas.flatMap(x => x.recibos || []);
+    const numero = Math.max(E.config.numeracao.RC || 1, Math.max(0, ...todos.map(r => r.numero)) + 1);
+    E.config.numeracao.RC = numero + 1;
+    const agora = isoLocal();
+    f.recibos.push({ id: numero, numero, documento_id: f.id, data: agora, valor: v, forma_pagamento: forma, utilizador_id: eu.id, utilizador_nome: eu.nome, estado: "emitido" });
+    f.valor_pago += v; f.forma_pagamento = forma;
+    if (f.valor_pago >= f.total) { f.pago = true; f.pago_em = agora; }
     return f;
   },
   movimentoStock(d) {
@@ -367,7 +414,7 @@ const Local = {
       E.config.empresa = { ...E.config.empresa, ...e };
     }
     if (d.numeracao) for (const [k, v] of Object.entries(d.numeracao)) {
-      const n = inteiro(v), maior = Math.max(0, ...E.faturas.filter(f => f.tipo === k).map(f => f.numero));
+      const n = inteiro(v), maior = Math.max(0, ...(k === "RC" ? E.faturas.flatMap(f => (f.recibos || []).map(r => r.numero)) : E.faturas.filter(f => f.tipo === k).map(f => f.numero)));
       if (!(n > maior)) falha(`O próximo número de ${k} tem de ser maior que ${nf(maior)}.`);
       E.config.numeracao[k] = n;
     }
@@ -447,6 +494,7 @@ function montarE() {
   E = JSON.parse(JSON.stringify(base));
   E.faturas = E.faturas || []; E.movimentos = E.movimentos || []; E.utilizadores = E.utilizadores || [];
   E.operadores = E.operadores || []; E.movimentos_saldo = E.movimentos_saldo || [];
+  normalizarDocs();
   for (const it of fila) {
     if (it.tipo === "cliente") { E.clientes.push({ ...it.dados, id: it.tmp, ativo: true, pendente: true }); continue; }
     const d = it.dados;
@@ -572,7 +620,7 @@ const RPC = {
   registarDocumento: d => ["registar_documento", { d }],
   anularDocumento: (id, motivo) => ["anular_documento", { p_id: id, p_motivo: motivo || "" }],
   converterProforma: (id, tipo, forma) => ["converter_proforma", { p_id: id, p_tipo: tipo, p_forma: forma || null }],
-  registarPagamento: (id, forma) => ["registar_pagamento", { p_id: id, p_forma: forma }],
+  registarPagamento: (id, forma, valor) => ["registar_pagamento", { p_id: id, p_forma: forma, p_valor: valor ?? null }],
   movimentoStock: d => ["movimento_stock", { d }],
   contagemStock: (itens, motivo) => ["contagem_stock", { p_itens: itens, p_motivo: motivo || "Contagem de stock" }],
   guardarProduto: (d, id) => ["guardar_produto", { d, p_id: id || null }],
@@ -723,7 +771,7 @@ function vPainel() {
   const deHoje = fs.filter(f => diaDe(f.data) === h), deOntem = fs.filter(f => diaDe(f.data) === ontem), doMes = fs.filter(f => f.data.startsWith(mes));
   const vHoje = soma(deHoje), vOntem = soma(deOntem);
   const variacao = vOntem ? Math.round((vHoje - vOntem) / vOntem * 100) : null;
-  const porReceber = fs.filter(f => f.tipo === "FT" && !f.pago);
+  const porReceber = fs.filter(f => emFalta(f) > 0);
   const ppAbertas = docs().filter(f => f.tipo === "PP" && f.estado === "emitida");
   const alertas = pode("stock") ? E.produtos.filter(p => estadoStock(p) && estadoStock(p) !== "ok").sort((a, b) => a.stock - b.stock) : [];
   const nd = ini.dias;
@@ -746,7 +794,7 @@ function vPainel() {
   ].filter(Boolean);
 
   const atencao = [
-    ...porReceber.slice(0, 3).map(f => `<div class="aten"><span class="aic warn">${icon("receipt")}</span><span class="atx"><b>${docNum(f)} por pagar</b><small>${esc(f.cliente_nome)} · ${kz(f.total)}</small></span>
+    ...porReceber.slice(0, 3).map(f => `<div class="aten"><span class="aic warn">${icon("receipt")}</span><span class="atx"><b>${docNum(f)} ${pagoDe(f) > 0 ? "pago em parte" : "por pagar"}</b><small>${esc(f.cliente_nome)} · falta ${kz(emFalta(f))}</small></span>
       <button class="btn sm" data-act="${meu(f) ? "pagar" : "ver-fatura"}" data-id="${f.id}">${meu(f) ? "Receber" : "Ver"}</button></div>`),
     alertas.length ? `<div class="aten"><span class="aic bad">${icon("box")}</span><span class="atx"><b>${alertas.length} produto${alertas.length === 1 ? "" : "s"} com stock baixo</b><small>${esc(alertas[0].nome)}: ${alertas[0].stock <= 0 ? "esgotado" : "só " + alertas[0].stock + " un."}</small></span>
       <a class="btn sm" href="#stock">Repor</a></div>` : "",
@@ -772,7 +820,7 @@ function vPainel() {
         <span class="ft">${deHoje.length} documento${deHoje.length === 1 ? "" : "s"}${variacao === null ? "" : ` · <b class="${variacao >= 0 ? "sobe" : "desce"}">${variacao >= 0 ? "▲" : "▼"} ${Math.abs(variacao)}%</b> face a ontem`}</span>
         ${pode("vender") ? `<a class="btn pri big kpi-venda" href="#vender">${icon("plus")}Nova venda</a>` : ""}</div>
       <div class="kpi"><span class="lab">Este mês</span><span class="val num">${fmt(soma(doMes))} <small>Kz</small></span><span class="ft">${doMes.length} faturas · média ${kz(doMes.length ? soma(doMes) / doMes.length : 0)}</span></div>
-      <div class="kpi"><span class="lab">Por receber</span><span class="val num" style="color:${porReceber.length ? "var(--warn)" : "inherit"}">${fmt(soma(porReceber))} <small>Kz</small></span><span class="ft">${porReceber.length} fatura${porReceber.length === 1 ? "" : "s"} por pagar</span></div>
+      <div class="kpi"><span class="lab">Por receber</span><span class="val num" style="color:${porReceber.length ? "var(--warn)" : "inherit"}">${fmt(porReceber.reduce((t, f) => t + emFalta(f), 0))} <small>Kz</small></span><span class="ft">${porReceber.length} fatura${porReceber.length === 1 ? "" : "s"} por pagar</span></div>
       ${pode("stock") ? `<div class="kpi k4"><span class="lab">Stock baixo</span><span class="val num" style="color:${alertas.length ? "var(--bad)" : "var(--ok)"}">${alertas.length} <small>produto${alertas.length === 1 ? "" : "s"}</small></span><span class="ft">${alertas.filter(p => p.stock <= 0).length ? alertas.filter(p => p.stock <= 0).length + " esgotado(s)" : "nenhum esgotado"}</span></div>`
         : `<div class="kpi k4"><span class="lab">Pró-formas em aberto</span><span class="val num">${ppAbertas.length}</span><span class="ft">${kz(soma(ppAbertas))}</span></div>`}
     </section>
@@ -858,7 +906,7 @@ function papelFatura(f) {
   const pagamento = f.tipo === "PP"
     ? `<div class="fp"><div class="lb">Validade</div><div>Válida até <b>${dataPt(f.validade || "")}</b></div><div class="nota-pp">Documento de orçamento. Não serve de fatura nem de recibo.</div></div>`
     : `<div class="fp"><div class="lb">Forma de pagamento</div>${formas.map(m => `<div class="ck"><i>${m === f.forma_pagamento ? "✓" : ""}</i>${esc(m)}</div>`).join("")}
-        ${f.tipo === "FT" ? `<div class="estado-pag ${f.pago ? "pg" : ""}">${f.pago ? `Paga em ${dataPt(f.pago_em)}` : "Por pagar"}</div>` : ""}</div>`;
+        ${f.tipo === "FT" ? `<div class="estado-pag ${f.pago ? "pg" : ""}">${f.pago ? `Paga em ${dataPt(f.pago_em)}` : pagoDe(f) > 0 ? `Pago ${kz(pagoDe(f))} · falta ${kz(f.total - pagoDe(f))}` : "Por pagar"}</div>` : ""}</div>`;
   return `<div class="paper"><div class="pp">
     <div class="tipo-faixa f-${carimbo ? "anulada" : f.tipo}"><b>${titulo}${carimbo ? ` · ${carimbo}` : ""}</b><span>${significadoDoc(f)}</span></div>
     <div class="hd">
@@ -877,6 +925,7 @@ function papelFatura(f) {
     <div class="bt">${pagamento}
       <div class="tt"><div><span class="lb">Subtotal</span><span class="num">${kz(f.subtotal)}</span></div><div><span class="lb">Desconto</span><span class="num">${kz(f.desconto)}</span></div><div class="g"><span class="lb">${{ FR: "Total pago", FT: "Total a pagar", PP: "Total" }[f.tipo]}</span><b class="num">${kz(f.total)}</b></div></div>
     </div>
+    <div class="ext"><span class="lb">Valor por extenso</span> ${esc(extenso(f.total))}</div>
     <div class="obs"><div class="lb">Observações</div><div>${esc(f.observacoes)}</div></div>
     <div class="sig"><div><span class="vend">${esc(f.vendedor_nome)}</span>O vendedor / carimbo</div></div>
     <div class="ft"><b>${esc(emp.slogan)}</b><span class="num">${emp.contas && emp.contas[0] ? `${esc(emp.contas[0].banco)} &nbsp;${esc(emp.contas[0].iban)}` : ""}</span></div>
@@ -887,14 +936,26 @@ function verFatura(id, acabada = false) {
   const meu = (f.vendedor_id === E.eu.id || pode("ver_todas")) && !f.pendente;
   const acoes = [];
   if (f.estado === "emitida" && f.tipo === "PP" && meu && pode("vender")) acoes.push(`<button class="btn pri" data-act="converter" data-id="${f.id}">Converter em fatura</button>`);
-  if (f.estado === "emitida" && f.tipo === "FT" && !f.pago && meu) acoes.push(`<button class="btn pri" data-act="pagar" data-id="${f.id}">Registar pagamento</button>`);
+  if (f.estado === "emitida" && f.tipo === "FT" && !f.pago && meu) acoes.push(`<button class="btn pri" data-act="pagar" data-id="${f.id}">${pagoDe(f) > 0 ? "Receber o resto" : "Registar pagamento"}</button>`);
   abrir(`<div class="sheet wide"><div class="sheet-h"><h2>${TIPOS_DOC[f.tipo]} ${docNum(f)}</h2><button class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
-    <div class="sheet-b">${acabada ? cabecalhoEmitida(f, typeof acabada === "object" ? acabada : {}) : ""}${papelFatura(f)}
+    <div class="sheet-b">${acabada ? cabecalhoEmitida(f, typeof acabada === "object" ? acabada : {}) : ""}${painelPagamentos(f)}${papelFatura(f)}
       ${f.pendente ? `<div class="note warn">${f.erro ? `O servidor não aceitou este documento: ${esc(f.erro)}` : "Feito sem internet. O número oficial é atribuído quando a ligação voltar; o PDF fica disponível depois disso."}</div>` : ""}</div>
     <div class="sheet-f">${f.estado === "emitida" && pode("anular") && !acabada && !f.pendente ? `<button class="btn danger" data-act="anular" data-id="${f.id}">Anular</button>` : ""}<span class="sp"></span>
       <button class="btn" data-act="copiar-fatura" data-id="${f.id}">Copiar resumo</button>
       ${f.pendente ? "" : `<button class="btn" data-act="pdf-fatura" data-id="${f.id}" data-espera="A gerar PDF…">${icon("down")}PDF</button><button class="btn" data-act="imprimir" data-id="${f.id}" data-espera="A preparar…">${icon("print")}Imprimir</button>`}
       ${acabada ? acoes.join("").replaceAll('class="btn pri"', 'class="btn"') : acoes.join("")}${acabada ? `<button class="btn pri" data-act="nova-venda">${icon("plus")}Nova venda</button>` : ""}</div></div>`);
+}
+/* resumo dos pagamentos de uma FT, por cima do papel: pago, em falta e os recibos */
+function painelPagamentos(f) {
+  if (f.tipo !== "FT" || f.pendente) return "";
+  const pago = pagoDe(f), falta = f.total - pago, recs = f.recibos || [], pct = Math.min(100, Math.round(pago / f.total * 100));
+  return `<section class="pagos ${f.pago ? "ok" : ""}">
+    <div class="pagos-top"><div><span class="lab">Pago</span><b class="num">${kz(pago)}</b></div><div><span class="lab">${f.pago ? "Situação" : "Em falta"}</span><b class="num ${f.pago ? "ok-txt" : "warn-txt"}">${f.pago ? "Paga" : kz(falta)}</b></div><div><span class="lab">Total</span><b class="num">${kz(f.total)}</b></div></div>
+    <div class="pagos-barra" role="progressbar" aria-label="Valor pago" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    ${recs.length ? `<div class="recs">${recs.map(r => `<button class="rec ${r.estado === "anulado" ? "anulado" : ""}" data-act="ver-recibo" data-id="${f.id}" data-n="${r.numero}">
+      <span class="rtag">RC</span><span class="dmeio"><b>${rcNum(r)}${r.estado === "anulado" ? " · anulado" : ""}</b><small>${dataPt(r.data)} ${horaPt(r.data)} · ${esc(r.forma_pagamento)}</small></span><b class="num">${kz(r.valor)}</b>${icon("right")}</button>`).join("")}</div>`
+      : pago > 0 ? `<small class="muted">Paga antes dos recibos numerados (sem recibo RC).</small>` : `<small class="muted">Ainda sem pagamentos. Cada pagamento recebido gera um recibo (RC).</small>`}
+  </section>`;
 }
 function anular(id) {
   const f = byId(E.faturas, id);
@@ -929,20 +990,78 @@ function converter(id) {
   $("#cv-tipo").addEventListener("change", () => $("#cv-forma-f").hidden = tipoSel() !== "FR");
 }
 function pagar(id) {
-  const f = byId(E.faturas, id);
-  abrir(`<form class="sheet" id="frm"><div class="sheet-h"><h2>Pagamento de ${docNum(f)}</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
-    <div class="sheet-b"><p style="margin:0">Cliente: <b>${esc(f.cliente_nome)}</b> · Valor: <b>${kz(f.total)}</b></p>
+  const f = byId(E.faturas, id), falta = f.total - pagoDe(f);
+  abrir(`<form class="sheet" id="frm"><div class="sheet-h"><h2>Receber pagamento · ${docNum(f)}</h2><button type="button" class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
+    <div class="sheet-b">
+      <div class="pg-resumo"><div><span>Cliente</span><b>${esc(f.cliente_nome)}</b></div><div><span>Total da fatura</span><b class="num">${kz(f.total)}</b></div>
+        ${pagoDe(f) ? `<div><span>Já pago</span><b class="num">${kz(pagoDe(f))}</b></div>` : ""}<div class="falta"><span>Em falta</span><b class="num">${kz(falta)}</b></div></div>
+      <label class="field"><span>Valor recebido agora</span><span class="kz-campo"><input class="f num kz-in" id="pg-valor" inputmode="numeric" autocomplete="off" value="${fmt(falta)}"><i>Kz</i></span></label>
+      <div class="rapidos" id="pg-rapidos"><button type="button" data-v="${falta}">Tudo (${kz(falta)})</button>${falta >= 2 ? `<button type="button" data-v="${Math.round(falta / 2)}">Metade (${kz(Math.round(falta / 2))})</button>` : ""}</div>
+      <div class="note" id="pg-prev"></div>
       <div class="field"><span>Forma de pagamento</span>${escolherForma("pg-forma")}</div><div id="frm-err"></div></div>
-    <div class="sheet-f"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri">Confirmar pagamento</button></div></form>`,
-    async () => { const forma = formaSel(); if (!forma) falha("Escolha a forma de pagamento."); await acao("registarPagamento", f.id, forma); fechar(); render(); toast(`${docNum(f)} paga`); verFatura(f.id); });
+    <div class="sheet-f"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn pri" data-espera="A registar…">${icon("check")}Confirmar e emitir recibo</button></div></form>`,
+    async () => {
+      const forma = formaSel(), v = inteiro($("#pg-valor").value);
+      if (!(v > 0)) falha("Indique o valor recebido.");
+      if (v > falta) falha(`O valor é maior do que o que falta pagar (${kz(falta)}).`);
+      if (!forma) falha("Escolha a forma de pagamento.");
+      const novo = await acao("registarPagamento", f.id, forma, v);
+      fechar(); render();
+      const r = (novo.recibos || [])[novo.recibos.length - 1];
+      toast(novo.pago ? `${docNum(f)} paga` : `Recebido ${kz(v)} · falta ${kz(novo.total - pagoDe(novo))}`, "ok");
+      if (r) verRecibo(novo.id, r.numero, true); else verFatura(novo.id);
+    });
   const formaSel = ligarEscolha("#pg-forma");
+  const prev = () => { const v = inteiro($("#pg-valor").value) || 0, fica = falta - v;
+    $("#pg-prev").innerHTML = v > falta ? `<b style="color:var(--bad)">Mais do que o que falta (${kz(falta)}).</b>` : v <= 0 ? "Escreva o valor recebido." : fica === 0 ? `A fatura fica <b>paga</b>. Sai o recibo de ${kz(v)}.` : `Pagamento parcial: fica a faltar <b>${kz(fica)}</b>. Sai um recibo de ${kz(v)}.`; };
+  $("#pg-valor").addEventListener("input", prev);
+  $("#pg-rapidos").onclick = e => { const b = e.target.closest("button"); if (!b) return; $("#pg-valor").value = fmt(+b.dataset.v); prev(); };
+  prev();
+}
+/* ---------- recibo (RC): comprovativo de cada pagamento de uma fatura */
+function dadosRecibo(f, num) {
+  const r = (f.recibos || []).find(x => String(x.numero) === String(num)); if (!r) return null;
+  const antes = (f.recibos || []).filter(x => x.numero < r.numero && x.estado === "emitido").reduce((t, x) => t + x.valor, 0)
+    + Math.max(0, pagoDe(f) - (f.recibos || []).filter(x => x.estado === "emitido").reduce((t, x) => t + x.valor, 0));   // pago antes dos recibos
+  return { r, antes, depois: Math.max(0, f.total - antes - r.valor) };
+}
+function papelRecibo(f, num) {
+  const d = dadosRecibo(f, num); if (!d) return "";
+  const { r, antes, depois } = d, emp = E.config.empresa, anul = r.estado === "anulado";
+  return `<div class="paper"><div class="pp">
+    <div class="tipo-faixa f-${anul ? "anulada" : "RC"}"><b>RECIBO${anul ? " · ANULADO" : ""}</b><span>Comprovativo de pagamento</span></div>
+    <div class="hd">
+      <div><img src="${LOGO_AZUL}" alt="Grupo Kambas"><div class="act">${esc(emp.actividade)}</div><div class="ct">${esc(emp.telefones)}<br>${esc(emp.email)}${emp.nif ? `<br>NIF ${esc(emp.nif)}` : ""}${emp.endereco ? `<br>${esc(emp.endereco)}` : ""}</div></div>
+      <div class="ttl"><span class="w w-RC">RECIBO</span><span class="n">Nº ${rcNum(r)}</span>${anul ? `<span class="an">ANULADO</span>` : ""}
+        <div class="dt"><div class="lb">Data</div><div class="num">${dataPt(r.data)} &nbsp;${horaPt(r.data)}</div></div></div>
+    </div>
+    <div class="cli">
+      <div><div class="lb">Recebemos de</div><div>${esc(f.cliente_nome)}</div></div>
+      <div><div class="lb">NIF</div><div>${esc(f.cliente_nif)}</div></div>
+    </div>
+    <div class="rc-valor"><div class="lb">A quantia de</div><b class="num">${kz(r.valor)}</b><div class="rc-ext">${esc(extenso(r.valor))}</div></div>
+    <table class="rc-tab"><thead><tr><th>Referente a</th><th class="rt">Total da fatura</th><th class="rt">Pago antes</th><th class="rt">Este recibo</th><th class="rt">Em falta</th></tr></thead>
+      <tbody><tr><td><b>${TIPOS_DOC[f.tipo]} ${docNum(f)}</b><br><span style="color:#6B8792">de ${dataPt(f.data)}</span></td><td class="rt num">${kz(f.total)}</td><td class="rt num">${kz(antes)}</td><td class="rt num"><b>${kz(r.valor)}</b></td><td class="rt num"><b>${depois ? kz(depois) : "Paga"}</b></td></tr></tbody></table>
+    <div class="bt"><div class="fp"><div class="lb">Forma de pagamento</div>${E.config.formas_pagamento.map(m => `<div class="ck"><i>${m === r.forma_pagamento ? "✓" : ""}</i>${esc(m)}</div>`).join("")}</div>
+      <div class="tt"><div class="g"><span class="lb">Valor recebido</span><b class="num">${kz(r.valor)}</b></div><div><span class="lb">Situação da fatura</span><span>${depois ? "Pago em parte" : "Paga"}</span></div></div></div>
+    <div class="sig"><div><span class="vend">${esc(r.utilizador_nome || f.vendedor_nome)}</span>Recebido por / carimbo</div><div>O cliente</div></div>
+    <div class="ft"><b>${esc(emp.slogan)}</b><span class="num">${emp.contas && emp.contas[0] ? `${esc(emp.contas[0].banco)} &nbsp;${esc(emp.contas[0].iban)}` : ""}</span></div>
+  </div></div>`;
+}
+function verRecibo(id, num, novo = false) {
+  const f = byId(E.faturas, id), d = f && dadosRecibo(f, num); if (!d) return;
+  abrir(`<div class="sheet wide"><div class="sheet-h"><h2>Recibo ${rcNum(d.r)}</h2><button class="icon-btn" data-act="fechar" aria-label="Fechar">${icon("x")}</button></div>
+    <div class="sheet-b">${novo ? `<div class="note ok-note">${icon("check")}<span>Pagamento registado. ${d.depois ? `Fica a faltar <b>${kz(d.depois)}</b> na ${docNum(f)}.` : `A ${docNum(f)} está <b>paga</b>.`}</span></div>` : ""}${papelRecibo(f, num)}</div>
+    <div class="sheet-f"><button class="btn" data-act="ver-fatura" data-id="${f.id}">${icon("receipt")}Ver ${docNum(f)}</button><span class="sp"></span>
+      <button class="btn" data-act="pdf-recibo" data-id="${f.id}" data-n="${num}" data-espera="A gerar PDF…">${icon("down")}PDF</button>
+      <button class="btn pri" data-act="imprimir-recibo" data-id="${f.id}" data-n="${num}" data-espera="A preparar…">${icon("print")}Imprimir</button></div></div>`);
 }
 function resumoFatura(f) {
   const emp = E.config.empresa;
   return [`*${emp.nome}* — ${TIPOS_DOC[f.tipo]} ${docNum(f)}`, `Data: ${dataPt(f.data)} ${horaPt(f.data)}`, `Cliente: ${f.cliente_nome}`, `Atendido por: ${f.vendedor_nome}`, "",
     ...f.itens.map(it => `${it.qtd} × ${it.descricao} — ${kz(it.total)}`), "",
     ...(f.desconto ? [`Subtotal: ${kz(f.subtotal)}`, `Desconto: ${kz(f.desconto)}`] : []), `*Total: ${kz(f.total)}*`,
-    f.tipo === "PP" ? `Pró-forma válida até ${dataPt(f.validade || "")}` : f.tipo === "FT" && !f.pago ? "Por pagar" : `Pagamento: ${f.forma_pagamento || ""}`,
+    f.tipo === "PP" ? `Pró-forma válida até ${dataPt(f.validade || "")}` : f.tipo === "FT" && !f.pago ? (pagoDe(f) > 0 ? `Pago ${kz(pagoDe(f))} · falta ${kz(f.total - pagoDe(f))}` : "Por pagar") : `Pagamento: ${f.forma_pagamento || ""}`,
     ...((f.tipo !== "FR" && !f.pago) || f.forma_pagamento === "Transferência bancária" ? ["", ...(emp.contas || []).slice(0, 3).map(c => `${c.banco}: ${c.iban}`), `Titular: ${emp.titular}`] : []),
     "", emp.slogan].join("\n");
 }
@@ -1555,8 +1674,13 @@ function calcularRelatorio(tipo, ref) {
   const faturacao = soma(emit);
   const itens = {}, secs = {}, pags = {}, clis = {}, vends = {}, recs = {}; let vp = 0, vs = 0, qt = 0;
   emit.forEach(f => {
-    const fp = f.pago ? f.forma_pagamento : "Por pagar";
-    const pg = pags[fp] ||= { forma: fp, n: 0, valor: 0 }; pg.n++; pg.valor += f.total;
+    const soma_pg = (fp, v) => { const pg = pags[fp] ||= { forma: fp, n: 0, valor: 0 }; pg.n++; pg.valor += v; };
+    if (f.tipo === "FT") {
+      const recs = (f.recibos || []).filter(r => r.estado === "emitido"), viaRc = recs.reduce((t, r) => t + r.valor, 0);
+      recs.forEach(r => soma_pg(r.forma_pagamento, r.valor));
+      const semRc = pagoDe(f) - viaRc; if (semRc > 0) soma_pg(f.forma_pagamento || "Outro", semRc);
+      if (f.total - pagoDe(f) > 0) soma_pg("Por pagar", f.total - pagoDe(f));
+    } else soma_pg(f.forma_pagamento || "Outro", f.total);
     const vd = vends[f.vendedor_nome || "—"] ||= { nome: f.vendedor_nome || "—", n: 0, valor: 0 }; vd.n++; vd.valor += f.total;
     const cl = clis[f.cliente_nome] ||= { nome: f.cliente_nome, n: 0, valor: 0 }; cl.n++; cl.valor += f.total;
     f.itens.forEach(it => {
@@ -1593,7 +1717,7 @@ function calcularRelatorio(tipo, ref) {
     tipo, nome: TIPOS_REL.find(t => t[0] === tipo)[1], titulo, inicio: si, fim: dISO(somaDias(fim, -1)), anterior_titulo: ant.titulo,
     resumo: { faturacao, n_faturas: emit.length, media: emit.length ? Math.round(faturacao / emit.length) : 0, subtotal: soma(emit, "subtotal"), descontos: soma(emit, "desconto"),
       anuladas_n: anul.length, anuladas_valor: soma(anul), itens_qtd: qt, produtos_valor: vp, servicos_valor: vs, anterior,
-      por_receber: soma(emit.filter(f => f.tipo === "FT" && !f.pago)), recebido: soma(emit.filter(f => f.pago)),
+      por_receber: emit.reduce((t, f) => t + emFalta(f), 0), recebido: emit.reduce((t, f) => t + pagoDe(f), 0),
       proformas_n: proformas.length, proformas_valor: soma(proformas.filter(f => f.estado !== "anulada")),
       variacao: anterior ? Math.round((faturacao - anterior) / anterior * 1000) / 10 : null },
     evolucao, pagamentos: ord(pags), seccoes: ord(secs), itens: Object.values(itens).sort((a, b) => b.valor - a.valor || a.descricao.localeCompare(b.descricao)),
@@ -1780,7 +1904,8 @@ function vDefinicoes() {
         <form class="panel" id="frm-num" style="display:flex;flex-direction:column;gap:12px"><div class="panel-h" style="margin:0"><h2>Numeração dos documentos</h2></div>
           <div class="grid3"><label class="field"><span>Próxima FR</span><input class="f num" id="n-FR" inputmode="numeric" value="${n.FR}"></label>
             <label class="field"><span>Próxima FT</span><input class="f num" id="n-FT" inputmode="numeric" value="${n.FT}"></label>
-            <label class="field"><span>Próxima PP</span><input class="f num" id="n-PP" inputmode="numeric" value="${n.PP}"></label></div>
+            <label class="field"><span>Próxima PP</span><input class="f num" id="n-PP" inputmode="numeric" value="${n.PP}"></label>
+            <label class="field"><span>Próximo RC (recibo)</span><input class="f num" id="n-RC" inputmode="numeric" value="${n.RC || 1}"></label></div>
           <small style="color:var(--ink-3)">Use para continuar a sequência do bloco em papel (ex.: se o bloco vai na 0057, ponha 58).</small>
           <label class="field"><span>Validade das pró-formas (dias)</span><input class="f num" id="n-val" inputmode="numeric" value="${E.config.validade_proforma || 15}"></label>
           <div id="num-err"></div><div><button class="btn pri">Guardar</button></div></form>
@@ -1809,7 +1934,7 @@ function vDefinicoes() {
   $("#frm-num").onsubmit = async e => {
     e.preventDefault();
     try {
-      const numeracao = {}; ["FR", "FT", "PP"].forEach(k => { const v = inteiro($("#n-" + k).value); if (v !== E.config.numeracao[k]) numeracao[k] = v; });
+      const numeracao = {}; ["FR", "FT", "PP", "RC"].forEach(k => { const v = inteiro($("#n-" + k).value); if (v !== E.config.numeracao[k]) numeracao[k] = v; });
       await acao("guardarConfig", { numeracao, validade_proforma: inteiro($("#n-val").value) });
       toast("Numeração guardada"); render();
     } catch (er) { $("#num-err").innerHTML = `<div class="err">${esc(er.message)}</div>`; }
@@ -1957,14 +2082,16 @@ function folhasDados() {
   return [
     { nome: "Resumo", cab: ["Item", "Valor"], larg: [34, 40], linhas: [
       ["Empresa", emp.nome || "Grupo Kambas"], ["Cópia feita em", dt(isoLocal())], ["Feita por", E.eu.nome],
-      ["Documentos (todos)", docs.length], ["Faturas válidas (FR + FT)", validos.length], ["Total faturado (Kz)", validos.reduce((s, f) => s + (f.total || 0), 0)],
+      ["Documentos (todos)", docs.length], ["Recibos (RC)", docs.reduce((t, f) => t + (f.recibos || []).length, 0)], ["Por receber (Kz)", docs.reduce((t, f) => t + emFalta(f), 0)], ["Faturas válidas (FR + FT)", validos.length], ["Total faturado (Kz)", validos.reduce((s, f) => s + (f.total || 0), 0)],
       ["Produtos e serviços", E.produtos.length], ["Clientes", E.clientes.length], ["Operadores de recarga", E.operadores.length],
       ["Primeiro documento", dt(docs[0]?.data)], ["Último documento", dt(docs[docs.length - 1]?.data)],
       ["Nota", "Ficheiro de cópia de segurança. Guarde-o no Google Drive, e-mail ou computador."]] },
-    { nome: "Documentos", cab: ["Documento", "Tipo", "Data", "Estado", "Pago", "Pago em", "Cliente", "NIF", "Telefone", "Endereço", "Vendedor", "Pagamento", "Subtotal (Kz)", "Desconto (Kz)", "Total (Kz)", "Validade (PP)", "Observações"],
-      larg: [13, 6, 17, 11, 6, 17, 28, 14, 14, 24, 20, 18, 13, 13, 13, 12, 30],
+    { nome: "Documentos", cab: ["Documento", "Tipo", "Data", "Estado", "Pago", "Pago em", "Cliente", "NIF", "Telefone", "Endereço", "Vendedor", "Pagamento", "Subtotal (Kz)", "Desconto (Kz)", "Total (Kz)", "Pago (Kz)", "Em falta (Kz)", "Validade (PP)", "Observações"],
+      larg: [13, 6, 17, 11, 6, 17, 28, 14, 14, 24, 20, 18, 13, 13, 13, 12, 13, 12, 30],
       linhas: docs.map(f => [docNum(f), TITULO_DOC[f.tipo] || f.tipo, dt(f.data), f.pendente ? "Por enviar" : (ESTADO[f.estado] || f.estado), f.tipo === "PP" ? "" : f.pago ? "Sim" : "Não", dt(f.pago_em),
-        f.cliente_nome, f.cliente_nif, f.cliente_telefone, f.cliente_endereco, f.vendedor_nome, f.forma_pagamento, f.subtotal, f.desconto, f.total, f.validade || "", f.observacoes]) },
+        f.cliente_nome, f.cliente_nif, f.cliente_telefone, f.cliente_endereco, f.vendedor_nome, f.forma_pagamento, f.subtotal, f.desconto, f.total, f.tipo === "PP" ? "" : pagoDe(f), f.tipo === "PP" ? "" : emFalta(f), f.validade || "", f.observacoes]) },
+    { nome: "Recibos", cab: ["Recibo", "Data", "Estado", "Fatura", "Cliente", "Valor (Kz)", "Forma de pagamento", "Recebido por"], larg: [11, 17, 10, 12, 28, 13, 20, 20],
+      linhas: docs.flatMap(f => (f.recibos || []).map(r => [rcNum(r), dt(r.data), r.estado === "anulado" ? "Anulado" : "Emitido", docNum(f), f.cliente_nome, r.valor, r.forma_pagamento, r.utilizador_nome])).sort((a, b) => a[1].localeCompare(b[1])) },
     { nome: "Itens vendidos", cab: ["Documento", "Data", "Estado", "Código", "Descrição", "Qtd", "Preço unit. (Kz)", "Total (Kz)", "Operador (recarga)", "Referência"],
       larg: [13, 17, 11, 9, 40, 6, 15, 13, 16, 18],
       linhas: docs.flatMap(f => (f.itens || []).map(i => [docNum(f), dt(f.data), f.pendente ? "Por enviar" : (ESTADO[f.estado] || f.estado), prod(i.produto_id)?.codigo || "", i.descricao, i.qtd, i.preco_unit, i.total, opN(i.operador_id), i.referencia || ""])) },
@@ -2138,22 +2265,85 @@ async function pdfFatura(f, imprimir = false) {
       if (fp === f.forma_pagamento) { dc(COR.pet); doc.setLineWidth(0.45); doc.line(m + 0.6, yy - 0.9, m + 1.3, yy - 0.1); doc.line(m + 1.3, yy - 0.1, m + 2.6, yy - 2.1); doc.setLineWidth(0.2); }
       txt(m + 5, yy, fp, 7);
     });
-    if (f.tipo === "FT") txt(m, by + 23, f.pago ? `Paga em ${dataPt(f.pago_em)}` : "POR PAGAR", 7.5, true, f.pago ? COR.pet : COR.ver);
+    if (f.tipo === "FT") txt(m, by + 22.4, f.pago ? `Paga em ${dataPt(f.pago_em)}` : pagoDe(f) > 0 ? `PAGO ${kzPdf(pagoDe(f))} · FALTA ${kzPdf(f.total - pagoDe(f))}` : "POR PAGAR", 7, true, f.pago ? COR.pet : COR.ver);
   }
   const bx = dir - 58; fc(COR.nev); doc.roundedRect(bx, by - 3, 58, 22, 2, 2, "F");
   [["Subtotal", f.subtotal, false], ["Desconto", f.desconto, false], [{ FR: "Total pago", FT: "Total a pagar", PP: "Total" }[f.tipo], f.total, true]].forEach(([r, v, g], i) => {
     const yy = by + 2.5 + i * 6.5; rot(bx + 3.5, yy, r, g ? COR.tin : COR.cin, g ? 7 : 6.2); txt(dir - 3.5, yy, kzPdf(v), g ? 9.5 : 8, g, COR.tin, "right");
   });
-  // observações
-  const oy = by + 27; rot(m, oy, "Observações");
-  const obs = String(f.observacoes || "").split("\n").slice(0, 2);
-  for (let i = 0; i < 2; i++) { const yy = oy + 5 + i * 4.5; if (obs[i]) txt(m, yy - 1, corta(obs[i], 7, W - 2 * m), 7); dc(COR.lin); doc.line(m, yy, dir, yy); }
+  // valor por extenso (por baixo dos totais)
+  const ey = by + 27; doc.setFont("helvetica", "bold"); doc.setFontSize(5.8); doc.setCharSpace(0.3); tc(COR.azul); doc.text("VALOR POR EXTENSO", m, ey); doc.setCharSpace(0);
+  const ext = doc.setFont("helvetica", "italic").setFontSize(7).splitTextToSize(extenso(f.total), W - 2 * m - 30);
+  tc(COR.tin); doc.text(ext.slice(0, 2), m + 30, ey);
+  // observações (só as linhas que cabem antes da assinatura)
+  const oy = ey + (ext.length > 1 ? 7.5 : 4.5), cabem = Math.max(0, Math.min(2, Math.floor((183.5 - (oy + 5)) / 4.5) + 1));
+  if (cabem) {
+    rot(m, oy, "Observações");
+    const obs = String(f.observacoes || "").split("\n").slice(0, cabem);
+    for (let i = 0; i < cabem; i++) { const yy = oy + 5 + i * 4.5; if (obs[i]) txt(m, yy - 1, corta(obs[i], 7, W - 2 * m), 7); dc(COR.lin); doc.line(m, yy, dir, yy); }
+  }
   // vendedor (assinatura)
   txt(m, 186, f.vendedor_nome, 8.5, true); dc(COR.lin); doc.line(m, 188, m + 60, 188); rot(m, 191, "O vendedor / carimbo", COR.cin, 5.4);
   // rodapé
   fc(COR.pet); doc.roundedRect(m, 195, W - 2 * m, 7, 1.5, 1.5, "F");
   rot(m + 4, 199.6, emp.slogan, COR.branco, 6.4); if (emp.contas && emp.contas[0]) txt(dir - 4, 199.6, `${emp.contas[0].banco}  ${emp.contas[0].iban}`, 6, false, COR.branco, "right");
   await guardarPdf(doc, `${f.tipo}_${nf(f.numero)}_Grupo_Kambas.pdf`, imprimir);
+}
+async function pdfRecibo(f, num, imprimir = false) {
+  const d = dadosRecibo(f, num); if (!d) return;
+  const { r, antes, depois } = d, anul = r.estado === "anulado";
+  const jsPDF = await jsPDFPronto();
+  const doc = new jsPDF({ unit: "mm", format: "a5" });
+  const W = 148, m = 12, dir = W - m, emp = E.config.empresa;
+  const tc = c => doc.setTextColor(...c), fc = c => doc.setFillColor(...c), dc = c => doc.setDrawColor(...c);
+  const rot = (x, y, t, c = COR.azul, s = 6.2, al = "left") => { doc.setFont("helvetica", "bold"); doc.setFontSize(s); doc.setCharSpace(0.3); tc(c); doc.text(String(t).toUpperCase(), x, y, { align: al }); doc.setCharSpace(0); };
+  const txt = (x, y, t, s = 8, b = false, c = COR.tin, al = "left") => { doc.setFont("helvetica", b ? "bold" : "normal"); doc.setFontSize(s); tc(c); doc.text(String(t ?? ""), x, y, { align: al }); };
+  const corta = (t, s, larg, b = false) => { t = String(t ?? ""); doc.setFont("helvetica", b ? "bold" : "normal"); doc.setFontSize(s); if (doc.getTextWidth(t) <= larg) return t; while (t && doc.getTextWidth(t + "...") > larg) t = t.slice(0, -1); return t + "..."; };
+  doc.setProperties({ title: `Recibo ${rcNum(r)} — ${emp.nome}` });
+  fc(anul ? COR.ver : COR_DOC.RC); doc.rect(0, 0, W, 8.5, "F");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setCharSpace(0.6); tc(COR.branco); doc.text("RECIBO" + (anul ? " · ANULADO" : ""), m, 5.6); doc.setCharSpace(0);
+  txt(dir, 5.6, "Comprovativo de pagamento", 6.6, false, COR.branco, "right");
+  doc.addImage(LOGO_AZUL, "PNG", m, 12, 27, 21);
+  rot(m, 37.5, emp.actividade, COR.cin, 5.2); txt(m, 41.5, emp.telefones, 6.6); txt(m, 44.8, emp.email, 6.6);
+  if (emp.nif) txt(m, 48.1, "NIF " + emp.nif, 6.6);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(17); const larg = doc.getTextWidth("RECIBO") + 5;
+  doc.setCharSpace(1); tc(COR.pet); doc.text("RECIBO", dir - larg, 20); doc.setCharSpace(0);
+  dc(COR.azul); doc.setLineWidth(0.5); doc.line(dir - Math.max(larg, 36), 22.5, dir, 22.5);
+  txt(dir, 29, "Nº " + rcNum(r), 10, true, COR.tin, "right");
+  if (anul) txt(dir, 33.5, "ANULADO", 8, true, COR.ver, "right");
+  rot(dir - 52, 37.5, "Data"); txt(dir - 52, 42, `${dataPt(r.data)}  ${horaPt(r.data)}`, 8);
+  dc(COR.lin); doc.setLineWidth(0.2); doc.line(dir - 52, 43.5, dir, 43.5);
+  // recebemos de
+  const y0 = 54; fc(COR.nev); doc.roundedRect(m, y0, W - 2 * m, 13, 2.5, 2.5, "F"); fc(COR.azul); doc.rect(m, y0, 1.3, 13, "F");
+  rot(m + 5, y0 + 4.5, "Recebemos de"); txt(m + 5, y0 + 9.6, corta(f.cliente_nome, 9, 80), 9, true);
+  rot(dir - 36, y0 + 4.5, "NIF"); txt(dir - 36, y0 + 9.6, f.cliente_nif || "—", 8.5);
+  // a quantia de
+  const qy = y0 + 22; rot(m, qy, "A quantia de"); txt(m, qy + 9, kzPdf(r.valor), 20, true, COR.pet);
+  const ext = doc.setFont("helvetica", "italic").setFontSize(8.5).splitTextToSize(extenso(r.valor), W - 2 * m); tc(COR.tin); doc.text(ext.slice(0, 2), m, qy + 15.5);
+  // tabela
+  const ty = qy + 26, col = [m, m + 40, m + 64, m + 86, m + 106, dir];
+  fc(COR.pet); doc.roundedRect(m, ty, W - 2 * m, 7, 1.5, 1.5, "F");
+  [["Referente a", 0, "left"], ["Total fatura", 1, "right"], ["Pago antes", 2, "right"], ["Este recibo", 3, "right"], ["Em falta", 4, "right"]]
+    .forEach(([t, i, al]) => { if (al === "left") rot(col[i] + 2.5, ty + 4.6, t, COR.branco, 5.6); else txt(col[i + 1] - 2, ty + 4.6, t.toUpperCase(), 5.4, true, COR.branco, "right"); });
+  dc(COR.lin); doc.rect(m, ty + 7, W - 2 * m, 11);
+  txt(col[0] + 2.5, ty + 12, `${TIPOS_DOC[f.tipo]} ${docNum(f)}`, 7.6, true); txt(col[0] + 2.5, ty + 15.8, `de ${dataPt(f.data)}`, 6.4, false, COR.cin);
+  [[f.total, 1, false], [antes, 2, false], [r.valor, 3, true], [depois, 4, true]].forEach(([v, i, b]) => txt(col[i + 1] - 2, ty + 13.5, i === 4 && !v ? "Paga" : kzPdf(v), 7.6, b, COR.tin, "right"));
+  // forma de pagamento
+  const fy = ty + 27; rot(m, fy, "Forma de pagamento");
+  E.config.formas_pagamento.forEach((fp, i) => {
+    const yy = fy + 5 + i * 4.3; dc(COR.cin); fc(COR.branco); doc.rect(m, yy - 2.4, 3, 3, "FD");
+    if (fp === r.forma_pagamento) { dc(COR.pet); doc.setLineWidth(0.45); doc.line(m + 0.6, yy - 0.9, m + 1.3, yy - 0.1); doc.line(m + 1.3, yy - 0.1, m + 2.6, yy - 2.1); doc.setLineWidth(0.2); }
+    txt(m + 5, yy, fp, 7);
+  });
+  const bx = dir - 58; fc(COR.nev); doc.roundedRect(bx, fy - 3, 58, 16, 2, 2, "F");
+  rot(bx + 3.5, fy + 2.5, "Valor recebido", COR.tin, 7); txt(dir - 3.5, fy + 2.5, kzPdf(r.valor), 9.5, true, COR.tin, "right");
+  rot(bx + 3.5, fy + 9, "Situação da fatura", COR.cin, 6.2); txt(dir - 3.5, fy + 9, depois ? "Pago em parte" : "Paga", 8, true, depois ? COR.ver : COR.pet, "right");
+  // assinaturas
+  txt(m, 186, r.utilizador_nome || f.vendedor_nome, 8.5, true); dc(COR.lin); doc.line(m, 188, m + 56, 188); rot(m, 191, "Recebido por / carimbo", COR.cin, 5.4);
+  doc.line(dir - 56, 188, dir, 188); rot(dir, 191, "O cliente", COR.cin, 5.4, "right");
+  fc(COR.pet); doc.roundedRect(m, 195, W - 2 * m, 7, 1.5, 1.5, "F");
+  rot(m + 4, 199.6, emp.slogan, COR.branco, 6.4); if (emp.contas && emp.contas[0]) txt(dir - 4, 199.6, `${emp.contas[0].banco}  ${emp.contas[0].iban}`, 6, false, COR.branco, "right");
+  await guardarPdf(doc, `RC_${nf(r.numero)}_Grupo_Kambas.pdf`, imprimir);
 }
 async function pdfRelatorio(R) {
   const jsPDF = await jsPDFPronto();
@@ -2504,6 +2694,12 @@ const ACOES = {
     if ($("#frm-banco") && bancoAlterado) return toast("Guarde primeiro as coordenadas alteradas e depois gere o PDF.", "erro");
     comEspera(el, async () => { toast("A gerar o PDF das coordenadas…", "prog"); await pdfCoordenadas(); });
   },
+  "ver-recibo": el => verRecibo(el.dataset.id, el.dataset.n),
+  "pdf-recibo": el => comEspera(el, async () => { toast("A gerar o PDF do recibo…", "prog"); await pdfRecibo(byId(E.faturas, el.dataset.id), el.dataset.n); }),
+  "imprimir-recibo": el => comEspera(el, async () => {
+    if (eNativo() || (window.claude && window.claude.use)) { toast("A preparar para imprimir…", "prog"); return pdfRecibo(byId(E.faturas, el.dataset.id), el.dataset.n, true); }
+    document.body.classList.add("a-imprimir"); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove("a-imprimir"), 500); }, 50);
+  }),
   "exportar-dados": el => comEspera(el, async () => { toast("A preparar a cópia de segurança…", "prog"); await exportarDados(); }),
   "conta-nova": () => { bancoAlterado = true; $("#b-contas").insertAdjacentHTML("beforeend", linhaConta()); $("#b-contas .conta-l:last-child input").focus(); },
   "conta-remover": el => { bancoAlterado = true; el.closest(".conta-l").remove(); },
@@ -2695,6 +2891,7 @@ function ecraLoginDemo(msg = "") {
     Arranque.passo(2, "A carregar catálogo e preços…");
     $("#mode").textContent = "Demonstração";
     try { const s = localStorage.getItem(CHAVE); if (s) E = JSON.parse(s); } catch (e) { E = null; }
+    if (E && E.faturas) normalizarDocs();
     if (E && !E.operadores) { Local.semearOperadores(); guardarLocal(); }   // demonstração guardada antes das recargas
     if (E && E.config && !E._secNovas) { SECCOES_NOVAS.forEach(x => Local.garantirSeccao(x)); E._secNovas = true; guardarLocal(); }
     if (!E || !E._seq || !E.utilizadores) { Local.novo(); guardarLocal(); }

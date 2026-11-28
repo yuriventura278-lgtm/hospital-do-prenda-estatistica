@@ -869,6 +869,45 @@ body.ocupado .prog-topo i { animation: corre-topo 1.1s ease-in-out infinite; }
   #ftipo { flex-wrap: wrap; overflow: visible; }
   #xsec { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); padding-right: 40px; }
 }
+/* recibos (RC) e pagamentos parciais */
+.pp .f-RC { background: #147052; }
+.pp .rc-tab th { white-space: normal; letter-spacing: .05em; font-size: .6em; padding: 1.4cqi 1.4cqi; vertical-align: bottom; }
+.pp .rc-tab td { font-size: .84em; padding: 1.2cqi 1.4cqi; height: auto; }
+.pp .ttl .w-RC { letter-spacing: .24em; }
+.pp .ext { font-size: .86em; color: #0F2E3A; border-bottom: 1px solid #BFD6DE; padding-bottom: .8cqi; font-style: italic; }
+.pp .ext .lb { font-style: normal; margin-right: 1.5cqi; }
+.pp .rc-valor { display: flex; flex-direction: column; gap: .6cqi; }
+.pp .rc-valor b { font-family: var(--f-display); font-size: 2.2em; color: #0B6A80; line-height: 1.1; }
+.pp .rc-ext { font-style: italic; font-size: .95em; }
+.pagos { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--surface); }
+.pagos.ok { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+.pagos-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pagos-top > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pagos-top .lab { font-family: var(--f-display); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.pagos-top b { font-family: var(--f-display); font-size: 17px; font-weight: 800; white-space: nowrap; }
+.warn-txt { color: var(--warn); } .ok-txt { color: var(--ok); }
+.pagos-barra { height: 8px; border-radius: 4px; background: var(--mist); overflow: hidden; }
+.pagos-barra i { display: block; height: 100%; background: linear-gradient(90deg, var(--ok), #5BD69A); border-radius: 4px; transition: width .4s ease; }
+.recs { display: flex; flex-direction: column; }
+.rec { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; width: 100%; }
+.rec:hover { background: var(--mist); }
+.rec .rtag { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--ok-bg); color: var(--ok); font-family: var(--f-display); font-weight: 800; font-size: 13px; }
+.rec.anulado .rtag { background: var(--bad-bg); color: var(--bad); } .rec.anulado b { text-decoration: line-through; color: var(--ink-3); }
+.rec > b { font-family: var(--f-display); font-weight: 800; white-space: nowrap; }
+.rec svg.i { color: var(--ink-3); }
+.pg-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; padding: 12px; border-radius: 12px; background: var(--mist); }
+.pg-resumo > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pg-resumo span { font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+.pg-resumo b { font-family: var(--f-display); font-weight: 800; font-size: 16px; overflow-wrap: anywhere; }
+.pg-resumo .falta b { color: var(--warn); font-size: 20px; }
+.kz-campo { position: relative; display: block; }
+.kz-campo input { padding-right: 44px; font-family: var(--f-display); font-weight: 700; font-size: 18px; }
+.kz-campo > i { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-style: normal; font-weight: 700; color: var(--ink-3); pointer-events: none; }
+.rapidos { display: flex; gap: 8px; flex-wrap: wrap; }
+.rapidos button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 8px 14px; font-weight: 700; font-size: 14px; min-height: 38px; }
+.rapidos button:hover { border-color: var(--brand); color: var(--brand-deep); }
+.ok-note { display: flex; align-items: center; gap: 10px; background: var(--ok-bg); color: var(--ok); margin-bottom: 12px; }
+.ok-note svg.i { flex: none; }
 </style>
 <!--KAMBAS_SUPABASE-->
 <div id="arranque" class="arranque" role="status" aria-live="polite">
