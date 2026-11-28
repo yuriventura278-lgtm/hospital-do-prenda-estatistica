@@ -885,6 +885,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
             <button class="btn btn-navy" id="btn-gerar-relatorio"><svg class="svc-icon"><use href="#i-chart"/></svg>Gerar Relatório</button>
             <button class="btn btn-navy" id="btn-pdf-relatorio"><svg class="svc-icon"><use href="#i-pdf"/></svg>Exportar PDF</button>
             <button type="button" class="btn btn-navy" onclick="window.ceBaixarProdutividadeMedicos()"><svg class="svc-icon"><use href="#i-download"/></svg>Produtividade por Médico (PDF)</button>
+            <button type="button" class="btn btn-navy" onclick="window.ceBaixarPowerPointProdutividade()"><svg class="svc-icon"><use href="#i-download"/></svg>Produtividade por Médico (PowerPoint)</button>
             <button type="button" class="btn btn-out" onclick="window.zeloNarrarRelatorio()">🔊 Ler em voz</button>
           </div>
           <button class="btn btn-navy block" id="btn-pdf-mes-completo" style="margin-top:10px;">
@@ -4416,6 +4417,22 @@ CE.Relatorio = (function(){
     return y + 8;
   }
 
+  /* PowerPoint da produtividade por médico (zelo_pptx_produtividade.js). */
+  window.ceBaixarPowerPointProdutividade = async function(){
+    await gerar(); // sempre com o período e a especialidade escolhidos agora
+    var r = lastReportData;
+    if (!r){ toast('Gere o relatório primeiro.'); return; }
+    if (!r.produtividadeMedicos || !r.produtividadeMedicos.length){ toast('Sem médicos registados neste período.'); return; }
+    if (!window.ZeloPptxProdutividade){ toast('O gerador de PowerPoint não carregou. Recarregue a página.'); return; }
+    var TIPOS = {dia:'Diário', semana:'Semanal', mes:'Mensal', trimestre:'Trimestral', semestre:'Semestral', ano:'Anual'};
+    toast('A preparar o PowerPoint…');
+    try{
+      var autor = ''; try{ autor = sessionStorage.getItem('zeloNome') || ''; }catch(e){}
+      await window.ZeloPptxProdutividade.gerar(r, { tipoPeriodo: TIPOS[r.periodo.tipo] || '', autor: autor });
+      toast('✓ PowerPoint gerado.');
+    }catch(e){ console.error(e); toast('Não foi possível gerar o PowerPoint: ' + (e && e.message ? e.message : e)); }
+  };
+
   /* Relatório separado: só a produtividade por médico do período escolhido. */
   window.ceBaixarProdutividadeMedicos = async function(){
     await gerar(); // sempre com o período e a especialidade escolhidos agora
@@ -4480,7 +4497,7 @@ CE.Relatorio = (function(){
     // Produtividade por Médico (por especialidade)
     html += secOpen('Produtividade por Médico');
     html += htmlProdutividadeMedicos(r.produtividadeMedicos, tableWrap);
-    html += '<div class="actions" style="margin-top:10px;"><button type="button" class="btn btn-navy" onclick="window.ceBaixarProdutividadeMedicos()"><svg class="svc-icon"><use href="#i-download"/></svg>Baixar Produtividade por Médico (PDF)</button></div>';
+    html += '<div class="actions" style="margin-top:10px;"><button type="button" class="btn btn-navy" onclick="window.ceBaixarProdutividadeMedicos()"><svg class="svc-icon"><use href="#i-download"/></svg>Baixar Produtividade por Médico (PDF)</button> <button type="button" class="btn btn-navy" onclick="window.ceBaixarPowerPointProdutividade()"><svg class="svc-icon"><use href="#i-download"/></svg>Baixar PowerPoint</button></div>';
     html += secClose();
 
     // Gráfico de produtividade
@@ -4853,6 +4870,7 @@ CE.Backup = (function(){
 
 <script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-4.2.1.min.js" data-at="nenhum"></script>
 
+<script src="zelo_pptx_produtividade.js?v=1"></script>
 <script src="zelo_servicos_menu.js?v=8"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
 <script src="zelo_theme.js"></script>
