@@ -884,6 +884,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
           <div class="actions">
             <button class="btn btn-navy" id="btn-gerar-relatorio"><svg class="svc-icon"><use href="#i-chart"/></svg>Gerar Relatório</button>
             <button class="btn btn-navy" id="btn-pdf-relatorio"><svg class="svc-icon"><use href="#i-pdf"/></svg>Exportar PDF</button>
+            <button type="button" class="btn btn-navy" onclick="window.ceBaixarProdutividadeMedicos()"><svg class="svc-icon"><use href="#i-download"/></svg>Produtividade por Médico (PDF)</button>
             <button type="button" class="btn btn-out" onclick="window.zeloNarrarRelatorio()">🔊 Ler em voz</button>
           </div>
           <button class="btn btn-navy block" id="btn-pdf-mes-completo" style="margin-top:10px;">
@@ -1104,6 +1105,39 @@ CE.paraNomeProprio = function(valor){
     if (idx > 0 && minusculas.indexOf(palavra) > -1) return palavra;
     return palavra.charAt(0).toUpperCase() + palavra.slice(1);
   }).join(' ');
+};
+
+/* Chave de um nome de médico para não o repetir nos relatórios: ignora
+   maiúsculas, acentos, espaços a mais, pontuação e títulos (Dr., Dra., Dr(a).,
+   Doutor(a), Prof.). Ex.: "Dr. Yuri  Matias" e "yuri matías" → "yuri matias". */
+CE.chaveNomeMedico = function(valor){
+  var s = String(valor || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  s = s.replace(/[.,;:()º°ª]/g, ' ').replace(/\s+/g, ' ').trim();
+  s = s.replace(/^((dr|dra|dr a|doutor|doutora|prof|profa|professor|professora|enf|enfa)\s+)+/, '');
+  return s.trim();
+};
+
+/* Classificação dos diagnósticos para a produtividade por médico:
+   'dcnt' = crónico não transmissível; 'cronico' = outro crónico (ex.: VIH,
+   tuberculose, hepatites crónicas, ou qualquer diagnóstico "crónico" que não
+   seja DCNT); '' = agudo / não classificado. */
+CE.DCNT_PADROES = ['hipertens','diabet','asma','dpoc','doenca pulmonar obstrutiva','bronquite cronica','enfisema',
+  'insuficiencia cardiaca','cardiopatia','cardiomiopatia','miocardiopatia','doenca arterial coronaria','doenca coronaria','angina','enfarte','infarte',
+  'arritmia','fibrilhacao','fibrilacao','avc','acidente vascular','insuficiencia renal cronica','doenca renal cronica','nefropatia',
+  'cancro','neoplasia','tumor','carcinoma','leucemia','linfoma','mieloma','sarcoma','obesidade','dislipidemia','hipercolesterol','hipertrigliceridem',
+  'sindrome metabolica','hipotiroid','hipertiroid','bocio','epilepsia','parkinson','alzheimer','demencia','artrose','osteoartrose',
+  'artrite reumatoide','lupus','osteoporose','gota','anemia falciforme','drepanocit','glaucoma','depress','esquizofren','bipolar',
+  'perturbacao mental','psicose','insuficiencia venosa cronica','doenca arterial periferica','fibrose pulmonar','bronquiectasia',
+  'doenca de crohn','colite ulcerosa','retinopatia diabetica','pe diabetico'];
+CE.CRONICO_TRANSMISSIVEL_PADROES = ['vih','hiv','sida','tuberculose','hepatite b','hepatite c','hepatite cronica','lepra','hansen'];
+CE.classificarDiagnostico = function(valor){
+  var s = ' ' + String(valor || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  // Siglas e palavras curtas (VIH, AVC, asma, gota…) só como palavra inteira.
+  function tem(p){ return s.indexOf(p.length <= 4 ? ' ' + p + ' ' : p) > -1; }
+  if (CE.CRONICO_TRANSMISSIVEL_PADROES.some(tem)) return 'cronico';
+  if (CE.DCNT_PADROES.some(tem)) return 'dcnt';
+  if (/ cronic/.test(s)) return 'cronico';
+  return '';
 };
 
 /* Distância de edição (Levenshtein) entre duas strings — usada para reconhecer diagnósticos escritos com erros. */
@@ -4035,6 +4069,63 @@ CE.Relatorio = (function(){
       };
     }).sort(function(a,b){ return b.numDias - a.numDias || a.nome.localeCompare(b.nome); });
 
+    // ---- Produtividade por Médico (por especialidade, sem nomes repetidos) ----
+    // Cada médico aparece uma só vez por especialidade: o mesmo nome escrito de
+    // formas diferentes (maiúsculas, acentos, "Dr.", espaços) junta-se. Num
+    // consultório com dois médicos, os doentes contam para cada um deles.
+    var produtividadeMedicos = (function(){
+      var porEsp = {};
+      function somar(dst, src){ Object.keys(src || {}).forEach(function(k){ var v = Number(src[k]) || 0; if (v) dst[k] = (dst[k] || 0) + v; }); }
+      sessoes.forEach(function(s){
+        var meds = s.medicos || [];
+        meds.forEach(function(m){
+          var nomes = String(m.nome || '').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+          if (!nomes.length) return;
+          var temProprio = m.faixaMasculino || m.faixaFeminino || m.diagnosticos;
+          var t = temProprio ? { faixaMasculino: m.faixaMasculino || {}, faixaFeminino: m.faixaFeminino || {}, diagnosticos: m.diagnosticos || {} }
+                : (meds.length === 1 ? tallysDaSessao(s) : { faixaMasculino: {}, faixaFeminino: {}, diagnosticos: {} });
+          var esp = s.especialidade || '—';
+          porEsp[esp] = porEsp[esp] || {};
+          nomes.forEach(function(nome){
+            var chave = CE.chaveNomeMedico(nome);
+            if (!chave) return;
+            // Nomes longos com uma só letra de diferença (erro de escrita) contam como o mesmo médico.
+            if (!porEsp[esp][chave] && chave.length >= 10){
+              var parecida = Object.keys(porEsp[esp]).filter(function(c){ return c.length >= 10 && CE.distanciaLevenshtein(c, chave) <= 1; })[0];
+              if (parecida) chave = parecida;
+            }
+            var reg = porEsp[esp][chave] = porEsp[esp][chave] || { variantes: {}, dias: {}, consultorios: 0, partilhados: 0, agendadas: 0, realizadas: 0, ausentes: 0, fm: {}, ff: {}, diag: {} };
+            var rotulo = CE.paraNomeProprio(nome.replace(/^\s*(dr|dra|dr\(a\)|doutor|doutora)\.?\s+/i, ''));
+            reg.variantes[rotulo] = (reg.variantes[rotulo] || 0) + 1;
+            reg.dias[s.data] = true; reg.consultorios++;
+            if (nomes.length > 1) reg.partilhados++;
+            reg.agendadas += Number(m.agendados) || 0; reg.realizadas += Number(m.realizadas) || 0; reg.ausentes += Number(m.canceladas) || 0;
+            somar(reg.fm, t.faixaMasculino); somar(reg.ff, t.faixaFeminino); somar(reg.diag, t.diagnosticos);
+          });
+        });
+      });
+      return Object.keys(porEsp).sort().map(function(esp){
+        var medicos = Object.keys(porEsp[esp]).map(function(chave){
+          var r0 = porEsp[esp][chave];
+          var nome = Object.keys(r0.variantes).sort(function(a, b){ return r0.variantes[b] - r0.variantes[a] || b.length - a.length; })[0];
+          var faixas = CE.FAIXAS_ORDEM.map(function(f){ var mm = r0.fm[f] || 0, ff = r0.ff[f] || 0; return { faixa: f, masculino: mm, feminino: ff, total: mm + ff }; });
+          // faixas fora da lista (dados antigos) não se perdem
+          Object.keys(r0.fm).concat(Object.keys(r0.ff)).forEach(function(f){ if (CE.FAIXAS_ORDEM.indexOf(f) < 0 && !faixas.some(function(x){ return x.faixa === f; })) faixas.push({ faixa: f, masculino: r0.fm[f] || 0, feminino: r0.ff[f] || 0, total: (r0.fm[f] || 0) + (r0.ff[f] || 0) }); });
+          var totalM = faixas.reduce(function(a, x){ return a + x.masculino; }, 0), totalF = faixas.reduce(function(a, x){ return a + x.feminino; }, 0);
+          var diagnosticos = agregarMapasNormalizados([r0.diag], function(x){ return x; });
+          return {
+            nome: nome, dias: Object.keys(r0.dias).length, consultorios: r0.consultorios, partilhados: r0.partilhados,
+            agendadas: r0.agendadas, realizadas: r0.realizadas, ausentes: r0.ausentes, pct: r0.agendadas ? (r0.realizadas / r0.agendadas * 100) : 0,
+            faixas: faixas, totalM: totalM, totalF: totalF, totalDoentes: totalM + totalF,
+            dcnt: diagnosticos.filter(function(d){ return CE.classificarDiagnostico(d[0]) === 'dcnt'; }),
+            cronicos: diagnosticos.filter(function(d){ return CE.classificarDiagnostico(d[0]) === 'cronico'; }),
+            diagnosticos: diagnosticos
+          };
+        }).sort(function(a, b){ return b.realizadas - a.realizadas || b.totalDoentes - a.totalDoentes || a.nome.localeCompare(b.nome); });
+        return { especialidade: esp, medicos: medicos };
+      }).filter(function(g){ return g.medicos.length; });
+    })();
+
     var report = {
       periodo: periodo, especialidadeFiltro: especialidadeFiltro,
       totalAgendados: totalAgendados, totalRealizadas: totalRealizadas, totalCanceladas: totalCanceladas,
@@ -4052,7 +4143,8 @@ CE.Relatorio = (function(){
       procedimentosTotais: procedimentosTotais,
       materiaisTotais: materiaisTotais,
       equipaEnfermagem: equipaEnfermagem,
-      equipaHorasExtra: equipaHorasExtra
+      equipaHorasExtra: equipaHorasExtra,
+      produtividadeMedicos: produtividadeMedicos
     };
 
     lastReportData = report;
@@ -4092,6 +4184,85 @@ CE.Relatorio = (function(){
     ctx.fillStyle = '#ffffff';
     ctx.fill();
   }
+
+  function escHTMLRel(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  /* Produtividade por médico — HTML (usado no relatório do ecrã). */
+  function htmlProdutividadeMedicos(grupos, tableWrap){
+    if (!grupos || !grupos.length) return '<p class="empty">Sem médicos registados neste período.</p>';
+    var h = '<p class="field-hint" style="margin-bottom:10px;">Cada médico aparece uma só vez por especialidade (o mesmo nome escrito de formas diferentes é juntado). ' +
+      'Num consultório com mais de um médico, os doentes contam para cada um.</p>';
+    grupos.forEach(function(g){
+      h += '<h3 style="font-size:14px;margin:14px 2px 8px;color:var(--accent);">Produtividade por médicos de ' + escHTMLRel(g.especialidade) + '</h3>';
+      g.medicos.forEach(function(m, i){
+        h += '<details class="rep-block"' + (g.medicos.length === 1 ? ' open' : '') + '><summary>' + (i + 1) + '- ' + escHTMLRel(m.nome) + ' — ' + m.realizadas + ' consulta(s) realizada(s) · ' + m.totalDoentes + ' doente(s)</summary>';
+        h += tableWrap('<tr><th>Dias</th><th>Agendadas</th><th>Realizadas</th><th>Ausentes</th><th>% Cumprim.</th></tr>' +
+          '<tr><td>' + m.dias + '</td><td>' + m.agendadas + '</td><td>' + m.realizadas + '</td><td>' + m.ausentes + '</td><td>' + m.pct.toFixed(1) + '%</td></tr>');
+        if (m.partilhados) h += '<p class="field-hint">' + m.partilhados + ' consultório(s) partilhado(s) com outro médico.</p>';
+        h += '<b style="display:block;margin:10px 2px 4px;font-size:12.5px;">Atendimentos por género e faixa etária</b>';
+        h += tableWrap('<tr><th>Faixa etária</th><th>Masculino</th><th>Feminino</th><th>Total</th></tr>' +
+          m.faixas.map(function(x){ return '<tr><td>' + escHTMLRel(x.faixa) + '</td><td>' + x.masculino + '</td><td>' + x.feminino + '</td><td><b>' + x.total + '</b></td></tr>'; }).join('') +
+          '<tr class="total-row"><td>TOTAL</td><td>' + m.totalM + '</td><td>' + m.totalF + '</td><td>' + m.totalDoentes + '</td></tr>');
+        function lista(titulo, itens, vazio){
+          var tot = itens.reduce(function(a, d){ return a + d[1]; }, 0);
+          return '<b style="display:block;margin:10px 2px 4px;font-size:12.5px;">' + titulo + '</b>' + (itens.length ?
+            tableWrap('<tr><th>Diagnóstico</th><th>Nº</th></tr>' + itens.map(function(d){ return '<tr><td>' + escHTMLRel(d[0]) + '</td><td>' + d[1] + '</td></tr>'; }).join('') +
+              '<tr class="total-row"><td>TOTAL</td><td>' + tot + '</td></tr>') : '<p class="empty">' + vazio + '</p>');
+        }
+        h += lista('Diagnósticos crónicos não transmissíveis', m.dcnt, 'Nenhum diagnóstico crónico não transmissível.');
+        h += lista('Outros diagnósticos crónicos', m.cronicos, 'Nenhum outro diagnóstico crónico.');
+        h += lista('Todos os diagnósticos (do mais frequente ao menos frequente)', m.diagnosticos, 'Sem diagnósticos registados.');
+        h += '</details>';
+      });
+    });
+    return h;
+  }
+
+  /* Produtividade por médico — PDF (no relatório completo e no relatório separado). */
+  function pdfProdutividadeMedicos(pdf, y, grupos, numero){
+    var d = pdf.d, secT = pdf.secT, tabela = pdf.tabela, txt = pdf.txt, quebra = pdf.quebra, CW = pdf.CW, M = pdf.M, NAVY3 = pdf.NAVY3;
+    y = secT(y, (numero ? numero + '. ' : '') + 'Produtividade por Médico');
+    if (!grupos || !grupos.length) return txt(y, ' ', 'Sem médicos registados neste período.');
+    grupos.forEach(function(g){
+      y = quebra(y, 14);
+      d.setTextColor(NAVY3); d.setFont('helvetica', 'bold'); d.setFontSize(10.5);
+      d.text('Produtividade por médicos de ' + g.especialidade, M, y); y += 6;
+      g.medicos.forEach(function(m, i){
+        y = quebra(y, 40);
+        d.setTextColor(NAVY3); d.setFont('helvetica', 'bold'); d.setFontSize(9.8);
+        d.text((i + 1) + '- ' + m.nome, M, y); y += 5.5;
+        y = tabela(y, ['Dias', 'Agendadas', 'Realizadas', 'Ausentes', '% Cumprim.'], [CW - 120, 30, 30, 30, 30],
+          [[String(m.dias), String(m.agendadas), String(m.realizadas), String(m.ausentes), m.pct.toFixed(1) + '%']]);
+        y = tabela(y, ['Faixa etária', 'Masculino', 'Feminino', 'Total'], [CW - 90, 30, 30, 30],
+          m.faixas.map(function(x){ return [x.faixa, String(x.masculino), String(x.feminino), String(x.total)]; })
+            .concat([['TOTAL', String(m.totalM), String(m.totalF), String(m.totalDoentes)]]));
+        function lista(titulo, itens){
+          if (!itens.length) return;
+          var tot = itens.reduce(function(a, x){ return a + x[1]; }, 0);
+          y = tabela(y, [titulo, 'Nº'], [CW - 30, 30], itens.map(function(x){ return [x[0], String(x[1])]; }).concat([['TOTAL', String(tot)]]));
+        }
+        lista('Diagnósticos crónicos não transmissíveis', m.dcnt);
+        lista('Outros diagnósticos crónicos', m.cronicos);
+        lista('Todos os diagnósticos', m.diagnosticos);
+        if (m.partilhados) y = txt(y, 'Nota', m.partilhados + ' consultório(s) partilhado(s) com outro médico (os doentes contam para cada médico).');
+      });
+    });
+    return y;
+  }
+
+  /* Relatório separado: só a produtividade por médico do período escolhido. */
+  window.ceBaixarProdutividadeMedicos = async function(){
+    await gerar(); // sempre com o período e a especialidade escolhidos agora
+    var r = lastReportData;
+    if (!r){ toast('Gere o relatório primeiro.'); return; }
+    var pdf = CE.criarPDF();
+    var TIPOS = {dia:'Diário', semana:'Semanal', mes:'Mensal', trimestre:'Trimestral', semestre:'Semestral', ano:'Anual'};
+    var y = pdf.cab('Produtividade por Médico — ' + (TIPOS[r.periodo.tipo] || ''),
+      'Período: ' + r.periodo.label + (r.especialidadeFiltro ? ' · ' + r.especialidadeFiltro : ' · Todas as Especialidades'));
+    y = pdfProdutividadeMedicos(pdf, y, r.produtividadeMedicos, '');
+    pdf.rodape(CE.Registo.documentoExportadoPorTxtAtual());
+    pdf.d.save('Produtividade_Medicos_' + r.periodo.tipo + '_' + r.periodo.inicio + '_a_' + r.periodo.fim + (r.especialidadeFiltro ? '_' + r.especialidadeFiltro.replace(/\s+/g,'_') : '') + '.pdf');
+    toast('✓ PDF de produtividade por médico gerado.');
+  };
 
   function render(r){
     var out = document.getElementById('relatorio-output');
@@ -4137,6 +4308,12 @@ CE.Relatorio = (function(){
     html += tableWrap('<tr><th>Especialidade</th><th>Agendadas</th><th>Realizadas</th><th>Ausentes</th><th>% Cumprim.</th></tr>' +
       r.produtividade.map(function(p){ return '<tr><td>'+p.especialidade+'</td><td>'+p.agendadas+'</td><td>'+p.realizadas+'</td><td>'+p.ausentes+'</td><td>'+p.pct.toFixed(1)+'%</td></tr>'; }).join('') +
       '<tr class="total-row"><td>TOTAL GERAL</td><td>'+r.totalAgendados+'</td><td>'+r.totalRealizadas+'</td><td>'+r.totalCanceladas+'</td><td>'+r.pctCumprimento.toFixed(1)+'%</td></tr>');
+    html += secClose();
+
+    // Produtividade por Médico (por especialidade)
+    html += secOpen('Produtividade por Médico');
+    html += htmlProdutividadeMedicos(r.produtividadeMedicos, tableWrap);
+    html += '<div class="actions" style="margin-top:10px;"><button type="button" class="btn btn-navy" onclick="window.ceBaixarProdutividadeMedicos()"><svg class="svc-icon"><use href="#i-download"/></svg>Baixar Produtividade por Médico (PDF)</button></div>';
     html += secClose();
 
     // Gráfico de produtividade
@@ -4282,6 +4459,8 @@ CE.Relatorio = (function(){
         y = tabela(y, ['Patologia','Nº'], [CW-30,30], det.patologias.map(function(p){ return [p[0], String(p[1])]; }));
       });
     }
+
+    y = pdfProdutividadeMedicos(pdf, y, r.produtividadeMedicos, espKeys.length ? '12' : '11');
 
     rodape(CE.Registo.documentoExportadoPorTxtAtual());
     d.save('Relatorio_' + r.periodo.tipo + '_' + r.periodo.inicio + '_a_' + r.periodo.fim + (r.especialidadeFiltro ? '_' + r.especialidadeFiltro.replace(/\s+/g,'_') : '') + '.pdf');
