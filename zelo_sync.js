@@ -141,6 +141,32 @@
     r.snapshot = reconstruir(plano); r.camposTs = tsPara(ts);
     return r;
   }
+  // Escrita parcial de zelo_sync_objeto.js: { 'snapshot/a/b': v, 'camposTs/<chave>': hora, savedAt }.
+  function ehPatchComHoras(d) {
+    if (!d || typeof d !== 'object') return false;
+    return Object.keys(d).some(function (k) { return k.indexOf('camposTs/') === 0; });
+  }
+  // Tira da escrita parcial os valores que o servidor já tem com hora igual ou
+  // mais recente. Devolve null se não sobrar nada para enviar.
+  function filtrarPatchAntigo(patch, remoto) {
+    var rT = (remoto && remoto.camposTs) || {};
+    var temHorasRemotas = Object.keys(rT).length > 0;
+    var out = {}, n = 0;
+    Object.keys(patch).forEach(function (k) {
+      if (k === 'savedAt') return;
+      var chaveTs;
+      if (k.indexOf('camposTs/') === 0) chaveTs = k.slice(9);
+      else if (k.indexOf('snapshot/') === 0) chaveTs = codificar(k.slice(9).split('/').map(codificar).join(SEP));
+      else { out[k] = patch[k]; n++; return; }
+      var minha = Number(patch['camposTs/' + chaveTs]) || 0;
+      var deles = Number(rT[chaveTs]) || 0;
+      // Servidor ainda sem horas por campo: envia como antes.
+      if (!temHorasRemotas || minha > deles) { out[k] = patch[k]; n++; }
+    });
+    if (!n) return null;
+    out.savedAt = Date.now();
+    return out;
+  }
   function horaRegisto(d) {
     if (!d || typeof d !== 'object') return 0;
     var v = d.savedAt || d.ts || d.atualizadoEm || d.updatedAt;
@@ -168,6 +194,19 @@
         try {
           if ((item.op || 'set') === 'set' && ultimoSet[item.path] !== item.id) { await QUEUE_DB.delete('pending', item.id); continue; }
           let dados = item.data;
+          // Escrita parcial antiga (com hora por campo) que ficou na fila — ex.:
+          // internet lenta: a página desistiu de esperar, mas o Firebase gravou
+          // na mesma, e depois já se registou a saída ou se eliminou o doente.
+          // Reenviá-la tal como está repunha o estado antigo (o doente voltava a
+          // «internado» ou reaparecia depois de eliminado). Só segue o que for
+          // mais recente do que o que o servidor já tem.
+          if (item.op === 'update' && ehPatchComHoras(dados) && typeof window.__fbGet === 'function') {
+            let remotoP = null, lidoP = false;
+            try { remotoP = await comLimite(window.__fbGet(item.path), ESPERA_MS); lidoP = true; } catch (e) { lidoP = false; }
+            if (!lidoP) continue; // sem resposta: fica para a próxima
+            dados = filtrarPatchAntigo(dados, remotoP);
+            if (!dados) { await QUEUE_DB.delete('pending', item.id); continue; } // o servidor já tem tudo (ou mais recente)
+          }
           if ((item.op || 'set') === 'set' && typeof window.__fbGet === 'function') {
             let remoto = null, lido = false;
             try { remoto = await comLimite(window.__fbGet(item.path), ESPERA_MS); lido = true; } catch (e) { lido = false; }

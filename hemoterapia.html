@@ -8,12 +8,12 @@
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
 <script>window.ZELO_ITEM='hemoterapia';</script>
 <script src="zelo_indexeddb.js"></script>
-<script src="zelo_sync.js?v=4"></script>
+<script src="zelo_sync.js?v=5"></script>
 <script src="zelo_pdf.js"></script>
 <!-- Sincronização entre dispositivos (Firebase Realtime Database) -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-  import { getDatabase, ref, set, update, get, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+  import { getDatabase, ref, set, update, get, onValue, query, orderByKey, startAt, endAt } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
   import { firebaseConfig } from './zelo_firebase_config.js';
   try{
     const app = initializeApp(firebaseConfig);
@@ -25,6 +25,7 @@
     // depois, sempre que outro dispositivo altera este caminho — sem sondagem.
     // Devolve a função de cancelamento da subscrição (chamar ao trocar de dia).
     window.__fbListen = (path,cb)=>onValue(ref(db,path), snap=>cb(snap.exists()?snap.val():null));
+    window.__fbGetRange = (path,de,ate)=>get(query(ref(db,path), orderByKey(), startAt(de), endAt(ate))).then(snap=>snap.exists()?snap.val():null);
     window.__fbReady = true;
   }catch(e){
     console.warn('Firebase indisponível — a sincronização entre dispositivos fica desactivada, mas o registo local continua a funcionar normalmente.', e);
@@ -915,14 +916,28 @@ const DB = (() => {
   // ── fallback localStorage (privacidade/browsers antigos) ──
   function lsAllDates() { return JSON.parse(localStorage.getItem(LS_INDEX) || "[]"); }
   function lsGet(date) { const raw = localStorage.getItem(LS_PREFIX + date); return raw ? JSON.parse(raw) : null; }
-  function lsPut(rec) {
-    localStorage.setItem(LS_PREFIX + rec.date, JSON.stringify(rec));
-    const idx = lsAllDates();
-    if (!idx.includes(rec.date)) { idx.push(rec.date); idx.sort(); localStorage.setItem(LS_INDEX, JSON.stringify(idx)); }
+  // obrigatorio=true só quando o localStorage é o ÚNICO sítio onde se guarda
+  // (IndexedDB indisponível). Como simples cópia de segurança, uma falha
+  // (localStorage cheio — é partilhado por todo o ZELO, ~5 MB) não pode
+  // fazer a gravação falhar: o dia já ficou na IndexedDB e segue para o
+  // servidor. Antes, esta cópia falhava, aparecia «Não foi possível gravar»
+  // e o dia nunca era enviado para o Firebase (os outros computadores não o viam).
+  function lsPut(rec, obrigatorio) {
+    try {
+      localStorage.setItem(LS_PREFIX + rec.date, JSON.stringify(rec));
+      const idx = lsAllDates();
+      if (!idx.includes(rec.date)) { idx.push(rec.date); idx.sort(); localStorage.setItem(LS_INDEX, JSON.stringify(idx)); }
+    } catch (e) {
+      if (obrigatorio) throw e;
+      try { localStorage.removeItem(LS_PREFIX + rec.date); } catch (x) {} // cópia antiga não fica a contradizer a IndexedDB
+      console.warn('ZELO Hemoterapia: cópia de segurança no localStorage não guardada (espaço cheio) — o registo está na IndexedDB.', e && e.name);
+    }
   }
   function lsDel(date) {
-    localStorage.removeItem(LS_PREFIX + date);
-    localStorage.setItem(LS_INDEX, JSON.stringify(lsAllDates().filter(d => d !== date)));
+    try {
+      localStorage.removeItem(LS_PREFIX + date);
+      localStorage.setItem(LS_INDEX, JSON.stringify(lsAllDates().filter(d => d !== date)));
+    } catch (e) {}
   }
   function lsAllRecords() { return lsAllDates().map(lsGet).filter(Boolean); }
 
@@ -948,7 +963,7 @@ const DB = (() => {
   async function put(record) {
     record.updatedAt = Date.now();
     const db = await openDB();
-    if (!db) { lsPut(record); cache.set(record.date, record); return record; }
+    if (!db) { lsPut(record, true); cache.set(record.date, record); return record; }
     await withRetry(() => new Promise((resolve, reject) => {
       const r = store(db, "readwrite").put(record);
       r.onsuccess = () => resolve();
@@ -962,7 +977,7 @@ const DB = (() => {
   // transacção em lote (única transacção para vários registos)
   async function putMany(records) {
     const db = await openDB();
-    if (!db) { records.forEach(r => { r.updatedAt = Date.now(); lsPut(r); cache.set(r.date, r); }); return; }
+    if (!db) { records.forEach(r => { r.updatedAt = Date.now(); lsPut(r, true); cache.set(r.date, r); }); return; }
     await withRetry(() => new Promise((resolve, reject) => {
       const s = store(db, "readwrite");
       records.forEach(r => { r.updatedAt = Date.now(); s.put(r); cache.set(r.date, r); });
@@ -1355,8 +1370,11 @@ async function persistData(date){
     _fbSyncHemoterapia(targetDate); // sincronizar com o Firebase em TODAS as gravações, não só no botão Guardar
   }catch(err){
     console.error("Erro ao gravar:",err);
-    setSyncInfo('<svg class="ic"><use href="#ic-alert"/></svg> Falha ao gravar — tentando novamente…',"error");
-    toast("Não foi possível gravar. A tentar novamente…","error");
+    // Nunca perder: mesmo sem conseguir guardar neste computador, o registo
+    // segue para o servidor (e para a fila de envio, que sobrevive a fechar a página).
+    _fbSyncHemoterapia(targetDate, payload);
+    setSyncInfo('<svg class="ic"><use href="#ic-alert"/></svg> Guardado no servidor — este computador não conseguiu guardar a cópia local',"error");
+    toast("Este computador não conseguiu guardar a cópia local. O registo foi enviado para o servidor.","error");
   }
 }
 
@@ -1405,10 +1423,12 @@ function populateFields(){
 // silencioso) — reenvia o snapshot do dia. Falha em silêncio; zeloQueueWrite
 // já trata do reenvio automático se estiver offline.
 const _FB_SAVEDAT_PREFIX = 'hemo_fb_savedAt_';
-async function _fbSyncHemoterapia(date){
+async function _fbSyncHemoterapia(date, registo){
   if (typeof zeloQueueWrite !== 'function' || !date) return;
   try{
-    const rec = await DB.get(date);
+    let rec = null;
+    try{ rec = await DB.get(date); }catch(e){}
+    if (registo && (!rec || (registo._ts||0) > (rec._ts||0))) rec = registo;
     if (!rec) return;
     const savedAt = new Date().toISOString();
     _fbUltimoEnvioSavedAt[date] = savedAt; // marca este envio para nos ignorarmos a nós próprios quando o listener ecoar
@@ -1658,6 +1678,38 @@ async function _fbEscutarDia(date){
     }catch(e){ console.warn('ZELO: falha ao aplicar dados mais recentes da Hemoterapia.', e); }
   });
 }
+
+// ── Todos os dias do servidor aparecem neste computador ──
+// Antes só se ia buscar ao servidor o dia aberto: o histórico e as
+// estatísticas mostravam apenas o que fora gravado NESTE computador. Agora,
+// ao abrir, juntam-se os dias gravados noutros computadores (campo a campo —
+// nunca se apaga o que já está aqui). zeloLerHistorico descarrega tudo só uma
+// vez por mês e, nas outras vezes, apenas os últimos 60 dias.
+async function _hemoPuxarDiasDoServidor(){
+  const ok = await _fbEsperarPronto();
+  if (!ok || typeof window.zeloLerHistorico !== 'function') return;
+  let todos = null;
+  try{ todos = await window.zeloLerHistorico('registos_sistemas_locais/hemoterapia'); }catch(e){ return; }
+  if (!todos || typeof todos !== 'object') return;
+  let mudou = 0, diaAbertoMudou = false;
+  for (const date of Object.keys(todos)){
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const rem = todos[date] && todos[date].snapshot;
+    if (!rem || typeof rem !== 'object') continue;
+    if (date === currentData.date && _diaAlterado) continue; // a pessoa está a escrever neste dia: a escuta em tempo real trata dele
+    let local = null;
+    try{ local = await DB.get(date); }catch(e){}
+    const novo = local ? _mesclarDadosHemoterapia(local, rem) : rem;
+    const semData = o => { const c = Object.assign({}, o); delete c.updatedAt; return JSON.stringify(c); };
+    if (local && semData(Object.assign({}, novo, { date: date })) === semData(local)) continue;
+    try{ await DB.put(JSON.parse(JSON.stringify(Object.assign({}, novo, { date: date })))); mudou++; }catch(e){ console.warn('ZELO Hemoterapia: dia do servidor não guardado aqui', date, e); }
+    if (date === currentData.date) diaAbertoMudou = true;
+  }
+  if (!mudou) return;
+  try{ renderHistory(); }catch(e){}
+  if (diaAbertoMudou && !_diaAlterado) loadDay(currentData.date);
+}
+setTimeout(()=>{ _hemoPuxarDiasDoServidor(); }, 1500);
 
 async function saveAllData(){
   clearTimeout(_autoSaveTimer);

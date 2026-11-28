@@ -10,7 +10,7 @@
 <script type="module" src="zelo_pagegate.js"></script>
 <script src="zelo_pagegate_watchdog.js"></script>
 <script src="zelo_indexeddb.js"></script>
-<script src="zelo_sync.js?v=4"></script>
+<script src="zelo_sync.js?v=5"></script>
 <script src="zelo_pdf.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1845,7 +1845,10 @@ async function saveData(opts) {
   opts = opts || {};
   // Registos do arquivo de saídas antigas (lidos só para consulta) não se guardam aqui.
   const _dadosGuardar = (data.patients || []).some(p => p && p._arquivo) ? Object.assign({}, data, { patients: data.patients.filter(p => p && !p._arquivo) }) : data;
-  localStorage.setItem(LS_KEY, JSON.stringify(_dadosGuardar));
+  // localStorage cheio (é partilhado por todo o ZELO) não pode impedir a gravação:
+  // os dados seguem para a IndexedDB (a cópia principal) e para o servidor.
+  try { localStorage.setItem(LS_KEY, JSON.stringify(_dadosGuardar)); }
+  catch (e) { try { localStorage.removeItem(LS_KEY); } catch (x) {} console.warn('ZELO: localStorage cheio — dados guardados na IndexedDB e no servidor.', e && e.name); }
   if (!opts.semSync) {
     try { localStorage.setItem(LS_KEY + '_savedAt', String(Date.now())); } catch (e) {}
     _fbSyncPacientes();
@@ -1858,7 +1861,7 @@ async function saveData(opts) {
   }
   
   // Verificar se precisa fazer backup automático
-  checkAndDoAutoBackup();
+  try { checkAndDoAutoBackup(); } catch (e) { console.warn(e); }
   
   // Atualizar sugestões de diagnósticos
   updateDiagnosticsDatalist();
@@ -1882,31 +1885,48 @@ function updateStorageStatus() {
   }
 }
 
+// Cópias diárias automáticas: ficam na IndexedDB (muito espaço), nunca no
+// localStorage — este é partilhado por todo o ZELO (~5 MB) e, cheio, fazia
+// falhar as gravações (saídas que «voltavam», «Não foi possível gravar»).
+// As cópias que já estavam no localStorage passam para cá e saem de lá.
+const _CP_COPIAS_DB = (typeof ZeloDB !== 'undefined') ? new ZeloDB('zelo_cp_copias_db', 1, [{ name: 'copias', keyPath: 'id', indexes: [{ name: 'prefixo', keyPath: 'prefixo' }] }]) : null;
+async function _cpCopiasGuardar(prefixo, registos) {
+  if (!_CP_COPIAS_DB || !registos.length) return false;
+  await _CP_COPIAS_DB.putAll('copias', registos.map(r => Object.assign({ id: prefixo + '|' + r.timestamp, prefixo: prefixo }, r)));
+  const minhas = (await _CP_COPIAS_DB.getAll('copias')).filter(c => c.prefixo === prefixo).sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)));
+  for (let i = 0; i < minhas.length - 30; i++) await _CP_COPIAS_DB.delete('copias', minhas[i].id);
+  return true;
+}
+let _cpCopiasMigradas = false;
+function _cpCopiasMigrar(prefixo) {
+  if (_cpCopiasMigradas || !_CP_COPIAS_DB) return;
+  _cpCopiasMigradas = true;
+  let antigas = null;
+  try { antigas = JSON.parse(localStorage.getItem(prefixo + '_backupsAutomaticos') || 'null'); } catch (e) { antigas = null; }
+  if (!Array.isArray(antigas) || !antigas.length) return;
+  _cpCopiasGuardar(prefixo, antigas.filter(b => b && b.timestamp))
+    .then(ok => { if (ok) { try { localStorage.removeItem(prefixo + '_backupsAutomaticos'); } catch (e) {} } })
+    .catch(e => console.warn('ZELO: cópias antigas ficam no localStorage por agora —', e));
+}
+
 function checkAndDoAutoBackup() {
+  const prefixo = 'ctrlpac_mf';
+  _cpCopiasMigrar(prefixo);
   const hoje = todayDateISO();
-  const ultimoBackupData = localStorage.getItem('ctrlpac_mf_ultimoBackupAutomaticoDia');
-  
-  if (ultimoBackupData !== hoje) {
-    // Fazer backup automático
-    const backupData = {
-      timestamp: new Date().toISOString(),
-      data: data
-    };
-    
-    const backups = JSON.parse(localStorage.getItem('ctrlpac_mf_backupsAutomaticos') || '[]');
-    backups.push(backupData);
-    
-    // Manter apenas os últimos 30 backups
-    if (backups.length > 30) {
-      backups.shift();
-    }
-    
-    localStorage.setItem('ctrlpac_mf_backupsAutomaticos', JSON.stringify(backups));
-    localStorage.setItem('ctrlpac_mf_ultimoBackupAutomaticoDia', hoje);
-    localStorage.setItem('ctrlpac_mf_ultimoBackupAutomatico', new Date().toISOString());
-    
-    updateStorageStatus();
-  }
+  let ultimoBackupData = null;
+  try { ultimoBackupData = localStorage.getItem(prefixo + '_ultimoBackupAutomaticoDia'); } catch (e) {}
+  if (ultimoBackupData === hoje) return;
+  const agoraISO = new Date().toISOString();
+  let copia = null;
+  try { copia = JSON.parse(JSON.stringify({ timestamp: agoraISO, data: data })); } catch (e) { return; }
+  _cpCopiasGuardar(prefixo, [copia]).then(ok => {
+    if (!ok) return;
+    try {
+      localStorage.setItem(prefixo + '_ultimoBackupAutomaticoDia', hoje);
+      localStorage.setItem(prefixo + '_ultimoBackupAutomatico', agoraISO);
+    } catch (e) {}
+    try { updateStorageStatus(); } catch (e) {}
+  }).catch(e => console.warn('ZELO: cópia diária não guardada (tenta na próxima gravação) —', e));
 }
 
 
@@ -1962,12 +1982,16 @@ function _cpSync() {
         antigos.forEach(p => { if (p && (p.nup || p.n != null)) { const k = _cpChave(p); if (!obj.pacientes[k]) obj.pacientes[k] = p; } });
         delete obj.patients;
       }
+      // Restos de um doente eliminado (só um ou outro campo, sem nome, NUP nem
+      // data de entrada — ex.: um computador desatualizado alterou um campo
+      // depois da eliminação): não é um doente, não volta a aparecer na lista.
+      Object.keys(obj.pacientes || {}).forEach(k => { const p = obj.pacientes[k]; if (!p || typeof p !== 'object' || (!p.nome && !p.nup && !p.dataEntrada)) delete obj.pacientes[k]; });
       // O mesmo número atribuído em dois computadores: fica com o número quem
       // entrou primeiro; os outros passam para o fim (igual em todos os aparelhos).
       const lista = Object.keys(obj.pacientes || {}).map(k => obj.pacientes[k]).filter(Boolean);
       let max = lista.reduce((m, p) => Math.max(m, Number(p.n) || 0), 0);
       const porN = {};
-      lista.forEach(p => { (porN[p.n] = porN[p.n] || []).push(p); });
+      lista.forEach(p => { if (p.n == null || isNaN(Number(p.n))) p.n = ++max; (porN[p.n] = porN[p.n] || []).push(p); });
       Object.keys(porN).map(Number).sort((a, b) => a - b).forEach(n => {
         const g = porN[n];
         if (g.length < 2) return;
