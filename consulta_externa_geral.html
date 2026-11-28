@@ -895,7 +895,8 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
 
           <div class="actions">
             <button class="btn btn-navy" id="btn-gerar-relatorio"><svg class="svc-icon"><use href="#i-chart"/></svg>Gerar Relatório</button>
-            <button class="btn btn-navy" id="btn-pdf-relatorio"><svg class="svc-icon"><use href="#i-pdf"/></svg>Exportar PDF</button>
+            <button type="button" class="btn btn-navy" onclick="window.ceExportarPDFResumido()"><svg class="svc-icon"><use href="#i-pdf"/></svg>PDF Resumido (2 páginas)</button>
+            <button class="btn btn-out" id="btn-pdf-relatorio"><svg class="svc-icon"><use href="#i-pdf"/></svg>PDF Completo</button>
             <button type="button" class="btn btn-navy" onclick="window.ceBaixarProdutividadeMedicos()"><svg class="svc-icon"><use href="#i-download"/></svg>Produtividade por Médico (PDF)</button>
             <button type="button" class="btn btn-navy" onclick="window.ceBaixarPowerPointProdutividade()"><svg class="svc-icon"><use href="#i-download"/></svg>Produtividade por Médico (PowerPoint)</button>
             <button type="button" class="btn btn-out" onclick="window.zeloNarrarRelatorio()">🔊 Ler em voz</button>
@@ -4849,6 +4850,164 @@ CE.Relatorio = (function(){
     d.save('Relatorio_' + r.periodo.tipo + '_' + r.periodo.inicio + '_a_' + r.periodo.fim + (r.especialidadeFiltro ? '_' + r.especialidadeFiltro.replace(/\s+/g,'_') : '') + '.pdf');
     toast('✓ PDF gerado.');
   }
+
+  /* PDF RESUMIDO — 2 páginas, dados claros e objetivos.
+     Página 1: 4 números principais, atendimentos por especialidade, doentes por
+     género e por faixa etária, e destaques do período.
+     Página 2: principais diagnósticos e produtividade por médico (uma linha por médico). */
+  function exportarPDFResumido(){
+    if (!lastReportData){ toast('Gere o relatório primeiro.'); return; }
+    var r = lastReportData;
+    var pdf = CE.criarPDF(), d = pdf.d, M = pdf.M, CW = pdf.CW;
+    var H = d.internal.pageSize.getHeight(), FIM = H - 21;
+    var TIPOS = {dia:'Diário', semana:'Semanal', mes:'Mensal', trimestre:'Trimestral', semestre:'Semestral', ano:'Anual'};
+    var COR = { nv:'#0B1730', tx:'#0F172A', tx2:'#334155', mut:'#64748B', linha:'#E2E8F0', fundo:'#F8FAFD', bl:'#1A56DB', cy:'#0EA5E9', gr:'#059669', am:'#D97706', pu:'#7C3AED', rd:'#B91C1C', rosa:'#DB2777' };
+    var COR_G = { dcnt:'#B91C1C', cronico:'#7C3AED', agudo:'#0369A1', outro:'#475569' };
+    function n0(v){ return Number(v || 0).toLocaleString('pt-PT'); }
+    function titulo(y, t, nota){
+      d.setFont('helvetica','bold'); d.setFontSize(11.5); d.setTextColor(COR.tx); d.text(t, M, y);
+      if (nota){ d.setFont('helvetica','normal'); d.setFontSize(8.5); d.setTextColor(COR.mut); d.text(nota, M + CW, y, { align:'right' }); }
+      d.setDrawColor(COR.linha); d.setLineWidth(0.3); d.line(M, y + 2.2, M + CW, y + 2.2);
+      return y + 7;
+    }
+    function cartao(x, y, w, h, valor, rotulo, cor){
+      d.setFillColor(COR.fundo); d.setDrawColor(COR.linha); d.setLineWidth(0.3); d.roundedRect(x, y, w, h, 2.5, 2.5, 'FD');
+      d.setFillColor(cor); d.roundedRect(x, y, w, 1.8, 1, 1, 'F'); d.rect(x, y + 0.9, w, 0.9, 'F');
+      d.setFont('helvetica','bold'); d.setFontSize(21); d.setTextColor(COR.tx); d.text(String(valor), x + 5, y + 14);
+      d.setFont('helvetica','normal'); d.setFontSize(8.6); d.setTextColor(COR.mut); d.text(rotulo, x + 5, y + h - 4.5);
+    }
+    function barraH(x, y, w, frac, cor){ d.setFillColor('#EEF2F7'); d.roundedRect(x, y, w, 3.6, 1.2, 1.2, 'F'); if (frac > 0){ d.setFillColor(cor); d.roundedRect(x, y, Math.max(1.6, w * Math.min(1, frac)), 3.6, 1.2, 1.2, 'F'); } }
+    function corta(t, w){ t = String(t || ''); if (d.getTextWidth(t) <= w) return t; while (t.length > 1 && d.getTextWidth(t + '…') > w) t = t.slice(0, -1); return t + '…'; }
+
+    // ── Página 1 ──
+    var ambito = r.especialidadeFiltro || 'Todas as especialidades';
+    var y = pdf.cab('Consulta Externa — Relatório ' + (TIPOS[r.periodo.tipo] || ''), r.periodo.label + ' · ' + ambito);
+    var nMed = (r.produtividadeMedicos || []).reduce(function(a, g){ return a + (g.numMedicos || g.medicos.length); }, 0);
+    var gap = 4, cw4 = (CW - gap * 3) / 4;
+    cartao(M, y, cw4, 24, n0(r.totalRealizadas), 'Consultas realizadas', COR.gr);
+    cartao(M + (cw4 + gap), y, cw4, 24, r.pctCumprimento.toFixed(1).replace('.', ',') + '%', 'Cumprimento (de ' + n0(r.totalAgendados) + ' agend.)', COR.bl);
+    cartao(M + (cw4 + gap) * 2, y, cw4, 24, n0(r.totalDoentesRegistados), 'Doentes atendidos', COR.cy);
+    cartao(M + (cw4 + gap) * 3, y, cw4, 24, n0(nMed), 'Médicos', COR.pu);
+    y += 33;
+
+    // Atendimentos por especialidade (8 maiores + outras)
+    var esp = r.produtividade.filter(function(p){ return p.realizadas; }).sort(function(a, b){ return b.realizadas - a.realizadas; });
+    var linhasEsp = esp.slice(0, 8).map(function(p){ return [p.especialidade, p.realizadas]; });
+    var resto = esp.slice(8).reduce(function(a, p){ return a + p.realizadas; }, 0);
+    if (resto) linhasEsp.push(['Outras (' + (esp.length - 8) + ')', resto]);
+    y = titulo(y, 'Consultas realizadas por especialidade', esp.length + ' especialidade(s) com consultas');
+    var maxE = Math.max.apply(null, linhasEsp.map(function(x){ return x[1]; }).concat([1]));
+    linhasEsp.forEach(function(x){
+      d.setFont('helvetica','normal'); d.setFontSize(9.2); d.setTextColor(COR.tx2); d.text(corta(x[0], 50), M, y + 3);
+      barraH(M + 54, y, CW - 54 - 34, x[1] / maxE, COR.bl);
+      d.setFont('helvetica','bold'); d.setTextColor(COR.tx); d.text(n0(x[1]), M + CW - 18, y + 3, { align:'right' });
+      d.setFont('helvetica','normal'); d.setTextColor(COR.mut); d.text(pct1(r.totalRealizadas ? x[1] / r.totalRealizadas * 100 : 0), M + CW, y + 3, { align:'right' });
+      y += 6.6;
+    });
+    if (!linhasEsp.length){ d.setFontSize(9); d.setTextColor(COR.mut); d.text('Sem consultas neste período.', M, y + 3); y += 7; }
+    y += 4;
+
+    // Género (esquerda) e faixa etária (direita)
+    var colW = (CW - 8) / 2, xD = M + colW + 8, yTop = y;
+    var tot = r.faixaEtariaTotais.geral || 0, pM = tot ? r.faixaEtariaTotais.masculino / tot : 0;
+    d.setFont('helvetica','bold'); d.setFontSize(11.5); d.setTextColor(COR.tx); d.text('Doentes por género', M, y);
+    d.text('Doentes por faixa etária', xD, y);
+    d.setDrawColor(COR.linha); d.line(M, y + 2.2, M + colW, y + 2.2); d.line(xD, y + 2.2, xD + colW, y + 2.2);
+    y += 9;
+    // barra empilhada M/F
+    d.setFillColor(COR.bl); d.roundedRect(M, y, colW, 8, 2, 2, 'F');
+    if (tot && pM < 1){ d.setFillColor(COR.rosa); d.roundedRect(M + colW * pM, y, colW * (1 - pM), 8, 2, 2, 'F'); if (pM > 0) d.rect(M + colW * pM, y, 2, 8, 'F'); }
+    y += 15;
+    [['Masculino', r.faixaEtariaTotais.masculino, COR.bl], ['Feminino', r.faixaEtariaTotais.feminino, COR.rosa]].forEach(function(g, i){
+      var xx = M + i * (colW / 2);
+      d.setFillColor(g[2]); d.circle(xx + 2, y - 1.3, 1.6, 'F');
+      d.setFont('helvetica','bold'); d.setFontSize(15); d.setTextColor(COR.tx); d.text(n0(g[1]), xx + 6, y);
+      d.setFont('helvetica','normal'); d.setFontSize(8.6); d.setTextColor(COR.mut); d.text(g[0] + ' · ' + pct1(tot ? g[1] / tot * 100 : 0), xx + 6, y + 5);
+    });
+    // colunas por faixa
+    var fx = r.faixaEtariaGenero, maxF = Math.max.apply(null, fx.map(function(x){ return x.total; }).concat([1]));
+    var altG = 30, base = yTop + 9 + altG, bw = colW / fx.length;
+    var fxMax = fx.reduce(function(a, x){ return x.total > a.total ? x : a; }, fx[0] || { total: 0 });
+    fx.forEach(function(x, i){
+      var hB = altG * x.total / maxF, xx = xD + i * bw + bw * 0.18, w = bw * 0.64;
+      d.setFillColor(x === fxMax && x.total ? COR.am : '#93C5FD'); if (hB > 0) d.roundedRect(xx, base - hB, w, hB, 1, 1, 'F');
+      d.setFont('helvetica','bold'); d.setFontSize(7.8); d.setTextColor(COR.tx); d.text(n0(x.total), xx + w / 2, base - hB - 1.2, { align:'center' });
+      d.setFont('helvetica','normal'); d.setFontSize(6.8); d.setTextColor(COR.mut); d.text(x.faixa.replace(' anos', ''), xx + w / 2, base + 3.6, { align:'center' });
+    });
+    y = Math.max(y + 10, base + 10);
+
+    // Destaques
+    var top = esp[0], diag = r.patologiasGeral[0], totD = r.patologiasGeral.reduce(function(a, p){ return a + p[1]; }, 0);
+    var cl = CE.organizarDiagnosticos(r.patologiasGeral), dc = cl.filter(function(g){ return g.grupo === 'dcnt'; })[0];
+    var dest = [];
+    if (top) dest.push('Especialidade com mais consultas: ' + top.especialidade + ' (' + n0(top.realizadas) + ', ' + pct1(r.totalRealizadas ? top.realizadas / r.totalRealizadas * 100 : 0) + ').');
+    if (fxMax && fxMax.total) dest.push('Faixa etária com mais doentes: ' + fxMax.faixa + ' (' + pct1(tot ? fxMax.total / tot * 100 : 0) + ').');
+    if (diag) dest.push('Diagnóstico mais frequente: ' + diag[0] + ' (' + n0(diag[1]) + ' casos).');
+    if (dc) dest.push('Doenças crónicas não transmissíveis: ' + pct1(dc.pct) + ' dos diagnósticos.');
+    if (r.totalCanceladas) dest.push(n0(r.totalCanceladas) + ' doente(s) faltaram à consulta.');
+    var hD = 10 + dest.length * 5.6;
+    if (y + hD > FIM) { d.addPage(); y = 16; }
+    d.setFillColor('#EFF6FF'); d.setDrawColor('#BFDBFE'); d.roundedRect(M, y, CW, hD, 2.5, 2.5, 'FD');
+    d.setFont('helvetica','bold'); d.setFontSize(10.5); d.setTextColor(COR.bl); d.text('Destaques', M + 5, y + 7);
+    d.setFont('helvetica','normal'); d.setFontSize(9.4); d.setTextColor(COR.tx2);
+    dest.forEach(function(t, i){ d.setFillColor(COR.bl); d.circle(M + 6, y + 11.6 + i * 5.6, 0.8, 'F'); d.text(corta(t, CW - 14), M + 9, y + 12.6 + i * 5.6); });
+
+    // ── Página 2 ──
+    d.addPage(); y = 18;
+    y = titulo(y, 'Principais diagnósticos', n0(totD) + ' diagnósticos registados');
+    var top10 = r.patologiasGeral.slice(0, 10), maxP = top10.length ? top10[0][1] : 1;
+    top10.forEach(function(p, i){
+      var g = CE.classificarDiagnostico(p[0]);
+      d.setFont('helvetica','bold'); d.setFontSize(9); d.setTextColor(COR.mut); d.text(String(i + 1), M + 2, y + 3, { align:'center' });
+      d.setTextColor(COR.tx); d.text(corta(p[0], 64), M + 7, y + 3);
+      d.setFillColor(COR_G[g]); d.roundedRect(M + 74, y - 0.4, 24, 4.6, 2.2, 2.2, 'F');
+      d.setFont('helvetica','bold'); d.setFontSize(6.8); d.setTextColor('#FFFFFF'); d.text(NOME_GRUPO_CURTO[g].toUpperCase().replace('AGUDA/INFECCIOSA', 'AGUDA'), M + 86, y + 2.8, { align:'center' });
+      barraH(M + 102, y + 0.1, CW - 102 - 34, p[1] / maxP, COR_G[g]);
+      d.setFont('helvetica','bold'); d.setFontSize(9); d.setTextColor(COR.tx); d.text(n0(p[1]), M + CW - 18, y + 3, { align:'right' });
+      d.setFont('helvetica','normal'); d.setTextColor(COR.mut); d.text(pct1(totD ? p[1] / totD * 100 : 0), M + CW, y + 3, { align:'right' });
+      y += 6.8;
+    });
+    if (!top10.length){ d.setFontSize(9); d.setTextColor(COR.mut); d.text('Sem diagnósticos registados.', M, y + 3); y += 7; }
+    // legenda dos grupos
+    y += 1; var lx = M;
+    [['dcnt','Crónica não transmissível'],['cronico','Crónica'],['agudo','Aguda / infecciosa'],['outro','Outro']].forEach(function(l){
+      d.setFillColor(COR_G[l[0]]); d.circle(lx + 1.5, y, 1.3, 'F'); d.setFont('helvetica','normal'); d.setFontSize(7.8); d.setTextColor(COR.mut); d.text(l[1], lx + 4, y + 1); lx += d.getTextWidth(l[1]) + 10;
+    });
+    y += 9;
+
+    // Produtividade por médico — uma linha por médico
+    y = titulo(y, 'Produtividade por médico', 'por especialidade · médicos de A a Z');
+    var cols = [['Médico', 52], ['Atend.', 16], ['% esp.', 16], ['Faixa predominante', 30], ['Principal diagnóstico', CW - 114]];
+    function cabT(){
+      d.setFillColor(COR.nv); d.roundedRect(M, y, CW, 7, 1.5, 1.5, 'F');
+      var x = M + 3; d.setFont('helvetica','bold'); d.setFontSize(8.2); d.setTextColor('#FFFFFF');
+      cols.forEach(function(c){ d.text(c[0], x, y + 4.8); x += c[1]; }); y += 8.5;
+    }
+    cabT();
+    (r.produtividadeMedicos || []).forEach(function(g){
+      if (y + 14 > FIM){ d.addPage(); y = 18; cabT(); }
+      d.setFillColor('#EEF4FF'); d.rect(M, y - 0.2, CW, 6.2, 'F');
+      d.setFont('helvetica','bold'); d.setFontSize(8.8); d.setTextColor(COR.bl);
+      d.text(corta(g.especialidade, 110) + '  ·  ' + n0(g.realizadas) + ' atendimentos  (média ' + n1(g.mediaPorMedico) + ' por médico)', M + 3, y + 4);
+      y += 7.4;
+      g.medicos.forEach(function(m, i){
+        if (y + 7 > FIM){ d.addPage(); y = 18; cabT(); }
+        var p0 = m.principais && m.principais[0], x = M + 3;
+        d.setFont('helvetica','normal'); d.setFontSize(8.8); d.setTextColor(COR.tx);
+        var vals = [corta(m.nome, 49), n0(m.realizadas), pct1(m.pctEspecialidade), m.faixaPredominante, p0 ? corta(p0.diagnostico + ' (' + p0.n + ')', CW - 118) : '—'];
+        vals.forEach(function(v, k){ d.setFont('helvetica', k === 0 || k === 1 ? 'bold' : 'normal'); d.text(String(v), x, y + 3.6); x += cols[k][1]; });
+        d.setDrawColor(COR.linha); d.setLineWidth(0.2); d.line(M, y + 5.6, M + CW, y + 5.6);
+        y += 6.4;
+      });
+      y += 2;
+    });
+    if (!(r.produtividadeMedicos || []).length){ d.setFontSize(9); d.setTextColor(COR.mut); d.text('Sem médicos registados neste período.', M, y + 3); }
+
+    pdf.rodape(CE.Registo.documentoExportadoPorTxtAtual());
+    d.save('Resumo_Consulta_Externa_' + r.periodo.tipo + '_' + r.periodo.inicio + '_a_' + r.periodo.fim + (r.especialidadeFiltro ? '_' + r.especialidadeFiltro.replace(/\s+/g,'_') : '') + '.pdf');
+    toast('✓ PDF resumido gerado.');
+  }
+  window.ceExportarPDFResumido = async function(){ await gerar(); exportarPDFResumido(); };
 
   /* Atalho: força período Mensal + Todas as Especialidades (mantendo o mês/ano já escolhidos) e exporta logo o PDF. */
   async function exportarRelatorioMensalCompleto(){
