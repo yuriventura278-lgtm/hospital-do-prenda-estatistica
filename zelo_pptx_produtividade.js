@@ -47,19 +47,21 @@
       pptx.author = SERVICO; pptx.company = HOSPITAL; pptx.title = 'Produtividade por Médico — ' + r.periodo.label;
       var periodoTxt = r.periodo.label + (r.especialidadeFiltro ? ' · ' + r.especialidadeFiltro : ' · Todas as especialidades');
 
-      // ── Plano dos diapositivos (para o índice saber para onde ligar) ──
-      var plano = [{ t: 'capa' }, { t: 'indice' }, { t: 'resumo' }];
-      var POR_TABELA = 9;
+      // ── Plano dos diapositivos: capa, índice, resumo e UM DIAPOSITIVO POR MÉDICO ──
+      var POR_INDICE = 6; // especialidades por página de índice
+      var nIndice = Math.max(1, Math.ceil(grupos.length / POR_INDICE));
+      var plano = [{ t: 'capa' }];
+      for (var ii = 0; ii < nIndice; ii++) plano.push({ t: 'indice', parte: ii, partes: nIndice });
+      plano.push({ t: 'resumo' });
       grupos.forEach(function (g, gi) {
         g._slide = plano.length + 1;
-        var partes = Math.max(1, Math.ceil(g.medicos.length / POR_TABELA));
-        for (var p = 0; p < partes; p++) plano.push({ t: 'esp', g: g, gi: gi, parte: p, partes: partes });
-        var totalDiag = (g.classificacao || []).reduce(function (a, x) { return a + x.total; }, 0);
-        if (totalDiag) plano.push({ t: 'espdiag', g: g, gi: gi, total: totalDiag });
-        g.medicos.forEach(function (m, mi) { plano.push({ t: 'med', g: g, m: m, mi: mi }); });
+        g.medicos.forEach(function (m, mi) { m._slide = plano.length + 1; plano.push({ t: 'med', g: g, gi: gi, m: m, mi: mi }); });
       });
       plano.push({ t: 'fim' });
-      var TOTAL = plano.length;
+      var TOTAL = plano.length, SLIDE_RESUMO = nIndice + 2;
+      function dif(m) { var d = Math.round((m.difMedia || 0) * 10) / 10; return (d > 0 ? '+' : d < 0 ? '−' : '') + n1(Math.abs(d)); }
+      function posicao(m) { return m.difMedia > 0.05 ? 'acima da média' : m.difMedia < -0.05 ? 'abaixo da média' : 'na média'; }
+      var GRUPO_CURTO = { dcnt: 'DCNT', cronico: 'Crónica', agudo: 'Aguda', outro: 'Outro' };
 
       // ── Peças comuns ──
       function rodape(s, n, escuro) {
@@ -133,18 +135,22 @@
         }
 
         if (pl.t === 'indice') {
-          cabecalho(s, 'Índice', 'Especialidades', 'Clique numa especialidade para abrir o seu relatório. Em cada diapositivo, «← Índice» volta aqui.');
-          var itens = [{ nome: 'Resumo geral', sub: 'Todas as especialidades', slide: 3, cor: C.nv }].concat(grupos.map(function (g, i) {
-            return { nome: g.especialidade, sub: g.medicos.length + ' médico(s) · ' + g.realizadas + ' consultas', slide: g._slide, cor: GRAF[i % GRAF.length] };
-          }));
-          var cols = itens.length > 8 ? 3 : 2, linhasN = Math.ceil(itens.length / cols);
-          var cw = (W - 1.2 - 0.25 * (cols - 1)) / cols, ch = Math.min(0.95, (H - 2.5 - 0.15 * (linhasN - 1)) / linhasN);
-          itens.forEach(function (it, i) {
-            var c = i % cols, l = Math.floor(i / cols), x = 0.6 + c * (cw + 0.25), y = 2.05 + l * (ch + 0.15);
-            s.addShape(pptx.ShapeType.roundRect, { x: x, y: y, w: cw, h: ch, fill: { color: C.card }, line: { color: C.br, width: 1 }, rectRadius: 0.12 });
-            s.addShape(pptx.ShapeType.rect, { x: x, y: y + 0.08, w: 0.08, h: ch - 0.16, fill: { color: it.cor }, line: { color: it.cor } });
-            s.addText([{ text: it.nome, options: { fontSize: ch > 0.7 ? 17 : 14, bold: true, color: C.tx, breakLine: true } }, { text: it.sub + '   →', options: { fontSize: 11, color: C.tx3 } }],
-              { x: x + 0.25, y: y, w: cw - 0.35, h: ch, fontFace: FONTE, valign: 'middle', hyperlink: { slide: it.slide, tooltip: 'Abrir ' + it.nome } });
+          cabecalho(s, 'Índice' + (pl.partes > 1 ? ' ' + (pl.parte + 1) + '/' + pl.partes : ''), 'Médicos por especialidade', 'Clique no nome de um médico para abrir o seu diapositivo. Em cada diapositivo, «← Índice» volta aqui.');
+          var gs = grupos.slice(pl.parte * POR_INDICE, (pl.parte + 1) * POR_INDICE);
+          var y0 = 2.0, hDisp = H - 0.75 - y0, hLin = Math.min(0.95, hDisp / Math.max(gs.length, 1) - 0.1);
+          gs.forEach(function (g, k) {
+            var gi = grupos.indexOf(g), cor = GRAF[gi % GRAF.length], y = y0 + k * (hLin + 0.1);
+            s.addShape(pptx.ShapeType.roundRect, { x: 0.6, y: y, w: W - 1.2, h: hLin, fill: { color: C.card }, line: { color: C.br, width: 1 }, rectRadius: 0.1 });
+            s.addShape(pptx.ShapeType.rect, { x: 0.6, y: y + 0.07, w: 0.08, h: hLin - 0.14, fill: { color: cor }, line: { color: cor } });
+            s.addText([{ text: g.especialidade, options: { bold: true, fontSize: 15, color: C.tx, breakLine: true } },
+              { text: g.medicos.length + ' médico(s) · ' + g.realizadas + ' atend. · média ' + n1(g.mediaPorMedico), options: { fontSize: 10.5, color: C.tx3 } }],
+              { x: 0.85, y: y, w: 4.2, h: hLin, fontFace: FONTE, valign: 'middle', hyperlink: { slide: g._slide, tooltip: 'Abrir o primeiro médico de ' + g.especialidade } });
+            var runs = [];
+            g.medicos.forEach(function (m, mi) {
+              if (mi) runs.push({ text: '   ·   ', options: { color: 'A0AEC0', fontSize: 12 } });
+              runs.push({ text: (mi + 1) + '- ' + m.nome, options: { color: C.bl, bold: true, fontSize: 12, hyperlink: { slide: m._slide, tooltip: 'Abrir ' + m.nome } } });
+            });
+            s.addText(runs, { x: 5.2, y: y + 0.04, w: W - 5.9, h: hLin - 0.08, fontFace: FONTE, valign: 'middle', fit: 'shrink' });
           });
           rodape(s, n);
           return;
@@ -155,88 +161,59 @@
           var totRe = grupos.reduce(function (a, g) { return a + g.realizadas; }, 0);
           var totDo = grupos.reduce(function (a, g) { return a + g.totalDoentes; }, 0);
           cabecalho(s, 'Resumo geral', 'Visão de conjunto', periodoTxt);
-          linhaCartoes(s, 1.95, [[grupos.length, 'Especialidades', C.bl], [totMed, 'Médicos (por especialidade)', C.pu], [totRe, 'Consultas realizadas', C.gr], [totDo, 'Doentes atendidos', C.cy], [n1(totMed ? totRe / totMed : 0), 'Média de consultas por médico', C.am]]);
-          var lab = grupos.map(function (g) { return curto(g.especialidade, 22); }), val = grupos.map(function (g) { return g.realizadas; });
-          s.addText('Consultas realizadas por especialidade', { x: 0.6, y: 3.1, w: 7.2, h: 0.35, fontFace: FONTE, fontSize: 14, bold: true, color: C.tx });
-          s.addChart(pptx.ChartType.bar, [{ name: 'Consultas realizadas', labels: lab, values: val }], { x: 0.5, y: 3.4, w: 7.4, h: 3.5, barDir: 'bar', chartColors: [C.bl],
+          voltarIndice(s);
+          linhaCartoes(s, 1.95, [[grupos.length, 'Especialidades', C.bl], [totMed, 'Médicos', C.pu], [totRe, 'Total de atendimentos', C.gr], [n1(totMed ? totRe / totMed : 0), 'Média de atendimento por médico', C.am], [totDo, 'Doentes atendidos', C.cy]]);
+          var lab = grupos.map(function (g) { return curto(g.especialidade, 22); });
+          s.addText('Total de atendimentos por especialidade', { x: 0.6, y: 3.1, w: 6, h: 0.35, fontFace: FONTE, fontSize: 14, bold: true, color: C.tx });
+          s.addChart(pptx.ChartType.bar, [{ name: 'Atendimentos', labels: lab, values: grupos.map(function (g) { return g.realizadas; }) }], { x: 0.5, y: 3.4, w: 6.1, h: 3.45, barDir: 'bar', chartColors: [C.bl],
             catAxisLabelFontSize: 11, valAxisLabelFontSize: 10, showValue: true, dataLabelFontSize: 10, dataLabelColor: C.tx2, catAxisOrientation: 'maxMin', valGridLine: { color: C.br, size: 0.5 } });
-          s.addText('Parte de cada especialidade', { x: 8.2, y: 3.1, w: 4.6, h: 0.35, fontFace: FONTE, fontSize: 14, bold: true, color: C.tx });
-          s.addChart(pptx.ChartType.doughnut, [{ name: '%', labels: lab, values: val }], { x: 8.1, y: 3.4, w: 4.7, h: 3.5, holeSize: 55, chartColors: GRAF,
-            showPercent: true, showLegend: true, legendPos: 'b', legendFontSize: 10, dataLabelColor: C.branco, dataLabelFontSize: 10 });
-          rodape(s, n);
-          return;
-        }
-
-        var g = pl.g;
-        if (pl.t === 'esp') {
-          var ini = pl.parte * POR_TABELA, meds = g.medicos.slice(ini, ini + POR_TABELA);
-          cabecalho(s, 'Produtividade por médicos', g.especialidade + (pl.partes > 1 ? ' (' + (pl.parte + 1) + '/' + pl.partes + ')' : ''), 'Médicos por ordem alfabética · ' + periodoTxt);
-          voltarIndice(s);
-          if (pl.parte === 0) {
-            linhaCartoes(s, 1.95, [[g.medicos.length, 'Médico(s)', C.bl], [g.realizadas, 'Consultas realizadas', C.gr], [g.totalDoentes, 'Doentes atendidos', C.cy],
-              [n1(g.mediaPorMedico), 'Média por médico', C.pu], [moda(g.modaPorMedico), 'Moda (consultas por médico)', C.am], [pct(g.pctTotal), 'Do total de consultas', C.tx3]], 0.95);
-          }
-          var yT = pl.parte === 0 ? 3.1 : 2.0;
-          tabela(s, [['Nº', 'Médico', 'Dias', 'Realiz.', '% Esp.', 'Média', 'Moda', 'Doent.', 'DCNT']].concat(meds.map(function (m, i) {
-            return [String(ini + i + 1), { text: m.nome, options: { bold: true, color: C.tx, hyperlink: { slide: plano.indexOf(plano.filter(function (p) { return p.t === 'med' && p.m === m; })[0]) + 1, tooltip: 'Abrir ' + m.nome } } },
-              String(m.dias), String(m.realizadas), pct(m.pctEspecialidade), n1(m.mediaDia), moda(m.modaDia), String(m.totalDoentes), pct(m.pctDcnt)];
-          })), yT, null, { w: 7.7, colW: [0.42, 2.2, 0.6, 0.78, 0.8, 0.72, 0.72, 0.7, 0.76], cabFonte: 10 });
-          s.addText('Consultas realizadas por médico', { x: 8.5, y: yT - 0.05, w: 4.8, h: 0.32, fontFace: FONTE, fontSize: 13, bold: true, color: C.tx });
-          s.addChart(pptx.ChartType.bar, [{ name: 'Realizadas', labels: meds.map(function (m) { return curto(m.nome, 20); }), values: meds.map(function (m) { return m.realizadas; }) }],
-            { x: 8.45, y: yT + 0.25, w: 4.45, h: H - yT - 0.95, barDir: 'bar', chartColors: [C.cy], catAxisOrientation: 'maxMin', catAxisLabelFontSize: 10, valAxisLabelFontSize: 9,
-              showValue: true, dataLabelFontSize: 10, valGridLine: { color: C.br, size: 0.5 } });
-          s.addText('Média = consultas por dia de trabalho · Moda = nº de consultas por dia que mais se repetiu · Clique no nome de um médico para ver o seu diapositivo.', { x: 0.6, y: H - 0.85, w: 7.7, h: 0.28, fontFace: FONTE, fontSize: 10, italic: true, color: C.tx3 });
-          rodape(s, n);
-          return;
-        }
-
-        if (pl.t === 'espdiag') {
-          cabecalho(s, 'Classificação dos diagnósticos', g.especialidade, pl.total + ' diagnósticos registados · ' + periodoTxt);
-          voltarIndice(s);
-          var cl = g.classificacao;
-          s.addText('Por grupo', { x: 0.6, y: 1.95, w: 4.6, h: 0.32, fontFace: FONTE, fontSize: 13, bold: true, color: C.tx });
-          s.addChart(pptx.ChartType.doughnut, [{ name: 'Grupos', labels: cl.map(function (x) { return x.nome; }), values: cl.map(function (x) { return x.total; }) }],
-            { x: 0.45, y: 2.25, w: 4.8, h: 4.4, holeSize: 52, chartColors: cl.map(function (x) { return COR_GRUPO[x.grupo] || C.tx3; }), showPercent: true, showLegend: true, legendPos: 'b', legendFontSize: 10, dataLabelColor: C.branco, dataLabelFontSize: 11 });
-          var cats = []; cl.forEach(function (x) { x.categorias.forEach(function (c) { cats.push({ nome: c.nome, total: c.total, pct: c.pct, cor: COR_GRUPO[x.grupo] }); }); });
-          cats.sort(function (a, b) { return b.total - a.total; });
-          var linhas = [['Categoria', 'Nº', '%']].concat(cats.slice(0, 11).map(function (c) {
-            return [{ text: c.nome, options: { bold: true, color: c.cor } }, String(c.total), pct(c.pct)];
-          }));
-          s.addText('Por categoria (da mais frequente à menos frequente)', { x: 5.6, y: 1.95, w: 7.2, h: 0.32, fontFace: FONTE, fontSize: 13, bold: true, color: C.tx });
-          tabela(s, linhas, 2.3, null, { x: 5.6, w: 7.15, colW: [4.95, 1.0, 1.2] });
+          s.addText('Média de atendimento por médico', { x: 6.9, y: 3.1, w: 6, h: 0.35, fontFace: FONTE, fontSize: 14, bold: true, color: C.tx });
+          s.addChart(pptx.ChartType.bar, [{ name: 'Média por médico', labels: lab, values: grupos.map(function (g) { return Math.round(g.mediaPorMedico * 10) / 10; }) }], { x: 6.8, y: 3.4, w: 6.1, h: 3.45, barDir: 'bar', chartColors: [C.pu],
+            catAxisLabelFontSize: 11, valAxisLabelFontSize: 10, showValue: true, dataLabelFontSize: 10, dataLabelColor: C.tx2, catAxisOrientation: 'maxMin', valGridLine: { color: C.br, size: 0.5 } });
           rodape(s, n);
           return;
         }
 
         if (pl.t === 'med') {
-          var m = pl.m;
-          cabecalho(s, g.especialidade + ' · médico ' + (pl.mi + 1) + ' de ' + g.medicos.length, (pl.mi + 1) + '- ' + m.nome, m.dias + ' dia(s) de consulta · ' + m.agendadas + ' agendadas · ' + m.ausentes + ' ausentes · cumprimento ' + pct(m.pct));
+          var g = pl.g, m = pl.m;
+          cabecalho(s, g.especialidade + ' · médico ' + (pl.mi + 1) + ' de ' + g.medicos.length, (pl.mi + 1) + '- ' + m.nome,
+            m.dias + ' dia(s) de consulta · ' + m.agendadas + ' agendadas · ' + m.ausentes + ' ausentes · cumprimento ' + pct(m.pct) + (m.partilhados ? ' · ' + m.partilhados + ' consultório(s) partilhado(s)' : ''));
           voltarIndice(s);
-          s.addText('← ' + g.especialidade, { x: W - 4.1, y: 0.3, w: 2.25, h: 0.36, fontFace: FONTE, fontSize: 11, bold: true, align: 'center', valign: 'middle', color: C.bl,
-            fill: { color: 'EFF6FF' }, line: { color: 'BFDBFE', width: 1 }, shape: pptx.ShapeType.roundRect, rectRadius: 0.08, hyperlink: { slide: g._slide, tooltip: 'Voltar à especialidade' } });
-          linhaCartoes(s, 1.95, [[m.realizadas, 'Consultas realizadas', C.gr], [pct(m.pctEspecialidade), 'Da especialidade', C.bl], [n1(m.mediaDia), 'Média de consultas por dia', C.pu],
-            [moda(m.modaDia), 'Moda de consultas por dia', C.am], [m.totalDoentes, 'Doentes · ' + pct(m.pctMasculino) + ' M / ' + pct(m.pctFeminino) + ' F', C.cy]], 0.95);
+          var prev = pl.mi > 0 ? g.medicos[pl.mi - 1] : null, next = pl.mi < g.medicos.length - 1 ? g.medicos[pl.mi + 1] : null;
+          [[prev, '‹ Anterior', W - 4.25], [next, 'Seguinte ›', W - 3.0]].forEach(function (b) {
+            if (!b[0]) return;
+            s.addText(b[1], { x: b[2], y: 0.3, w: 1.15, h: 0.36, fontFace: FONTE, fontSize: 11, bold: true, align: 'center', valign: 'middle', color: C.tx2,
+              fill: { color: 'F1F5F9' }, line: { color: C.br, width: 1 }, shape: pptx.ShapeType.roundRect, rectRadius: 0.08, hyperlink: { slide: b[0]._slide, tooltip: b[0].nome } });
+          });
+          var corDif = m.difMedia > 0.05 ? C.gr : m.difMedia < -0.05 ? C.rd : C.tx3;
+          linhaCartoes(s, 1.95, [[m.realizadas, 'Total de atendimentos', C.gr], [pct(m.pctEspecialidade), 'Da especialidade', C.bl], [n1(m.mediaPorMedicoEsp), 'Média de atendimento por médico', C.pu],
+            [dif(m), 'Diferença p/ a média (' + posicao(m) + ')', corDif], [m.faixaPredominante, 'Faixa etária predominante (' + pct(m.pctFaixaPredominante) + ')', C.am]], 0.95);
+          // Esquerda: género × faixa etária
           var fx = m.faixas.filter(function (x) { return x.total > 0; }); if (!fx.length) fx = m.faixas;
           s.addText('Atendimentos por género e faixa etária', { x: 0.6, y: 3.05, w: 6, h: 0.32, fontFace: FONTE, fontSize: 13, bold: true, color: C.tx });
           s.addChart(pptx.ChartType.bar, [
-            { name: 'Masculino', labels: fx.map(function (x) { return x.faixa; }), values: fx.map(function (x) { return x.masculino; }) },
-            { name: 'Feminino', labels: fx.map(function (x) { return x.faixa; }), values: fx.map(function (x) { return x.feminino; }) }
-          ], { x: 0.5, y: 3.35, w: 6.1, h: 3.4, barDir: 'col', barGrouping: 'clustered', chartColors: [C.bl, 'DB2777'], showLegend: true, legendPos: 'b', legendFontSize: 10,
+            { name: 'Masculino (' + m.totalM + ')', labels: fx.map(function (x) { return x.faixa; }), values: fx.map(function (x) { return x.masculino; }) },
+            { name: 'Feminino (' + m.totalF + ')', labels: fx.map(function (x) { return x.faixa; }), values: fx.map(function (x) { return x.feminino; }) }
+          ], { x: 0.5, y: 3.35, w: 6.0, h: 3.45, barDir: 'col', barGrouping: 'clustered', chartColors: [C.bl, 'DB2777'], showLegend: true, legendPos: 'b', legendFontSize: 10,
             catAxisLabelFontSize: 10, valAxisLabelFontSize: 9, showValue: true, dataLabelFontSize: 9, valGridLine: { color: C.br, size: 0.5 } });
-          s.addText('Diagnósticos classificados', { x: 6.9, y: 3.05, w: 6, h: 0.32, fontFace: FONTE, fontSize: 13, bold: true, color: C.tx });
-          var lin = [['Grupo / diagnóstico', 'Nº', '%']], cnt = 0, MAXL = 9;
-          (m.classificacao || []).forEach(function (gr) {
-            if (cnt >= MAXL) return;
-            lin.push([{ text: gr.nome, options: { bold: true, color: COR_GRUPO[gr.grupo] || C.tx } }, { text: String(gr.total), options: { bold: true } }, { text: pct(gr.pct), options: { bold: true } }]); cnt++;
-            var ds = []; gr.categorias.forEach(function (c) { ds = ds.concat(c.diagnosticos); });
-            ds.sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).forEach(function (d) {
-              if (cnt >= MAXL) return;
-              lin.push(['   ' + curto(d[0], 38), String(d[1]), pct(m.totalDiagnosticos ? d[1] / m.totalDiagnosticos * 100 : 0)]); cnt++;
-            });
-          });
-          if (lin.length === 1) lin.push(['Sem diagnósticos registados', '—', '—']);
-          tabela(s, lin, 3.4, null, { x: 6.9, w: 5.95, colW: [4.1, 0.85, 1.0], rowH: 0.3, fontSize: 10 });
-          if (m.partilhados) s.addText(m.partilhados + ' consultório(s) partilhado(s) com outro médico (os doentes contam para cada um).', { x: 0.6, y: H - 0.82, w: 8, h: 0.26, fontFace: FONTE, fontSize: 9.5, italic: true, color: C.tx3 });
+          // Direita: principais diagnósticos com a faixa predominante
+          s.addText('Principais diagnósticos e faixa etária predominante', { x: 6.8, y: 3.05, w: 6.1, h: 0.32, fontFace: FONTE, fontSize: 13, bold: true, color: C.tx });
+          var estimado = false;
+          var lin = [['Nº', 'Diagnóstico', 'Casos', 'Faixa predominante']].concat((m.principais || []).map(function (p, k) {
+            if (!p.exato) estimado = true;
+            return [String(k + 1), { text: [{ text: curto(p.diagnostico, 30), options: { bold: true, color: C.tx, breakLine: true } }, { text: GRUPO_CURTO[p.grupo] + ' · ' + pct(m.totalDiagnosticos ? p.n / m.totalDiagnosticos * 100 : 0), options: { fontSize: 9, color: COR_GRUPO[p.grupo] || C.tx3 } }] },
+              String(p.n), p.faixa === '—' ? '—' : p.faixa + (p.exato ? '' : ' *')];
+          }));
+          if (lin.length === 1) lin.push(['—', 'Sem diagnósticos registados', '—', '—']);
+          tabela(s, lin, 3.4, null, { x: 6.8, w: 6.1, colW: [0.45, 3.35, 0.8, 1.5], rowH: 0.48, cabFonte: 10.5 });
+          // Comparação com a média por médico da especialidade
+          var yC = 3.4 + 0.34 + 0.48 * Math.max(1, (m.principais || []).length) + 0.12;
+          if (yC < 6.2) {
+            s.addChart(pptx.ChartType.bar, [{ name: 'Atendimentos', labels: [curto(m.nome, 18), 'Média por médico'], values: [m.realizadas, Math.round(m.mediaPorMedicoEsp * 10) / 10] }],
+              { x: 6.7, y: yC, w: 6.2, h: Math.min(1.25, 6.85 - yC), barDir: 'bar', chartColors: [C.gr, C.pu], catAxisLabelFontSize: 9.5, valAxisHidden: true, valGridLine: { style: 'none' },
+                showValue: true, dataLabelFontSize: 9.5, catAxisOrientation: 'maxMin' });
+          }
+          if (estimado) s.addText('* Faixa estimada: o registo guarda as faixas etárias e os diagnósticos de cada consultório em separado.', { x: 6.8, y: H - 0.82, w: 6.1, h: 0.26, fontFace: FONTE, fontSize: 9, italic: true, color: C.tx3 });
           rodape(s, n);
         }
       });
