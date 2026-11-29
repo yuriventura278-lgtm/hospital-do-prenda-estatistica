@@ -373,6 +373,104 @@
   }
   function pct(v) { return (v || 0).toFixed(1).replace('.', ',') + '%'; }
 
+  // ── Indicadores hospitalares do período ──
+  // Camas: o número escrito no relatório (guardado neste computador) ou, por omissão,
+  // as camas do serviço no Movimento Hospitalar (zelo_cp_fora.js → ZeloCpCamas).
+  var camasCache = null;
+  function chaveCamas() { try { return 'cpCamas_' + String(FB_PACIENTES_PATH).split('/').pop(); } catch (e) { return 'cpCamas'; } }
+  function camasServico() {
+    try { var v = Number(localStorage.getItem(chaveCamas())); if (v > 0) return v; } catch (e) {}
+    return camasCache > 0 ? camasCache : null;
+  }
+  function carregarCamas() {
+    if (camasCache != null || typeof window.ZeloCpCamas !== 'function') return;
+    camasCache = 0;
+    window.ZeloCpCamas().then(function (c) { camasCache = Number(c) > 0 ? Number(c) : -1; try { renderAnalise(); } catch (e) {} }, function () { camasCache = -1; });
+  }
+  function isoDia(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function addD(iso, n) { var d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return isoDia(d); }
+  function difD(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000); }
+  function n1(v) { return v == null || isNaN(v) ? '—' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ','); }
+  function chavePessoa(p) { return p.nup ? 'nup:' + String(p.nup).trim().toUpperCase() : 'nome:' + norm(p.nome) + '|' + genero(p); }
+  function indicadores(a) {
+    var dia = function (v) { return String(v || '').slice(0, 10); };
+    var hoje = isoDia(new Date()), ini = a.r.start, fim = a.r.end < hoje ? a.r.end : hoje;
+    var D = ini > fim ? 0 : difD(ini, fim) + 1, fimEx = addD(fim, 1), P = lista(), dd = 0;
+    var saidaDe = function (p) { return p.dataSaida ? dia(p.dataSaida) : (p.status === 'saido' ? dia(p.dataEntrada) : fimEx); };
+    // Dias de internamento (doente-dia) dentro do período.
+    P.forEach(function (p) {
+      if (!p.dataEntrada) return;
+      var e = dia(p.dataEntrada), sd = saidaDe(p), i0 = e > ini ? e : ini, f0 = sd < fimEx ? sd : fimEx;
+      if (f0 > i0) dd += difD(i0, f0);
+    });
+    var inicio = P.filter(function (p) { return p.dataEntrada && dia(p.dataEntrada) < ini && saidaDe(p) >= ini; });
+    // Reinternamento: o mesmo doente (NUP, ou nome e género) voltou até 30 dias depois de uma saída.
+    var porPessoa = {};
+    P.forEach(function (p) { var k = chavePessoa(p); (porPessoa[k] = porPessoa[k] || []).push(p); });
+    var reint = a.entradas.filter(function (e) {
+      var de = dia(e.dataEntrada);
+      return (porPessoa[chavePessoa(e)] || []).some(function (q) { return q !== e && q.dataSaida && dia(q.dataSaida) <= de && difD(dia(q.dataSaida), de) <= 30; });
+    });
+    var y1 = +a.r.start.slice(0, 4), m1 = +a.r.start.slice(5, 7), y2 = +a.r.end.slice(0, 4), m2 = +a.r.end.slice(5, 7);
+    var meses = Math.max(1, (y2 - y1) * 12 + m2 - m1 + 1);
+    var camas = camasServico(), S = a.saidas.length, O = a.obitos.length, E = a.entradas.length, O48 = a.obitos48;
+    var diasSaidas = a.saidas.reduce(function (t, p) { return t + Math.max(0, difD(dia(p.dataEntrada), dia(p.dataSaida))); }, 0);
+    var t = function (num, den) { return den ? num / den * 100 : null; };
+    var L = [
+      ['Nº de entradas (internamentos)', String(E), 'Doentes que entraram no período'],
+      ['Nº de altas', String(a.altas.length), 'Saídas por alta'],
+      ['Nº de óbitos', O + ' (<48h: ' + O48 + ' · >48h: ' + (O - O48) + ')', 'Saídas por óbito'],
+      ['Nº de transferências', String(a.transf.length), 'Saídas por transferência'],
+      ['Nº de saídas', String(S), 'Altas + óbitos + transferências'],
+      ['Doentes internados no início / no fim', inicio.length + ' / ' + a.internados.length, 'Antes do 1.º dia / no último dia do período'],
+      ['Taxa de internamento', t(E, inicio.length + E) == null ? '—' : pct(t(E, inicio.length + E)), 'Entradas ÷ doentes tratados (internados no início + entradas) × 100'],
+      ['Reinternamentos (até 30 dias)', String(reint.length), 'O mesmo doente voltou a entrar até 30 dias depois de uma saída'],
+      ['Taxa de reinternamento', t(reint.length, E) == null ? '—' : pct(t(reint.length, E)), 'Reinternamentos ÷ entradas × 100'],
+      ['Média de internamentos por mês', n1(E / meses), 'Entradas ÷ ' + meses + ' mês(es)'],
+      ['Média de internamentos por dia', D ? n1(E / D) : '—', 'Entradas ÷ ' + D + ' dia(s)'],
+      ['Média de óbitos por mês', n1(O / meses), 'Óbitos ÷ ' + meses + ' mês(es)'],
+      ['Média de óbitos por dia', D ? n1(O / D) : '—', 'Óbitos ÷ ' + D + ' dia(s)'],
+      ['Taxa de mortalidade bruta', t(O, S) == null ? '—' : pct(t(O, S)), 'Óbitos ÷ saídas × 100'],
+      ['Taxa de mortalidade líquida', t(O - O48, S - O48) == null ? '—' : pct(t(O - O48, S - O48)), '(Óbitos - óbitos <48h) ÷ (saídas - óbitos <48h) × 100'],
+      ['Taxa de altas', t(a.altas.length, S) == null ? '—' : pct(t(a.altas.length, S)), 'Altas ÷ saídas × 100'],
+      ['Taxa de transferências', t(a.transf.length, S) == null ? '—' : pct(t(a.transf.length, S)), 'Transferências ÷ saídas × 100'],
+      ['Dias de internamento (doente-dia)', String(dd), 'Soma dos dias que cada doente esteve internado no período'],
+      ['Média diária de doentes internados', D ? n1(dd / D) : '—', 'Doente-dia ÷ ' + D + ' dia(s)'],
+      ['Nº de camas', camas ? String(camas) : '—', 'Camas do serviço (pode alterar acima)'],
+      ['Taxa de ocupação', camas && D ? pct(dd / (camas * D) * 100) : '—', 'Doente-dia ÷ (camas × dias) × 100'],
+      ['Média de estadia (demora média)', S ? n1(diasSaidas / S) + ' dia(s)' : '—', 'Dias de internamento dos doentes saídos ÷ saídas'],
+      ['Taxa (intervalo) de substituição', camas && D && S ? n1((camas * D - dd) / S) + ' dia(s)' : '—', '(Camas × dias - doente-dia) ÷ saídas: dias que a cama fica vazia entre doentes'],
+      ['Índice de rotação (giro de camas)', camas && S ? n1(S / camas) : '—', 'Saídas ÷ camas']
+    ];
+    return { linhas: L, D: D, camas: camas, doenteDia: dd, reint: reint.length, meses: meses };
+  }
+  // Diagnósticos por faixa etária e género.
+  function diagFaixa(itens) {
+    var g = {};
+    itens.forEach(function (x) {
+      var nome = String(x.nome || '').trim() || 'Não especificado';
+      if (window.ZeloDiag) nome = window.ZeloDiag.normalizar(nome) || nome;
+      var k = window.ZeloDiag ? window.ZeloDiag.chaveTexto(nome) : norm(nome);
+      var o = g[k] || (g[k] = { diag: nome, n: 0, M: 0, F: 0, fx: {} });
+      var ge = genero(x.p), f = faixa(x.p.idade) || 'Não especificado';
+      o.n++; if (ge === 'M' || ge === 'F') o[ge]++;
+      var c = o.fx[f] || (o.fx[f] = { M: 0, F: 0, T: 0 }); c.T++; if (ge === 'M' || ge === 'F') c[ge]++;
+    });
+    return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return b.n - a.n || a.diag.localeCompare(b.diag); });
+  }
+  function fxPred(o) { var m = null, v = 0; FAIXAS.forEach(function (f) { if (o.fx[f] && o.fx[f].T > v) { v = o.fx[f].T; m = f; } }); return m || '—'; }
+  function itensEntradas(a) { return [].concat.apply([], a.entradas.map(function (p) { return diagnosticos(p).map(function (x) { return { nome: x.nome, p: p }; }); })); }
+  function itensObitos(a) { return a.obitos.map(function (p) { return { nome: p.diagnosticoFinal || p.diagnostico, p: p }; }); }
+  function tabelaDiagFaixa(linhas) {
+    if (!linhas.length) return '<div class="vazio">Sem registos neste período.</div>';
+    var fx = FAIXAS.concat(linhas.some(function (l) { return l.fx['Não especificado']; }) ? ['Não especificado'] : []);
+    return '<div style="overflow-x:auto"><table><thead><tr><th>Diagnóstico</th><th class="num">Nº</th><th class="num">M</th><th class="num">F</th>' + fx.map(function (f) { return '<th class="num">' + f.replace(' anos', '') + '</th>'; }).join('') + '<th>Predominante</th></tr></thead><tbody>' +
+      linhas.map(function (l) {
+        return '<tr><td>' + esc(l.diag) + '</td><td class="num"><b>' + l.n + '</b></td><td class="num">' + l.M + '</td><td class="num">' + l.F + '</td>' +
+          fx.map(function (f) { var c = l.fx[f]; return '<td class="num">' + (c ? c.T + '<br><small style="color:#64748B">' + c.M + 'M · ' + c.F + 'F</small>' : '0') + '</td>'; }).join('') + '<td>' + fxPred(l) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
   // ── Relatório no ecrã ──
   var CSS = [
     '#relatorioView .form-card{background:var(--cpx-sf,#fff) !important;border:1px solid var(--cpx-br,#E3E8F0) !important;border-radius:14px !important;box-shadow:0 1px 2px rgba(15,23,42,.04) !important;padding:16px 18px !important}',
@@ -454,6 +552,10 @@
       else { var v = document.getElementById('relatorioView'); if (!v) return; v.appendChild(alvo); }
     }
     var dObitos = diagObitos(a.obitos);
+    carregarCamas();
+    var I = indicadores(a);
+    var tabInd = '<div class="cprel-gen"><label style="font:700 .8rem Inter,Arial,sans-serif;color:#3E5C87">Camas do serviço <input type="number" min="1" id="cpRelCamas" value="' + (I.camas || '') + '" placeholder="—" style="width:80px;height:34px;margin-left:6px;border:1.5px solid #D5DEEA;border-radius:8px;padding:0 8px;font:700 .9rem Inter,Arial,sans-serif"></label><small style="color:#64748B;align-self:center">Padrão: camas do serviço no Movimento Hospitalar. Pode alterar.</small></div>' +
+      '<table><thead><tr><th>Indicador</th><th class="num">Valor</th><th>Como se calcula</th></tr></thead><tbody>' + I.linhas.map(function (l) { return '<tr><td>' + esc(l[0]) + '</td><td class="num"><b>' + esc(l[1]) + '</b></td><td style="color:#64748B;font-size:.78rem">' + esc(l[2]) + '</td></tr>'; }).join('') + '</tbody></table>';
     var rg = resumoGenero(a), temN = rg.some(function (l) { return l[1].N; });
     var gen = '<table><thead><tr><th>Movimento</th><th class="num">Mulheres</th><th class="num">Homens</th>' + (temN ? '<th class="num">Não esp.</th>' : '') + '<th class="num">Total</th></tr></thead><tbody>' +
       rg.map(function (l, i) { return '<tr' + (i === 4 ? ' class="tot"' : '') + '><td>' + l[0] + '</td><td class="num">' + l[1].F + '</td><td class="num">' + l[1].M + '</td>' + (temN ? '<td class="num">' + l[1].N + '</td>' : '') + '<td class="num"><b>' + l[1].T + '</b></td></tr>'; }).join('') + '</tbody></table>';
@@ -468,11 +570,17 @@
       '<tr class="tot"><td>TOTAL</td><td></td><td class="num">' + a.saidas.length + '</td><td class="num">100%</td></tr></tbody></table>' : '<div class="vazio">Sem saídas neste período.</div>';
     var prov = a.proveniencia.length ? '<table><thead><tr><th>Proveniência</th><th class="num">Nº</th></tr></thead><tbody>' +
       a.proveniencia.map(function (p) { return '<tr><td>' + esc(p[0]) + '</td><td class="num"><b>' + p[1] + '</b></td></tr>'; }).join('') + '</tbody></table>' : '<div class="vazio">Sem entradas neste período.</div>';
+    alvo.onchange = function (e) {
+      if (e.target && e.target.id === 'cpRelCamas') { var v = Number(e.target.value); try { if (v > 0) localStorage.setItem(chaveCamas(), String(v)); else localStorage.removeItem(chaveCamas()); } catch (x) {} renderAnalise(); }
+    };
     alvo.innerHTML =
+      sec('Σ', 'Indicadores hospitalares', tabInd, { largo: true, nota: I.D + ' dia(s) · ' + (I.camas ? I.camas + ' camas' : 'camas por indicar') }) +
       sec(1, 'Resumo por género', gen, { nota: 'Mulheres e homens' }) +
       sec('▮', 'Entradas por faixa etária e género', a.entradas.length ? graficoFaixa(a.faixaEntradas) : '<div class="vazio">Sem entradas neste período.</div>', { nota: a.entradas.length + ' entrada(s)' }) +
       sec(2, 'Diagnósticos das entradas — por frequência', tabelaDiag(a.diagEntradas), { largo: true, nota: a.entradas.length + ' entrada(s) · ' + a.nDiagEntradas + ' diagnóstico(s), incluindo os secundários' }) +
+      sec('2.1', 'Diagnósticos mais frequentes — por faixa etária e género', tabelaDiagFaixa(diagFaixa(itensEntradas(a))), { largo: true, nota: 'Nº de casos por faixa etária (M = masculino · F = feminino)' }) +
       sec(3, 'Óbitos por diagnóstico — por frequência', tabelaDiag(dObitos), { largo: true, vermelho: true, nota: a.obitos.length + ' óbito(s)' }) +
+      sec('3.1', 'Diagnóstico por óbitos — por faixa etária e género', a.obitos.length ? tabelaDiagFaixa(diagFaixa(itensObitos(a))) : '<div class="vazio">Sem óbitos neste período.</div>', { largo: true, vermelho: true }) +
       sec(4, 'Entradas por faixa etária e género', tabelaFaixa(a.faixaEntradas)) +
       sec(5, 'Óbitos por faixa etária e género', a.obitos.length ? tabelaFaixa(a.faixaObitos, true) : '<div class="vazio">Sem óbitos neste período.</div>', { vermelho: true }) +
       sec(6, 'Saídas por faixa etária e tipo', tabSf) +
@@ -525,6 +633,16 @@
       ': ' + a.altas.length + ' alta(s), ' + a.transf.length + ' transferência(s) e ' + a.obitos.length + ' óbito(s) (' + a.obitos48 + ' com menos de 48 h e ' + a.obitosMais48 + ' com mais de 48 h)' +
       (a.saidas.length ? ', uma taxa de mortalidade de ' + pct(taxa) + ' das saídas.' : '.'));
 
+    (function () {
+      var I = indicadores(a);
+      y = pdf.tabela(y, ['Indicador', 'Valor', 'Como se calcula'], [62, 34, CW - 96], I.linhas.map(function (l) { return [l[0], l[1], l[2]]; }));
+    })();
+    var tabDF = function (y, linhas) {
+      if (!linhas.length) return y;
+      var fx = FAIXAS, cols = ['Diagnóstico', 'Nº', 'M', 'F'].concat(fx.map(function (f) { return f.replace(' anos', '').replace(' ou mais', '+'); })).concat(['Predom.']);
+      var larg = [CW - 130, 11, 10, 10, 17, 17, 17, 17, 17, 14];
+      return pdf.tabela(y, cols, larg, linhas.map(function (l) { return [l.diag, String(l.n), String(l.M), String(l.F)].concat(fx.map(function (f) { var c = l.fx[f]; return c ? c.T + ' (' + c.M + 'M/' + c.F + 'F)' : '0'; })).concat([fxPred(l).replace(' anos', '').replace(' ou mais', '+')]); }));
+    };
     y = pdf.secT(y, '2. Resumo por Género');
     (function () {
       var rg = resumoGenero(a), temN = rg.some(function (l) { return l[1].N; });
@@ -547,8 +665,10 @@
     };
     y = pdf.secT(y, '4. Diagnósticos das Entradas — por Frequência');
     y = tabDiag(y, a.diagEntradas, 'Sem entradas neste período.');
+    if (a.entradas.length) { y = pdf.txt(y, 'Por faixa etária e género', 'Nº de casos de cada diagnóstico por faixa etária, com masculino (M) e feminino (F).'); y = tabDF(y, diagFaixa(itensEntradas(a))); }
     y = pdf.secT(y, '5. Óbitos por Diagnóstico — por Frequência');
     y = tabDiag(y, diagObitos(a.obitos), 'Sem óbitos neste período.');
+    if (a.obitos.length) { y = pdf.txt(y, 'Por faixa etária e género', 'Óbitos de cada diagnóstico por faixa etária, com masculino (M) e feminino (F).'); y = tabDF(y, diagFaixa(itensObitos(a))); }
 
     var tabFaixa = function (y, t, obitos) {
       var fx = FAIXAS.concat(['Não especificado']).filter(function (f) { return f !== 'Não especificado' || t[f].total; });
@@ -630,5 +750,5 @@
 
   function iniciar() { inserirCampos(); ligarFuncoes(); montarRelatorio(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
-  window.ZeloCpRelatorio = { cidDe: cidDe, nomeDe: nomeDe, frequencia: frequencia, periodo: periodo, exportarPDF: exportarPDF };
+  window.ZeloCpRelatorio = { cidDe: cidDe, nomeDe: nomeDe, frequencia: frequencia, periodo: periodo, exportarPDF: exportarPDF, indicadores: indicadores, diagFaixa: diagFaixa };
 })();

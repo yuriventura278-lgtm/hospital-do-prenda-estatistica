@@ -22,8 +22,8 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getDatabase(app);
 
-const INACTIVITY_WARNING_MS = 43 * 60 * 1000; // 43 minutos — mostra aviso de expiração
-const INACTIVITY_LIMIT_MS = 45 * 60 * 1000; // 45 minutos sem interação — logout automático
+const INACTIVITY_WARNING_MS = 58 * 60 * 1000; // 58 minutos — mostra aviso de expiração (2 minutos antes)
+const INACTIVITY_LIMIT_MS = 60 * 60 * 1000; // 1 hora sem interação — só então a sessão é bloqueada (logout)
 const MAX_SESSION_MS = 8 * 60 * 60 * 1000; // 8 horas — sessão máxima mesmo com atividade contínua (fim de turno)
 const REVALIDATE_INTERVAL_MS = 10 * 60 * 1000; // 10 minutos — reconfirma em segundo plano que a conta continua activa (só ativo/role/permissoes, para poupar downloads)
 
@@ -134,8 +134,8 @@ function marcarInicioSessao() {
   }
 }
 
-/** Vigia inactividade global (rato, teclado, scroll, toque). Aos 13 minutos mostra um
- *  aviso com opção de continuar; sem resposta, aos 15 minutos chama onTimeout (logout).
+/** Vigia inactividade global (rato, teclado, scroll, toque). Aos 58 minutos mostra um
+ *  aviso com opção de continuar; sem resposta, a 1 hora chama onTimeout (logout).
  *  Uma vez mostrado o aviso, só o botão "Continuar" reinicia a contagem — actividade
  *  geral na página por trás do aviso não o dispensa sozinha.
  *
