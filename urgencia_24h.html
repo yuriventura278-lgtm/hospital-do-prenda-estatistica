@@ -444,6 +444,13 @@
   .cont[id^="r-tri_"]{border-left:6px solid var(--tri);padding-left:12px;border-radius:10px}
   #r-tri_vermelho{--tri:#D32F2F} #r-tri_laranja{--tri:#F57C00} #r-tri_amarelo{--tri:#F9C80E} #r-tri_verde{--tri:#2E9D57} #r-tri_azul{--tri:#1E6FD9}
   .cont[id^="r-tri_"] label::before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--tri);margin-right:8px;vertical-align:-1px}
+  .diag-box{margin-top:12px}
+  .diag-box .btn{margin:0;min-height:46px;font-size:.95rem}
+  #diag-res ul{list-style:none;margin:10px 0 0;padding:0;color:var(--zelo-ink);font-weight:600;font-size:.92rem}
+  #diag-res li{padding:6px 0;border-bottom:1px solid rgba(0,0,0,.06)}
+  #diag-res li.ok{color:var(--zelo-good-ink)} #diag-res li.mau{color:var(--zelo-warn-ink)}
+  .diag-dica{font-size:.82rem;color:var(--zelo-ink-soft);margin:8px 0 0}
+  .versao-pag{text-align:center;font-size:.72rem;color:var(--zelo-ink-faint);margin-top:10px}
   /* Aviso rápido (toast) */
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:3000;background:#14263d;color:#fff;font-weight:700;font-size:.95rem;padding:12px 18px;border-radius:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);max-width:calc(100% - 32px);text-align:center;transition:opacity .2s,transform .2s;pointer-events:none}
   .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -597,6 +604,7 @@
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
+      <div class="versao-pag">Versão urg24-2026-11-29c</div>
     </div>
   </form>
 
@@ -615,6 +623,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
+    <div class="versao-pag">Versão urg24-2026-11-29c</div>
   </div>
 </div>
 
@@ -1263,7 +1272,9 @@ $('form').addEventListener('submit', async (e) => {
       ? 'O servidor recusou a gravação (regras do Firebase). O rascunho ficou guardado neste telemóvel. Avise o administrador para publicar as regras da «Urgência 24 horas».'
       : !fb ? 'Sem ligação ao servidor. O rascunho ficou guardado neste telemóvel — verifique a internet e toque outra vez em «Guardar».'
         : 'Não foi possível guardar no servidor. O rascunho ficou guardado neste telemóvel — verifique a internet e toque outra vez em «Guardar».';
-    mostrarAviso(msg + (motivo ? ` (Motivo: ${motivo})` : '')); toast(negado ? 'O servidor recusou a gravação' : 'Não foi possível guardar');
+    mostrarAviso(msg + (motivo ? ` (Motivo: ${motivo})` : ''));
+    $('aviso').insertAdjacentHTML('beforeend', '<div class="diag-box"><button type="button" class="btn sec" id="testar-ligacao">Testar ligação ao servidor</button><div id="diag-res"></div></div>');
+    toast(negado ? 'O servidor recusou a gravação' : 'Não foi possível guardar');
     $('aviso').scrollIntoView({ behavior: 'smooth', block: 'center' });
   } finally {
     btn.disabled = false; btnPdf.disabled = false;
@@ -1535,6 +1546,38 @@ $('reg-dia').addEventListener('click', (e) => {
   const t = e.target.closest('[data-reg]'); if (t) { regTab = t.dataset.reg; desenharRegDia(); return; }
   const a = e.target.closest('[data-reg-abrir]'); if (a) abrir(a.dataset.regAbrir, true);
 });
+
+
+// ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
+const VERSAO_PAGINA = 'urg24-2026-11-29c';
+async function testarLigacao() {
+  const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
+  const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
+  add(navigator.onLine, navigator.onLine ? 'O telemóvel diz que tem internet.' : 'O telemóvel diz que NÃO tem internet.');
+  await fbPronto;
+  add(!!fb, fb ? 'Biblioteca do Firebase carregada.' : 'A biblioteca do Firebase não carregou (rede a bloquear gstatic.com?).');
+  if (!fbUrl) { add(false, 'Endereço da base de dados em falta.'); }
+  else {
+    const dia = $('dia').value || hoje(), sv = atual ? atual.id : 'medicina_interna';
+    try {
+      const t0 = Date.now();
+      const r = await fetch(`${fbUrl}/urgencia_24h_meta/${dia}/${sv}.json`, { cache: 'no-store' });
+      const ms = Date.now() - t0;
+      if (r.ok) add(true, `Servidor respondeu em ${ms} ms e as regras da Urgência 24h estão publicadas.`);
+      else if (r.status === 401 || r.status === 403) add(false, 'O servidor responde, mas as regras da «Urgência 24 horas» NÃO estão publicadas no Firebase. É preciso colar as regras na consola e publicar.');
+      else add(false, `O servidor respondeu com erro ${r.status}.`);
+      const dh = r.headers.get('date');
+      if (dh) {
+        const dif = Math.round((Date.now() - new Date(dh).getTime()) / 60000);
+        if (Math.abs(dif) > 4) add(null, `O relógio do telemóvel está ${Math.abs(dif)} min ${dif > 0 ? 'adiantado' : 'atrasado'} (a página já usa a hora do servidor).`);
+        else add(true, 'Relógio do telemóvel certo.');
+      }
+    } catch (e) { add(false, 'Não foi possível contactar o servidor: ' + (e.message || e) + '.'); }
+  }
+  add(null, 'Versão da página: ' + VERSAO_PAGINA);
+  res.innerHTML = `<ul>${out.join('')}</ul><p class="diag-dica">Envie uma captura deste ecrã ao administrador se continuar a falhar.</p>`;
+}
+document.addEventListener('click', (e) => { if (e.target.closest('#testar-ligacao')) testarLigacao(); });
 
 // ── Rascunho automático neste telemóvel ──
 const chaveRasc = () => (atual ? `urg24:rasc:${$('dia').value}:${atual.id}` : null);
