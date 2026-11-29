@@ -47,7 +47,7 @@
   window.__urgApagar = (caminho) => Promise.all([remove(ref(db, 'urgencia_24h/' + caminho)), remove(ref(db, 'urgencia_24h_meta/' + caminho))]);
   window.dispatchEvent(new Event('urg-fb-pronto'));
 </script>
-<script src="urgencia_modelos.js?v=4"></script>
+<script src="urgencia_modelos.js?v=5"></script>
 <script src="chart.umd.min.js"></script>
 <script src="lib/qrcode-generator-1.4.4.js"></script>
 <script src="zelo_pdf.js"></script>
@@ -207,7 +207,7 @@
   <div id="aba-respostas" class="oculto">
     <div class="card">
       <h2>Registos enviados</h2>
-      <p style="margin-top:-6px;color:var(--zelo-ink-soft)">Um registo por serviço e por dia. «Ver ficha» mostra tudo o que foi preenchido (equipa, números e listas de doentes, sem nomes). Use «Apagar» só para registos errados ou de teste.</p>
+      <p style="margin-top:-6px;color:var(--zelo-ink-soft)">Um registo por serviço e por dia. «Ver ficha» mostra tudo o que foi preenchido (equipa, números e listas de doentes). Use «Apagar» só para registos errados ou de teste.</p>
       <div class="tab-wrap" id="lista-respostas"></div>
     </div>
   </div>
@@ -558,15 +558,15 @@
     baixar('Urgencia_24h_totais_' + P.ficheiro + (areaSel ? '_' + areaSel : '') + '.csv', linhas);
   });
   $('btn-csv-listas').addEventListener('click', function () {
-    var lista = filtrados(), linhas = [['Dia', 'Serviço', 'Lista', 'N.º', 'Idade', 'Género', 'Diagnóstico / causa', 'Unidade / especialidade', 'Hora', 'Outros'].map(cel).join(';')], n = 0;
+    var lista = filtrados(), linhas = [['Dia', 'Serviço', 'Lista', 'N.º', 'Nome', 'NUPE', 'Idade', 'Género', 'Diagnóstico / causa', 'Unidade / especialidade', 'Hora', 'Outros'].map(cel).join(';')], n = 0;
     lista.forEach(function (r) {
       var sv = PORID[r.servico]; if (!sv) return;
       sv.secoes.filter(function (sec) { return sec.lista; }).forEach(function (sec) {
         ((r.listas && r.listas[sec.id]) || []).forEach(function (row, i) {
           n++;
-          var outros = Object.keys(row).filter(function (k) { return ['idade', 'genero', 'diag', 'causa', 'unidade', 'especialidade', 'hora'].indexOf(k) < 0; })
+          var outros = Object.keys(row).filter(function (k) { return ['nome', 'nupe', 'idade', 'genero', 'diag', 'causa', 'unidade', 'especialidade', 'hora'].indexOf(k) < 0; })
             .map(function (k) { var col = sec.lista.colunas.filter(function (cc) { return cc[0] === k; })[0]; var o = col && col[3] ? col[3].filter(function (op) { return op[0] === row[k]; })[0] : null; return (col ? col[1] : k) + ': ' + (o ? o[1] : row[k]); }).join(' | ');
-          linhas.push([fmtD(r.data), nomeSv(r.servico, r), sec.titulo, i + 1, row.idade === undefined ? '' : row.idade, GEN[row.genero] || '', row.diag || row.causa || '', row.unidade || row.especialidade || '', row.hora || '', outros].map(cel).join(';'));
+          linhas.push([fmtD(r.data), nomeSv(r.servico, r), sec.titulo, i + 1, row.nome || '', row.nupe || '', row.idade === undefined ? '' : row.idade, GEN[row.genero] || '', row.diag || row.causa || '', row.unidade || row.especialidade || '', row.hora || '', outros].map(cel).join(';'));
         });
       });
     });
@@ -617,7 +617,7 @@
       gradesServico(sv, x.S, x.lista).forEach(function (g) { if (g.linhas.length) { y = Z.txt(y, g.titulo, ' '); tab(g.cab, g.linhas.concat([negrito(g.total)])); } });
       var dg = diagnosticos(x.lista);
       if (dg.length) tab(['Diagnósticos mais frequentes', 'Casos'], dg.slice(0, 10).map(function (q) { return [q.t, q.n]; }), { columnStyles: { 0: { halign: 'left', cellWidth: 150 }, 1: { halign: 'center' } } });
-      // No relatório diário, as listas de doentes completas (como na ficha em papel, sem nomes)
+      // No relatório diário, as listas de doentes completas (como na ficha em papel)
       if (P.tipo === 'diario') x.lista.forEach(function (r) {
         sv.secoes.filter(function (s2) { return s2.lista; }).forEach(function (s2) {
           var rows = (r.listas && r.listas[s2.id]) || []; if (!rows.length) return;
@@ -694,7 +694,7 @@
         d.setFillColor('#000000');
         for (var r = 0; r < n; r++) for (var cc = 0; cc < n; cc++) if (q.isDark(r, cc)) d.rect(x0 + cc * cel2, y0 + r * cel2, cel2 + 0.05, cel2 + 0.05, 'F');
         d.setFont('helvetica', 'bold'); d.setFontSize(16); d.setTextColor('#01467F'); d.text('Aponte a câmara do telemóvel para o código', W / 2, y0 + tam + 14, { align: 'center' });
-        d.setFont('helvetica', 'normal'); d.setFontSize(12); d.setTextColor('#555555'); d.text('Não escreva nomes de doentes.', W / 2, y0 + tam + 23, { align: 'center' });
+        d.setFont('helvetica', 'normal'); d.setFontSize(12); d.setTextColor('#555555'); d.text('Só o administrador tem acesso aos registos.', W / 2, y0 + tam + 23, { align: 'center' });
         d.setFontSize(9); d.text(d.splitTextToSize(pg.url, W - 30), W / 2, 282, { align: 'center' });
       });
       d.save(ids ? 'Cartaz_Urgencia24h_' + ids[0] + '.pdf' : 'Cartazes_Urgencia_24h.pdf');
