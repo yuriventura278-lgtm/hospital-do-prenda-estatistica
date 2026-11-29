@@ -517,4 +517,6 @@
     if (document.getElementById('mainView') && typeof data !== 'undefined' && !document.getElementById('cpf-quadros')) desenhar();
     if ((a && s && o && esc_ok) || t > 120) { clearInterval(iv); lerCamas(); publicar(); }
   }, 250);
+  // Camas do serviço (Movimento Hospitalar ou predefinidas) — usado no relatório (taxa de ocupação, substituição).
+  window.ZeloCpCamas = function () { return typeof window.__fbGet === 'function' ? capDe(slug()).catch(function () { return PREDEF[slug()] || null; }) : Promise.resolve(PREDEF[slug()] || PARTES_UCI[slug()] || null); };
 })();
