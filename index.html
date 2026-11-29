@@ -513,7 +513,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
   window.zeloRemoveSplash = remover;
 })();
 </script>
-<div id="zeloAuthGate" style="position:fixed;inset:0;z-index:999999;display:flex;">
+<div id="zeloAuthGate" class="zag-intro" style="position:fixed;inset:0;z-index:999999;display:flex;">
 <style>
   #zeloAuthGate *{box-sizing:border-box;}
   /* Fundo: fotografia a cobrir o ecrã inteiro, sem faixas vazias
@@ -807,6 +807,29 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
   #zeloAuthGate .zaf-row a,#zeloAuthGate .zaq-other a{color:#7DD3FC !important;font-weight:600;}
   #zeloAuthGate button[type=submit]{height:52px !important;border-radius:12px !important;background:#22D3EE !important;animation:none !important;color:#06213A !important;font-weight:800 !important;box-shadow:0 12px 28px -12px rgba(34,211,238,.7) !important;}
   #zeloAuthGate .zag-lang button{border-radius:999px !important;}
+  /* ── Abertura e processamento ──
+     • Ao abrir (2 s): a fotografia nítida no ecrã inteiro, sem cartão; depois
+       desfoca-se e o cartão aparece.
+     • A entrar (botão «Entrar» ocupado ou «A carregar…»): o cartão sai e fica a
+       imagem COMPLETA e nítida (sem cortes; à volta a mesma imagem desfocada),
+       com a mensagem do que está a acontecer. Em caso de erro o cartão volta. */
+  #zeloAuthGate .zag-foto{transition:filter .9s ease;}
+  #zeloAuthGate .zag-sombra{transition:opacity .9s ease;}
+  #zeloAuthGate .zag-form-panel,#zeloAuthGate .zag-brand{transition:opacity .6s ease,transform .6s ease,visibility .6s;}
+  #zeloAuthGate.zag-intro .zag-foto{filter:none !important;}
+  #zeloAuthGate.zag-intro .zag-sombra{opacity:0 !important;}
+  #zeloAuthGate.zag-intro .zag-form-panel,#zeloAuthGate.zag-processa .zag-form-panel{opacity:0 !important;transform:translateY(16px);visibility:hidden;pointer-events:none;}
+  #zeloAuthGate.zag-intro .zag-brand{opacity:0 !important;}
+  #zeloAuthGate.zag-processa .zag-foto{filter:none !important;inset:0 !important;background-size:contain !important;background-position:center !important;background-repeat:no-repeat !important;}
+  #zeloAuthGate.zag-processa .zag-foto-corte::before{content:'';position:absolute;inset:-40px;background:url('icons/login_equipa2.jpg') center/cover no-repeat;filter:blur(28px) brightness(.7);}
+  #zeloAuthGate.zag-processa .zag-sombra{background:linear-gradient(0deg,rgba(2,11,36,.75) 0%,rgba(2,11,36,0) 30%) !important;}
+  #zeloAuthGate .zag-processo{display:none;position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:6;align-items:center;gap:12px;max-width:calc(100% - 32px);
+    padding:14px 22px;border-radius:999px;background:rgba(7,20,50,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16);color:#fff;font-weight:600;font-size:.95rem;box-shadow:0 18px 40px -18px rgba(0,0,0,.7);}
+  #zeloAuthGate.zag-processa .zag-processo{display:flex;}
+  #zeloAuthGate.zag-processa .zag-brand{background:rgba(7,20,50,.66);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 16px 10px 10px;}
+  #zeloAuthGate .zag-processo .zaf-spin{border-color:rgba(255,255,255,.35) !important;border-top-color:#22D3EE !important;flex:none;}
+  #zeloAuthGate.zag-especial.zag-processa .zag-foto-corte::before{background-image:url('icons/login_dia_estatistica.jpg');}
+  @media(prefers-reduced-motion:reduce){#zeloAuthGate .zag-foto,#zeloAuthGate .zag-sombra,#zeloAuthGate .zag-form-panel,#zeloAuthGate .zag-brand{transition:none !important;}}
   /* Dia da Estatística: a imagem do dia continua nítida e inteira (sem desfoque) */
   #zeloAuthGate.zag-especial .zag-foto{filter:none !important;inset:0 !important;}
   #zeloAuthGate.zag-especial .zag-sombra{background:rgba(2,11,36,.45) !important;}
@@ -831,6 +854,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
     </div>
   </div>
   <div class="zag-logo-corner"><img src="icons/logo.png" alt="ZELO"></div>
+  <div class="zag-processo" id="zagProcesso" role="status" aria-live="polite"><span class="zaf-spin"></span><span id="zagProcessoTxt">A carregar…</span></div>
   <div class="zag-form-panel">
    <canvas id="zagRede" aria-hidden="true"></canvas>
    <div class="zag-cartao"><div class="zag-vidro">
@@ -976,6 +1000,30 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
 </script>
 <script src="zelo_loading.js"></script>
 <script src="zelo_servicos_menu.js?v=8"></script>
+<script>
+/* Entrada: abertura (2 s de fotografia nítida) e imagem completa enquanto o login processa.
+   Só lê o estado do formulário (botão ocupado / «A carregar…»): não muda o login. */
+(function(){
+  var g = document.getElementById('zeloAuthGate'); if (!g) return;
+  var b = document.getElementById('zeloAuthBtn'), lbl = document.getElementById('zeloAuthBtnLabel');
+  var ld = document.getElementById('zeloAuthLoading'), ldt = document.getElementById('zeloAuthLoadingTxt'), tx = document.getElementById('zagProcessoTxt');
+  var intro = true;
+  g.classList.add('zag-intro');
+  setTimeout(function(){ intro = false; g.classList.remove('zag-intro'); ver(); }, 2000);
+  function ver(){
+    var aEntrar = !!(b && b.disabled);
+    var aCarregar = !!(ld && getComputedStyle(ld).display !== 'none');
+    if (tx) tx.textContent = aEntrar ? ((lbl && lbl.textContent) || '').trim() : ((ldt && ldt.textContent) || 'A carregar…').trim();
+    g.classList.toggle('zag-processa', !intro && (aEntrar || aCarregar));
+  }
+  var mo = function(el, opt){ if (el && window.MutationObserver) new MutationObserver(ver).observe(el, opt); };
+  mo(b, { attributes: true, attributeFilter: ['disabled'] });
+  mo(lbl, { childList: true, subtree: true, characterData: true });
+  mo(ld, { attributes: true, attributeFilter: ['style', 'class'] });
+  mo(ldt, { childList: true, subtree: true, characterData: true });
+  ver();
+})();
+</script>
 <script type="module">
 import {
   auth, db, ref, get, onValue, query, orderByChild, orderByKey, limitToLast,
