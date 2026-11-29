@@ -428,7 +428,84 @@
       ocorrencias: regs.filter(function (r) { return r.ocorrencias && r.ocorrencias.trim(); }).map(function (r) { return [r.data, r.ocorrencias.trim()]; })
     };
     R.media = function (v) { return R.nDias ? v / R.nDias : 0; };
+    R.ind = estatisticas(regs, T);
+    R.sub = subPeriodos(R);
     return R;
+  }
+  // ── Cada indicador: total, % no grupo, média por dia, moda, mínimo e máximo ──
+  function fmtV(v, tipo) { var t = Math.round(v) === v ? n0(v) : n1(v); return tipo === 'pct' ? t + '%' : t; }
+  function modaDe(vals, tipo) {
+    if (!vals.length) return '—';
+    var c = {}; vals.forEach(function (v) { var k = String(Math.round(v * 10) / 10); c[k] = (c[k] || 0) + 1; });
+    var max = 0; Object.keys(c).forEach(function (k) { if (c[k] > max) max = c[k]; });
+    if (vals.length > 1 && max === 1) return 'Sem moda';
+    var m = Object.keys(c).filter(function (k) { return c[k] === max; }).map(Number).sort(function (a, b) { return a - b; });
+    return m.slice(0, 3).map(function (v) { return fmtV(v, tipo); }).join(' e ') + (m.length > 3 ? '…' : '') + (vals.length > 1 ? ' (' + max + '×)' : '');
+  }
+  function campoF(sec, c) { return function (r) { return r[sec] && r[sec][c] != null ? num(r[sec][c]) : null; }; }
+  function taxa(a, b) { return function (r) { var d = b(r); return d ? a(r) / d * 100 : null; }; }
+  // tipo: 'soma' (soma-se ao longo dos dias) · 'stock' (existências, camas, salas: não se somam) · 'pct' (taxa)
+  function definicaoIndicadores() {
+    function linhas(sec) { return SEC[sec].campos.map(function (c) { return { rot: c[1], f: campoF(sec, c[0]), tipo: 'soma' }; }); }
+    var obs = campoF('urg', 'observados'), obitos = campoF('urg', 'obitos');
+    var uciEx = function (r) { return uciExistAct(r.uci); }, camas = campoF('uci', 'camas');
+    var uciOb = function (r) { return num(r.uci.obitosMenos48) + num(r.uci.obitosMais48); };
+    return [
+      { g: 'Urgências', l: [{ rot: 'Existência anterior', f: campoF('urg', 'existAnt'), tipo: 'stock' }, { rot: 'Total observados', f: obs, tipo: 'soma' }, { rot: 'Transferências recebidas', f: campoF('urg', 'transfRec'), tipo: 'soma' }, { rot: 'Óbitos nas 24h', f: obitos, tipo: 'soma' }, { rot: 'Transferências efectuadas', f: campoF('urg', 'transfEfec'), tipo: 'soma' }, { rot: 'Internamentos', f: campoF('urg', 'internamentos'), tipo: 'soma' }, { rot: 'Existência actual', f: campoF('urg', 'existAct'), tipo: 'stock' },
+        { rot: 'Mortalidade nas urgências', f: taxa(function (r) { return num(r.urg.obitos); }, obs), tipo: 'pct', glob: function (T) { return T.urg.observados ? T.urg.obitos / T.urg.observados * 100 : null; } },
+        { rot: 'Taxa de internamento', f: taxa(function (r) { return num(r.urg.internamentos); }, obs), tipo: 'pct', glob: function (T) { return T.urg.observados ? T.urg.internamentos / T.urg.observados * 100 : null; } }] },
+      { g: 'Triagem de Manchester', parte: true, l: linhas('triagem').concat([{ rot: 'Total triados', f: function (r) { return soma(r.triagem, SEC.triagem.campos); }, tipo: 'soma', total: true }]) },
+      { g: 'Laboratório de urgência', parte: true, l: linhas('lab').concat([{ rot: 'Total de exames', f: function (r) { return soma(r.lab, SEC.lab.campos); }, tipo: 'soma', total: true }]) },
+      { g: 'Imagiologia na urgência', parte: true, l: linhas('img').concat([{ rot: 'Total de exames', f: function (r) { return soma(r.img, SEC.img.campos); }, tipo: 'soma', total: true }]) },
+      { g: 'UCI', l: [{ rot: 'Existência anterior', f: campoF('uci', 'existAnt'), tipo: 'stock' }, { rot: 'Admitidos', f: campoF('uci', 'admitidos'), tipo: 'soma' }, { rot: 'Transferência interna', f: campoF('uci', 'transfInterna'), tipo: 'soma' }, { rot: 'Óbitos < 48h', f: campoF('uci', 'obitosMenos48'), tipo: 'soma' }, { rot: 'Óbitos > 48h', f: campoF('uci', 'obitosMais48'), tipo: 'soma' }, { rot: 'Total de óbitos', f: uciOb, tipo: 'soma' }, { rot: 'Transferência externa', f: campoF('uci', 'transfExterna'), tipo: 'soma' },
+        { rot: 'Existência actual', f: uciEx, tipo: 'stock' }, { rot: 'Nº de camas', f: camas, tipo: 'stock' }, { rot: 'Nº de vagas', f: function (r) { return uciVagas(r.uci); }, tipo: 'stock' }, { rot: 'Doentes que aguardam vaga', f: campoF('uci', 'aguardam'), tipo: 'stock' }, { rot: 'Taxa de ocupação', f: taxa(uciEx, camas), tipo: 'pct' }] },
+      { g: 'Bloco operatório', l: [{ rot: 'Grandes cirurgias urgentes', f: campoF('cir', 'urgentes'), tipo: 'soma' }, { rot: 'Grandes cirurgias electivas', f: campoF('cir', 'electivas'), tipo: 'soma' }, { rot: 'Total de grandes cirurgias', f: function (r) { return num(r.cir.urgentes) + num(r.cir.electivas); }, tipo: 'soma' }, { rot: 'Salas operatórias funcionais', f: campoF('cir', 'salas'), tipo: 'stock' }] },
+      { g: 'Hemotransfusões, doações e dadores', l: [{ rot: 'Hemotransfusões solicitadas', f: campoF('hemo', 'solicitado'), tipo: 'soma' }, { rot: 'Hemotransfusões realizadas', f: campoF('hemo', 'realizado'), tipo: 'soma' },
+        { rot: 'Taxa de realização das hemotransfusões', f: taxa(campoF('hemo', 'realizado'), campoF('hemo', 'solicitado')), tipo: 'pct', glob: function (T) { return T.hemo.solicitado ? T.hemo.realizado / T.hemo.solicitado * 100 : null; } },
+        { rot: 'Doações realizadas', f: campoF('doacoes', 'realizadas'), tipo: 'soma' }, { rot: 'Doações rejeitadas', f: campoF('doacoes', 'rejeitadas'), tipo: 'soma' }, { rot: 'Dadores familiares', f: campoF('dadores', 'familiares'), tipo: 'soma' }, { rot: 'Dadores voluntários', f: campoF('dadores', 'voluntarios'), tipo: 'soma' }] },
+      { g: 'Consultas externas', l: [{ rot: 'Consultas agendadas', f: campoF('ce', 'agendadas'), tipo: 'soma' }, { rot: 'Consultas realizadas', f: campoF('ce', 'realizadas'), tipo: 'soma' }, { rot: 'Consultas canceladas', f: campoF('ce', 'canceladas'), tipo: 'soma' }, { rot: 'Doentes ausentes', f: campoF('ce', 'ausentes'), tipo: 'soma' }, { rot: 'Médicos agendados', f: campoF('ce', 'medicos'), tipo: 'stock' }, { rot: 'Consultórios', f: campoF('ce', 'consultorios'), tipo: 'stock' },
+        { rot: 'Taxa de realização das consultas', f: taxa(campoF('ce', 'realizadas'), campoF('ce', 'agendadas')), tipo: 'pct', glob: function (T) { return T.ce.agendadas ? T.ce.realizadas / T.ce.agendadas * 100 : null; } }] }
+    ];
+  }
+  function estatisticas(regs, T) {
+    return definicaoIndicadores().map(function (g) {
+      var linhas = g.l.map(function (x) {
+        // Nos indicadores que se somam, um campo vazio no boletim conta como 0.
+        var vals = regs.map(function (r) { var v = x.f(r); return (v == null || isNaN(v)) && x.tipo === 'soma' ? 0 : v; }).filter(function (v) { return v != null && !isNaN(v); });
+        var tot = vals.reduce(function (a, b) { return a + b; }, 0);
+        var o = { rot: x.rot, tipo: x.tipo, total: x.total, n: vals.length,
+          soma: tot, media: vals.length ? tot / vals.length : null, moda: modaDe(vals, x.tipo),
+          min: vals.length ? Math.min.apply(null, vals) : null, max: vals.length ? Math.max.apply(null, vals) : null };
+        o.totalTxt = x.tipo === 'soma' ? n0(tot) : x.tipo === 'pct' ? (x.glob && T ? (x.glob(T) == null ? '—' : n1(x.glob(T)) + '%') : '—') : '—';
+        o.mediaTxt = o.media == null ? '—' : n1(o.media) + (x.tipo === 'pct' ? '%' : '');
+        o.minTxt = o.min == null ? '—' : fmtV(Math.round(o.min * 10) / 10, x.tipo); o.maxTxt = o.max == null ? '—' : fmtV(Math.round(o.max * 10) / 10, x.tipo);
+        return o;
+      });
+      if (g.parte) { var tg = linhas[linhas.length - 1].soma; linhas.forEach(function (l) { l.pctTxt = l.total ? '100%' : pct(l.soma, tg); }); }
+      return { g: g.g, linhas: linhas };
+    });
+  }
+  // Subperíodos (mês a mês no ano/semestre/trimestre, semana a semana no mês) com total, média e moda.
+  var CHAVE_SUB = [['Observados', function (r) { return num(r.urg.observados); }], ['Internam.', function (r) { return num(r.urg.internamentos); }], ['Óbitos urg.', function (r) { return num(r.urg.obitos); }], ['Triados', function (r) { return soma(r.triagem, SEC.triagem.campos); }], ['Exames lab.', function (r) { return soma(r.lab, SEC.lab.campos); }], ['Exames imag.', function (r) { return soma(r.img, SEC.img.campos); }], ['Cirurgias', function (r) { return num(r.cir.urgentes) + num(r.cir.electivas); }], ['Admit. UCI', function (r) { return num(r.uci.admitidos); }], ['Consultas', function (r) { return num(r.ce.realizadas); }]];
+  function subPeriodos(R) {
+    var t = R.periodo.tipo, partes = [], MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    if (t === 'ano' || t === 'semestre' || t === 'trimestre') {
+      var m0 = +R.periodo.inicio.slice(5, 7), m1 = +R.periodo.fim.slice(5, 7), y = R.periodo.inicio.slice(0, 4);
+      for (var m = m0; m <= m1; m++) partes.push({ rot: MES[m - 1] + ' ' + y, de: y + '-' + pad(m) + '-01', ate: y + '-' + pad(m) + '-31' });
+    } else if (t === 'mes') {
+      var d = R.periodo.inicio, k = 1;
+      while (d <= R.periodo.fim) {
+        var dw = (new Date(d + 'T00:00:00').getDay() + 6) % 7, fimS = addDias(d, 6 - dw); if (fimS > R.periodo.fim) fimS = R.periodo.fim;
+        partes.push({ rot: 'Semana ' + k++ + ' (' + d.slice(8) + ' a ' + fimS.slice(8) + ')', de: d, ate: fimS }); d = addDias(fimS, 1);
+      }
+    } else return null;
+    var unidade = t === 'mes' ? 'semana' : 'mês';
+    partes.forEach(function (p) { var rr = R.regs.filter(function (r) { return r.data >= p.de && r.data <= p.ate; }); p.nDias = rr.length; p.vals = CHAVE_SUB.map(function (c) { return rr.reduce(function (a, r) { return a + c[1](r); }, 0); }); });
+    var com = partes.filter(function (p) { return p.nDias; });
+    var totais = CHAVE_SUB.map(function (c, i) { return partes.reduce(function (a, p) { return a + p.vals[i]; }, 0); });
+    return { unidade: unidade, partes: partes, nCom: com.length,
+      total: totais.map(n0), media: totais.map(function (v) { return com.length ? n1(v / com.length) : '—'; }),
+      moda: CHAVE_SUB.map(function (c, i) { return modaDe(com.map(function (p) { return p.vals[i]; })); }) };
   }
   function barra(rot, v, max, cor, extra) { return '<div class="dnh-barra"><span>' + esc(rot) + '</span><div><i style="width:' + (max ? Math.max(1, Math.round(v / max * 100)) : 0) + '%;background:' + (cor || 'var(--azul)') + '"></i></div><b>' + n0(v) + '</b>' + (extra ? '<em>' + extra + '</em>' : '') + '</div>'; }
   function kpi(v, rot, cor) { return '<div class="dnh-kpi" style="--cor:' + (cor || 'var(--azul)') + '"><b>' + v + '</b><span>' + esc(rot) + '</span></div>'; }
@@ -442,6 +519,23 @@
     h += '<div class="dnh-kpis">' + kpi(n0(T.urg.observados), 'Doentes observados nas urgências', '#1A56DB') + kpi(n0(T.urg.internamentos), 'Internamentos', '#7C3AED') + kpi(n0(T.urg.obitos), 'Óbitos nas urgências', '#B91C1C') +
       kpi(pct(T.urg.obitos, T.urg.observados), 'Mortalidade nas urgências', '#B91C1C') + kpi(n0(R.exLab + R.exImg), 'Exames (laboratório + imagiologia)', '#0EA5E9') + kpi(n0(R.cirurgias), 'Grandes cirurgias', '#059669') +
       kpi(n1(R.uciOcupMedia) + '%', 'Ocupação média da UCI', '#D97706') + kpi(n0(T.ce.realizadas), 'Consultas externas realizadas', '#0F766E') + '</div>';
+    // Indicadores: total, média, moda, mínimo e máximo
+    h += '<section class="dnh-sec"><h3>Indicadores <small>total, percentagem, média por dia, moda, mínimo e máximo</small></h3>' +
+      '<p class="dnh-nota">Média e moda calculadas sobre os ' + R.nDias + ' dia(s) com boletim. Moda = valor diário que mais se repete (entre parênteses, quantas vezes); «Sem moda» quando nenhum valor se repete. Existências, camas, vagas, salas, médicos e consultórios não se somam (—).</p>' +
+      '<div class="dnh-tab-wrap"><table class="dnh-tab dnh-ind"><thead><tr><th>Indicador</th><th class="n">Total</th><th class="n">%</th><th class="n">Média/dia</th><th class="n">Moda</th><th class="n">Mínimo</th><th class="n">Máximo</th></tr></thead><tbody>' +
+      R.ind.map(function (g) {
+        return '<tr class="grupo"><td colspan="7">' + esc(g.g) + '</td></tr>' + g.linhas.map(function (l) {
+          return '<tr' + (l.total ? ' class="tot"' : '') + '><td>' + esc(l.rot) + '</td><td class="n"><b>' + l.totalTxt + '</b></td><td class="n">' + (l.pctTxt || '') + '</td><td class="n">' + l.mediaTxt + '</td><td class="n">' + esc(l.moda) + '</td><td class="n">' + l.minTxt + '</td><td class="n">' + l.maxTxt + '</td></tr>';
+        }).join('');
+      }).join('') + '</tbody></table></div></section>';
+    if (R.sub) {
+      var S = R.sub, ttl = S.unidade === 'mês' ? 'Mês a mês' : 'Semana a semana';
+      h += '<section class="dnh-sec"><h3>' + ttl + ' <small>total, média por ' + S.unidade + ' e moda (' + S.nCom + ' ' + (S.unidade === 'mês' ? 'mês(es)' : 'semana(s)') + ' com boletim)</small></h3><div class="dnh-tab-wrap"><table class="dnh-tab dnh-ind"><thead><tr><th>' + (S.unidade === 'mês' ? 'Mês' : 'Semana') + '</th><th class="n">Dias</th>' + CHAVE_SUB.map(function (c) { return '<th class="n">' + esc(c[0]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        S.partes.map(function (p) { return '<tr' + (p.nDias ? '' : ' class="sem"') + '><td>' + esc(p.rot) + '</td><td class="n">' + p.nDias + '</td>' + p.vals.map(function (v) { return '<td class="n">' + (p.nDias ? n0(v) : '—') + '</td>'; }).join('') + '</tr>'; }).join('') +
+        '</tbody><tfoot><tr><td>Total</td><td class="n">' + R.nDias + '</td>' + S.total.map(function (v) { return '<td class="n">' + v + '</td>'; }).join('') + '</tr>' +
+        '<tr><td>Média por ' + S.unidade + '</td><td></td>' + S.media.map(function (v) { return '<td class="n">' + v + '</td>'; }).join('') + '</tr>' +
+        '<tr><td>Moda</td><td></td>' + S.moda.map(function (v) { return '<td class="n">' + esc(v) + '</td>'; }).join('') + '</tr></tfoot></table></div></section>';
+    }
     // Urgências
     h += '<section class="dnh-sec"><h3>Urgências</h3><div class="dnh-tab-wrap"><table class="dnh-tab"><thead><tr><th>Existência inicial</th><th>Observados</th><th>Transf. recebidas</th><th>Óbitos</th><th>Transf. efectuadas</th><th>Internamentos</th><th>Existência final</th></tr></thead><tbody><tr><td>' +
       [R.urgExistIni, T.urg.observados, T.urg.transfRec, T.urg.obitos, T.urg.transfEfec, T.urg.internamentos, R.urgExistFim].map(n0).join('</td><td>') + '</td></tr><tr class="media"><td>Média/dia</td><td>' +
@@ -583,29 +677,46 @@
       y = pdf.kv(y, [['Observados (urgências)', n0(T.urg.observados)], ['Internamentos', n0(T.urg.internamentos)], ['Óbitos (urgências)', n0(T.urg.obitos) + ' · ' + pct(T.urg.obitos, T.urg.observados)]]);
       y = pdf.kv(y, [['Exames laboratório', n0(R.exLab)], ['Exames imagiologia', n0(R.exImg)], ['Grandes cirurgias', n0(R.cirurgias)]]);
       y = pdf.kv(y, [['Ocupação média UCI', n1(R.uciOcupMedia) + '%'], ['Óbitos UCI', n0(R.uciObitos)], ['Consultas externas realizadas', n0(T.ce.realizadas)]]);
-      y = pdf.secT(y, '1. Urgências');
+      var ns = 0, sx = function () { return (++ns) + '. '; };
+      y = pdf.secT(y, sx() + 'Indicadores — total, média por dia, moda, mínimo e máximo');
+      y = pdf.txt(y, ' ', 'Média e moda sobre os ' + R.nDias + ' dia(s) com boletim. Moda = valor diário que mais se repete (vezes entre parênteses). Existências, camas, vagas, salas, médicos e consultórios não se somam (-).');
+      R.ind.forEach(function (g) {
+        y = pdf.tabela(y, [g.g, 'Total', '%', 'Média/dia', 'Moda', 'Mín.', 'Máx.'], [CW - 116, 22, 16, 20, 32, 13, 13],
+          g.linhas.map(function (l) { return [l.rot, l.totalTxt, l.pctTxt || '', l.mediaTxt, l.moda, l.minTxt, l.maxTxt]; }));
+      });
+      if (R.sub) {
+        var S = R.sub;
+        y = pdf.secT(y, sx() + (S.unidade === 'mês' ? 'Mês a mês' : 'Semana a semana') + ' — total, média por ' + S.unidade + ' e moda');
+        var lw = (CW - 34) / CHAVE_SUB.length;
+        var CURTO = ['Obs.', 'Int.', 'Óbit.', 'Tri.', 'Lab.', 'Img.', 'Cir.', 'UCI', 'C.E.'];
+        y = pdf.tabela(y, [S.unidade === 'mês' ? 'Mês' : 'Semana'].concat(CURTO), [34].concat(CHAVE_SUB.map(function () { return lw; })),
+          S.partes.map(function (p, i) { return [(S.unidade === 'mês' ? p.rot : 'S' + (i + 1) + ' ' + p.de.slice(8) + '-' + p.ate.slice(8)) + ' (' + p.nDias + 'd)'].concat(p.vals.map(function (v) { return p.nDias ? n0(v) : '-'; })); })
+            .concat([['TOTAL'].concat(S.total), ['MÉDIA/' + S.unidade.toUpperCase()].concat(S.media), ['MODA'].concat(S.moda)]));
+        y = pdf.txt(y, ' ', 'Obs. = observados nas urgências · Int. = internamentos · Óbit. = óbitos nas urgências · Tri. = triados · Lab. / Img. = exames de laboratório / imagiologia · Cir. = grandes cirurgias · UCI = admitidos na UCI · C.E. = consultas externas realizadas.');
+      }
+      y = pdf.secT(y, sx() + 'Urgências');
       y = pdf.tabela(y, ['Exist. inicial', 'Observados', 'Transf. rec.', 'Óbitos', 'Transf. efect.', 'Internam.', 'Exist. final'], [26, 26, 26, 24, 28, 26, CW - 156],
         [[R.urgExistIni, T.urg.observados, T.urg.transfRec, T.urg.obitos, T.urg.transfEfec, T.urg.internamentos, R.urgExistFim].map(n0),
          ['Média/dia', n1(R.media(T.urg.observados)), n1(R.media(T.urg.transfRec)), n1(R.media(T.urg.obitos)), n1(R.media(T.urg.transfEfec)), n1(R.media(T.urg.internamentos)), '']]);
-      y = pdf.secT(y, '2. Triagem de Manchester');
+      y = pdf.secT(y, sx() + 'Triagem de Manchester');
       y = pdf.tabela(y, ['Categoria', 'Doentes', '% dos triados'], [CW - 60, 30, 30], SEC.triagem.campos.map(function (c) { return [c[1], n0(T.triagem[c[0]]), pct(T.triagem[c[0]], R.triados)]; }).concat([['TOTAL TRIADOS', n0(R.triados), '100%']]));
-      y = pdf.secT(y, '3. Patologias mais frequentes');
+      y = pdf.secT(y, sx() + 'Patologias mais frequentes');
       var totP = R.patologias.reduce(function (a, p) { return a + p.n; }, 0);
       y = R.patologias.length ? pdf.tabela(y, ['Nº', 'Patologia', 'Casos', '%'], [10, CW - 70, 30, 30], R.patologias.map(function (p, i) { return [String(i + 1), p.nome, n0(p.n), pct(p.n, totP)]; })) : pdf.txt(y, ' ', 'Sem patologias registadas.');
-      y = pdf.secT(y, '4. Laboratório e Imagiologia na urgência');
+      y = pdf.secT(y, sx() + 'Laboratório e Imagiologia na urgência');
       y = pdf.tabela(y, ['Exame', 'Total', '% ', 'Média/dia'], [CW - 90, 30, 30, 30], SEC.lab.campos.map(function (c) { return ['Lab. · ' + c[1], n0(T.lab[c[0]]), pct(T.lab[c[0]], R.exLab), n1(R.media(T.lab[c[0]]))]; }).concat([['TOTAL LABORATÓRIO', n0(R.exLab), '100%', n1(R.media(R.exLab))]])
         .concat(SEC.img.campos.map(function (c) { return ['Imag. · ' + c[1], n0(T.img[c[0]]), pct(T.img[c[0]], R.exImg), n1(R.media(T.img[c[0]]))]; })).concat([['TOTAL IMAGIOLOGIA', n0(R.exImg), '100%', n1(R.media(R.exImg))]]));
-      y = pdf.secT(y, '5. UCI');
+      y = pdf.secT(y, sx() + 'UCI');
       y = pdf.tabela(y, ['Indicador', 'Valor'], [CW - 40, 40], [['Existência inicial', n0(R.uciExistIni)], ['Admitidos', n0(T.uci.admitidos)], ['Transferência interna', n0(T.uci.transfInterna)], ['Óbitos < 48h', n0(T.uci.obitosMenos48)], ['Óbitos > 48h', n0(T.uci.obitosMais48)], ['Transferência externa', n0(T.uci.transfExterna)], ['Existência final', n0(R.uciExistFim)], ['Nº de camas', n0(R.uciCamas)], ['Ocupação média', n1(R.uciOcupMedia) + '%'], ['Máximo de doentes a aguardar vaga', n0(R.aguardamMax)]]);
-      y = pdf.secT(y, '6. Bloco operatório, sangue e consultas externas');
+      y = pdf.secT(y, sx() + 'Bloco operatório, sangue e consultas externas');
       y = pdf.tabela(y, ['Indicador', 'Valor'], [CW - 50, 50], [['Grandes cirurgias urgentes', n0(T.cir.urgentes)], ['Grandes cirurgias electivas', n0(T.cir.electivas)], ['Salas operatórias funcionais (média)', n1(R.salasMedia)], ['Hemotransfusões solicitadas / realizadas', n0(T.hemo.solicitado) + ' / ' + n0(T.hemo.realizado)], ['Doações realizadas / rejeitadas', n0(T.doacoes.realizadas) + ' / ' + n0(T.doacoes.rejeitadas)], ['Dadores familiares / voluntários', n0(T.dadores.familiares) + ' / ' + n0(T.dadores.voluntarios)],
         ['Consultas agendadas / realizadas', n0(T.ce.agendadas) + ' / ' + n0(T.ce.realizadas) + ' (' + pct(T.ce.realizadas, T.ce.agendadas) + ')'], ['Consultas canceladas', n0(T.ce.canceladas)], ['Doentes ausentes', n0(T.ce.ausentes)]]);
       if (R.nDias > 1) {
-        y = pdf.secT(y, '7. Dia a dia');
+        y = pdf.secT(y, sx() + 'Dia a dia');
         y = pdf.tabela(y, ['Data', 'Observ.', 'Internam.', 'Óbitos', 'UCI', 'Lab.', 'Imag.', 'Cirurg.', 'Consult.'], [24, 20, 20, 18, 20, 20, 20, 20, CW - 162],
           R.regs.map(function (r) { return [fmtD(r.data), n0(r.urg.observados), n0(r.urg.internamentos), n0(r.urg.obitos), n0(uciExistAct(r.uci)) + '/' + n0(r.uci.camas), n0(soma(r.lab, SEC.lab.campos)), n0(soma(r.img, SEC.img.campos)), n0(num(r.cir.urgentes) + num(r.cir.electivas)), n0(r.ce.realizadas)]; }));
       }
-      if (R.ocorrencias.length) { y = pdf.secT(y, (R.nDias > 1 ? '8' : '7') + '. Ocorrências / constrangimentos'); y = pdf.tabela(y, ['Data', 'Ocorrência'], [24, CW - 24], R.ocorrencias.map(function (o) { return [fmtD(o[0]), o[1]]; })); }
+      if (R.ocorrencias.length) { y = pdf.secT(y, sx() + 'Ocorrências / constrangimentos'); y = pdf.tabela(y, ['Data', 'Ocorrência'], [24, CW - 24], R.ocorrencias.map(function (o) { return [fmtD(o[0]), o[1]]; })); }
       pdf.rodape();
       d.save('Relatorio_DNH_' + R.periodo.tipo + '_' + R.periodo.inicio + '_a_' + R.periodo.fim + '.pdf');
       toast('✓ PDF do relatório gerado.', 'ok');
@@ -622,7 +733,11 @@
     carregar.then(function () {
       var R = ultimoRelatorio, T = R.T, p = new window.PptxGenJS(); p.layout = 'LAYOUT_WIDE'; p.author = SERVICO; p.title = 'DNH — ' + R.periodo.label;
       var C = { nv: '0B1730', bl: '1A56DB', cy: '0EA5E9', cyl: '22D3EE', gr: '059669', am: 'D97706', pu: '7C3AED', rd: 'B91C1C', tx: '0F172A', tx3: '64748B', br: 'E2E8F0', card: 'F8FAFD' };
-      var W = 13.333, H = 7.5, FONTE = 'Segoe UI', total = 8, n = 0;
+      var W = 13.333, H = 7.5, FONTE = 'Segoe UI', n = 0;
+      // Tabela dos indicadores repartida por diapositivos (cabeçalhos de grupo incluídos).
+      var linhasInd = []; R.ind.forEach(function (g) { linhasInd.push({ g: g.g }); g.linhas.forEach(function (l) { linhasInd.push(l); }); });
+      var paginasInd = [], POR = 16; for (var pi = 0; pi < linhasInd.length; pi += POR) paginasInd.push(linhasInd.slice(pi, pi + POR));
+      var total = 8 + paginasInd.length + (R.sub ? 1 : 0);
       var lg = (window.ZeloPDF && ZeloPDF.LOGO) || null;
       function rodape(s) { n++; if (lg) s.addImage({ data: lg, x: 0.55, y: H - 0.5, w: 0.26, h: 0.26 }); s.addText(SERVICO + ' · Hospital do Prenda', { x: 0.9, y: H - 0.52, w: 9, h: 0.3, fontFace: FONTE, fontSize: 10, bold: true, color: C.tx3 }); s.addText(n + ' / ' + total, { x: W - 1.6, y: H - 0.52, w: 1.05, h: 0.3, fontFace: 'Consolas', fontSize: 10, color: C.tx3, align: 'right' }); }
       function cab(s, eb, t) { s.background = { color: 'FFFFFF' }; s.addShape(p.ShapeType.rect, { x: 0, y: 0, w: W, h: 0.12, fill: { color: C.bl }, line: { color: C.bl } }); s.addText(eb.toUpperCase(), { x: 0.6, y: 0.32, w: 10, h: 0.32, fontFace: 'Consolas', fontSize: 12, bold: true, color: C.bl, charSpacing: 3 }); s.addText(t, { x: 0.6, y: 0.62, w: 12, h: 0.7, fontFace: FONTE, fontSize: 28, bold: true, color: C.tx }); s.addText(R.periodo.label + ' · ' + R.nDias + ' dia(s) com boletim', { x: 0.6, y: 1.36, w: 12, h: 0.36, fontFace: FONTE, fontSize: 13, color: '334155' }); }
@@ -642,6 +757,29 @@
       cartoes(s, 3.2, [[n0(R.exLab + R.exImg), 'Exames lab. + imagiologia', C.cy], [n0(R.cirurgias), 'Grandes cirurgias', C.gr], [n1(R.uciOcupMedia) + '%', 'Ocupação média da UCI', C.am], [n0(T.ce.realizadas), 'Consultas externas realizadas', '0F766E']]);
       if (R.nDias > 1) bar(s, 0.5, 4.35, 12.3, 2.45, R.regs.map(function (r) { return fmtD(r.data).slice(0, 5); }), R.regs.map(function (r) { return num(r.urg.observados); }), C.bl);
       rodape(s);
+      // Indicadores: total, média, moda, mínimo, máximo
+      paginasInd.forEach(function (pag, ip) {
+        s = p.addSlide(); cab(s, 'Indicadores' + (paginasInd.length > 1 ? ' · ' + (ip + 1) + '/' + paginasInd.length : ''), 'Total, média por dia e moda de cada indicador');
+        var cabT = ['Indicador', 'Total', '%', 'Média/dia', 'Moda', 'Mínimo', 'Máximo'].map(function (t, i) { return { text: t, options: { bold: true, color: 'FFFFFF', fill: { color: C.bl }, align: i ? 'right' : 'left' } }; });
+        var rows = [cabT].concat(pag.map(function (l) {
+          if (l.g) return [{ text: l.g, options: { colspan: 7, bold: true, color: C.bl, fill: { color: 'E8EFFC' } } }];
+          var o = { align: 'right', bold: !!l.total };
+          return [{ text: l.rot, options: { bold: !!l.total } }, { text: l.totalTxt, options: { align: 'right', bold: true } }, { text: l.pctTxt || '', options: o }, { text: l.mediaTxt, options: o }, { text: l.moda, options: o }, { text: l.minTxt, options: o }, { text: l.maxTxt, options: o }];
+        }));
+        s.addTable(rows, { x: 0.6, y: 1.85, w: 12.1, colW: [4.3, 1.3, 1.0, 1.4, 2.1, 1.0, 1.0], fontFace: FONTE, fontSize: 11, color: C.tx, border: { type: 'solid', pt: 0.5, color: C.br }, rowH: 0.27 });
+        if (ip === paginasInd.length - 1) s.addText('Média e moda sobre os ' + R.nDias + ' dia(s) com boletim · Moda = valor diário mais repetido (vezes) · Existências, camas e salas não se somam (—)', { x: 0.6, y: H - 0.85, w: 12.1, h: 0.3, fontFace: FONTE, fontSize: 9.5, italic: true, color: C.tx3 });
+        rodape(s);
+      });
+      if (R.sub) {
+        var S = R.sub;
+        s = p.addSlide(); cab(s, S.unidade === 'mês' ? 'Mês a mês' : 'Semana a semana', 'Total, média por ' + S.unidade + ' e moda');
+        var hd = [S.unidade === 'mês' ? 'Mês' : 'Semana', 'Dias'].concat(CHAVE_SUB.map(function (c) { return c[0]; })).map(function (t, i) { return { text: t, options: { bold: true, color: 'FFFFFF', fill: { color: C.bl }, align: i ? 'right' : 'left' } }; });
+        var corpo = S.partes.map(function (pp) { return [pp.rot, String(pp.nDias)].concat(pp.vals.map(function (v) { return pp.nDias ? n0(v) : '—'; })).map(function (t, i) { return { text: t, options: { align: i ? 'right' : 'left', color: pp.nDias ? C.tx : C.tx3 } }; }); });
+        var rodT = [['Total', String(R.nDias)].concat(S.total), ['Média por ' + S.unidade, ''].concat(S.media), ['Moda', ''].concat(S.moda)].map(function (r) { return r.map(function (t, i) { return { text: t, options: { bold: true, align: i ? 'right' : 'left', fill: { color: 'F1F5F9' } } }; }); });
+        var nl = S.partes.length + 4, fs = nl > 14 ? 9.5 : 11;
+        s.addTable([hd].concat(corpo, rodT), { x: 0.6, y: 1.85, w: 12.1, colW: [2.2, 0.7].concat(CHAVE_SUB.map(function () { return 9.2 / CHAVE_SUB.length; })), fontFace: FONTE, fontSize: fs, color: C.tx, border: { type: 'solid', pt: 0.5, color: C.br }, rowH: Math.min(0.3, 4.9 / nl) });
+        rodape(s);
+      }
       // 3 urgências e triagem
       s = p.addSlide(); cab(s, 'Banco de urgência', 'Doentes e Triagem de Manchester');
       bar(s, 0.5, 1.95, 6.2, 4.85, ['Observados', 'Transf. recebidas', 'Óbitos', 'Transf. efectuadas', 'Internamentos'], [T.urg.observados, T.urg.transfRec, T.urg.obitos, T.urg.transfEfec, T.urg.internamentos], C.bl);
