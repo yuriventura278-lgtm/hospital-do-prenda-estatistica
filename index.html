@@ -4,7 +4,7 @@
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
 <script>window.ZELO_ESPERA_MODO='entrada';</script>
-<script src="zelo_espera.js?v=14"></script>
+<script src="zelo_espera.js?v=15"></script>
 <script defer src="zelo_cabecalho.js?v=2"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1"/>
@@ -19,9 +19,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap"></noscript>
 <link rel="stylesheet" href="zelo_tokens.css">
-<script>/* Gráficos: a biblioteca chega sem atrasar a abertura da página; quem desenha espera por ela. */
-window.__zeloChart = new Promise(function(r){ window.__zeloChartOk = r; });</script>
-<script async src="chart.umd.min.js" onload="__zeloChartOk()" onerror="__zeloChartOk()"></script>
+<script>/* Gráficos: a página inicial já não tem gráficos próprios (estão no painel,
+   que carrega a sua biblioteca) — não se descarregam aqui os 200 KB do Chart.js. */
+window.__zeloChart = Promise.resolve();</script>
 <style>
 :root{
   --nv:var(--zelo-accent-ink, #16222F);--nv2:var(--zelo-accent-dark, #2B415E);--nv3:var(--zelo-accent, #3E5C87);
@@ -905,7 +905,7 @@ html:not([data-zelo-theme="dark"]) .zr-versao{background:transparent !important;
   #zeloAuthGate .zag-processo{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;flex-direction:column;align-items:center;gap:18px;
     width:min(360px,calc(100% - 32px));padding:34px 26px 24px;border-radius:22px;text-align:center;color:#fff;
     background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(26px) saturate(1.35);backdrop-filter:blur(26px) saturate(1.35);
-    border:1.5px solid rgba(210,228,255,.45);box-shadow:0 30px 80px -30px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.25);animation:zagProcEntra .35s ease both;}
+    border:0;box-shadow:0 30px 80px -30px rgba(0,0,0,.65);animation:zagProcEntra .35s ease both;}
   @keyframes zagProcEntra{from{opacity:0;transform:translate(-50%,-46%) scale(.97);}to{opacity:1;transform:translate(-50%,-50%);}}
   #zeloAuthGate .zag-circulo{position:relative;width:116px;height:116px;display:flex;align-items:center;justify-content:center;}
   #zeloAuthGate .zag-circulo svg{position:absolute;inset:0;width:100%;height:100%;}
@@ -953,7 +953,11 @@ html body #zeloAuthGate .zag-foto{filter:none !important;}
 html body #zeloAuthGate .zag-sombra{background:linear-gradient(180deg,rgba(2,11,36,.35),rgba(2,11,36,.55)) !important;}
 html body #zeloAuthGate .zag-cartao{max-width:660px !important;width:100%;}
 html body #zeloAuthGate .zag-vidro{background:rgba(255,255,255,.14) !important;-webkit-backdrop-filter:blur(26px) saturate(1.35) !important;backdrop-filter:blur(26px) saturate(1.35) !important;
-  border:1.5px solid rgba(210,228,255,.55) !important;border-radius:18px !important;padding:38px 48px 30px !important;box-shadow:0 30px 80px -30px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.25) !important;}
+  border:0 !important;border-radius:18px !important;padding:38px 48px 30px !important;box-shadow:0 30px 80px -30px rgba(0,0,0,.65) !important;}
+/* o cartão entra da esquerda para o centro (ao abrir e quando volta depois de processar) */
+html body #zeloAuthGate:not(.zag-intro):not(.zag-processa) .zag-vidro{animation:zagDaEsquerda .9s cubic-bezier(.16,.84,.24,1) backwards;}
+@keyframes zagDaEsquerda{from{transform:translateX(-110vw);opacity:.2;}60%{opacity:1;}to{transform:none;opacity:1;}}
+@media(prefers-reduced-motion:reduce){ html body #zeloAuthGate .zag-vidro{animation:none !important;} }
 html body #zeloAuthGate .zag-vidro > *{max-width:400px;margin-left:auto !important;margin-right:auto !important;}
 html body #zeloAuthGate .zag-form-inner{max-width:430px !important;margin-left:auto !important;margin-right:auto !important;}
 html body #zeloAuthGate .zag-brand-row{justify-content:center !important;text-align:left;}
@@ -961,7 +965,8 @@ html body #zeloAuthGate .zag-saud,html body #zeloAuthGate .zag-dia{text-align:ce
 html body #zeloAuthGate .zag-title{text-align:center !important;text-transform:uppercase !important;font-weight:300 !important;letter-spacing:.16em !important;font-size:1.65rem !important;margin-top:18px !important;}
 html body #zeloAuthGate .zag-sub{text-align:center !important;color:rgba(255,255,255,.78) !important;font-size:.9rem !important;}
 html body #zeloAuthGate label{font-weight:500 !important;font-size:.8rem !important;color:rgba(255,255,255,.85) !important;}
-html body #zeloAuthGate input:not([type=checkbox]){height:46px;border-radius:10px !important;background:rgba(255,255,255,.22) !important;border:1px solid rgba(255,255,255,.18) !important;color:#fff !important;}
+html body #zeloAuthGate input:not([type=checkbox]){height:46px;border-radius:10px !important;background:rgba(255,255,255,.22) !important;border:0 !important;color:#fff !important;}
+html body #zeloAuthGate input:not([type=checkbox]):focus{outline:none !important;background:rgba(255,255,255,.3) !important;box-shadow:0 0 0 3px rgba(125,211,252,.6) !important;}
 html body #zeloAuthGate input::placeholder{color:rgba(255,255,255,.6) !important;}
 html body #zeloAuthGate .zaf-icon,html body #zeloAuthGate .zaf-toggle{color:rgba(255,255,255,.8) !important;}
 html body #zeloAuthGate .zaf-row label,html body #zeloAuthGate .zaf-row a{font-size:.84rem !important;color:rgba(255,255,255,.85) !important;font-weight:500 !important;}
@@ -1117,6 +1122,8 @@ html body #zeloAuthGate #zeloAuthBtn,html body #zeloAuthGate #zeloAuthBtn{width:
   ['zeloLangPT','zeloLangEN'].forEach(function(id){ var b=document.getElementById(id); if(b) b.addEventListener('click',function(){ setTimeout(saudar,30); }); });
   var cv=document.getElementById('zagRede'), pai=cv&&cv.parentNode, cx=cv&&cv.getContext&&cv.getContext('2d'), P=[];
   if(!cx) return;
+  // Escondida no desenho actual: não gastar processador a desenhá-la a cada fotograma.
+  if(getComputedStyle(cv).display === 'none' || !cv.offsetParent){ var vig=setInterval(function(){ if(!document.body.contains(g)){ clearInterval(rel); clearInterval(vig); } },3000); return; }
   var calmo=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   function tam(){ cv.width=pai.clientWidth; cv.height=pai.clientHeight; P=[]; for(var i=0;i<38;i++) P.push({x:Math.random()*cv.width,y:Math.random()*cv.height,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3}); }
   tam(); window.addEventListener('resize',tam);

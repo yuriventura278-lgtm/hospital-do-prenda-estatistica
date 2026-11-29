@@ -139,7 +139,34 @@
     '.ze-faixa .ze-btn{padding:6px 12px;font-size:.76rem;margin-left:auto;white-space:nowrap;}',
     '.ze-faixa .ze-btn.pri{background:#1F2F45;color:#fff;}',
     '.ze-sinal{display:inline-flex;gap:2px;align-items:flex-end;height:15px;}',
-    '.ze-sinal i{width:3px;background:#D97706;border-radius:1px;} .ze-sinal i:nth-child(1){height:5px} .ze-sinal i:nth-child(2){height:9px;opacity:.35} .ze-sinal i:nth-child(3){height:14px;opacity:.35}'
+    '.ze-sinal i{width:3px;background:#D97706;border-radius:1px;} .ze-sinal i:nth-child(1){height:5px} .ze-sinal i:nth-child(2){height:9px;opacity:.35} .ze-sinal i:nth-child(3){height:14px;opacity:.35}',
+    // ── Igual ao processamento do ecrã de entrada (login): a fotografia da
+    //    equipa ao fundo, um cartão de vidro ao centro com o anel duplo à volta
+    //    do logótipo, a mensagem e (quando há) a percentagem pequena. ──
+    '.ze-escura{background:#04122B;}',
+    '.ze-escura::before{inset:0;background:url(icons/login_equipa2.webp) center 22%/cover no-repeat,#04122B;filter:none;}',
+    '.ze-escura::after{background:linear-gradient(180deg,rgba(2,11,36,.35),rgba(2,11,36,.6));}',
+    '@media(max-width:760px){.ze-escura::before{background-position:30% center;}}',
+    '.ze-centro,.ze-caixa{position:relative;width:min(360px,calc(100vw - 32px));padding:34px 26px 24px;border-radius:22px;text-align:center;color:#fff;',
+    '  background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(26px) saturate(1.35);backdrop-filter:blur(26px) saturate(1.35);border:0;',
+    '  box-shadow:0 30px 80px -30px rgba(0,0,0,.65);animation:zeEntra .35s ease both;}',
+    '@keyframes zeEntra{from{opacity:0;transform:translateY(8px) scale(.97);}to{opacity:1;transform:none;}}',
+    '.ze-centro > .ze-logo,.ze-caixa > .ze-logo{display:none;}',
+    '.ze-anel,.ze-anel.ze-indet{width:116px;height:116px;margin:0 auto 26px;}',
+    '.ze-anel .ze-pista,.ze-anel .ze-arco{stroke-width:6.5;}',
+    '.ze-escura .ze-pista{stroke:rgba(255,255,255,.14);}',
+    '.ze-anel::before{content:"";position:absolute;inset:14px;border-radius:50%;border:3px solid transparent;border-top-color:rgba(125,211,252,.6);animation:zeGira 1.9s linear infinite reverse;}',
+    '.ze-anel .ze-brilho{display:none;}',
+    '.ze-anel .ze-logo-in{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:15px;background:#fff;padding:6px;object-fit:contain;',
+    '  box-shadow:0 0 0 6px rgba(125,211,252,.14),0 10px 30px -10px rgba(0,0,0,.6);animation:zePulso 1.8s ease-in-out infinite;}',
+    '@keyframes zePulso{0%,100%{box-shadow:0 0 0 6px rgba(125,211,252,.14),0 10px 30px -10px rgba(0,0,0,.6);}50%{box-shadow:0 0 0 12px rgba(125,211,252,.06),0 10px 30px -10px rgba(0,0,0,.6);}}',
+    '.ze-num{inset:auto 0 auto 0;top:100%;margin-top:6px;flex-direction:row;gap:6px;}',
+    '.ze-num b{font-size:.78rem;font-weight:700;letter-spacing:0;opacity:.85;} .ze-num small{display:none;}',
+    '.ze-ok .ze-num b{font-size:.78rem;}',
+    '.ze-msg{margin-top:4px;font-size:1.02rem;text-shadow:0 1px 8px rgba(0,0,0,.35);}',
+    '.ze-det{font-size:.8rem;opacity:.85;}',
+    '.ze-passos{gap:8px;margin-top:16px;} .ze-passos i{width:44px;height:4px;background:rgba(255,255,255,.22);} .ze-passos i.ok{background:#7DD3FC;}',
+    '@media(prefers-reduced-motion:reduce){.ze-anel::before{animation-duration:3s;}.ze-anel .ze-logo-in{animation:none;}}',
   ].join('\n');
   var st = document.createElement('style');
   st.id = 'ze-estilos';
@@ -181,6 +208,9 @@
     svg.appendChild(pista); svg.appendChild(arco);
     wrap.appendChild(svg);
     wrap.appendChild(el('div', 'ze-brilho'));
+    // logótipo dentro do anel (igual ao processamento do login)
+    var logoIn = el('img', 'ze-logo-in'); logoIn.src = LOGO_ZELO; logoIn.alt = ''; logoIn.onerror = function () { logoIn.style.display = 'none'; };
+    wrap.appendChild(logoIn);
     var num = el('div', 'ze-num', '<b>0%</b><small></small>');
     num.querySelector('small').textContent = rotulo || '';
     wrap.appendChild(num);
