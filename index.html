@@ -899,11 +899,6 @@ html:not([data-zelo-theme="dark"]) .zr-versao{background:transparent !important;
   #zeloAuthGate .zag-sombra{transition:opacity .9s ease;}
   #zeloAuthGate .zag-form-panel,#zeloAuthGate .zag-brand{transition:opacity .6s ease,transform .6s ease,visibility .6s;}
   #zeloAuthGate.zag-intro .zag-foto{filter:none !important;}
-  /* Abertura em puzzle: enquanto as peças entram, a fotografia de base fica escondida */
-  #zeloAuthGate .zag-puzzle{position:absolute;z-index:2;pointer-events:none;}
-  #zeloAuthGate .zag-peca{position:absolute;background-repeat:no-repeat;will-change:transform,opacity;backface-visibility:hidden;}
-  #zeloAuthGate.zag-montar .zag-foto{opacity:0 !important;transition:none !important;}
-  #zeloAuthGate.zag-montar .zag-foto-fundo{opacity:0 !important;}
   #zeloAuthGate.zag-intro .zag-sombra{opacity:0 !important;}
   #zeloAuthGate.zag-intro .zag-form-panel,#zeloAuthGate.zag-processa .zag-form-panel{opacity:0 !important;transform:translateY(16px);visibility:hidden;pointer-events:none;}
   #zeloAuthGate.zag-intro .zag-brand{opacity:0 !important;}
@@ -1085,7 +1080,7 @@ html:not([data-zelo-theme="dark"]) .zr-versao{background:transparent !important;
 <script src="zelo_loading.js"></script>
 <script src="zelo_servicos_menu.js?v=8"></script>
 <script>
-/* Entrada: abertura (a fotografia monta-se como um puzzle, fica nítida e depois desfoca) e círculo a processar enquanto o login processa.
+/* Entrada: abertura (2 s de fotografia nítida) e círculo a processar enquanto o login processa.
    Só lê o estado do formulário (botão ocupado / «A carregar…»): não muda o login. */
 (function(){
   var g = document.getElementById('zeloAuthGate'); if (!g) return;
@@ -1093,69 +1088,7 @@ html:not([data-zelo-theme="dark"]) .zr-versao{background:transparent !important;
   var ld = document.getElementById('zeloAuthLoading'), ldt = document.getElementById('zeloAuthLoadingTxt'), tx = document.getElementById('zagProcessoTxt');
   var intro = true;
   g.classList.add('zag-intro');
-  var acabou = false;
-  function fimIntro(){
-    if (acabou) return; acabou = true;
-    g.classList.remove('zag-montar');
-    var pz = g.querySelector('.zag-puzzle'); if (pz) pz.remove();
-    intro = false; g.classList.remove('zag-intro'); ver();
-  }
-  setTimeout(fimIntro, 7000);   // segurança: nunca fica preso na abertura
-  montarPuzzle();
-  /* A fotografia entra em peças (como um puzzle) que encaixam no sítio; fica
-     nítida um instante e só depois desfoca e aparece o login. */
-  function montarPuzzle(){
-    var foto = g.querySelector('.zag-foto'), corte = g.querySelector('.zag-foto-corte');
-    var calmo = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!foto || !corte || calmo || !Element.prototype.animate){ setTimeout(fimIntro, 2000); return; }
-    g.classList.add('zag-montar');
-    var cs = getComputedStyle(foto), m = /url\(["']?([^"')]+)["']?\)/.exec(cs.backgroundImage || '');
-    if (!m){ g.classList.remove('zag-montar'); setTimeout(fimIntro, 2000); return; }
-    var img = new Image(), comecou = false;
-    var desistir = setTimeout(function(){ if (!comecou){ comecou = true; g.classList.remove('zag-montar'); setTimeout(fimIntro, 1200); } }, 2500);
-    img.onload = function(){ if (comecou) return; comecou = true; clearTimeout(desistir); pecas(img, foto, corte, m[1]); };
-    img.onerror = function(){ if (comecou) return; comecou = true; clearTimeout(desistir); g.classList.remove('zag-montar'); setTimeout(fimIntro, 1200); };
-    img.src = m[1];
-  }
-  function pecas(img, foto, corte, url){
-    var rf = foto.getBoundingClientRect(), rc = corte.getBoundingClientRect();
-    var W = rf.width, H = rf.height, iw = img.naturalWidth, ih = img.naturalHeight;
-    if (!W || !H || !iw || !ih){ g.classList.remove('zag-montar'); setTimeout(fimIntro, 1200); return; }
-    // mesmo enquadramento da fotografia de base (cover/contain + posição)
-    var cs = getComputedStyle(foto), tam = cs.backgroundSize, esc;
-    if (/contain/.test(tam)) esc = Math.min(W / iw, H / ih); else esc = Math.max(W / iw, H / ih);
-    var dw = iw * esc, dh = ih * esc;
-    var pos = (cs.backgroundPosition || '50% 50%').split(/\s+/);
-    function off(v, livre){ if (/%$/.test(v)) return livre * parseFloat(v) / 100; if (/px$/.test(v)) return parseFloat(v); return livre / 2; }
-    var ox = off(pos[0] || '50%', W - dw), oy = off(pos[1] || '50%', H - dh);
-    var pz = document.createElement('div'); pz.className = 'zag-puzzle';
-    pz.style.cssText = 'left:' + (rf.left - rc.left) + 'px;top:' + (rf.top - rc.top) + 'px;width:' + W + 'px;height:' + H + 'px;';
-    var cols = W < 700 ? 4 : 7, linhas = W < 700 ? 6 : 4, pw = W / cols, ph = H / linhas;
-    var ordem = [];
-    for (var y = 0; y < linhas; y++) for (var x = 0; x < cols; x++) ordem.push([x, y]);
-    ordem.sort(function(){ return Math.random() - .5; });
-    var DUR = 750, ESPALHA = 1400, n = ordem.length;
-    ordem.forEach(function(c, i){
-      var x = c[0], y = c[1], el = document.createElement('div'); el.className = 'zag-peca';
-      el.style.cssText = 'left:' + (x * pw) + 'px;top:' + (y * ph) + 'px;width:' + (Math.ceil(pw) + 1) + 'px;height:' + (Math.ceil(ph) + 1) + 'px;' +
-        'background-image:url("' + url + '");background-size:' + dw + 'px ' + dh + 'px;background-position:' + (ox - x * pw) + 'px ' + (oy - y * ph) + 'px;opacity:0;';
-      pz.appendChild(el);
-      var ang = Math.random() * Math.PI * 2, dist = Math.max(W, H) * (.35 + Math.random() * .3);
-      var dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist, rot = (Math.random() * 60 - 30);
-      el.animate([
-        { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(' + rot + 'deg) scale(.55)', opacity: 0, boxShadow: '0 18px 40px rgba(0,0,0,.55)', outline: '2px solid rgba(255,255,255,.55)' },
-        { opacity: 1, offset: .35 },
-        { transform: 'translate(0,0) rotate(0) scale(1.03)', boxShadow: '0 6px 14px rgba(0,0,0,.35)', outline: '1px solid rgba(255,255,255,.35)', offset: .85 },
-        { transform: 'none', opacity: 1, boxShadow: '0 0 0 rgba(0,0,0,0)', outline: '0 solid rgba(255,255,255,0)' }
-      ], { duration: DUR, delay: (i / n) * ESPALHA, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
-    });
-    corte.appendChild(pz);
-    // montado: a fotografia de base aparece por baixo (nítida, igual) e as peças saem
-    setTimeout(function(){
-      g.classList.remove('zag-montar');
-      setTimeout(fimIntro, 700);
-    }, ESPALHA + DUR + 150);
-  }
+  setTimeout(function(){ intro = false; g.classList.remove('zag-intro'); ver(); }, 2000);
   function ver(){
     var aEntrar = !!(b && b.disabled);
     var aCarregar = !!(ld && getComputedStyle(ld).display !== 'none');
