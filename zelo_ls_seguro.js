@@ -241,6 +241,25 @@
       });
   }
 
+  // ── Cópia inicial: os registos que já estavam no localStorage antes desta
+  // camada existir também passam a ter cópia na IndexedDB (uma vez por
+  // computador, e de novo a cada 7 dias — sem atrasar a abertura da página).
+  var K_COPIA = 'zelo_lsseg_copia_inicial';
+  function copiaInicial() {
+    var ultima = 0; try { ultima = Number(oGet.call(LS, K_COPIA)) || 0; } catch (e) {}
+    if (Date.now() - ultima < 7 * 86400000) return;
+    var nR = oLenDesc && oLenDesc.get ? oLenDesc.get.call(LS) : 0, lote = {}, n = 0;
+    for (var i = 0; i < nR; i++) { var k = oKeyFn.call(LS, i); if (!k || k === K_FORA || k === K_COPIA) continue; var v = oGet.call(LS, k); if (v != null && v.length >= MIN_ESPELHO) { lote[k] = v; n++; } }
+    if (!n) { try { oSet.call(LS, K_COPIA, String(Date.now())); } catch (e) {} return; }
+    idbOp('readwrite', function (st) {
+      Object.keys(lote).forEach(function (k) {
+        var r = st.get(k);
+        r.onsuccess = function () { var a = r.result; if (!a || a.v !== lote[k] || a.apagadoEm) st.put({ v: lote[k], em: Date.now() }, k); };
+      });
+    }).then(function () { if (!idbIndisponivel) { try { oSet.call(LS, K_COPIA, String(Date.now())); } catch (e) {} } });
+  }
+  setTimeout(function () { try { (window.requestIdleCallback || function (f) { f(); })(copiaInicial); } catch (e) {} }, 4000);
+
   // Aviso discreto (os dados estão guardados; só o ecrã precisa de ser atualizado).
   function avisarRecarregar() {
     function mostrar() {
