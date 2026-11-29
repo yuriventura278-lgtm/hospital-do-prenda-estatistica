@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-AO" data-theme="light">
+<head>
+<script src="zelo_ls_seguro.js?v=4"></script>
+<script src="zelo_consumo.js"></script>
+<script src="zelo_espera.js?v=14"></script>
+<script defer src="zelo_cabecalho.js?v=2"></script>
+<script src="zelo_pdf.js"></script>
+<script>document.documentElement.style.visibility='hidden';</script>
+<script>window.ZELO_MODULE='sistemas_independentes';</script>
+<script>window.ZELO_SO_ADMIN=true; // Serviço de Estatística — só administradores</script>
+<script>window.ZELO_ITEM='dnh_boletim';</script>
+<script src="zelo_indexeddb.js"></script>
+<script src="zelo_armazem.js?v=1"></script>
+<script src="zelo_sync.js?v=5"></script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getDatabase, ref, set, get, update, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+  import { firebaseConfig } from './zelo_firebase_config.js';
+  try{
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    window.__fbSet = (path,val)=>set(ref(db,path),val);
+    window.__fbUpdate = (path,val)=>update(ref(db,path),val);
+    window.__fbGet = (path)=>get(ref(db,path)).then(snap=>snap.exists()?snap.val():null);
+    window.__fbListen = (path,cb)=>onValue(ref(db,path),snap=>cb(snap.exists()?snap.val():null));
+    window.__fbReady = true;
+  }catch(e){ window.__fbReady = false; }
+</script>
+<script type="module" src="zelo_pagegate.js"></script>
+<script src="zelo_pagegate_watchdog.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DNH — Boletim Hospitalar 24h · Hospital do Prenda</title>
+<link rel="icon" type="image/png" href="icons/logo.png"/>
+<link rel="stylesheet" href="zelo_tokens.css">
+<style>
+:root{
+  --bg:var(--zelo-bg,#F5F6F8);--surface:var(--zelo-surface,#FFFFFF);--surface2:var(--zelo-surface-2,#ECF0F3);
+  --border:var(--zelo-line,#E3E6EA);--text:var(--zelo-ink,#16232E);--muted:var(--zelo-ink-soft,#55636F);
+  --azul:var(--zelo-accent,#1A56DB);--azul-claro:var(--zelo-accent-soft,#E8EFFC);
+  --ok:#047857;--erro:#B91C1C;--aviso:#B45309;--r:10px;
+}
+[data-theme="dark"]{--bg:#0F1720;--surface:#16212C;--surface2:#1D2A36;--border:#2A3947;--text:#E6EDF3;--muted:#9AAAB8;--azul:#6EA1FF;--azul-claro:#1B2B44}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--zelo-font-body,'Source Sans 3',system-ui,sans-serif);font-size:14px;line-height:1.45}
+.dnh-topo{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border)}
+.dnh-topo-in{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.dnh-marca{display:flex;align-items:center;gap:10px;margin-right:auto}
+.dnh-marca img{width:34px;height:34px;border-radius:8px}
+.dnh-marca b{display:block;font-size:17px;letter-spacing:.3px}
+.dnh-marca span{display:block;font-size:12px;color:var(--muted)}
+.dnh-nav{display:flex;gap:4px;flex-wrap:wrap}
+.dnh-nav button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer}
+.dnh-nav button:hover{background:var(--surface2);color:var(--text)}
+.dnh-nav button.on{background:var(--azul-claro);color:var(--azul)}
+main{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
+.dnh-barra-dia{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:14px;position:sticky;top:62px;z-index:10}
+.dnh-barra-dia input[type=date]{font:inherit;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+.dnh-info{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);margin-right:auto}
+#dnh-estado[data-tipo=ok]{color:var(--ok)} #dnh-estado[data-tipo=pend]{color:var(--aviso)}
+.dnh-btn{border:1px solid var(--azul);background:var(--azul);color:#fff;font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.dnh-btn:hover{filter:brightness(1.08)}
+.dnh-btn.sec{background:var(--surface);color:var(--azul)}
+.dnh-btn.claro{background:#fff;color:#0B1730;border-color:#fff}
+.dnh-btn.sm{padding:4px 10px;font-size:12.5px}
+.dnh-btn.ico{padding:8px 11px}
+.dnh-sec{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:14px;min-width:0}
+.dnh-sec h3{margin:0 0 10px;font-size:15px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.dnh-sec h3 small{font-weight:500;color:var(--muted);font-size:12.5px}
+.dnh-sec.aviso{border-color:#F3C98B;background:color-mix(in srgb,#FEF3C7 40%,var(--surface))}
+.dnh-nota{margin:-4px 0 10px;color:var(--muted);font-size:12.5px}
+.dnh-duas{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dnh-duas>.dnh-sec{margin-bottom:14px}
+.dnh-grid{display:grid;gap:10px}
+.g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)} .g5{grid-template-columns:repeat(5,1fr)} .g6{grid-template-columns:repeat(6,1fr)} .g7{grid-template-columns:repeat(7,1fr)}
+.dnh-campo{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dnh-campo span{font-size:12px;color:var(--muted);font-weight:600;line-height:1.2;min-height:2.4em;display:flex;align-items:flex-end}
+.dnh-campo input,.dnh-sec textarea,.dnh-pat-add input{font:inherit;width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+.dnh-campo input[type=number]{font-size:16px;font-weight:700;text-align:center}
+.dnh-campo input:focus,.dnh-sec textarea:focus,.dnh-pat-add input:focus{outline:2px solid var(--azul);outline-offset:-1px;border-color:var(--azul)}
+.dnh-campo.tri span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--cor);margin-right:6px;border:1px solid rgba(0,0,0,.15);flex:none;align-self:center}
+.dnh-campo.tri input{border-left:5px solid var(--cor)}
+.dnh-campo.total output{display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;padding:6px;border-radius:8px;background:var(--azul-claro);color:var(--azul);min-height:39px}
+#dnh-avisos{border-radius:var(--r);padding:10px 14px;margin-bottom:14px;background:#FEF3C7;color:#78350F;border:1px solid #F3C98B;font-size:13px}
+#dnh-avisos[data-ok="1"]{background:#ECFDF5;color:#065F46;border-color:#A7F3D0}
+#dnh-avisos ul{margin:4px 0 0;padding-left:18px}
+.dnh-tab-wrap{overflow-x:auto}
+.dnh-tab{width:100%;border-collapse:collapse;font-size:13px}
+.dnh-tab th,.dnh-tab td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:left}
+.dnh-tab th{font-size:12px;color:var(--muted);font-weight:700;background:var(--surface2)}
+.dnh-tab .n{text-align:right;font-variant-numeric:tabular-nums}
+.dnh-tab tfoot td{font-weight:700}
+.dnh-tab tr.media td{color:var(--muted);font-style:italic}
+.dnh-tab td input{width:80px;text-align:right;font:inherit;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text)}
+.dnh-tab td.acoes{display:flex;gap:6px;justify-content:flex-end}
+.dnh-x{border:0;background:transparent;color:var(--erro);font-size:18px;cursor:pointer;line-height:1}
+.dnh-pat-add{display:grid;grid-template-columns:1fr 110px auto;gap:8px;margin-top:10px}
+.dnh-acoes-linha{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.dnh-vazio{color:var(--muted);font-style:italic;margin:6px 0}
+.dnh-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:linear-gradient(120deg,#0B1730,#1A3B7A);color:#fff;border-radius:var(--r);padding:20px 22px;margin-bottom:16px}
+.dnh-hero b{display:block;font-size:20px} .dnh-hero span{color:#C7D2E8}
+.dnh-sub{margin:4px 0 10px;font-size:15px}
+.dnh-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.dnh-kpi{background:var(--surface);border:1px solid var(--border);border-left:5px solid var(--cor);border-radius:var(--r);padding:12px 14px}
+.dnh-kpi b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.dnh-kpi span{font-size:12.5px;color:var(--muted)}
+.dnh-barra{display:grid;grid-template-columns:minmax(90px,170px) 1fr 52px 56px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.dnh-barra>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dnh-barra>div{height:12px;background:var(--surface2);border-radius:6px;overflow:hidden}
+.dnh-barra i{display:block;height:100%;border-radius:6px;border:1px solid rgba(0,0,0,.08)}
+.dnh-barra b{text-align:right;font-variant-numeric:tabular-nums} .dnh-barra em{color:var(--muted);font-style:normal;text-align:right;font-size:12px}
+.dnh-chip{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;cursor:pointer;margin:2px}
+.dnh-filtros{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:14px}
+.dnh-filtros label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+.dnh-filtros select,.dnh-filtros input{font:inherit;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+.dnh-r-tit{margin:0 0 12px;font-size:19px} .dnh-r-tit small{color:var(--muted);font-weight:500;font-size:13px}
+.dnh-oco{margin:0;padding-left:18px} .dnh-oco li{margin:4px 0}
+.dnh-rodape-txt{text-align:center;color:var(--muted);font-size:12.5px;margin-top:18px}
+.dnh-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#0F172A;color:#fff;padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:100;max-width:calc(100% - 32px)}
+.dnh-toast.on{opacity:1;transform:translateX(-50%)} .dnh-toast.ok{background:#065F46} .dnh-toast.erro{background:#991B1B}
+@media (max-width:1000px){.g6,.g7{grid-template-columns:repeat(4,1fr)} .g5{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:760px){.dnh-duas{grid-template-columns:1fr}.g3,.g4,.g5,.g6,.g7{grid-template-columns:repeat(2,1fr)}.dnh-barra-dia{position:static}.dnh-pat-add{grid-template-columns:1fr 80px}.dnh-pat-add button{grid-column:1/-1}.dnh-barra{grid-template-columns:90px 1fr 44px}.dnh-barra em{display:none}}
+@media print{.dnh-topo,.dnh-barra-dia,.dnh-filtros,#dnh-avisos{display:none}}
+</style>
+</head>
+<body>
+<div class="dnh-topo"><div class="dnh-topo-in">
+  <div class="dnh-marca"><img src="icons/logo.png" alt=""><div><b>DNH</b><span>Boletim Hospitalar das 24 horas · Nível Terciário</span></div></div>
+  <nav class="dnh-nav" aria-label="Secções do DNH">
+    <button type="button" data-vista="inicio" class="on">Início</button>
+    <button type="button" data-vista="registo">Registo Diário</button>
+    <button type="button" data-vista="historico">Histórico</button>
+    <button type="button" data-vista="relatorio">Relatórios</button>
+  </nav>
+</div></div>
+<main>
+  <section class="dnh-vista" id="vista-inicio"><div id="dnh-inicio"></div></section>
+
+  <section class="dnh-vista" id="vista-registo" hidden>
+    <div class="dnh-barra-dia">
+      <button type="button" class="dnh-btn sec ico" id="dnh-ant" aria-label="Dia anterior">‹</button>
+      <input type="date" id="dnh-data" aria-label="Data do boletim">
+      <button type="button" class="dnh-btn sec ico" id="dnh-seg" aria-label="Dia seguinte">›</button>
+      <div class="dnh-info"><span id="dnh-estado">—</span><span id="dnh-autor"></span></div>
+      <button type="button" class="dnh-btn sec" id="dnh-pdf-dia">Boletim em PDF</button>
+      <button type="button" class="dnh-btn" id="dnh-guardar">Guardar</button>
+    </div>
+    <div id="dnh-avisos"></div>
+    <div id="dnh-form"></div>
+  </section>
+
+  <section class="dnh-vista" id="vista-historico" hidden>
+    <section class="dnh-sec"><h3>Boletins guardados</h3><div id="dnh-hist"></div></section>
+  </section>
+
+  <section class="dnh-vista" id="vista-relatorio" hidden>
+    <div class="dnh-filtros">
+      <label>Período<select id="dnh-r-tipo"><option value="dia">Diário</option><option value="semana">Semanal</option><option value="mes" selected>Mensal</option><option value="trimestre">Trimestral</option><option value="semestre">Semestral</option><option value="ano">Anual</option></select></label>
+      <label>Data de referência<input type="date" id="dnh-r-ref"></label>
+      <button type="button" class="dnh-btn sec" id="dnh-r-gerar">Actualizar</button>
+      <button type="button" class="dnh-btn" id="dnh-r-pdf">Relatório em PDF</button>
+      <button type="button" class="dnh-btn" id="dnh-r-pptx">PowerPoint</button>
+    </div>
+    <div id="dnh-relatorio"></div>
+  </section>
+</main>
+<div class="dnh-toast" id="dnh-toast" role="status" aria-live="polite"></div>
+
+<script src="zelo_dnh.js?v=2"></script>
+<script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-4.2.1.min.js" data-at="nenhum"></script>
+<script src="zelo_servicos_menu.js?v=8"></script>
+<script src="zelo_menu_flutuante.js?v=3"></script>
+<script src="zelo_theme.js"></script>
+<script src="zelo_assistente.js?v=16"></script>
+</body>
+</html>
