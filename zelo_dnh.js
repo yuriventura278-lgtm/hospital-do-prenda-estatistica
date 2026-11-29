@@ -196,8 +196,7 @@
       cartao('hemo', 'Hemotransfusões, Doações e Dadores', '<div class="dnh-grid g3">' + inputNum('hemo', 'solicitado', 'Hemotransf. Solicitado') + inputNum('hemo', 'realizado', 'Hemotransf. Realizado') + inputNum('doacoes', 'realizadas', 'Doações Realizadas') + inputNum('doacoes', 'rejeitadas', 'Doações Rejeitadas') + inputNum('dadores', 'familiares', 'Dadores Familiares') + inputNum('dadores', 'voluntarios', 'Dadores Voluntários') + '</div>') + '</div>';
     h += cartao('ce', SEC.ce.titulo, '<h4 class="dnh-sub4">Consultas realizadas</h4><div class="dnh-grid g6">' + SEC.ceReal.campos.map(function (c) { return inputNum('ceReal', c[0], c[1]); }).join('') + campoTotal('Consultas Realizadas', num(cur.ce.realizadas), 'tot-ce-real') + '</div>' +
       '<p class="dnh-nota" style="margin:6px 0 12px">Fisioterapia + Nefrologia + Psicologia + Hospital de Dia + Consulta Externa = Consultas Realizadas (automático).</p>' +
-      '<div class="dnh-grid g5">' + SEC.ce.campos.filter(function (c) { return c[0] !== 'realizadas'; }).map(function (c) { return inputNum('ce', c[0], c[1]); }).join('') + '</div>' +
-      '<div class="dnh-acoes-linha"><button type="button" class="dnh-btn sec" id="dnh-importar-ce">Importar da Consulta Externa do ZELO</button><span class="dnh-nota" id="dnh-importar-info">Traz as consultas agendadas, as realizadas por área (Fisioterapia, Nefrologia, Psicologia, Hospital de Dia e Consulta Externa), ausentes, médicos e consultórios registados nesse dia.</span></div>');
+      '<div class="dnh-grid g5">' + SEC.ce.campos.filter(function (c) { return c[0] !== 'realizadas'; }).map(function (c) { return inputNum('ce', c[0], c[1]); }).join('') + '</div>');
     h += cartao('oco', 'Principais Ocorrências / Constrangimentos', '<textarea data-top="ocorrencias" rows="3" placeholder="Ex.: A Consulta Externa não teve consultas nas últimas 24 horas.">' + esc(cur.ocorrencias) + '</textarea>');
     raiz.innerHTML = h;
     ligarEventos();
@@ -238,7 +237,6 @@
       var r = e.target.closest('[data-pat-rem]');
       if (r) { delete cur.patologias[r.dataset.patRem]; atualizarPatologias(); mudou(); return; }
       if (e.target.id === 'dnh-pat-btn') adicionarPatologia();
-      if (e.target.id === 'dnh-importar-ce') importarCE();
     };
     var pn = $('dnh-pat-nome'), pq = $('dnh-pat-n');
     [pn, pq].forEach(function (x) { x.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); if (x === pn) pq.focus(); else adicionarPatologia(); } }); });
@@ -349,60 +347,6 @@
         return n;
       });
     }).catch(function () { return 0; });
-  }
-
-  // ── Importar da Consulta Externa do ZELO ──
-  function lerSessoesCE() {
-    return new Promise(function (res) {
-      if (!window.indexedDB) return res([]);
-      var criada = false, req;
-      try { req = indexedDB.open('ConsultaExternaDB'); } catch (e) { return res([]); }
-      // A base ainda não existe neste computador: não a criar (estragaria a da Consulta Externa).
-      req.onupgradeneeded = function () { criada = true; try { req.transaction.abort(); } catch (e) {} };
-      req.onerror = function () { res([]); };
-      req.onsuccess = function () {
-        var db = req.result;
-        if (criada || !db.objectStoreNames.contains('sessoes')) { db.close(); return res([]); }
-        try {
-          var r = db.transaction('sessoes', 'readonly').objectStore('sessoes').getAll();
-          r.onsuccess = function () { db.close(); res(r.result || []); };
-          r.onerror = function () { db.close(); res([]); };
-        } catch (e) { db.close(); res([]); }
-      };
-    });
-  }
-  function importarCE() {
-    var d = dataAtual, info = $('dnh-importar-info');
-    if (info) info.textContent = 'A ler a Consulta Externa…';
-    lerSessoesCE().then(function (locais) {
-      var doDia = locais.filter(function (s) { return s && s.data === d; });
-      if (doDia.length || !fbPronto()) return doDia;
-      return window.__fbGet('registos_sistemas_locais/consulta_externa/' + d).then(function (v) {
-        var l = v && v.snapshot && v.snapshot.sessoes; return Array.isArray(l) ? l : (l ? Object.keys(l).map(function (k) { return l[k]; }) : []);
-      }).catch(function () { return []; });
-    }).then(function (sessoes) {
-      // uma sessão por especialidade (a mais recente) — sem duplicar
-      var porEsp = {};
-      sessoes.forEach(function (s) { if (!s || !s.especialidade) return; var a = porEsp[s.especialidade]; if (!a || (s.createdAt || 0) > (a.createdAt || 0)) porEsp[s.especialidade] = s; });
-      var l = Object.keys(porEsp).map(function (k) { return porEsp[k]; });
-      if (!l.length) { if (info) info.textContent = 'Sem consultas registadas na Consulta Externa em ' + fmtD(d) + '.'; toast('A Consulta Externa não tem registos em ' + fmtD(d) + '.', 'erro'); return; }
-      var ag = 0, re = 0, au = 0, meds = {}, consult = 0, areas = { fisioterapia: 0, nefrologia: 0, psicologia: 0, hospitalDia: 0, consultaExterna: 0 };
-      l.forEach(function (s) {
-        ag += num(s.agendados); re += num(s.realizadas); au += num(s.canceladas);
-        var e = chaveNome(s.especialidade);
-        var a = /fisioter/.test(e) ? 'fisioterapia' : /nefrolog/.test(e) ? 'nefrologia' : /psicolog/.test(e) ? 'psicologia' : /hospital_de_dia|hospital_dia/.test(e) ? 'hospitalDia' : 'consultaExterna';
-        areas[a] += num(s.realizadas);
-        (s.medicos || []).forEach(function (m) { consult++; String(m.nome || '').split(',').forEach(function (n) { n = n.trim(); if (n && n !== 'Hospital de Dia') meds[chaveNome(n.replace(/^(dr|dra)\.?\s+/i, ''))] = 1; }); });
-      });
-      cur.ce.agendadas = ag; cur.ce.ausentes = au;
-      Object.keys(areas).forEach(function (k) { cur.ceReal[k] = areas[k]; }); acertarRealizadas(cur);
-      if (cur.ce.canceladas == null) cur.ce.canceladas = 0;
-      cur.ce.medicos = Object.keys(meds).length;
-      if (!cur.ce.consultorios) cur.ce.consultorios = consult;
-      desenharRegisto(); mudou();
-      var msg = '✓ Importado: ' + l.length + ' especialidade(s), ' + re + ' consulta(s) realizada(s), ' + Object.keys(meds).length + ' médico(s).';
-      var inf2 = $('dnh-importar-info'); if (inf2) inf2.textContent = msg; toast(msg, 'ok');
-    });
   }
 
   // ═════════════════════════════════════════════════════════════
