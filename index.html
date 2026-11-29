@@ -922,6 +922,38 @@ html:not([data-zelo-theme="dark"]) .zr-versao{background:transparent !important;
     #zeloAuthGate .zag-title{font-size:1.5rem !important;}
   }
 </style>
+<style id="zagV4">
+/* ── Entrada v4 (a pedido, com base na imagem de referência): a fotografia da
+   equipa nítida no ecrã inteiro (no telemóvel também) e, ao centro, um cartão
+   largo de vidro fosco; título «INICIAR SESSÃO» ao centro em letra fina e
+   espaçada, campos preenchidos translúcidos e o botão «ENTRAR» em pílula.
+   Só aspeto: o conteúdo e o funcionamento do login são os mesmos. ── */
+html body #zeloAuthGate .zag-foto{filter:none !important;}
+html body #zeloAuthGate .zag-sombra{background:linear-gradient(180deg,rgba(2,11,36,.35),rgba(2,11,36,.55)) !important;}
+html body #zeloAuthGate .zag-cartao{max-width:660px !important;width:100%;}
+html body #zeloAuthGate .zag-vidro{background:rgba(255,255,255,.14) !important;-webkit-backdrop-filter:blur(26px) saturate(1.35) !important;backdrop-filter:blur(26px) saturate(1.35) !important;
+  border:1.5px solid rgba(210,228,255,.55) !important;border-radius:18px !important;padding:38px 48px 30px !important;box-shadow:0 30px 80px -30px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.25) !important;}
+html body #zeloAuthGate .zag-vidro > *{max-width:400px;margin-left:auto !important;margin-right:auto !important;}
+html body #zeloAuthGate .zag-form-inner{max-width:430px !important;margin-left:auto !important;margin-right:auto !important;}
+html body #zeloAuthGate .zag-brand-row{justify-content:center !important;text-align:left;}
+html body #zeloAuthGate .zag-saud,html body #zeloAuthGate .zag-dia{text-align:center !important;}
+html body #zeloAuthGate .zag-title{text-align:center !important;text-transform:uppercase !important;font-weight:300 !important;letter-spacing:.16em !important;font-size:1.65rem !important;margin-top:18px !important;}
+html body #zeloAuthGate .zag-sub{text-align:center !important;color:rgba(255,255,255,.78) !important;font-size:.9rem !important;}
+html body #zeloAuthGate label{font-weight:500 !important;font-size:.8rem !important;color:rgba(255,255,255,.85) !important;}
+html body #zeloAuthGate input:not([type=checkbox]){height:46px;border-radius:10px !important;background:rgba(255,255,255,.22) !important;border:1px solid rgba(255,255,255,.18) !important;color:#fff !important;}
+html body #zeloAuthGate input::placeholder{color:rgba(255,255,255,.6) !important;}
+html body #zeloAuthGate .zaf-icon,html body #zeloAuthGate .zaf-toggle{color:rgba(255,255,255,.8) !important;}
+html body #zeloAuthGate .zaf-row label,html body #zeloAuthGate .zaf-row a{font-size:.84rem !important;color:rgba(255,255,255,.85) !important;font-weight:500 !important;}
+html body #zeloAuthGate .zag-cartao{animation:none !important;transform:none !important;opacity:1;}
+html body #zeloAuthGate .zag-form-panel{transform:none !important;}
+html body #zeloAuthGate #zeloAuthBtn,html body #zeloAuthGate button[type=submit]{display:flex;margin:6px auto 0 !important;width:200px !important;height:46px !important;border-radius:999px !important;background:#C7E9FF !important;color:#0B2A55 !important;
+  font-weight:700 !important;letter-spacing:.14em !important;text-transform:uppercase !important;box-shadow:0 12px 28px -12px rgba(0,0,0,.5) !important;justify-content:center;align-items:center;}
+html body #zeloAuthGate .zag-lang{display:flex;justify-content:center;}
+html body #zeloAuthGate .zag-foot,html body #zeloAuthGate [class*=rodape]{text-align:center !important;}
+@media(max-width:760px){ html body #zeloAuthGate .zag-foto-corte{position:absolute !important;inset:0 !important;height:auto !important;} html body #zeloAuthGate .zag-foto{background-position:30% center !important;} html body #zeloAuthGate .zag-form-panel{position:absolute !important;inset:0 !important;align-items:center !important;} html body #zeloAuthGate .zag-vidro{padding:26px 20px 22px !important;} html body #zeloAuthGate .zag-cartao{animation:none !important;transform:none !important;opacity:1;}
+html body #zeloAuthGate .zag-form-panel{transform:none !important;}
+html body #zeloAuthGate #zeloAuthBtn,html body #zeloAuthGate #zeloAuthBtn{width:100% !important;} }
+</style>
   <div class="zag-mobile-brand"><img src="icons/logo.png" alt="ZELO"><span>ZELO · Hospital do Prenda</span></div>
   <div class="zag-foto-fundo" aria-hidden="true"></div>
   <div class="zag-foto-corte" aria-hidden="true"><div class="zag-foto"></div><div class="zag-pessoas"></div><div class="zag-sombra"></div><div class="zag-titulo"><b>ZELO</b><span>Sistema Estatístico e <em>Gestão de Ocorrências</em></span><i></i></div></div>
