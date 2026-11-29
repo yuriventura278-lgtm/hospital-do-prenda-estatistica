@@ -273,6 +273,29 @@
     if (document.body) mostrar(); else document.addEventListener('DOMContentLoaded', mostrar);
   }
 
+  // ── Versão nova da página ──
+  // Com rede lenta o sistema abre a cópia guardada (rápido); quando a versão
+  // nova chega, aparece este aviso — sem interromper quem está a trabalhar.
+  try {
+    if (navigator.serviceWorker && !/(^|\/)(index\.html)?$/.test(location.pathname)) {
+      navigator.serviceWorker.addEventListener('message', function (ev) {
+        if (!ev.data || ev.data.tipo !== 'zelo-versao-nova') return;
+        try { if (ev.data.url && new URL(ev.data.url).pathname !== location.pathname) return; } catch (e) {}
+        var mostrar = function () {
+          if (!document.body || document.getElementById('zelo-versao-aviso')) return;
+          var b = document.createElement('div'); b.id = 'zelo-versao-aviso';
+          b.style.cssText = 'position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:2147482000;background:#0B1730;color:#fff;border-radius:12px;padding:10px 12px;font:600 13px Inter,Segoe UI,Arial,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:92vw';
+          b.innerHTML = '<span>Há uma versão nova desta página.</span><button type="button" style="background:#22D3EE;color:#0B1730;border:0;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer">Atualizar</button><button type="button" aria-label="Fechar" style="background:transparent;color:#C7D2E8;border:0;font-size:16px;cursor:pointer">×</button>';
+          var bs = b.querySelectorAll('button');
+          bs[0].onclick = function () { location.reload(); };
+          bs[1].onclick = function () { b.remove(); };
+          document.body.appendChild(b);
+        };
+        if (document.body) mostrar(); else document.addEventListener('DOMContentLoaded', mostrar);
+      });
+    }
+  } catch (e) {}
+
   window.ZeloLsSeguro = {
     // Diagnóstico: o que está só na IndexedDB e quanto ocupa o localStorage.
     estado: function () { var t = 0, nR = oLenDesc && oLenDesc.get ? oLenDesc.get.call(LS) : 0; for (var i = 0; i < nR; i++) { var k = oKeyFn.call(LS, i); t += k.length + (oGet.call(LS, k) || '').length; } return { usadoKB: Math.round(t * 2 / 1024), soNaIndexedDB: Object.keys(fora) }; },
