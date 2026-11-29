@@ -447,11 +447,15 @@
   /* Aviso rápido (toast) */
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:3000;background:#14263d;color:#fff;font-weight:700;font-size:.95rem;padding:12px 18px;border-radius:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);max-width:calc(100% - 32px);text-align:center;transition:opacity .2s,transform .2s;pointer-events:none}
   .toast.on{opacity:1;transform:translate(-50%,0)}
+  body.sem-scroll .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
   /* Ver tudo o que foi registado */
   .btn-ver{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border-radius:14px;border:1.5px solid var(--zelo-accent);background:var(--zelo-accent-soft);color:var(--zelo-accent-ink);font:inherit;font-weight:800;font-size:.98rem;cursor:pointer}
   .btn-ver svg{width:20px;height:20px}
   .indice-cab .ver-mini{border:1.5px solid var(--zelo-accent);background:var(--zelo-accent-soft);color:var(--zelo-accent-ink);border-radius:999px;padding:6px 12px;font:inherit;font-weight:800;font-size:.8rem;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
   .indice-cab .ver-mini svg{width:15px;height:15px}
+  .ver-rodape{display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--zelo-line);background:var(--zelo-surface)}
+  .ver-rodape[hidden]{display:none}
+  .ver-rodape .btn{flex:1;margin:0;min-height:52px}
   .ver-lista{flex:1;overflow:auto;padding:4px 16px 24px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   .vt-cab{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:4px 0 12px}
   .vt-cab div{background:var(--zelo-surface-2);border:1px solid var(--zelo-line);border-radius:12px;padding:8px 12px}
@@ -620,6 +624,10 @@
     <div class="cid-pega"></div>
     <div class="cid-topo"><h3 id="ver-titulo">Tudo o que foi registado</h3><button type="button" data-fechar-ver aria-label="Fechar">✕</button></div>
     <div class="ver-lista" id="ver-lista"></div>
+    <div class="ver-rodape" id="ver-rodape">
+      <button type="button" class="btn" data-ver-guardar="">Guardar</button>
+      <button type="button" class="btn pdf" data-ver-guardar="pdf">Guardar e gerar PDF</button>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -833,7 +841,7 @@ function acoesLinha(l) {
 let tToast = null;
 function toast(txt) {
   const t = $('toast'); t.textContent = txt; t.classList.add('on');
-  clearTimeout(tToast); tToast = setTimeout(() => t.classList.remove('on'), 2200);
+  clearTimeout(tToast); tToast = setTimeout(() => t.classList.remove('on'), txt.length > 40 ? 4500 : 2200);
 }
 // Guardar / Atualizar uma linha: fecha-a e mostra o resumo
 function guardarLinha(l, avisar) {
@@ -850,7 +858,7 @@ function guardarLinha(l, avisar) {
   l.querySelector('.linha-resumo').innerHTML = htmlResumoLinha(sec, r);
   l.classList.remove('aberta'); l.classList.add('fechada');
   acoesLinha(l);
-  if (avisar) { toast(`✓ ${l.querySelector('.n').textContent} ${eraSalva ? 'atualizado' : 'guardado'}`); guardarRascunho(); }
+  if (avisar) { toast(`✓ ${l.querySelector('.n').textContent} ${eraSalva ? 'atualizado' : 'guardado'} na ficha. No fim, toque em «Guardar» para enviar.`); guardarRascunho(); }
   return true;
 }
 function editarLinha(l, focar) {
@@ -1167,21 +1175,22 @@ $('form').addEventListener('submit', async (e) => {
   if (nome.length < 2) { faltas.push('quem preenche'); $('c-nome').classList.add('falta'); }
   if (faltas.length) {
     querPDF = false;
+    fecharVer();
     mostrarAviso('Falta indicar ' + faltas.join(' e ') + '.');
+    toast('Falta indicar ' + faltas.join(' e '));
     $('aviso').scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
   const R = recolher();
   const avisos = avisosCoerencia(R);
-  if (avisos.length && !confirmarAvisos) {
-    confirmarAvisos = true;
+  if (avisos.length && !confirm('Antes de guardar, verifique:\n\n• ' + avisos.join('\n• ') + '\n\nToque em OK para guardar mesmo assim, ou Cancelar para corrigir.')) {
     querPDF = false;
-    mostrarAviso('Verifique: ' + avisos.join('; ') + '. Se estiver certo, toque outra vez em «Guardar mesmo assim».');
-    $('enviar').textContent = 'Guardar mesmo assim';
-    $('enviar').classList.add('confirmar');
+    fecharVer();
+    mostrarAviso('Verifique: ' + avisos.join('; ') + '. Depois toque em «Guardar».');
     $('aviso').scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
+  fecharVer();
 
   const agora = Date.now();
   const mesmo = anterior && anterior.data === dia;
@@ -1223,7 +1232,12 @@ $('form').addEventListener('submit', async (e) => {
   } catch (err) {
     console.error(err);
     querPDF = false;
-    mostrarAviso('Não foi possível guardar no servidor. O rascunho ficou guardado neste telemóvel — verifique a internet e toque outra vez em «Guardar».');
+    const negado = /permission|denied|recus/i.test(String((err && (err.code || err.message)) || ''));
+    const msg = negado
+      ? 'O servidor recusou a gravação (regras do Firebase). O rascunho ficou guardado neste telemóvel. Avise o administrador para publicar as regras da «Urgência 24 horas».'
+      : !fb ? 'Sem ligação ao servidor. O rascunho ficou guardado neste telemóvel — verifique a internet e toque outra vez em «Guardar».'
+        : 'Não foi possível guardar no servidor. O rascunho ficou guardado neste telemóvel — verifique a internet e toque outra vez em «Guardar».';
+    mostrarAviso(msg); toast(negado ? 'O servidor recusou a gravação' : 'Não foi possível guardar');
     $('aviso').scrollIntoView({ behavior: 'smooth', block: 'center' });
   } finally {
     btn.disabled = false; btnPdf.disabled = false;
@@ -1439,12 +1453,17 @@ function abrirVer(leitura) {
   verLeitura = !!leitura;
   $('ver-titulo').textContent = leitura ? 'Registo completo' : 'Tudo o que foi registado';
   $('ver-lista').innerHTML = htmlVerTudo(); $('ver-lista').scrollTop = 0;
+  $('toast').classList.remove('on');
+  $('ver-rodape').hidden = !!leitura;
+  $('ver-rodape').querySelector('[data-ver-guardar=""]').textContent = $('enviar').textContent;
   $('ver-sheet').hidden = false; document.body.classList.add('sem-scroll');
 }
 function fecharVer() { $('ver-sheet').hidden = true; if ($('cid-sheet').hidden) document.body.classList.remove('sem-scroll'); }
 document.addEventListener('click', (e) => {
   const v = e.target.closest('[data-ver-tudo]'); if (v) { abrirVer(v.dataset.verTudo === 'leitura'); return; }
   if (e.target.closest('[data-fechar-ver]')) { fecharVer(); return; }
+  const vg = e.target.closest('[data-ver-guardar]');
+  if (vg) { if (vg.dataset.verGuardar === 'pdf') $('enviar-pdf').click(); else if ($('form').requestSubmit) $('form').requestSubmit($('enviar')); else $('enviar').click(); return; }
   const ed = e.target.closest('[data-vt-editar]');
   if (ed) { const l = $(ed.dataset.vtEditar); fecharVer(); if (l) setTimeout(() => editarLinha(l, true), 60); return; }
   const el = e.target.closest('[data-vt-eliminar]');
