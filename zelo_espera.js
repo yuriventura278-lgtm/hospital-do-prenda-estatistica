@@ -12,6 +12,9 @@
 // E zelo_graficos.js (gráficos no modelo da Consulta Externa), de forma
 // síncrona, para estar pronto antes de o Chart.js da página ser carregado.
 (function () {
+  // Páginas que só querem o ecrã de espera (bancos de dados, inquérito, urgência 24h):
+  // não carregar os extras (menu da página, ícones, histórico, proteção de ecrã…).
+  if (window.ZELO_ESPERA_SO_ECRA) return;
   var eu = document.currentScript && document.currentScript.src;
   function url(f) { return eu ? eu.replace(/zelo_espera\.js(\?.*)?$/, f) : f; }
   if (!window.__zeloGraficos && !document.querySelector('script[src$="zelo_graficos.js"]')) {
@@ -546,6 +549,8 @@
       // Ecrã de abertura que pede um clique (ex.: mensagem de boas-vindas com
       // "Começar"): o círculo termina e o ecrã da página volta a ver-se.
       var pedeClique = s && Array.prototype.some.call(s.querySelectorAll('button,a[href],input,[onclick]'), function (b) { return b.getClientRects().length > 0; });
+      // a página ainda escondida (à espera da sessão): o ecrã de espera continua
+      if (document.documentElement.style.visibility === 'hidden') { acabou = false; pedeClique = false; }
       if (acabou || pedeClique || Date.now() - inicio > 30000) {
         clearInterval(iv);
         if (pedeClique && s) s.classList.add('ze-splash-msg');
@@ -576,6 +581,20 @@
   window.addEventListener('pageshow', function (ev) {
     if (navEcra) { navEcra.fechar(); navEcra = null; }
   });
+  // Páginas sem #splash que ficam escondidas até a sessão ser confirmada:
+  // o ecrã de espera fica até a página aparecer (no máximo 25 s).
+  function esperarPaginaVisivel() {
+    if (abertura) return;
+    abertura = ecra({ indeterminado: true, mensagem: 'A carregar a página…', detalhe: 'Aguarde um momento.' });
+    var inicio = Date.now();
+    var iv = setInterval(function () {
+      var visivel = document.documentElement.style.visibility !== 'hidden';
+      if ((visivel && document.readyState === 'complete') || Date.now() - inicio > 25000) {
+        clearInterval(iv);
+        abertura.concluir(function () { document.documentElement.classList.add('zelo-espera-off'); abertura = null; });
+      }
+    }, 150);
+  }
   // O #splash é inserido pelo parser logo no início do <body>.
   function procurarSplash() {
     var s = document.getElementById('splash');
@@ -587,6 +606,7 @@
     obs.observe(document.documentElement, { childList: true, subtree: true });
     document.addEventListener('DOMContentLoaded', function () {
       obs.disconnect();
+      if (!procurarSplash() && window.ZELO_ESPERA_SO_ECRA && !noIframe && document.documentElement.style.visibility === 'hidden') esperarPaginaVisivel();
       if (!procurarSplash() && !navigator.onLine) setTimeout(semInternet, 800);
     });
   }
