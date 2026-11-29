@@ -108,6 +108,8 @@
   var cur = null, base = null, baseTs = {}, dataAtual = null, sujo = false, tAuto = null, ultimoEnvio = {}, cancelarEscuta = null;
 
   function abrirDia(d) {
+    // O boletim é das 24 horas de cada dia: não se preenchem dias que ainda não chegaram.
+    if (d > hojeISO()) { toast('Ainda não é possível preencher o boletim de ' + fmtD(d) + '.', 'erro'); var di = $('dnh-data'); if (di && dataAtual) di.value = dataAtual; return; }
     if (sujo && dataAtual) gravar(true);
     dataAtual = d; try { sessionStorage.setItem('dnh_dia', d); } catch (e) {}
     var rec = lerRegisto(d), ant = anteriorA(d);
@@ -428,6 +430,12 @@
       ocorrencias: regs.filter(function (r) { return r.ocorrencias && r.ocorrencias.trim(); }).map(function (r) { return [r.data, r.ocorrencias.trim()]; })
     };
     R.media = function (v) { return R.nDias ? v / R.nDias : 0; };
+    // Preenchimento diário: dias do período (até hoje) e os que ficaram sem boletim.
+    var fimEf = per.fim < hojeISO() ? per.fim : hojeISO(), emFalta = [];
+    for (var dx = per.inicio; dx <= fimEf; dx = addDias(dx, 1)) if (dias.indexOf(dx) < 0) emFalta.push(dx);
+    R.diasPeriodo = per.inicio > fimEf ? 0 : dias.filter(function (x) { return x <= fimEf; }).length + emFalta.length;
+    R.emFalta = emFalta;
+    R.cobertura = R.nDias + ' de ' + R.diasPeriodo + ' dia(s) preenchidos' + (R.diasPeriodo ? ' (' + pct(R.nDias, R.diasPeriodo) + ')' : '');
     R.ind = estatisticas(regs, T);
     R.sub = subPeriodos(R);
     return R;
@@ -514,8 +522,10 @@
     var tipo = $('dnh-r-tipo').value, ref = $('dnh-r-ref').value || hojeISO();
     var R = agregar(periodo(tipo, ref)); ultimoRelatorio = R;
     var out = $('dnh-relatorio'), T = R.T;
-    if (!R.nDias) { out.innerHTML = '<p class="dnh-vazio">Sem boletins guardados em ' + esc(R.periodo.label.replace(/^[^—]+— /, '')) + '.</p>'; return; }
-    var h = '<h2 class="dnh-r-tit">' + esc(R.periodo.label) + ' <small>' + R.nDias + ' dia(s) com boletim</small></h2>';
+    if (!R.nDias) { out.innerHTML = '<p class="dnh-vazio">Sem boletins guardados em ' + esc(R.periodo.label.replace(/^[^—]+— /, '')) + (R.diasPeriodo ? ' (' + R.diasPeriodo + ' dia(s) por preencher)' : '') + '.</p>'; return; }
+    var h = '<h2 class="dnh-r-tit">' + esc(R.periodo.label) + ' <small>' + R.cobertura + '</small></h2>';
+    if (R.emFalta.length) h += '<section class="dnh-sec aviso"><h3>' + R.emFalta.length + ' dia(s) sem boletim neste período <small>os totais e as médias só contam os dias preenchidos — clique num dia para o preencher</small></h3><p>' +
+      R.emFalta.slice(0, 40).map(function (d) { return '<button type="button" class="dnh-chip" data-abrir="' + d + '">' + fmtD(d) + '</button>'; }).join(' ') + (R.emFalta.length > 40 ? ' <span class="dnh-nota">e mais ' + (R.emFalta.length - 40) + '…</span>' : '') + '</p></section>';
     h += '<div class="dnh-kpis">' + kpi(n0(T.urg.observados), 'Doentes observados nas urgências', '#1A56DB') + kpi(n0(T.urg.internamentos), 'Internamentos', '#7C3AED') + kpi(n0(T.urg.obitos), 'Óbitos nas urgências', '#B91C1C') +
       kpi(pct(T.urg.obitos, T.urg.observados), 'Mortalidade nas urgências', '#B91C1C') + kpi(n0(R.exLab + R.exImg), 'Exames (laboratório + imagiologia)', '#0EA5E9') + kpi(n0(R.cirurgias), 'Grandes cirurgias', '#059669') +
       kpi(n1(R.uciOcupMedia) + '%', 'Ocupação média da UCI', '#D97706') + kpi(n0(T.ce.realizadas), 'Consultas externas realizadas', '#0F766E') + '</div>';
@@ -673,7 +683,8 @@
     if (!ultimoRelatorio || !ultimoRelatorio.nDias) { toast('Gere um relatório com dados primeiro.', 'erro'); return; }
     comPDF(function () {
       var R = ultimoRelatorio, T = R.T, pdf = ZeloPDF.criar(), d = pdf.d, M = pdf.M, CW = pdf.CW;
-      var y = pdf.cab('DNH — Boletim Hospitalar 24h · Relatório', R.periodo.label + ' · ' + R.nDias + ' dia(s) com boletim');
+      var y = pdf.cab('DNH — Boletim Hospitalar 24h · Relatório', R.periodo.label + ' · ' + R.cobertura);
+      if (R.emFalta.length) y = pdf.txt(y, 'Dias sem boletim (' + R.emFalta.length + ')', R.emFalta.map(function (x) { return x.slice(8) + '/' + x.slice(5, 7); }).join(', ') + '. Os totais e as médias só contam os dias preenchidos.');
       y = pdf.kv(y, [['Observados (urgências)', n0(T.urg.observados)], ['Internamentos', n0(T.urg.internamentos)], ['Óbitos (urgências)', n0(T.urg.obitos) + ' · ' + pct(T.urg.obitos, T.urg.observados)]]);
       y = pdf.kv(y, [['Exames laboratório', n0(R.exLab)], ['Exames imagiologia', n0(R.exImg)], ['Grandes cirurgias', n0(R.cirurgias)]]);
       y = pdf.kv(y, [['Ocupação média UCI', n1(R.uciOcupMedia) + '%'], ['Óbitos UCI', n0(R.uciObitos)], ['Consultas externas realizadas', n0(T.ce.realizadas)]]);
@@ -740,7 +751,7 @@
       var total = 8 + paginasInd.length + (R.sub ? 1 : 0);
       var lg = (window.ZeloPDF && ZeloPDF.LOGO) || null;
       function rodape(s) { n++; if (lg) s.addImage({ data: lg, x: 0.55, y: H - 0.5, w: 0.26, h: 0.26 }); s.addText(SERVICO + ' · Hospital do Prenda', { x: 0.9, y: H - 0.52, w: 9, h: 0.3, fontFace: FONTE, fontSize: 10, bold: true, color: C.tx3 }); s.addText(n + ' / ' + total, { x: W - 1.6, y: H - 0.52, w: 1.05, h: 0.3, fontFace: 'Consolas', fontSize: 10, color: C.tx3, align: 'right' }); }
-      function cab(s, eb, t) { s.background = { color: 'FFFFFF' }; s.addShape(p.ShapeType.rect, { x: 0, y: 0, w: W, h: 0.12, fill: { color: C.bl }, line: { color: C.bl } }); s.addText(eb.toUpperCase(), { x: 0.6, y: 0.32, w: 10, h: 0.32, fontFace: 'Consolas', fontSize: 12, bold: true, color: C.bl, charSpacing: 3 }); s.addText(t, { x: 0.6, y: 0.62, w: 12, h: 0.7, fontFace: FONTE, fontSize: 28, bold: true, color: C.tx }); s.addText(R.periodo.label + ' · ' + R.nDias + ' dia(s) com boletim', { x: 0.6, y: 1.36, w: 12, h: 0.36, fontFace: FONTE, fontSize: 13, color: '334155' }); }
+      function cab(s, eb, t) { s.background = { color: 'FFFFFF' }; s.addShape(p.ShapeType.rect, { x: 0, y: 0, w: W, h: 0.12, fill: { color: C.bl }, line: { color: C.bl } }); s.addText(eb.toUpperCase(), { x: 0.6, y: 0.32, w: 10, h: 0.32, fontFace: 'Consolas', fontSize: 12, bold: true, color: C.bl, charSpacing: 3 }); s.addText(t, { x: 0.6, y: 0.62, w: 12, h: 0.7, fontFace: FONTE, fontSize: 28, bold: true, color: C.tx }); s.addText(R.periodo.label + ' · ' + R.cobertura, { x: 0.6, y: 1.36, w: 12, h: 0.36, fontFace: FONTE, fontSize: 13, color: '334155' }); }
       function cartoes(s, y, itens) { var gap = 0.16, w = (W - 1.2 - gap * (itens.length - 1)) / itens.length; itens.forEach(function (it, i) { var x = 0.6 + i * (w + gap); s.addShape(p.ShapeType.roundRect, { x: x, y: y, w: w, h: 1, fill: { color: C.card }, line: { color: C.br }, rectRadius: 0.1 }); s.addShape(p.ShapeType.rect, { x: x, y: y + 0.07, w: 0.07, h: 0.86, fill: { color: it[2] }, line: { color: it[2] } }); s.addText(String(it[0]), { x: x + 0.18, y: y + 0.05, w: w - 0.25, h: 0.55, fontFace: FONTE, fontSize: 22, bold: true, color: C.tx, valign: 'bottom', fit: 'shrink' }); s.addText(it[1], { x: x + 0.18, y: y + 0.6, w: w - 0.25, h: 0.36, fontFace: FONTE, fontSize: 10.5, color: C.tx3, fit: 'shrink' }); }); }
       function bar(s, x, y, w, h, nomes, vals, cor, horiz) { s.addChart(p.ChartType.bar, [{ name: 'Total', labels: nomes, values: vals }], { x: x, y: y, w: w, h: h, barDir: horiz ? 'bar' : 'col', chartColors: Array.isArray(cor) ? cor : [cor], catAxisLabelFontSize: 10, valAxisLabelFontSize: 9, showValue: true, dataLabelFontSize: 10, catAxisOrientation: horiz ? 'maxMin' : 'minMax', valGridLine: { color: C.br, size: 0.5 } }); }
       // 1 capa
@@ -830,8 +841,12 @@
       kpi(n0(uciExistAct(s.uci)) + '/' + n0(s.uci.camas), 'Ocupação da UCI', '#D97706') + kpi(n0(soma(s.lab, SEC.lab.campos) + soma(s.img, SEC.img.campos)), 'Exames lab. + imagiologia', '#0EA5E9') + kpi(n0(num(s.cir.urgentes) + num(s.cir.electivas)), 'Grandes cirurgias', '#059669') + '</div>';
     var ult7 = ds.slice(-7), max = Math.max.apply(null, ult7.map(function (d) { return num(lerRegisto(d).snapshot.urg.observados); }).concat([1]));
     h += '<section class="dnh-sec"><h3>Doentes observados nas urgências — últimos ' + ult7.length + ' boletins</h3>' + ult7.map(function (d) { var v = num(lerRegisto(d).snapshot.urg.observados); return barra(fmtD(d), v, max, '#1A56DB'); }).join('') + '</section>';
-    var falta = []; for (var i = 6; i >= 0; i--) { var dd = addDias(hoje, -i); if (!lerRegisto(dd)) falta.push(dd); }
-    if (falta.length) h += '<section class="dnh-sec aviso"><h3>Dias sem boletim nos últimos 7 dias</h3><p>' + falta.map(function (d) { return '<button type="button" class="dnh-chip" data-abrir="' + d + '">' + fmtD(d) + '</button>'; }).join(' ') + '</p></section>';
+    var desde = hoje.slice(0, 8) + '01'; if (addDias(hoje, -6) < desde) desde = addDias(hoje, -6);
+    var falta = []; for (var dd = desde; dd <= hoje; dd = addDias(dd, 1)) if (!lerRegisto(dd)) falta.push(dd);
+    var nDiasMes = 0; for (var dm = hoje.slice(0, 8) + '01'; dm <= hoje; dm = addDias(dm, 1)) nDiasMes++;
+    var feitosMes = datasGuardadas().filter(function (d) { return d.slice(0, 7) === hoje.slice(0, 7) && d <= hoje; }).length;
+    h += '<p class="dnh-nota" style="margin:0 0 12px">Este mês: <b>' + feitosMes + ' de ' + nDiasMes + '</b> boletins diários preenchidos.</p>';
+    if (falta.length) h += '<section class="dnh-sec aviso"><h3>Dias sem boletim <small>' + falta.length + ' — clique para preencher</small></h3><p>' + falta.map(function (d) { return '<button type="button" class="dnh-chip" data-abrir="' + d + '">' + fmtD(d) + '</button>'; }).join(' ') + '</p></section>';
     el.innerHTML = h;
   }
 
@@ -871,6 +886,7 @@
       var ab = e.target.closest('[data-abrir]'); if (ab) { abrirDia(ab.dataset.abrir); irPara('registo'); return; }
       var pd = e.target.closest('[data-pdf]'); if (pd) { pdfBoletim(pd.dataset.pdf); return; }
     });
+    $('dnh-data').max = hojeISO();
     $('dnh-data').addEventListener('change', function () { if (this.value) abrirDia(this.value); });
     $('dnh-ant').addEventListener('click', function () { abrirDia(addDias(dataAtual, -1)); });
     $('dnh-seg').addEventListener('click', function () { abrirDia(addDias(dataAtual, 1)); });
