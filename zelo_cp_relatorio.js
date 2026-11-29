@@ -303,6 +303,8 @@
     var grupos = {};
     pacientes.forEach(function (p) {
       var nome = String(p[campoDiag] || '').trim();
+      // Mesma forma para o mesmo diagnóstico (HTA = Hipertensão arterial, malaria = Malária).
+      if (nome && window.ZeloDiag) nome = window.ZeloDiag.normalizar(nome) || nome;
       var cid = normCid(p[campoCid]) || cidDe(nome);
       if (!nome && !cid) { nome = 'Não especificado'; }
       var k = cid ? 'cid:' + cid : 'txt:' + norm(nome);
