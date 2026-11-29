@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt" data-theme="light">
 <head>
-<script src="zelo_ls_seguro.js?v=2"></script>
+<script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
 <style id="zelo-sem-setas">/* ZELO: nenhuma caixa de preenchimento com setas (em todo o sistema) */
 input[type=number]{-moz-appearance:textfield !important;appearance:textfield !important}
@@ -2502,7 +2502,13 @@ async function _labPuxarTodosDias(){
       if (localRaw && localSavedAt && remoto.savedAt && localSavedAt >= remoto.savedAt) { addSavedDay(date); return; }
       const mesclado = localRaw ? _mesclarDadosLaboratorio(localRaw, remoto.snapshot) : remoto.snapshot;
       LS.setItem(sk(date), JSON.stringify(mesclado));
-      if (remoto.savedAt) { try{ localStorage.setItem(_FB_LAB_SAVEDAT_PREFIX + date, remoto.savedAt); }catch(e){} }
+      // O dia aberto no ecrã também mostra o que veio do servidor. (Antes ficava
+      // vazio: a escuta em tempo real julgava-se atualizada e não o aplicava.)
+      // Se a pessoa está a escrever nesse dia, não se mexe no ecrã e a marca
+      // não avança — a escuta em tempo real junta tudo a seguir.
+      const diaAberto = (date === currentDate);
+      if (diaAberto && !_labEdicaoPendente){ cd = {...newData(date), ...mesclado}; renderForm(); if (cd.criadoPor && cd.criadoPor.nome) { try{ _mostrarHoraGuardado(cd.criadoPor.nome, cd._ts); }catch(e){} } }
+      if (remoto.savedAt && !(diaAberto && _labEdicaoPendente)) { try{ localStorage.setItem(_FB_LAB_SAVEDAT_PREFIX + date, remoto.savedAt); }catch(e){} }
       if (!localRaw) novos++;
       addSavedDay(date);
     }catch(e){ console.warn('ZELO: falha ao juntar o dia ' + date + ' do Laboratório', e); }
@@ -2594,9 +2600,11 @@ function saveAll(opts) {
 // sem precisar de clicar em "Guardar" — chamado a partir de cada campo do
 // registo diário (ver updateExame/updatePositivo/notas/técnicos abaixo).
 let _autoSaveTimerLab = null;
+var _labEdicaoPendente = false; // há uma alteração no ecrã ainda por gravar
 function autoSaveDebounced(){
   clearTimeout(_autoSaveTimerLab);
-  _autoSaveTimerLab = setTimeout(function(){ saveAll({ silencioso: true }); }, 800);
+  _labEdicaoPendente = true;
+  _autoSaveTimerLab = setTimeout(function(){ _labEdicaoPendente = false; saveAll({ silencioso: true }); }, 800);
 }
 
 // ─── EXPORT DAILY PDF ───

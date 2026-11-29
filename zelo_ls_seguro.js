@@ -241,6 +241,25 @@
       });
   }
 
+  // ── Cópia inicial: os registos que já estavam no localStorage antes desta
+  // camada existir também passam a ter cópia na IndexedDB (uma vez por
+  // computador, e de novo a cada 7 dias — sem atrasar a abertura da página).
+  var K_COPIA = 'zelo_lsseg_copia_inicial';
+  function copiaInicial() {
+    var ultima = 0; try { ultima = Number(oGet.call(LS, K_COPIA)) || 0; } catch (e) {}
+    if (Date.now() - ultima < 7 * 86400000) return;
+    var nR = oLenDesc && oLenDesc.get ? oLenDesc.get.call(LS) : 0, lote = {}, n = 0;
+    for (var i = 0; i < nR; i++) { var k = oKeyFn.call(LS, i); if (!k || k === K_FORA || k === K_COPIA) continue; var v = oGet.call(LS, k); if (v != null && v.length >= MIN_ESPELHO) { lote[k] = v; n++; } }
+    if (!n) { try { oSet.call(LS, K_COPIA, String(Date.now())); } catch (e) {} return; }
+    idbOp('readwrite', function (st) {
+      Object.keys(lote).forEach(function (k) {
+        var r = st.get(k);
+        r.onsuccess = function () { var a = r.result; if (!a || a.v !== lote[k] || a.apagadoEm) st.put({ v: lote[k], em: Date.now() }, k); };
+      });
+    }).then(function () { if (!idbIndisponivel) { try { oSet.call(LS, K_COPIA, String(Date.now())); } catch (e) {} } });
+  }
+  setTimeout(function () { try { (window.requestIdleCallback || function (f) { f(); })(copiaInicial); } catch (e) {} }, 4000);
+
   // Aviso discreto (os dados estão guardados; só o ecrã precisa de ser atualizado).
   function avisarRecarregar() {
     function mostrar() {
@@ -253,6 +272,29 @@
     }
     if (document.body) mostrar(); else document.addEventListener('DOMContentLoaded', mostrar);
   }
+
+  // ── Versão nova da página ──
+  // Com rede lenta o sistema abre a cópia guardada (rápido); quando a versão
+  // nova chega, aparece este aviso — sem interromper quem está a trabalhar.
+  try {
+    if (navigator.serviceWorker && !/(^|\/)(index\.html)?$/.test(location.pathname)) {
+      navigator.serviceWorker.addEventListener('message', function (ev) {
+        if (!ev.data || ev.data.tipo !== 'zelo-versao-nova') return;
+        try { if (ev.data.url && new URL(ev.data.url).pathname !== location.pathname) return; } catch (e) {}
+        var mostrar = function () {
+          if (!document.body || document.getElementById('zelo-versao-aviso')) return;
+          var b = document.createElement('div'); b.id = 'zelo-versao-aviso';
+          b.style.cssText = 'position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:2147482000;background:#0B1730;color:#fff;border-radius:12px;padding:10px 12px;font:600 13px Inter,Segoe UI,Arial,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:92vw';
+          b.innerHTML = '<span>Há uma versão nova desta página.</span><button type="button" style="background:#22D3EE;color:#0B1730;border:0;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer">Atualizar</button><button type="button" aria-label="Fechar" style="background:transparent;color:#C7D2E8;border:0;font-size:16px;cursor:pointer">×</button>';
+          var bs = b.querySelectorAll('button');
+          bs[0].onclick = function () { location.reload(); };
+          bs[1].onclick = function () { b.remove(); };
+          document.body.appendChild(b);
+        };
+        if (document.body) mostrar(); else document.addEventListener('DOMContentLoaded', mostrar);
+      });
+    }
+  } catch (e) {}
 
   window.ZeloLsSeguro = {
     // Diagnóstico: o que está só na IndexedDB e quanto ocupa o localStorage.

@@ -363,6 +363,13 @@ function _confirmarEmFundo(uid, antigo) {
 }
 
 onAuthStateChanged(auth, async function (user) {
+  if (entradaImediata) {
+    var ei = entradaImediata; entradaImediata = null;
+    if (!user) { if (embedded) { setTimeout(function () { window.top.location.href = 'index.html'; }, 4000); return; } window.location.replace('index.html'); return; }
+    if (user.uid !== ei.uid) { window.location.reload(); return; }
+    _confirmarEmFundo(user.uid, ei.perfil);
+    return;
+  }
   if (resolvido) return;
   if (!user) {
     if (embedded) {
@@ -405,6 +412,12 @@ onAuthStateChanged(auth, async function (user) {
     window.location.replace('index.html');
     return;
   }
+  entrar(user, perfil, offline);
+});
+
+// Entra na página com o perfil (comum ao caminho normal e à entrada imediata).
+function entrar(user, perfil, offline){
+  try { localStorage.setItem('zeloUltimoUid', user.uid); } catch (e) {}
   if (!offline) _guardarPerfilCache(user.uid, perfil);
   sessionStorage.setItem('zeloRole', perfil.role || 'funcionario');
   sessionStorage.setItem('zeloNome', perfil.nome || user.email);
@@ -425,6 +438,24 @@ onAuthStateChanged(auth, async function (user) {
     detail: { role: perfil.role || 'funcionario', nome: perfil.nome || user.email, email: user.email || '' }
   }));
   aplicarAcesso(perfil.role || 'funcionario', perfil.permissoes || {}, user.uid, offline);
-});
+}
+
+// ── Entrada imediata (rede lenta) ──
+// Quem já entrou nesta sessão do navegador (sessionStorage com o papel) e tem
+// o perfil guardado neste computador vê a página LOGO — não fica à espera de
+// o Firebase confirmar o login pela internet (numa rede lenta isso demorava
+// muito ou não terminava). A confirmação continua em segundo plano: sem sessão
+// válida volta ao ecrã de entrada; outra conta recarrega a página.
+var entradaImediata = null;
+(function(){
+  try {
+    var uid = localStorage.getItem('zeloUltimoUid');
+    if (!uid || !sessionStorage.getItem('zeloRole') || !sessionStorage.getItem('zeloEmail')) return;
+    var p = _lerPerfilCache(uid);
+    if (!p || p.ativo === false) return;
+    entradaImediata = { uid: uid, perfil: p };
+    entrar({ uid: uid, email: sessionStorage.getItem('zeloEmail') }, p, !navigator.onLine);
+  } catch (e) { entradaImediata = null; }
+})();
 
 window.ZeloShowBlocked = showBlockedScreen;
