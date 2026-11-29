@@ -258,7 +258,7 @@
   // ── Gravar e sincronizar ──
   function gravar(silencioso) {
     clearTimeout(tAuto);
-    if (!dataAtual || !cur) return;
+    if (!dataAtual || !cur || bloqueado()) return;
     var d = dataAtual, rec = porCima(lerRegisto(d), d);
     rec.criadoPor = quem();
     gravarLocal(d, rec);
@@ -272,7 +272,7 @@
     if (typeof window.dnhAposGravar === 'function') window.dnhAposGravar();
   }
   function enviar(d, rec) {
-    if (typeof window.zeloQueueWrite !== 'function') return;
+    if (typeof window.zeloQueueWrite !== 'function' || bloqueado()) return;
     ultimoEnvio[d] = rec.savedAt;
     window.zeloQueueWrite(FB + '/' + d, rec).then(function (r) {
       if (r && r.dados && r.dados.snapshot) aplicarRemoto(d, r.dados, true);
@@ -302,7 +302,8 @@
   }
   function escutarDia(d) {
     if (cancelarEscuta) { try { cancelarEscuta(); } catch (e) {} cancelarEscuta = null; }
-    esperarFb().then(function (ok) {
+    Promise.all([esperarFb(), acessoConfirmado()]).then(function (r) {
+      var ok = r[0] && r[1];
       if (!ok || typeof window.__fbListen !== 'function' || d !== dataAtual) return;
       cancelarEscuta = window.__fbListen(FB + '/' + d, function (remoto) {
         if (!remoto || d !== dataAtual) return;
@@ -710,6 +711,21 @@
   }
   window.dnhAposGravar = function () { var v = document.querySelector('.dnh-nav button.on'); v = v && v.dataset.vista; if (v === 'historico') desenharHistorico(); if (v === 'inicio') desenharInicio(); if (v === 'relatorio' && ultimoRelatorio) desenharRelatorio(); };
 
+  // Serviço de Estatística — só administradores: quem foi bloqueado pelo
+  // controlo de acesso não descarrega os boletins nem grava nada.
+  function bloqueado() { return !!window.__zeloAcessoBloqueado; }
+  function acessoConfirmado() {
+    return new Promise(function (res) {
+      var t0 = Date.now();
+      (function v() {
+        if (bloqueado()) return res(false);
+        var vis = getComputedStyle(document.documentElement).visibility === 'visible';
+        if (vis && Date.now() - t0 > 300) return res(true);
+        if (Date.now() - t0 > 30000) return res(!bloqueado());
+        setTimeout(v, 150);
+      })();
+    });
+  }
   function arrancar() {
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-vista]'); if (b && b.closest('.dnh-nav')) { irPara(b.dataset.vista); return; }
@@ -733,8 +749,10 @@
     var dia = null; try { dia = sessionStorage.getItem('dnh_dia'); } catch (e) {}
     abrirDia(dia || hojeISO());
     var vista = null; try { vista = sessionStorage.getItem('dnh_vista'); } catch (e) {}
+    // Preenchido todos os dias: se o boletim de hoje ainda não existe, abre directamente nele.
+    if (!vista && !lerRegisto(hojeISO())) { abrirDia(hojeISO()); vista = 'registo'; toast('O boletim de hoje (' + fmtD(hojeISO()) + ') ainda não foi preenchido.'); }
     irPara(vista || 'inicio');
-    puxarTodos();
+    acessoConfirmado().then(function (ok) { if (ok) puxarTodos(); });
   }
   store.pronto.then(function () { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar); else arrancar(); });
 
