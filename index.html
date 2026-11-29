@@ -902,11 +902,32 @@ html:not([data-zelo-theme="dark"]) .zr-versao{background:transparent !important;
   #zeloAuthGate.zag-intro .zag-sombra{opacity:0 !important;}
   #zeloAuthGate.zag-intro .zag-form-panel,#zeloAuthGate.zag-processa .zag-form-panel{opacity:0 !important;transform:translateY(16px);visibility:hidden;pointer-events:none;}
   #zeloAuthGate.zag-intro .zag-brand{opacity:0 !important;}
-  #zeloAuthGate .zag-processo{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;flex-direction:column;align-items:center;gap:20px;
-    max-width:calc(100% - 32px);text-align:center;color:#fff;font-weight:600;font-size:1.02rem;text-shadow:0 2px 12px rgba(0,0,0,.5);}
-  #zeloAuthGate .zag-circulo{position:relative;width:118px;height:118px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
-  #zeloAuthGate .zag-circulo::before{content:'';position:absolute;inset:0;border-radius:50%;border:5px solid rgba(125,211,252,.18);border-top-color:#22D3EE;border-right-color:#A78BFA;animation:zafSpin 1s linear infinite;}
-  #zeloAuthGate .zag-circulo img{width:62px;height:62px;border-radius:16px;background:#fff;padding:6px;box-shadow:0 10px 30px -10px rgba(0,0,0,.6);}
+  #zeloAuthGate .zag-processo{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;flex-direction:column;align-items:center;gap:18px;
+    width:min(360px,calc(100% - 32px));padding:34px 26px 24px;border-radius:22px;text-align:center;color:#fff;
+    background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(26px) saturate(1.35);backdrop-filter:blur(26px) saturate(1.35);
+    border:1.5px solid rgba(210,228,255,.45);box-shadow:0 30px 80px -30px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.25);animation:zagProcEntra .35s ease both;}
+  @keyframes zagProcEntra{from{opacity:0;transform:translate(-50%,-46%) scale(.97);}to{opacity:1;transform:translate(-50%,-50%);}}
+  #zeloAuthGate .zag-circulo{position:relative;width:116px;height:116px;display:flex;align-items:center;justify-content:center;}
+  #zeloAuthGate .zag-circulo svg{position:absolute;inset:0;width:100%;height:100%;}
+  #zeloAuthGate .zag-circulo .ze-a{transform-origin:50% 50%;animation:zafSpin 1.15s linear infinite;}
+  #zeloAuthGate .zag-circulo .ze-b{transform-origin:50% 50%;animation:zafSpin 1.9s linear infinite reverse;}
+  #zeloAuthGate .zag-circulo img{position:relative;width:58px;height:58px;border-radius:15px;background:#fff;padding:6px;box-shadow:0 0 0 6px rgba(125,211,252,.14),0 10px 30px -10px rgba(0,0,0,.6);animation:zagPulso 1.8s ease-in-out infinite;}
+  @keyframes zagPulso{0%,100%{box-shadow:0 0 0 6px rgba(125,211,252,.14),0 10px 30px -10px rgba(0,0,0,.6);}50%{box-shadow:0 0 0 12px rgba(125,211,252,.06),0 10px 30px -10px rgba(0,0,0,.6);}}
+  #zeloAuthGate #zagProcessoTxt{font-size:1.02rem;font-weight:700;line-height:1.35;min-height:1.4em;text-shadow:0 1px 8px rgba(0,0,0,.35);}
+  #zeloAuthGate .zag-passos{display:flex;align-items:flex-start;justify-content:center;gap:0;width:100%;}
+  #zeloAuthGate .zag-passo{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.72rem;font-weight:600;color:rgba(255,255,255,.55);position:relative;}
+  #zeloAuthGate .zag-passo::before{content:'';position:absolute;top:6px;right:50%;width:100%;height:2px;background:rgba(255,255,255,.18);z-index:0;}
+  #zeloAuthGate .zag-passo:first-child::before{display:none;}
+  #zeloAuthGate .zag-passo i{position:relative;z-index:1;width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.35);transition:all .3s;}
+  #zeloAuthGate .zag-passo.feito{color:rgba(255,255,255,.85);}
+  #zeloAuthGate .zag-passo.feito i{background:#7DD3FC;border-color:#7DD3FC;}
+  #zeloAuthGate .zag-passo.feito::before{background:#7DD3FC;}
+  #zeloAuthGate .zag-passo.atual{color:#fff;}
+  #zeloAuthGate .zag-passo.atual i{background:#22D3EE;border-color:#fff;box-shadow:0 0 0 5px rgba(34,211,238,.25);}
+  #zeloAuthGate .zag-passo.atual::before{background:linear-gradient(90deg,#7DD3FC,#22D3EE);}
+  #zeloAuthGate .zag-lento{display:none;font-size:.8rem;color:#E0F2FE;opacity:.9;line-height:1.4;}
+  #zeloAuthGate.zag-demora .zag-lento{display:block;}
+  @media(prefers-reduced-motion:reduce){#zeloAuthGate .zag-circulo .ze-a,#zeloAuthGate .zag-circulo .ze-b{animation-duration:3s;}#zeloAuthGate .zag-circulo img{animation:none;}}
   #zeloAuthGate.zag-processa .zag-processo{display:flex;}
   @media(prefers-reduced-motion:reduce){#zeloAuthGate .zag-foto,#zeloAuthGate .zag-sombra,#zeloAuthGate .zag-form-panel,#zeloAuthGate .zag-brand{transition:none !important;}}
   /* Dia da Estatística: a imagem do dia continua nítida e inteira (sem desfoque) */
@@ -965,7 +986,7 @@ html body #zeloAuthGate #zeloAuthBtn,html body #zeloAuthGate #zeloAuthBtn{width:
     </div>
   </div>
   <div class="zag-logo-corner"><img src="icons/logo.png" alt="ZELO"></div>
-  <div class="zag-processo" id="zagProcesso" role="status" aria-live="polite"><span class="zag-circulo"><img src="icons/logo.png" alt=""></span><span id="zagProcessoTxt">A carregar…</span></div>
+  <div class="zag-processo" id="zagProcesso" role="status" aria-live="polite"><span class="zag-circulo"><svg viewBox="0 0 116 116" aria-hidden="true"><defs><linearGradient id="zagGrP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#A78BFA"/></linearGradient></defs><circle cx="58" cy="58" r="52" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="5"/><circle class="ze-a" cx="58" cy="58" r="52" fill="none" stroke="url(#zagGrP)" stroke-width="5" stroke-linecap="round" stroke-dasharray="110 217"/><circle class="ze-b" cx="58" cy="58" r="43" fill="none" stroke="rgba(125,211,252,.55)" stroke-width="3" stroke-linecap="round" stroke-dasharray="40 230"/></svg><img src="icons/logo.png" alt=""></span><span id="zagProcessoTxt">A carregar…</span><div class="zag-passos" id="zagPassos"><div class="zag-passo"><i></i>Credenciais</div><div class="zag-passo"><i></i>Sessão</div><div class="zag-passo"><i></i>Dados</div><div class="zag-passo"><i></i>Abrir</div></div><div class="zag-lento" id="zagLento">A ligação está lenta. Aguarde um pouco — se não entrar, aparece uma mensagem e pode tentar de novo.</div></div>
   <div class="zag-form-panel">
    <canvas id="zagRede" aria-hidden="true"></canvas>
    <div class="zag-cartao"><div class="zag-vidro">
@@ -1124,9 +1145,21 @@ html body #zeloAuthGate #zeloAuthBtn,html body #zeloAuthGate #zeloAuthBtn{width:
   function ver(){
     var aEntrar = !!(b && b.disabled);
     var aCarregar = !!(ld && getComputedStyle(ld).display !== 'none');
-    if (tx) tx.textContent = aEntrar ? ((lbl && lbl.textContent) || '').trim() : ((ldt && ldt.textContent) || 'A carregar…').trim();
-    g.classList.toggle('zag-processa', !intro && (aEntrar || aCarregar));
+    var txt = aEntrar ? ((lbl && lbl.textContent) || '').trim() : ((ldt && ldt.textContent) || 'A carregar…').trim();
+    if (tx) tx.textContent = txt;
+    var proc = !intro && (aEntrar || aCarregar);
+    g.classList.toggle('zag-processa', proc);
+    // passo actual a partir da mensagem (credenciais → sessão → dados → abrir)
+    var t = txt.toLowerCase(), passo = 0;
+    if (/abrir|preparar/.test(t)) passo = 3; else if (/dados|permiss|perfil|tentativa|lenta|internet/.test(t)) passo = 2; else if (/iniciar|sess/.test(t)) passo = 1;
+    var ps = document.querySelectorAll('#zagPassos .zag-passo');
+    for (var k = 0; k < ps.length; k++){ ps[k].classList.toggle('feito', k < passo); ps[k].classList.toggle('atual', k === passo); }
+    // a demorar mais de 12 s: aviso de ligação lenta
+    if (proc && !desde) desde = Date.now();
+    if (!proc){ desde = 0; g.classList.remove('zag-demora'); }
   }
+  var desde = 0;
+  setInterval(function(){ if (desde && Date.now() - desde > 12000) g.classList.add('zag-demora'); }, 1000);
   var mo = function(el, opt){ if (el && window.MutationObserver) new MutationObserver(ver).observe(el, opt); };
   mo(b, { attributes: true, attributeFilter: ['disabled'] });
   mo(lbl, { childList: true, subtree: true, characterData: true });
@@ -1427,6 +1460,12 @@ window.__zeloEscapeHtml = escapeHtml;
 
   // Aplica um login bem-sucedido — quer venha de uma sessão já existente ao abrir
   // a página, quer venha do submit do formulário — e arranca o sistema.
+  // Prazo para uma operação de rede: se não responder, falha com um código
+  // próprio em vez de deixar o login a processar para sempre.
+  function comPrazo(promessa, ms, codigo){
+    return Promise.race([promessa, new Promise(function(_, rej){ setTimeout(function(){ rej({ code: codigo || 'zelo/sem-resposta' }); }, ms); })]);
+  }
+  var TENTATIVAS_PERFIL = 4;   // 10 + 20 + 30 + 45 s, no máximo
   async function completarLogin(user){
     if(loadingCtrl) loadingCtrl.fase('A carregar as permissões…');
     // Rede muito lenta: nunca terminar a sessão só porque o perfil demorou.
@@ -1440,22 +1479,25 @@ window.__zeloEscapeHtml = escapeHtml;
       try { perfil = await fetchUserProfileOuFalhar(user.uid, guardado ? 15000 : prazoTentativa(tent)); confirmado = true; break; }
       catch (eP) {
         if (guardado) { perfil = guardado; break; }
+        if (tent + 1 >= TENTATIVAS_PERFIL) { perfil = null; break; }
         var txtLento = navigator.onLine ? 'Ligação lenta — a tentar de novo (tentativa ' + (tent + 2) + ')…' : 'Sem internet — a continuar quando a ligação voltar…';
         if(loadingCtrl) loadingCtrl.fase(txtLento);
         if(btn && btn.disabled) btnLabel.innerHTML='<span class="zaf-spin"></span> ' + txtLento;
-        if (!navigator.onLine) await new Promise(function(r){ window.addEventListener('online', r, { once: true }); });
+        if (!navigator.onLine) await Promise.race([new Promise(function(r){ window.addEventListener('online', r, { once: true }); }), new Promise(function(r){ setTimeout(r, 60000); })]);
       }
     }
     if (confirmado && perfil && perfil.ativo !== false) guardarPerfilCache(user.uid, perfil);
     if(loadingCtrl && perfil && perfil.ativo !== false) loadingCtrl.fase('A preparar o ambiente…');
     if(!perfil || perfil.ativo === false){
       showAuthForm();
-      await logAuditEvent(user.uid, user.email, 'login_bloqueado_inativo');
-      await signOut(auth);
       btn.disabled=false;
-      btnLabel.textContent='Entrar';
-      errText.textContent='Não foi possível confirmar a sua conta (conta desativada ou falha de ligação). Verifique a internet e tente novamente.';
+      btnLabel.textContent=langDict[currentLang].enter;
+      errText.textContent = (perfil && perfil.ativo === false)
+        ? 'Esta conta está desativada. Contacte um Administrador do ZELO.'
+        : 'Não foi possível confirmar a sua conta: a ligação não respondeu. Verifique a internet e tente novamente.';
       err.style.display='flex';
+      if (perfil && perfil.ativo === false) logAuditEvent(user.uid, user.email, 'login_bloqueado_inativo');
+      signOut(auth).catch(function(){});
       return;
     }
     sessionStorage.setItem('zeloRole', perfil.role || 'funcionario');
@@ -1577,8 +1619,8 @@ window.__zeloEscapeHtml = escapeHtml;
         return;
       }
       btnLabel.innerHTML='<span class="zaf-spin"></span> A iniciar sessão…';
-      await setPersistence(auth, rememberInput.checked ? browserLocalPersistence : browserSessionPersistence);
-      var credenciais = await signInWithEmailAndPassword(auth, email, pass);
+      await comPrazo(setPersistence(auth, rememberInput.checked ? browserLocalPersistence : browserSessionPersistence), 10000).catch(function(){});
+      var credenciais = await comPrazo(signInWithEmailAndPassword(auth, email, pass), 30000);
       if(window.PasswordCredential){ try{ navigator.credentials.store(new PasswordCredential({ id:email, password:pass, name:'ZELO' })); }catch(e2){} }
       // ── 4. Sessão criada — carrega os dados e arranca o sistema; a partir daqui
       //       (dentro de completarLogin/startInactivityWatch) as verificações
@@ -1592,21 +1634,23 @@ window.__zeloEscapeHtml = escapeHtml;
       if(e2 && e2.code==='auth/too-many-requests') msg='Demasiadas tentativas falhadas. Tente novamente mais tarde.';
       if(e2 && e2.code==='auth/invalid-email') msg='Email inválido.';
       if(e2 && e2.code==='auth/user-disabled') msg='Esta conta foi desativada.';
-      if(e2 && (e2.code==='auth/wrong-password' || e2.code==='auth/invalid-credential' || e2.code==='auth/user-not-found')){
-        var novaContagem = await registerFailedLogin(email);
-        if(novaContagem >= 5) msg='Demasiadas tentativas falhadas. A conta fica bloqueada 15 minutos.';
-        failCount++;
-        if(failCount>=3){
-          captchaBox.classList.add('show');
-          newCaptcha();
-        }
-      }
+      if(e2 && (e2.code==='zelo/sem-resposta' || e2.code==='auth/network-request-failed' || e2.code==='auth/timeout'))
+        msg='A ligação não respondeu a tempo. Verifique a internet e tente novamente.';
       errText.textContent=msg;
       err.style.display='flex';
       form.classList.remove('shake');
       void form.offsetWidth;
       form.classList.add('shake');
-      await logAuditEvent(null, email, 'login_falhado', { erro: e2 && e2.code });
+      if(e2 && (e2.code==='auth/wrong-password' || e2.code==='auth/invalid-credential' || e2.code==='auth/user-not-found')){
+        failCount++;
+        if(failCount>=3){
+          captchaBox.classList.add('show');
+          newCaptcha();
+        }
+        var novaContagem = await comPrazo(registerFailedLogin(email), 8000).catch(function(){ return 0; });
+        if(novaContagem >= 5) errText.textContent='Demasiadas tentativas falhadas. A conta fica bloqueada 15 minutos.';
+      }
+      logAuditEvent(null, email, 'login_falhado', { erro: e2 && e2.code });
     }
   });
 
