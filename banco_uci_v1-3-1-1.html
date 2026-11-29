@@ -1053,7 +1053,7 @@ function renderCamas(){
           <div class="f" style="margin-bottom:0;"><label>Género <span class="req">*</span></label><select id="c-gen-${c.id}" onchange="this.classList.remove('err-inp')">${GEN_OPTS.map(o=>`<option value="${o}" ${c.genero===o?'selected':''}>${o||'— Seleccionar —'}</option>`).join('')}</select></div>
         </div>
         <div class="g2" style="margin-bottom:10px;">
-          <div class="f" style="margin-bottom:0;"><label>Diagnóstico <span class="req">*</span></label><input type="text" id="c-diag-${c.id}" value="${c.diagnostico||''}" placeholder="Diagnóstico / CID" oninput="this.classList.remove('err-inp')"></div>
+          <div class="f" style="margin-bottom:0;"><label>Diagnóstico <span class="req">*</span></label><input type="text" id="c-diag-${c.id}" value="${c.diagnostico||''}" data-cid-busca="nome" autocomplete="off" placeholder="Diagnóstico / CID" oninput="this.classList.remove('err-inp')"></div>
         </div>
         <div class="ra">
           <button class="bs bsv" onclick="saveCama(${c.id})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Guardar</button>
@@ -2069,5 +2069,8 @@ if (typeof ZeloAutoBackup !== 'undefined') ZeloAutoBackup.iniciar('uci_cuidados_
   }
 </script>
 <script src="zelo_protecao_ecra.js?v=6" defer></script>
+<script src="zelo_cid_carregar.js?v=1"></script>
+<script src="zelo_cid_busca.js?v=3"></script>
+<script src="zelo_diag.js?v=1"></script>
 </body>
 </html>

@@ -715,10 +715,15 @@ function computeRange(periodo,refISO){
 }
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function inRange(a,r){return a.data>=r.startISO&&a.data<=r.endISO;}
+// Diagnósticos na forma normal para os relatórios (zelo_diag.js): o mesmo diagnóstico
+// escrito de formas diferentes conta como um só.
+const _ndCache={};
+function nd(d){if(!d||!window.ZeloDiag)return d;if(!(d in _ndCache))_ndCache[d]=window.ZeloDiag.normalizar(d,DIAGNOSTICOS)||d;return _ndCache[d];}
+function atendNormais(){return atendimentos.map(a=>a&&a.diag&&nd(a.diag)!==a.diag?Object.assign({},a,{diag:nd(a.diag)}):a);}
 function currentFiltered(){
   const r=computeRange(gv('d-periodo'),gv('d-ref'));
   const fdiag=gv('d-fdiag');
-  let list=atendimentos.filter(a=>inRange(a,r));
+  let list=atendNormais().filter(a=>inRange(a,r));
   if(fdiag)list=list.filter(a=>a.diag===fdiag);
   return{list,r,fdiag};
 }
@@ -736,7 +741,7 @@ Chart.defaults.plugins.legend.labels.boxHeight=12;
 
 function fillDiagFilter(){
   const sel=$('d-fdiag'),cur=sel.value;
-  const used=[...new Set(atendimentos.map(a=>a.diag))].sort();
+  const used=[...new Set(atendNormais().map(a=>a.diag))].sort();
   sel.innerHTML='<option value="">Todos os diagnósticos</option>'+used.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
   if(cur)sel.value=cur;
 }
@@ -825,7 +830,7 @@ function stackOpts(horizontal){
 function renderTendencia(){
   const gran=gv('t-gran');
   const fdiag=gv('d-fdiag');
-  let base=atendimentos.slice();
+  let base=atendNormais();
   if(fdiag)base=base.filter(a=>a.diag===fdiag);
   let labels=[],data=[];
   const now=new Date();
@@ -1136,5 +1141,7 @@ function seedDemo(){
     });
   }
 </script>
+<script src="zelo_cid_carregar.js?v=1"></script>
+<script src="zelo_diag.js?v=1"></script>
 </body>
 </html>

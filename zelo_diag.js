@@ -63,12 +63,18 @@
   var LIGA = { de: 1, do: 1, da: 1, dos: 1, das: 1, e: 1, em: 1, por: 1, com: 1, sem: 1, a: 1, o: 1, na: 1, no: 1, nas: 1, nos: 1, ao: 1, aos: 1, para: 1 };
 
   function semAcentos(t) { return String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, ''); }
-  function chaveTexto(t) { return semAcentos(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  // Chave para comparar: sem acentos nem maiúsculas, e com as duas grafias iguais
+  // (antes/depois do Acordo Ortográfico: fractura = fratura, infecção = infeção).
+  function chaveTexto(t) {
+    return semAcentos(t).toLowerCase().replace(/(\w)-(?=\w)/g, '$1')
+      .replace(/fractur/g, 'fratur').replace(/infecc/g, 'infec').replace(/afecc/g, 'afec').replace(/\btracto/g, 'trato').replace(/\bdirect/g, 'diret').replace(/\bactiv/g, 'ativ')
+      .replace(/[^a-z0-9]+/g, ' ').trim();
+  }
   function limparEspacos(t) { return String(t == null ? '' : t).replace(/[ \s]+/g, ' ').replace(/\s+([,.;:)])/g, '$1').replace(/^[\s,.;:\-–—]+|[\s,;:\-–—]+$/g, '').replace(/\.+$/, '').trim(); }
   // CID-10 do DATASUS (Brasil) → grafia de Angola.
   function grafiaAngola(t) {
     return String(t).replace(/fratur/gi, function (m) { return m[0] + 'ractur'; }).replace(/ô(?=[mn])/g, 'ó').replace(/ê(?=[mn])/g, 'é')
-      .replace(/éia\b/g, 'eia').replace(/\bInfarto\b/g, 'Enfarte').replace(/\binfarto\b/g, 'enfarte').replace(/\bSepse\b/g, 'Sépsis').replace(/\bsepse\b/g, 'sépsis');
+      .replace(/éia\b/g, 'eia').replace(/ü/g, 'u').replace(/Ü/g, 'U').replace(/\bInfarto\b/g, 'Enfarte').replace(/\binfarto\b/g, 'enfarte').replace(/\bSepse\b/g, 'Sépsis').replace(/\bsepse\b/g, 'sépsis');
   }
   // Distância de edição (com letras trocadas de lugar a contar como 1 erro).
   function lev(a, b, max) {
@@ -175,9 +181,9 @@
     // Código CID-10 escrito sozinho ("B54", "k35.8") → nome.
     var cod = orig.toUpperCase().replace(/\s+/g, '');
     if (/^[A-Z][0-9]{2}(\.[0-9A-Z]{1,2})?$/.test(cod) && window.ZeloCID) { var pc = window.ZeloCID.porCodigo(cod); if (pc) return grafiaAngola(pc[1]); }
-    var achou = procurar(orig); if (achou) return achou;
     var ex = expandir(orig);
-    achou = procurar(ex.t); if (achou) return achou;
+    var achou = procurar(ex.t); if (achou) return achou;
+    if (!ex.mudou) { achou = procurar(orig); if (achou) return achou; }
     // Corrige palavra a palavra e volta a procurar.
     var corr = ex.t.split(' ').map(function (w) {
       if (/^[A-Z0-9]{2,}$/.test(w) || LIGA[chaveTexto(w)]) return w;

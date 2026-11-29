@@ -560,6 +560,7 @@ details.rep-block summary{cursor:pointer;font-weight:700;color:var(--navy3);padd
 .main-content > .view,.main-content > .app-footer{max-width:none !important;width:100%;box-sizing:border-box;}
 </style>
 <script src="zelo_cid_carregar.js?v=1"></script>
+<script src="zelo_diag.js?v=1"></script>
 <style id="zelo-sem-setas">/* ZELO: nenhuma caixa de preenchimento com setas (em todo o sistema) */
 input[type=number]{-moz-appearance:textfield !important;appearance:textfield !important}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none !important;appearance:none !important;margin:0 !important;display:none !important}</style>
@@ -1109,6 +1110,27 @@ CE.paraFraseCapitalizada = function(valor){
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
+/* Diagnóstico na forma normal (zelo_diag.js): maiúsculas, abreviaturas por extenso
+   (HTA → Hipertensão arterial), erros corrigidos, sem duplicar. */
+CE.nomeDiag = function(valor, extras){
+  return window.ZeloDiag ? window.ZeloDiag.normalizar(valor, extras) : CE.paraFraseCapitalizada(valor);
+};
+/* {diagnóstico: quantidade} com o mesmo diagnóstico escrito de várias formas → uma linha só. */
+CE.unificarDiag = function(mapa){
+  if (!mapa || typeof mapa !== 'object') return mapa;
+  return window.ZeloDiag ? window.ZeloDiag.unificar(mapa) : mapa;
+};
+/* Cópia da sessão com os diagnósticos unificados (sessão e cada médico). */
+CE.sessaoDiagNormal = function(s){
+  if (!s || !window.ZeloDiag) return s;
+  var temDiag = s.diagnosticos || (s.medicos || []).some(function(m){ return m && m.diagnosticos; });
+  if (!temDiag) return s;
+  var c = Object.assign({}, s);
+  if (s.diagnosticos) c.diagnosticos = CE.unificarDiag(s.diagnosticos);
+  if (Array.isArray(s.medicos)) c.medicos = s.medicos.map(function(m){ return m && m.diagnosticos ? Object.assign({}, m, { diagnosticos: CE.unificarDiag(m.diagnosticos) }) : m; });
+  return c;
+};
+
 /* "joão manuel" ou "JOÃO MANUEL" -> "João Manuel" (nome próprio: cada palavra começa maiúscula). */
 CE.paraNomeProprio = function(valor){
   var s = CE.normalizarChave(valor).toLowerCase();
@@ -1410,11 +1432,13 @@ CE.Store = (function(){
 
   function getAllSessoes(){
     return new Promise(function(resolve){
-      if (useLocalFallback || !db){ resolve(lsGet(LS_KEY_SESSOES)); return; }
+      // Diagnósticos sempre unificados para quem lê (relatórios, painel, sugestões).
+      var res = function(l){ resolve((l || []).map(CE.sessaoDiagNormal)); };
+      if (useLocalFallback || !db){ res(lsGet(LS_KEY_SESSOES)); return; }
       var tx = db.transaction(['sessoes'], 'readonly');
       var store = tx.objectStore('sessoes');
       var req = store.getAll();
-      req.onsuccess = function(){ resolve(req.result || []); };
+      req.onsuccess = function(){ res(req.result || []); };
       req.onerror = function(){ resolve([]); };
     });
   }
@@ -1960,7 +1984,7 @@ CE.Registo = (function(){
       setTimeout(function(){ pagina.querySelector('.pat-sugestoes').classList.remove('on'); }, 200);
     });
     pagina.querySelector('.btn-add-diagnostico').addEventListener('click', function(){
-      var nome = CE.paraFraseCapitalizada(diagInput.value);
+      var nome = CE.nomeDiag(diagInput.value, listaSugestoesBase(especialidade));
       var qtd = Number(pagina.querySelector('.diag-qtd-input').value || 0);
       if (!nome){ toast('Escreva ou escolha um diagnóstico.'); return; }
       if (qtd <= 0){ toast('Indique uma quantidade válida.'); return; }
@@ -2528,7 +2552,7 @@ CE.Registo = (function(){
         setMiniGrid(pagina.querySelector('.fe-m-grid'), 'fam', famDados, CE.FAIXAS_ORDEM);
         setMiniGrid(pagina.querySelector('.fe-f-grid'), 'faf', fafDados, CE.FAIXAS_ORDEM);
         proveniciaPorMedico[mid] = m.proveniencia || (dadosExtra && dadosExtra.proveniencia) || {};
-        diagnosticoPorMedico[mid] = m.diagnosticos || (dadosExtra && dadosExtra.diagnosticos) || {};
+        diagnosticoPorMedico[mid] = CE.unificarDiag(m.diagnosticos || (dadosExtra && dadosExtra.diagnosticos) || {});
         renderListaQtd(pagina, 'prov-lista', proveniciaPorMedico[mid], mid, 'prov');
         renderListaQtd(pagina, 'diag-lista', diagnosticoPorMedico[mid], mid, 'diag');
         atualizarCanceladas(mid);
@@ -3026,7 +3050,7 @@ CE.Registo = (function(){
       Object.keys(m.faixaMasculino||{}).forEach(function(k){ faixaMasculino[k] = (faixaMasculino[k]||0) + m.faixaMasculino[k]; });
       Object.keys(m.faixaFeminino||{}).forEach(function(k){ faixaFeminino[k] = (faixaFeminino[k]||0) + m.faixaFeminino[k]; });
       Object.keys(m.proveniencia||{}).forEach(function(k){ proveniencia[k] = (proveniencia[k]||0) + m.proveniencia[k]; });
-      Object.keys(m.diagnosticos||{}).forEach(function(k){ diagnosticos[k] = (diagnosticos[k]||0) + m.diagnosticos[k]; });
+      var _dgm = CE.unificarDiag(m.diagnosticos||{}); Object.keys(_dgm).forEach(function(k){ diagnosticos[k] = (diagnosticos[k]||0) + _dgm[k]; });
     });
 
     var sessao = {
@@ -3417,7 +3441,7 @@ CE.Dashboard = (function(){
       if (s.diagnosticos) return s.diagnosticos;
       var out = {};
       registos.filter(function(r){ return r.sessaoId === s.id; }).forEach(function(r){
-        if (r.patologia) out[r.patologia] = (out[r.patologia]||0) + 1;
+        if (r.patologia){ var dgn = CE.nomeDiag(r.patologia); out[dgn] = (out[dgn]||0) + 1; }
       });
       return out;
     }
@@ -4028,7 +4052,7 @@ CE.Relatorio = (function(){
         if (r.genero === 'M') fm[faixa] = (fm[faixa]||0) + 1;
         else if (r.genero === 'F') ff[faixa] = (ff[faixa]||0) + 1;
         if (r.proveniencia){ var pv = CE.normalizarChave(r.proveniencia); prov[pv] = (prov[pv]||0) + 1; }
-        if (r.patologia){ var dg = CE.normalizarChave(r.patologia); diag[dg] = (diag[dg]||0) + 1; }
+        if (r.patologia){ var dg = CE.nomeDiag(r.patologia); diag[dg] = (diag[dg]||0) + 1; }
       });
       return { faixaMasculino: fm, faixaFeminino: ff, proveniencia: prov, diagnosticos: diag, total: regsSessao.length };
     }
