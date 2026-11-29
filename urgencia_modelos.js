@@ -1,9 +1,7 @@
 // Banco de Urgência — recolha de dados das 24 horas (formulário público).
 // Um modelo por serviço, igual às fichas de recolha de dados do Serviço de
-// Estatística (Medicina Interna, Ortopedia, Cirurgia, Maxilo-Facial,
-// Neurocirurgia, Oftalmologia, UCI, Bloco Operatório, Imagiologia, Nefrologia
-// e Consulta Externa). O link é aberto: NÃO se pedem nomes de doentes — nas
-// listas ficam só idade, género, diagnóstico, unidade e hora.
+// Estatística (documentos em papel de cada serviço). As listas de doentes
+// têm Nome e NUPE, como no papel; só o administrador lê os registos.
 //
 // Cada secção tem UM destes conteúdos:
 //   grupos: [{ rotulo?, soma?, campos: [[código, rótulo], ...] }]   → contadores − / +
@@ -16,6 +14,8 @@
 (function () {
   // ── Colunas das listas ──
   const C = {
+    nome: ['nome', 'Nome', 'texto'],
+    nupe: ['nupe', 'NUPE', 'texto'],
     idade: ['idade', 'Idade', 'idade'],
     genero: ['genero', 'Género', 'genero'],
     diag: ['diag', 'Diagnóstico', 'texto'],
@@ -26,10 +26,10 @@
     desc: ['desc', 'Descrição da cirurgia', 'texto'],
     casos: ['casos', 'Casos', 'numero'],
   };
-  const DOENTE = [C.idade, C.genero, C.diag];
-  const TRANSF = [C.idade, C.genero, C.diag, C.unidade];
-  const OBITO = [C.idade, C.genero, C.causa, C.hora];
-  const VERIF = [C.idade, C.genero, C.diag, C.hora];
+  const DOENTE = [C.nome, C.nupe, C.idade, C.genero, C.diag];
+  const TRANSF = [C.nome, C.idade, C.genero, C.diag, C.unidade];
+  const OBITO = [C.nome, C.idade, C.genero, C.causa, C.hora];
+  const VERIF = [C.nome, C.idade, C.genero, C.diag, C.hora];
 
   // ── Blocos comuns ──
   const equipa = (comEstagiarios) => ({
@@ -42,18 +42,21 @@
     id: 'equipa_entra', titulo: titulo || 'Equipe que entra (turno seguinte)', textos: [
       ['entra_especialista', 'Médico especialista'],
       ['entra_interno_1', 'Médico interno 1'], ['entra_interno_2', 'Médico interno 2'], ['entra_interno_3', 'Médico interno 3'],
+      ['entra_estagiario_1', 'Médico estagiário 1'], ['entra_estagiario_2', 'Médico estagiário 2'], ['entra_estagiario_3', 'Médico estagiário 3'],
     ],
   });
-  const lista = (id, titulo, item, colunas, conta, nota) => ({ id, titulo, nota, lista: { item, colunas, conta, max: 40 } });
+  const lista = (id, titulo, item, colunas, conta, nota, max) => ({ id, titulo, nota, lista: { item, colunas, conta, max: max || 40 } });
+  const TRIAGEM_CAMPOS = [['tri_vermelho', 'Vermelho'], ['tri_laranja', 'Laranja'], ['tri_amarelo', 'Amarelo'], ['tri_verde', 'Verde'], ['tri_azul', 'Azul']];
+  const TRIAGEM = TRIAGEM_CAMPOS.map((c) => c[0]);
+  const triagem = (titulo) => ({ id: 'triagem', titulo: titulo || 'Total de observados no banco de urgência', nota: 'Por cor da triagem de Manchester.', triagem: true, grupos: [{ campos: TRIAGEM_CAMPOS }] });
   const observadosMF = { id: 'observados', titulo: 'Pacientes observados', grupos: [{ soma: true, campos: [['obs_m', 'Masculino'], ['obs_f', 'Feminino']] }] };
-  const observadosTotal = { id: 'observados', titulo: 'Total de pacientes observados', grupos: [{ campos: [['observados', 'Pacientes observados nas 24 horas']] }] };
-  const diagnosticos = { id: 'diagnosticos', titulo: 'Principais diagnósticos', nota: 'Diagnóstico e número de casos.', lista: { item: 'diagnóstico', colunas: [C.diag, C.casos], max: 10 } };
-  const bloco = (n) => [
-    { id: 'bloco', titulo: 'Bloco operatório', grupos: [{ campos: [['cir_menores', 'Cirurgias menores'], ['cir_maiores', 'Cirurgias maiores']] }] },
-    lista('cir_maiores_desc', 'Descrição das cirurgias maiores', 'cirurgia', [C.idade, C.diag, C.desc]),
+  const diagnosticos = { id: 'diagnosticos', titulo: 'Principais diagnósticos', nota: 'Diagnóstico e número de casos (até 10).', lista: { item: 'diagnóstico', colunas: [C.diag, C.casos], max: 10 } };
+  const bloco = () => [
+    { id: 'bloco', titulo: 'Bloco operatório', grupos: [{ campos: [['cir_menores', 'Cirurgias menores (n.º)'], ['cir_maiores', 'Cirurgias maiores (n.º)']] }] },
+    lista('cir_maiores_desc', 'Descrição das cirurgias maiores', 'cirurgia', [C.nome, C.idade, C.diag, C.desc]),
   ];
   const obitos = (tBanco, tInt) => [
-    lista('obitos_banco', tBanco || 'Óbitos no Banco de Urgência', 'óbito', OBITO, 'obitos_banco'),
+    lista('obitos_banco', tBanco || 'Óbitos no banco de urgência', 'óbito', OBITO, 'obitos_banco'),
     lista('obitos_internamento', tInt || 'Óbitos no internamento', 'óbito', OBITO, 'obitos_internamento'),
   ];
   const verificacao = (t) => lista('verificacoes', t || 'Verificação', 'verificação', VERIF, 'verificacoes');
@@ -62,6 +65,7 @@
     const rc = lista('transf_recebidas', 'Transferências recebidas', 'transferência', TRANSF, 'transf_recebidas');
     return recebidasPrimeiro ? [rc, ef] : [ef, rc];
   };
+  const ficamBU = lista('ficam_bu', 'Pacientes que ficam no banco de urgência', 'doente', DOENTE, 'ficam_bu');
   const SINISTROS = {
     id: 'sinistros', titulo: 'Dados de sinistralidade', grupos: [{ campos: [
       ['s_agressao', 'Agressão física'], ['s_ac_trabalho', 'Acidente de trabalho'], ['s_ac_domestico', 'Acidente doméstico'],
@@ -80,10 +84,10 @@
       ['pc_infeccioso', 'Processo infeccioso'], ['pc_tumoral', 'Processo tumoral'], ['pc_degenerativo', 'Processo degenerativo'], ['pc_congenito', 'Processo congénito'],
     ] }],
   };
-  // Ortopedia e Cirurgia têm a mesma ficha (só muda o título)
+  // Ortopedia, Cirurgia Geral e Maxilo-Facial: a mesma ficha (Maxilo tem óbitos antes do bloco e outros actos)
   const fichaCirurgica = (maxilo) => [
-    observadosTotal, equipa(),
-    lista('internados', 'Pacientes a internar', 'doente', DOENTE, 'internados'),
+    equipa(), triagem(), diagnosticos,
+    lista('internados', 'Pacientes a internar', 'doente', DOENTE, 'internados'), ficamBU,
   ].concat(maxilo
     ? transfs(false).concat(obitos(), [verificacao()], bloco())
     : transfs(false).concat(bloco(), obitos(), [verificacao()])
@@ -94,10 +98,10 @@
     ['transf_recebidas', 'Transf. recebidas'], ['cir_menores', 'Cirurgias menores'], ['cir_maiores', 'Cirurgias maiores'],
     ['obitos_banco', 'Óbitos no banco'], ['obitos_internamento', 'Óbitos no internamento'], ['verificacoes', 'Verificações']];
 
-  // Imagiologia: exames por serviço
+  // Imagiologia: exames por serviço (ficha «Resumo de Actividades de Banco»)
   const IMAG_LINHAS = [
-    ['bu_medicina', 'Medicina', 'Banco de Urgência'], ['bu_cirurgia', 'Cirurgia', 'Banco de Urgência'], ['bu_ortopedia', 'Ortopedia', 'Banco de Urgência'],
-    ['bu_neuro', 'Neurocirurgia', 'Banco de Urgência'], ['bu_hemodialise', 'Hemodiálise', 'Banco de Urgência'], ['bu_maxilo', 'Maxilo-facial', 'Banco de Urgência'],
+    ['bu_medicina', 'Medicina', 'BU'], ['bu_cirurgia', 'Cirurgia', 'BU'], ['bu_ortopedia', 'Ortopedia', 'BU'],
+    ['bu_neuro', 'Neurocirurgia', 'BU'], ['bu_hemodialise', 'Hemodiálise', 'BU'], ['bu_maxilo', 'Maxilo-facial', 'BU'],
     ['pi_medicina', 'Medicina', 'Pisos'], ['pi_cirurgia', 'Cirurgia', 'Pisos'], ['pi_ortopedia', 'Ortopedia', 'Pisos'], ['pi_nefrologia', 'Nefrologia', 'Pisos'],
     ['pi_neuro', 'Neurocirurgia', 'Pisos'], ['pi_uci', 'UCI', 'Pisos'], ['pi_maxilo', 'Maxilo-facial', 'Pisos'],
     ['autorizados', 'Casos autorizados', 'Outros'],
@@ -107,37 +111,47 @@
     ['ortopedia', 'Ortopedia'], ['neurocirurgia', 'Neurocirurgia'], ['reumatologia', 'Reumatologia'], ['maxilofacial', 'C. Maxilofacial'],
     ['anestesiologia', 'Anestesiologia'], ['urologia', 'Urologia'], ['coloproctologia', 'Coloproctologia'], ['estomatologia', 'Estomatologia'],
     ['optometria', 'Optometria'], ['oftalmologia', 'Oftalmologia'], ['neuropsicologia', 'Neuropsicologia'], ['otorrino', 'Otorrinolaringologia'],
-    ['gastro', 'Gastroenterologia'], ['hospital_dia', 'Hospital de Dia'],
+    ['gastro', 'Gastroenterologia'],
   ];
-  // Código a partir do nome (ex.: 'Tempo Coagulação' → 'tempo_coagulacao')
-  const slug = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 28);
-  const linhasDe = (nomes, grupo, pre) => nomes.map((n) => [(pre || '') + slug(n), n, grupo]);
 
-  // ── Laboratório: os mesmos exames da página do Laboratório no ZELO (laboratorio_geral.html) ──
+  // ── Laboratório: ficha «Relatório de Produtividade do Laboratório» ──
   const LAB = [
-    ['hem', 'Hematologia', ['Hemograma', 'Tempo Coagulação', 'Tempo Hemorragia', 'Pesquisa de Plasmódio', 'Ag Malária', 'VS']],
-    ['par', 'Parasitologia', ['Urina II']],
-    ['imu', 'Imunologia', ['HIV 1/2', 'Chikungunya', 'Dengue', 'Ag HBS', 'Ac HVB', 'Ac HCV', 'TASO (título antiestreptolisina)', 'Factor Reumatóide', 'PCR', 'Widal', 'VDRL']],
-    ['bio', 'Bioquímica', ['Ureia', 'Creatinina', 'TGO', 'TGP', 'Glicemia', 'Triglicérido', 'Albumina', 'Gama GT', 'Bilirrubina Total', 'Bilirrubina Direta', 'Colesterol', 'Colesterol HDL', 'Colesterol LDL', 'Ácido Úrico']],
-    ['out', 'Outros exames', ['Hemoglobina', 'Coagulograma', 'P. Leptospirose', 'Lipidograma', 'Albumina LCR', 'Proteínas Totais', 'Amilase', 'Exame Citológico do LCR', 'Exame Citológico Líquido Pleural', 'Urinologia (EAS)']],
+    ['hem', 'Hematologia', [['hemograma', 'Hemograma'], ['tempo_coagulacao', 'TC (Tempo de coagulação)'], ['tempo_hemorragia', 'TH (Tempo de hemorragia)'], ['vs', 'VS (Velocidade de sedimentação)']]],
+    ['bio', 'Bioquímica', [['glicemia', 'Glicemia'], ['ureia', 'Ureia'], ['creatinina', 'Creatinina'], ['tgo', 'TGO (Transaminase glutâmico-oxalacética)'], ['tgp', 'TGP (Transaminase glutâmico-pirúvica)'],
+      ['bilirrubina_total', 'Bilirrubina total'], ['bilirrubina_direta', 'Bilirrubina directa'], ['proteinas_totais', 'Proteínas totais'], ['albumina', 'Albumina'],
+      ['acido_urico', 'Ácido úrico'], ['colesterol', 'Colesterol total'], ['trigliceridos', 'Triglicerídeos']]],
+    ['par', 'Parasitologia', [['pesquisa_plasmodio', 'Pesquisa de Plasmódio'], ['ag_malaria', 'Ag Malária (Antigénio da malária)'], ['urina', 'Urina']]],
+    ['ser', 'Serologia', [['ag_hbs', 'Ag HBs (Antigénio da hepatite B)'], ['ac_hcv', 'Ac HCV (Anticorpo do vírus da hepatite C)'], ['hiv', 'HIV (Vírus da imunodeficiência humana)']]],
+    ['imu', 'Imunologia', [['pcr', 'PCR (Proteína C reactiva)'], ['fr', 'FR (Factor reumatóide)'], ['aslo', 'ASLO (Antiestreptolisina O)'], ['widal', 'Reacção de Widal'], ['bhcg', 'β-hCG (Teste de gravidez)']]],
   ];
-  const LAB_POSITIVOS = ['Pesquisa de Plasmódio', 'HIV 1/2', 'Hemograma', 'Ag HBS', 'Ac HVB', 'Ac HCV', 'VDRL', 'Chikungunya', 'Dengue'];
+  const LAB_POSITIVOS = [['pesquisa_plasmodio', 'Pesquisa de Plasmódio'], ['hiv', 'HIV (Vírus da imunodeficiência humana)'], ['ag_malaria', 'Ag Malária (Antigénio da malária)'],
+    ['ag_hbs', 'Ag HBs (Antigénio da hepatite B)'], ['ac_hcv', 'Ac HCV (Anticorpo do vírus da hepatite C)']];
   const COL_BU_INT = [['bu', 'B. Urgência', 'n'], ['int', 'Internamento', 'n']];
+  const LAB_TOT = LAB.map((g) => g[0]).concat(['out']);
 
-  // ── Imagiologia: os mesmos exames da página de Imagiologia no ZELO (imagiologia_radiologia_geral.html) ──
-  const TAC_EXAMES = ['TAC Coluna Lombosacra', 'TAC Coluna Cervical', 'TAC Coluna Dorsal', 'TAC Abdominal', 'TAC Crânio', 'TAC Fígado', 'TAC Fossa Posterior',
-    'TAC Membros Superiores', 'TAC Membros Inferiores', 'TAC Ouvido', 'TAC Órbita', 'TAC Pâncreas', 'TAC Pelvis Óssea', 'TAC Rim', 'TAC Seios Perinasais',
-    'TAC Sela Turca', 'TAC Testículo', 'TAC Tórax', 'TAC Hipogástrio', 'TAC Suprarrenal', 'AngioTAC', 'Radiografia Contrastada'];
-  const ECO_EXAMES = ['Ecografia Abdominal', 'Ecografia Gineco-Pélvica', 'Ecografia Osteomioarticular', 'Ecografia Renal', 'Ecografia de Mamas', 'Ecografia Torácica',
-    'Ecografia do Testículo', 'Ecografia da Próstata', 'Ecografia da Tiróide', 'Ecografia das Partes Moles', 'Doppler', 'Ecografia Obstétrica', 'Eco Fast Total'];
-  const RX_PLACAS = ['Placas 8X10', 'Placas 18X24', 'Placas 20X40', 'Placas 24X30', 'Placas 30X40', 'Placas 35X35', 'Placas 35X43', 'Placas Outras'];
-  const COL_IMG = [['bu', 'B. Urgência', 'n'], ['aut', 'Autorizados', 'n'], ['int', 'Internamento', 'n']];
+  // ── Hemoterapia: ficha «Estatística Diária da Hemoterapia» ──
+  const GRUPOS_SANG = [['o_pos', 'ORH+'], ['o_neg', 'ORH-'], ['ab_pos', 'ABRH+'], ['ab_neg', 'ABRH-'], ['a_pos', 'ARH+'], ['a_neg', 'ARH-'], ['b_pos', 'BRH+'], ['b_neg', 'BRH-']];
+  const HEMO_SERV = [['bo', 'B.O.', 'n'], ['uci', 'UCI', 'n'], ['hemod', 'Hemod.', 'n'], ['bu', 'B.U.', 'n'], ['mfac', 'M. Fac.', 'n'], ['cirurg', 'Cirurg.', 'n'],
+    ['med', 'Med.', 'n'], ['urol', 'Urol.', 'n'], ['ort', 'Ort.', 'n'], ['cext', 'C. Ext.', 'n'], ['neur', 'Neur.', 'n']];
+  const TESTES_RAP = [['hiv', 'HIV'], ['hbsag', 'HBsAg'], ['hcv', 'HCV'], ['sifilis', 'Sífilis'], ['ag_malaria', 'Ag Malária']];
+  const gruposPor = (pre) => GRUPOS_SANG.map(([c, t]) => [pre + '_' + c, t]);
 
-  // ── Fisioterapia: as mesmas listas da página de Fisioterapia no ZELO (banco_fisioterapia_v1-1-1.html) ──
-  const FIS_INT = ['Cirurgia Geral', 'Ortopedia', 'Medicina Interna', 'UCI / UTI', 'Neurocirurgia', 'Maternidade', 'Pediatria', 'Neurologia', 'Cardiologia'];
-  const FIS_EXT = ['Consulta Externa', 'Banco de Urgência'];
-  const FIS_MOD = ['Electroterapia (TENS/FES)', 'Termoterapia', 'Crioterapia', 'Massagem Terapêutica', 'Exercício Terapêutico', 'Hidroterapia', 'Mobilização Articular',
-    'Cinesioterapia', 'Manipulação', 'Drenagem Linfática'];
+  // ── Fisioterapia e Psicologia: «Movimento Diário» ──
+  const FIS_INT = [['uci', 'UCI'], ['medicina', 'Medicina'], ['cirurgia', 'Cirurgia'], ['nefrologia', 'Nefrologia'], ['ortopedia', 'Ortopedia'], ['neurocirurgia', 'Neurocirurgia'],
+    ['urologia', 'Urologia'], ['neurologia', 'Neurologia'], ['maxilo', 'Maxilo-facial'], ['bu', 'Banco de Urgência (B.U.)']];
+  const FIS_EXT = [['ambulatorio', 'Ambulatório'], ['consultas', 'Consultas']];
+  const PSI_INT = [['bu', 'Banco de Urgência (B.U.)'], ['cirurgia', 'Cirurgia'], ['medicina', 'Medicina'], ['maxilo', 'Maxilo-facial'], ['neurocirurgia', 'Neurocirurgia'],
+    ['ortopedia', 'Ortopedia'], ['urologia', 'Urologia'], ['uci', 'UCI']];
+
+  // ── Supervisão: ficha «Relatório da Supervisão das 24 Horas» ──
+  const SUP_OBITOS = [['bu', 'Banco de Urgência (B.U.)'], ['c_intensivos', 'Cuidados intensivos'], ['c_intermedios', 'Cuidados intermédios'], ['neurocirurgia', 'Neurocirurgia'],
+    ['cirurgia', 'Cirurgia'], ['pequena_cirurgia', 'Pequena cirurgia'], ['maxilo', 'Maxilo-facial'], ['medicina_h', 'Medicina homem'], ['medicina_m', 'Medicina mulher'],
+    ['ortotrauma', 'Ortotraumatologia'], ['bo', 'Bloco Operatório (B.O.)'], ['nefrologia', 'Nefrologia'], ['hemodialise', 'Centro de Hemodiálise']].map(([c, t]) => ['ob_' + c, t]);
+  const SUP_EXIST = [['bu_so_h', 'SO Homem', 'Banco de Urgência'], ['bu_so_m', 'SO Mulher', 'Banco de Urgência'], ['bu_peq_cir', 'Pequena cirurgia', 'Banco de Urgência'],
+    ['bu_isolamento', 'Isolamento', 'Banco de Urgência'], ['bo_electiva', 'Electiva', 'Bloco Operatório'], ['bo_emergencia', 'Emergência', 'Bloco Operatório'],
+    ['ortopedia', 'Ortopedia', 'Serviços'], ['neurocirurgia', 'Neurocirurgia', 'Serviços'], ['med_h', 'Medicina homem', 'Serviços'], ['med_m', 'Medicina mulher', 'Serviços'],
+    ['cirurgia', 'Cirurgia', 'Serviços'], ['ci_intermedios', 'Cuidados intermédios', 'Serviços'], ['ci_intensivos', 'Cuidados intensivos', 'Serviços'],
+    ['nefrologia', 'Nefrologia', 'Serviços'], ['maxilo', 'Maxilo-facial', 'Serviços']].map(([c, t, g]) => ['ex_' + c, t, g]);
 
   // ── Diagnósticos CID-10 recomendados por especialidade (intervalos de categorias) ──
   const CID = {
@@ -150,6 +164,8 @@
     nefrologia: ['N00-N39', 'I10-I15', 'E10-E14', 'D63-D64', 'E87-E87', 'R30-R39'],
     uci: ['A00-B99', 'I00-I99', 'J00-J99', 'R00-R99', 'S00-T98', 'G00-G99', 'E00-E90', 'N17-N19', 'O00-O99', 'K20-K93'],
     bloco_operatorio: ['K00-K93', 'S00-T98', 'C00-D48', 'N00-N99', 'O00-O99', 'M00-M99', 'H00-H95', 'L00-L99', 'Q00-Q99'],
+    supervisao: ['A00-T98'],
+    psicologia: ['F00-F99', 'G30-G32', 'Z00-Z99'],
   };
 
   const camas = (de, ate, grupo) => { const o = []; for (let i = de; i <= ate; i++) o.push(['cama_' + i, 'Cama ' + i, grupo]); return o; };
@@ -163,106 +179,116 @@
 
   window.URG_SERVICOS = [
     // ───────── Urgência e internamento ─────────
-    { id: 'medicina_interna', cid: CID.medicina_interna, grupo: 'clinico', clinico: true, nome: 'Medicina Interna', desc: 'Banco de urgência', secoes: [
-      equipa(),
-      lista('so_homem', 'Pacientes em observação — SO Homem', 'doente', DOENTE, 'obs_so_homem'),
-      lista('so_mulher', 'Pacientes em observação — SO Mulher', 'doente', DOENTE, 'obs_so_mulher'),
+    { id: 'medicina_interna', ficha: 'Banco de Urgência de Medicina Interna', cid: CID.medicina_interna, grupo: 'clinico', clinico: true, nome: 'Medicina Interna', desc: 'Banco de urgência', secoes: [
+      equipa(), triagem(), diagnosticos,
+      lista('so_homem', 'Pacientes que ficam em observação — SO Homem', 'doente', DOENTE, 'obs_so_homem'),
+      lista('so_mulher', 'Pacientes que ficam em observação — SO Mulher', 'doente', DOENTE, 'obs_so_mulher'),
       lista('internados', 'Internamento de Medicina', 'doente', DOENTE, 'internados'),
-    ].concat(obitos('Óbitos no banco'), [verificacao()], transfs(false), [
+    ].concat(obitos(), [verificacao()], transfs(false), [
       { id: 'hospital_dia', titulo: 'Asseguramento no Hospital de Dia', lista: { item: 'médico', colunas: [['medico', 'Médico', 'texto'], ['doentes', 'Total de doentes atendidos', 'numero']], somar: { doentes: 'hospital_dia' }, max: 10 } },
       equipaEntra(),
-    ]), resumo: [['obs_so_homem', 'Observação medicina homem'], ['obs_so_mulher', 'Observação medicina mulher'], ['internados', 'Internamentos de medicina'],
+    ]), somas: { observados: TRIAGEM },
+    resumo: [['observados', 'Observados no banco'], ['obs_so_homem', 'Observação medicina homem'], ['obs_so_mulher', 'Observação medicina mulher'], ['internados', 'Internamentos de medicina'],
       ['obitos_banco', 'Óbitos no banco'], ['obitos_internamento', 'Óbitos no internamento'], ['verificacoes', 'Verificações'],
       ['transf_efetuadas', 'Transf. efectuadas'], ['transf_recebidas', 'Transf. recebidas'], ['hospital_dia', 'Hospital de dia']] },
-    { id: 'ortopedia', cid: CID.ortopedia, grupo: 'clinico', clinico: true, nome: 'Ortopedia', desc: 'Banco de urgência', secoes: fichaCirurgica(false), resumo: RESUMO_CIR },
-    { id: 'cirurgia_geral', cid: CID.cirurgia_geral, grupo: 'clinico', clinico: true, nome: 'Cirurgia Geral', desc: 'Banco de cirurgia', secoes: fichaCirurgica(false), resumo: RESUMO_CIR },
-    { id: 'maxilo_facial', cid: CID.maxilo_facial, grupo: 'clinico', clinico: true, nome: 'Cirurgia Maxilo-Facial', desc: 'Banco de urgência', secoes: fichaCirurgica(true), resumo: RESUMO_CIR },
-    { id: 'neurocirurgia', cid: CID.neurocirurgia, grupo: 'clinico', clinico: true, nome: 'Neurocirurgia', desc: 'Banco de urgência', secoes: [
-      equipa(), observadosMF, diagnosticos,
-      lista('internados', 'Internamento no serviço', 'doente', DOENTE, 'internados'),
-    ].concat(transfs(true), bloco(), obitos('Óbito no banco', 'Óbito no serviço'), [verificacao('Verificações'), equipaEntra('Médicos que entram (turno seguinte)')]),
+    { id: 'ortopedia', ficha: 'Banco de Urgência de Ortopedia', cid: CID.ortopedia, grupo: 'clinico', clinico: true, nome: 'Ortopedia', desc: 'Banco de urgência', secoes: fichaCirurgica(false), somas: { observados: TRIAGEM }, resumo: RESUMO_CIR },
+    { id: 'cirurgia_geral', ficha: 'Banco de Urgência de Cirurgia Geral', cid: CID.cirurgia_geral, grupo: 'clinico', clinico: true, nome: 'Cirurgia Geral', desc: 'Banco de urgência', secoes: fichaCirurgica(false), somas: { observados: TRIAGEM }, resumo: RESUMO_CIR },
+    { id: 'maxilo_facial', ficha: 'Banco de Urgência de Maxilo-Facial', cid: CID.maxilo_facial, grupo: 'clinico', clinico: true, nome: 'Cirurgia Maxilo-Facial', desc: 'Banco de urgência', secoes: fichaCirurgica(true), somas: { observados: TRIAGEM }, resumo: RESUMO_CIR },
+    { id: 'neurocirurgia', ficha: 'Banco de Urgência de Neurocirurgia', cid: CID.neurocirurgia, grupo: 'clinico', clinico: true, nome: 'Neurocirurgia', desc: 'Banco de urgência', secoes: [
+      equipa(), triagem(), observadosMF, diagnosticos,
+      lista('internados', 'Internamento no serviço', 'doente', DOENTE, 'internados'), ficamBU,
+    ].concat(transfs(true), bloco(), obitos(null, 'Óbitos no serviço'), [verificacao('Verificações'), equipaEntra('Médicos que entram (turno seguinte)')]),
+      somas: { tri_total: TRIAGEM },
       resumo: [['obs_m', 'Obs. masc.'], ['obs_f', 'Obs. fem.'], ['observados', 'Total geral'], ['internados', 'Internam. no serviço'],
         ['cir_menores', 'Cirurg. menores'], ['cir_maiores', 'Cirurg. maiores'], ['transf_recebidas', 'Transf. recebidas'], ['transf_efetuadas', 'Transf. efectuadas'],
         ['obitos_banco', 'Óbitos no banco'], ['obitos_internamento', 'Óbitos no serviço'], ['verificacoes', 'Verificações']] },
-    { id: 'oftalmologia', cid: CID.oftalmologia, grupo: 'clinico', clinico: true, nome: 'Oftalmologia', desc: 'Banco de urgência', secoes: [
+    { id: 'oftalmologia', ficha: 'Banco de Urgência de Oftalmologia', cid: CID.oftalmologia, grupo: 'clinico', clinico: true, nome: 'Oftalmologia', desc: 'Banco de urgência', secoes: [
       equipa(), observadosMF, diagnosticos,
     ].concat(transfs(true), [equipaEntra('Médicos que entram (turno seguinte)')]),
       resumo: [['obs_m', 'Observados masculino'], ['obs_f', 'Observados feminino'], ['observados', 'Total geral'], ['transf_recebidas', 'Transferências recebidas'], ['transf_efetuadas', 'Transferências efectuadas']] },
-    { id: 'nefrologia', cid: CID.nefrologia, grupo: 'clinico', nome: 'Nefrologia', desc: 'Resumo médico de banco', secoes: [
+    { id: 'nefrologia', ficha: 'Resumo Médico de Banco da Nefrologia', cid: CID.nefrologia, grupo: 'clinico', nome: 'Nefrologia', desc: 'Resumo médico de banco', secoes: [
       { id: 'equipa', titulo: 'Equipe médica', textos: [['med_saida', 'Médico/a de saída'], ['med_entrada', 'Médico/a de entrada']] },
-      { id: 'dialise', titulo: 'Tratamentos dialíticos', grupos: [{ campos: [['hemodialise', 'Hemodiálise (sessões)'], ['dialise_peritoneal', 'Diálise peritoneal (sessões)']] }] },
-      lista('entrados', 'Internamento — doentes entrados', 'doente', DOENTE, 'entrados'),
-      { id: 'movimento', titulo: 'Movimento e ocupação do serviço', total: false, grupos: [{ campos: [['altas', 'Altas'], ['obitos', 'Óbitos'], ['leitos_ocupados', 'Leitos ocupados'], ['leitos_vagos', 'Vagas']] }] },
-    ], resumo: [['hemodialise', 'Hemodiálise'], ['dialise_peritoneal', 'Diálise peritoneal'], ['entrados', 'Entrados'], ['altas', 'Altas'], ['obitos', 'Óbitos'], ['leitos_ocupados', 'Leitos ocupados'], ['leitos_vagos', 'Vagas']] },
-    { id: 'uci', cid: CID.uci, grupo: 'clinico', nome: 'UCI', desc: 'Resumo de actividades de banco', secoes: [
-      { id: 'equipa', titulo: 'Equipe médica', textos: [['med_especialista', 'Médico especialista'], ['med_interno_1', 'Médico interno']] },
+      { id: 'dialise', titulo: 'Tratamentos dialíticos', nota: 'O total geral de sessões é somado automaticamente.', grupos: [{ campos: [['hemodialise', 'Hemodiálise (total)'], ['dialise_peritoneal', 'Diálise peritoneal (total)']] }] },
+      lista('entrados', 'Internamento — doentes entrados', 'doente', [C.nome, C.idade, C.genero, C.diag], 'entrados'),
+      { id: 'movimento', titulo: 'Movimento e ocupação do serviço', nota: 'Entrados (total) = n.º de doentes registados acima.', total: false, grupos: [{ campos: [['altas', 'Altas'], ['obitos', 'Óbitos'], ['leitos_ocupados', 'Leitos ocupados'], ['leitos_vagos', 'Vagas']] }] },
+    ], somas: { total_sessoes: ['hemodialise', 'dialise_peritoneal'] },
+    resumo: [['total_sessoes', 'Total de sessões'], ['hemodialise', 'Hemodiálise'], ['dialise_peritoneal', 'Diálise peritoneal'], ['entrados', 'Entrados'], ['altas', 'Altas'], ['obitos', 'Óbitos'], ['leitos_ocupados', 'Leitos ocupados'], ['leitos_vagos', 'Vagas']] },
+    { id: 'uci', ficha: 'Resumo de Actividades de Banco da UCI', cid: CID.uci, grupo: 'clinico', nome: 'UCI', desc: 'Resumo de actividades de banco', secoes: [
+      { id: 'equipa', titulo: 'Equipe médica', textos: [['med_especialista', 'Médico especialista'], ['med_interno_1', 'Médico interno'], ['medico_1', 'Médico'], ['medico_2', 'Médico'], ['medico_3', 'Médico'], ['medico_4', 'Médico']] },
       { id: 'movimento', titulo: 'Movimento da unidade', total: false, grupos: [{ campos: [
         ['camas_ocupadas', 'Camas ocupadas'], ['ventilados', 'Doentes ventilados'], ['internados', 'Internados'], ['transferidos', 'Transferidos (total)'],
-        ['falecidos', 'Falecidos'], ['pendentes_uci', 'Doentes pendentes de vaga na UCI'], ['pendentes_enfermaria', 'Doentes pendentes de vaga na enfermaria'],
+        ['falecidos_menos48', 'Falecidos com menos de 48 h'], ['falecidos_48mais', 'Falecidos com 48 h ou mais'],
+        ['pendentes_uci', 'Doentes pendentes de vaga na UCI'], ['pendentes_enfermaria', 'Doentes pendentes de vaga na enfermaria'],
       ] }] },
-      { id: 'transf_destino', titulo: 'Transferidos — por serviço de destino', lista: { item: 'serviço', colunas: [['unidade', 'Serviço de destino', 'texto'], C.casos], max: 10 } },
-      { id: 'avaliacoes', titulo: 'Avaliações realizadas', grupos: [{ campos: [
+      { id: 'transf_destino', titulo: 'Transferidos — serviço de destino', lista: { item: 'serviço', colunas: [['unidade', 'Serviço de destino', 'texto'], ['casos', 'N.º de doentes', 'numero']], max: 10 } },
+      { id: 'avaliacoes', titulo: 'Avaliações realizadas', nota: 'O total de avaliações aparece no canto da secção.', grupos: [{ campos: [
         ['av_bu', 'Banco de Urgência (B.U.)'], ['av_bo', 'Bloco Operatório (B.O.)'], ['av_medicina', 'Sala de Medicina'], ['av_cirurgia', 'Sala de Cirurgia'], ['av_ortopedia', 'Sala de Ortopedia'],
       ] }] },
-      { id: 'camas', titulo: 'Doentes por cama', nota: 'UCI principal (camas 1 a 8) e UCI intermédia (camas 9 a 16). Sem nomes.', grade: {
-        linhas: camas(1, 8, 'UCI principal').concat(camas(9, 16, 'UCI intermédia')), colunas: [['idade', 'Idade', 'n'], ['diag', 'Diagnóstico', 't']] } },
-      { id: 'ocorrencias', titulo: 'Ocorrências', textos: [['ocorrencias', 'Ocorrências do turno', 'Descreva as ocorrências (sem nomes de doentes)']] },
-      { id: 'equipa_entra', titulo: 'Equipe que entra (turno seguinte)', textos: [['entra_especialista', 'Médico especialista'], ['entra_interno_1', 'Médico interno']] },
-    ], resumo: [['camas_ocupadas', 'Camas ocupadas'], ['ventilados', 'Ventilados'], ['internados', 'Internados'], ['transferidos', 'Transferidos'],
-      ['falecidos', 'Falecidos'], ['pendentes_uci', 'Pendentes vaga UCI'], ['pendentes_enfermaria', 'Pendentes vaga enfermaria']] },
+      { id: 'camas', titulo: 'Doentes por cama', nota: 'UCI principal (camas 1 a 8) e UCI intermédia (camas 9 a 16).', grade: {
+        linhas: camas(1, 8, 'UCI principal').concat(camas(9, 16, 'UCI intermédia')), colunas: [['nome', 'Nome', 't'], ['idade', 'Idade', 'n'], ['diag', 'Diagnóstico', 't']] } },
+      { id: 'ocorrencias', titulo: 'Ocorrências', textos: [['ocorrencias', 'Ocorrências do turno', 'Descreva as ocorrências do turno']] },
+      { id: 'equipa_entra', titulo: 'Equipe que entra (turno seguinte)', textos: [['entra_especialista', 'Médico especialista'], ['entra_interno_1', 'Médico interno'], ['entra_medico_1', 'Médico'], ['entra_medico_2', 'Médico'], ['entra_medico_3', 'Médico'], ['entra_medico_4', 'Médico']] },
+    ], somas: { falecidos: ['falecidos_menos48', 'falecidos_48mais'], avaliacoes: ['av_bu', 'av_bo', 'av_medicina', 'av_cirurgia', 'av_ortopedia'] },
+    resumo: [['camas_ocupadas', 'Camas ocupadas'], ['ventilados', 'Ventilados'], ['internados', 'Internados'], ['transferidos', 'Transferidos'],
+      ['falecidos_menos48', 'Falecidos < 48 h'], ['falecidos_48mais', 'Falecidos ≥ 48 h'], ['pendentes_uci', 'Pendentes vaga UCI'], ['pendentes_enfermaria', 'Pendentes vaga enfermaria'], ['avaliacoes', 'Avaliações']] },
 
     // ───────── Bloco e serviços de apoio ─────────
-    { id: 'bloco_operatorio', cid: CID.bloco_operatorio, grupo: 'apoio', nome: 'Bloco Operatório', desc: 'Entrega de banco', secoes: [
-      { id: 'equipa', titulo: 'Identificação do turno e equipe', textos: [['equipe_n', 'Equipe n.º'], ['med_especialista', 'Médico especialista'], ['medico_2', 'Médico 2'], ['medico_3', 'Médico 3']] },
-      { id: 'casos', titulo: 'Registo de casos operados', nota: 'Um registo por doente operado (sem nome).', lista: {
+    { id: 'bloco_operatorio', ficha: 'Entrega de Banco do Bloco Operatório', cid: CID.bloco_operatorio, grupo: 'apoio', nome: 'Bloco Operatório', desc: 'Entrega de banco', secoes: [
+      { id: 'equipa', titulo: 'Equipe em serviço', textos: [['equipe_n', 'Equipe n.º'], ['med_especialista', 'Médico especialista'], ['medico_2', 'Médico 2'], ['medico_3', 'Médico 3']] },
+      { id: 'equipa_entra', titulo: 'Equipe que entra (turno seguinte)', textos: [['entra_especialista', 'Médico especialista'], ['entra_medico_2', 'Médico 2'], ['entra_medico_3', 'Médico 3']] },
+      { id: 'casos', titulo: 'Registo de casos operados', nota: 'Um registo por doente operado.', lista: {
         item: 'caso operado', max: 40, conta: 'casos',
-        colunas: [C.idade, C.genero, C.diagOp,
+        colunas: [C.nome, C.idade, ['genero', 'Sexo', 'genero'], C.diagOp,
           ['carater', 'Carácter', 'escolha', [['urg', 'Urgente'], ['ele', 'Electivo']]],
-          ['tecnica', 'Técnica anestésica', 'escolha', [['got', 'Geral orotraqueal'], ['gev', 'Geral endovenosa'], ['reg', 'Regional']]],
+          ['tecnica', 'Técnica anestésica', 'escolha', [['got', 'GOT · geral orotraqueal'], ['gev', 'GEV · geral endovenosa'], ['reg', 'REG · regional']]],
           ['especialidade', 'Especialidade', 'texto'],
-          ['destino', 'Destino', 'escolha', [['sala', 'Transf. sala'], ['uci', 'Transf. UCI'], ['falecido', 'Falecido']]]],
+          ['destino', 'Transferência / falecido', 'escolha', [['sala', 'Transf. sala'], ['uci', 'Transf. UCI'], ['falecido', 'Falecido']]]],
         contarEscolha: { carater: { urg: 'cir_urgentes', ele: 'cir_eletivas' }, tecnica: { got: 'an_got', gev: 'an_gev', reg: 'an_reg' }, destino: { sala: 'transf_sala', uci: 'transf_uci', falecido: 'falecidos' } },
       } },
-      { id: 'totais', titulo: 'Total', grupos: [{ campos: [['procedimentos', 'Procedimentos n.º']] }] },
-    ], resumo: [['casos', 'Casos operados'], ['cir_urgentes', 'Urgentes'], ['cir_eletivas', 'Electivos'], ['procedimentos', 'Procedimentos'],
-      ['an_got', 'Geral orotraqueal'], ['an_gev', 'Geral endovenosa'], ['an_reg', 'Regional'], ['transf_sala', 'Transf. sala'], ['transf_uci', 'Transf. UCI'], ['falecidos', 'Falecidos']] },
-    { id: 'imagiologia', grupo: 'apoio', nome: 'Imagiologia', desc: 'TAC, ecografia e Raio X', secoes: [
-      { id: 'pessoal', titulo: 'Pessoal de serviço', textos: [['med_especialista', 'Médico especialista'], ['med_interno_1', 'Médico interno'], ['tecnico_1', 'Técnico 1'], ['tecnico_2', 'Técnico 2'], ['tecnico_3', 'Técnico 3']] },
-      { id: 'tac', titulo: 'TAC — exames', nota: 'Por exame: B. Urgência, Autorizados e Internamento (como na página da Imagiologia no ZELO).', grade: { totais: 'tac', linhas: linhasDe(TAC_EXAMES), colunas: COL_IMG } },
-      { id: 'tac_cont', titulo: 'TAC — pacientes e qualidade', grade: { totais: 'tacq', linhas: linhasDe(['Pacientes Examinados', 'Exames Realizados', 'Corretas', 'Defeituosas', 'Placas 14X17'], null, 'tacq_'), colunas: COL_IMG } },
-      { id: 'eco', titulo: 'Ecografia — exames', grade: { totais: 'eco', linhas: linhasDe(ECO_EXAMES), colunas: COL_IMG } },
-      { id: 'eco_cont', titulo: 'Ecografia — pacientes', grade: { totais: 'ecoq', linhas: linhasDe(['Pacientes Examinados', 'Exames Realizados'], null, 'ecoq_'), colunas: COL_IMG } },
-      { id: 'rx', titulo: 'Raio X — pacientes e qualidade', grade: { totais: 'rxq', linhas: linhasDe(['Pacientes Examinados', 'Exames Realizados', 'Corretas', 'Defeituosas'], null, 'rxq_'), colunas: COL_IMG } },
-      { id: 'rx_placas', titulo: 'Raio X — placas', grade: { totais: 'rxp', linhas: linhasDe(RX_PLACAS, null, 'rxp_'), colunas: COL_IMG } },
-      { id: 'exames', titulo: 'Exames realizados por serviço (ficha de banco)', nota: 'Ptes = pacientes. Preencha só o que houve.', grade: {
+    ], resumo: [['casos', 'Casos operados'], ['cir_urgentes', 'Urgentes'], ['cir_eletivas', 'Electivos'],
+      ['an_got', 'GOT'], ['an_gev', 'GEV'], ['an_reg', 'REG'], ['transf_sala', 'Transf. sala'], ['transf_uci', 'Transf. UCI'], ['falecidos', 'Falecidos']] },
+    { id: 'imagiologia', ficha: 'Resumo de Actividades de Banco da Imagiologia', grupo: 'apoio', nome: 'Imagiologia', desc: 'Raio X, ecografia e TC', secoes: [
+      { id: 'pessoal', titulo: 'Pessoal de serviço', textos: [['med_especialista', 'Médico especialista'], ['med_interno_1', 'Médico interno'], ['tecnico_1', 'Técnico 1'], ['tecnico_2', 'Técnico 2']] },
+      { id: 'exames', titulo: 'Exames realizados por serviço', nota: 'Ptes = pacientes. BU = Banco de Urgência. Preencha só o que houve.', grade: {
         linhas: IMAG_LINHAS,
         colunas: [['rx_p', 'Raio X · ptes', 'n'], ['rx_e', 'Raio X · exames', 'n'], ['eco_p', 'Ecografia · ptes', 'n'], ['eco_e', 'Ecografia · exames', 'n'], ['tc_p', 'TC · ptes', 'n'], ['tc_e', 'TC · exames', 'n']],
       } },
       { id: 'outros', titulo: 'Outros exames', grupos: [{ campos: [['ecg', 'Electrocardiograma (n.º de exames)']] }] },
       { id: 'outros_txt', titulo: 'Outros exames (especificar)', textos: [['outros_exames', 'Outros exames', 'Quais e quantos']] },
       { id: 'equipa_entra', titulo: 'Equipa que entra (turno seguinte)', textos: [['entra_medico_1', 'Médico 1'], ['entra_medico_2', 'Médico 2'], ['entra_tecnico', 'Técnico']] },
-    ], somas: { tac_total: ['tac_bu', 'tac_aut', 'tac_int'], eco_total: ['eco_bu', 'eco_aut', 'eco_int'], rx_exames: ['rxq_exames_realizados_bu', 'rxq_exames_realizados_aut', 'rxq_exames_realizados_int'] },
-    resumo: [['tac_total', 'Exames de TAC'], ['eco_total', 'Ecografias'], ['rx_exames', 'Exames de Raio X'], ['tac_bu', 'TAC · B. Urgência'], ['eco_bu', 'Eco · B. Urgência'], ['ecg', 'Electrocardiogramas']] },
-    { id: 'laboratorio', grupo: 'apoio', nome: 'Laboratório', desc: 'Exames realizados e positivos', secoes: [
-      { id: 'equipa', titulo: 'Técnicos de serviço', textos: [['chefe_equipa', 'Chefe de equipa'], ['tecnico_1', 'Técnico 1'], ['tecnico_2', 'Técnico 2'], ['tecnico_3', 'Técnico 3'], ['tecnico_4', 'Técnico 4']] },
-    ].concat(LAB.map(([pre, titulo, exames], i) => ({ id: 'lab_' + pre, titulo: 'Exames realizados — ' + titulo,
-      nota: i === 0 ? 'Por exame: B. Urgência e Internamento (como na página do Laboratório no ZELO). Preencha só o que houve.' : undefined,
-      grade: { totais: pre, linhas: linhasDe(exames), colunas: COL_BU_INT } })), [
-      { id: 'lab_pos', titulo: 'Exames positivos', grade: { totais: 'pos', linhas: LAB_POSITIVOS.map((n) => ['p_' + slug(n), n]), colunas: COL_BU_INT } },
-    ]), somas: { ex_bu: ['hem_bu', 'par_bu', 'imu_bu', 'bio_bu', 'out_bu'], ex_int: ['hem_int', 'par_int', 'imu_int', 'bio_int', 'out_int'],
-      ex_total: ['hem_bu', 'par_bu', 'imu_bu', 'bio_bu', 'out_bu', 'hem_int', 'par_int', 'imu_int', 'bio_int', 'out_int'], pos_total: ['pos_bu', 'pos_int'] },
-    resumo: [['ex_total', 'Total de exames'], ['ex_bu', 'Exames B. Urgência'], ['ex_int', 'Exames internamento'], ['pos_total', 'Exames positivos'],
-      ['hem_bu', 'Hematologia (BU)'], ['bio_bu', 'Bioquímica (BU)'], ['imu_bu', 'Imunologia (BU)']] },
-    { id: 'hemoterapia', grupo: 'apoio', nome: 'Hemoterapia', desc: 'Banco de sangue', secoes: [
-      { id: 'transfusoes', titulo: 'Transfusões', grupos: [{ campos: [
-        ['tr_globulos', 'Concentrado de glóbulos'], ['tr_plasma', 'Plasma'], ['tr_plaquetas', 'Plaquetas'], ['tr_crio', 'Crioprecipitado'],
+    ], somas: { total_exames: ['rx_e', 'eco_e', 'tc_e'], total_ptes: ['rx_p', 'eco_p', 'tc_p'] },
+    resumo: [['total_exames', 'Total de exames'], ['rx_e', 'Raio X · exames'], ['eco_e', 'Ecografia · exames'], ['tc_e', 'TC · exames'], ['total_ptes', 'Pacientes'], ['ecg', 'Electrocardiogramas']] },
+    { id: 'laboratorio', ficha: 'Relatório de Produtividade do Laboratório', grupo: 'apoio', nome: 'Laboratório', desc: 'Relatório de produtividade', secoes: LAB.map(([pre, titulo, exames], i) => ({ id: 'lab_' + pre, titulo: 'Exames realizados — ' + titulo,
+      nota: i === 0 ? 'Por exame: Banco de Urgência e Internamento. O subtotal de cada área aparece no fim da tabela.' : undefined,
+      grade: { totais: pre, linhas: exames, colunas: COL_BU_INT } })).concat([
+      { id: 'lab_out', titulo: 'Outros exames (especificar)', lista: { item: 'exame', max: 15, colunas: [['exame', 'Exame', 'texto'], ['bu', 'Banco de Urgência', 'numero'], ['int', 'Internamento', 'numero']], somar: { bu: 'out_bu', int: 'out_int' } } },
+      { id: 'lab_pos', titulo: 'Exames positivos', grade: { totais: 'pos', linhas: LAB_POSITIVOS.map(([c, t]) => ['p_' + c, t]), colunas: COL_BU_INT } },
+      { id: 'equipa', titulo: 'Técnicos em serviço', textos: [['tecnico_1', 'Técnico 1'], ['tecnico_2', 'Técnico 2'], ['tecnico_3', 'Técnico 3'], ['tecnico_4', 'Técnico 4'], ['tecnico_5', 'Técnico 5'], ['tecnico_6', 'Técnico 6'], ['supervisor', 'Supervisor(a)'], ['chefe_equipa', 'Chefe de equipa']] },
+    ]), somas: { ex_bu: LAB_TOT.map((p) => p + '_bu'), ex_int: LAB_TOT.map((p) => p + '_int'), ex_total: LAB_TOT.map((p) => p + '_bu').concat(LAB_TOT.map((p) => p + '_int')), pos_total: ['pos_bu', 'pos_int'] },
+    resumo: [['ex_total', 'Total geral de exames'], ['ex_bu', 'Banco de Urgência'], ['ex_int', 'Internamento'], ['pos_total', 'Total de positivos'],
+      ['hem_bu', 'Hematologia (BU)'], ['bio_bu', 'Bioquímica (BU)'], ['par_bu', 'Parasitologia (BU)'], ['ser_bu', 'Serologia (BU)'], ['imu_bu', 'Imunologia (BU)']] },
+    { id: 'hemoterapia', ficha: 'Estatística Diária da Hemoterapia', grupo: 'apoio', nome: 'Hemoterapia', desc: 'Estatística diária', secoes: [
+      { id: 'doacoes', titulo: 'Doações', total: false, grupos: [{ campos: [
+        ['dadores_inscritos', 'Dadores inscritos'], ['dadores_reprovados', 'Dadores reprovados'], ['dadores_aprovados', 'Dadores aprovados'],
+        ['grupos_efetuados', 'Grupos sanguíneos efectuados'], ['bolsas_por_testar', 'Número de bolsas por testar'], ['sangue_colhido_ml', 'Quantidade de sangue colhido (ml)'],
       ] }] },
-      { id: 'banco_sangue', titulo: 'Banco de sangue', total: false, grupos: [{ campos: [
-        ['provas_compat', 'Provas de compatibilidade'], ['dadores', 'Dadores'], ['unidades_colhidas', 'Unidades colhidas'], ['unidades_perdidas', 'Unidades perdidas / inutilizadas'],
+      { id: 'transfusoes', titulo: 'Transfusões', total: false, grupos: [{ campos: [
+        ['pedidos_transf', 'Pedidos de transfusões'], ['transf_efetuadas', 'Transfusões efectuadas'], ['tr_eritrocitos', 'Concentrado de eritrócitos'],
+        ['tr_plasma', 'Plasma fresco congelado'], ['tr_plaquetas', 'Concentrado de plaquetas'], ['tr_crio', 'Crioprecipitados'],
+        ['provas_compat', 'Provas de compatibilidade'], ['sangue_consumido_ml', 'Quantidade de sangue consumido (ml)'],
       ] }] },
-      { id: 'serologia', titulo: 'Serologia — reagentes', grupos: [{ campos: [['sr_vih', 'VIH'], ['sr_hbs', 'HBs (hepatite B)'], ['sr_vdrl', 'VDRL (sífilis)'], ['sr_hcv', 'HCV (hepatite C)']] }] },
-    ] },
-    { id: 'esterilizacao', grupo: 'apoio', nome: 'Esterilização', desc: 'Material esterilizado', secoes: [
+      { id: 'transf_servicos', titulo: 'Transfusões por serviços', nota: 'Por grupo sanguíneo e serviço.', grade: { totais: 'tps', linhas: gruposPor('tps'), colunas: HEMO_SERV } },
+      { id: 'materiais', titulo: 'Materiais gastos', total: false, grupos: [{ campos: [['mat_bolsas', 'Bolsas'], ['mat_sistemas', 'Sistemas'], ['mat_tubos', 'Tubos']] }] },
+      { id: 'testes_exist', titulo: 'Testes rápidos existentes', total: false, grupos: [{ campos: TESTES_RAP.map(([c, t]) => ['te_' + c, t]) }] },
+      { id: 'doacoes_servicos', titulo: 'Doações por serviços', nota: 'Por grupo sanguíneo e serviço.', grade: { totais: 'dps', linhas: gruposPor('dps'), colunas: HEMO_SERV } },
+      { id: 'existencia', titulo: 'Existência no banco de sangue (bolsas)', grupos: [{ campos: GRUPOS_SANG.map(([c, t]) => ['eb_' + c, t]) }] },
+      { id: 'testes_real', titulo: 'Testes rápidos realizados', grade: { totais: 'trr', linhas: TESTES_RAP.map(([c, t]) => ['tr_' + c, t]), colunas: [['pos', 'Positivos', 'n'], ['neg', 'Negativos', 'n']] } },
+      { id: 'ocorrencias', titulo: 'Ocorrências do turno', textos: [['ocorrencias', 'Ocorrências do turno', 'Descreva as ocorrências do turno']] },
+      { id: 'tecnicos', titulo: 'Técnicos de serviço', lista: { item: 'técnico', max: 12, conta: 'tecnicos', colunas: [['tecnico', 'Técnico de serviço', 'texto']] } },
+    ], somas: { transf_servicos: HEMO_SERV.map((c) => 'tps_' + c[0]), doacoes_servicos: HEMO_SERV.map((c) => 'dps_' + c[0]), existencia_bolsas: GRUPOS_SANG.map(([c]) => 'eb_' + c) },
+    resumo: [['transf_efetuadas', 'Transfusões efectuadas'], ['pedidos_transf', 'Pedidos de transfusões'], ['dadores_aprovados', 'Dadores aprovados'], ['dadores_inscritos', 'Dadores inscritos'],
+      ['tr_eritrocitos', 'Conc. eritrócitos'], ['tr_plasma', 'Plasma'], ['tr_plaquetas', 'Plaquetas'], ['existencia_bolsas', 'Bolsas em existência']] },
+    { id: 'esterilizacao', ficha: 'Esterilização — Movimento Diário', grupo: 'apoio', nome: 'Esterilização', desc: 'Material esterilizado', secoes: [
       { id: 'material', titulo: 'Material', total: false, grupos: [{ campos: [
         ['mat_recebido', 'Caixas / kits recebidos dos serviços'], ['mat_esterilizado', 'Caixas / kits esterilizados'],
         ['mat_pacotes', 'Pacotes / embalagens avulsas'], ['mat_entregue', 'Caixas / kits entregues aos serviços'],
@@ -271,34 +297,53 @@
     ] },
 
     // ───────── Ambulatório ─────────
-    { id: 'consulta_externa', grupo: 'ambulatorio', nome: 'Consulta Externa', desc: 'Movimento diário das consultas', diario: true, secoes: [
+    { id: 'consulta_externa', ficha: 'Movimento Diário da Consulta Externa', grupo: 'ambulatorio', nome: 'Consulta Externa', desc: 'Movimento diário das consultas', diario: true, secoes: [
+      { id: 'agendadas', titulo: 'Consultas agendadas no dia', total: false, grupos: [{ campos: [['agendadas', 'Consultas agendadas no dia']] }] },
       { id: 'especialidades', titulo: 'Movimento por especialidade', nota: 'Médico e doentes atendidos (M / F) em cada especialidade. Preencha só as que tiveram consulta.', grade: {
         linhas: CE_ESP, colunas: [['medico', 'Médico', 't'], ['m', 'M', 'n'], ['f', 'F', 'n']],
       } },
-    ], resumo: [['total', 'Total geral'], ['total_m', 'Masculino'], ['total_f', 'Feminino']] },
-    { id: 'fisioterapia', grupo: 'ambulatorio', nome: 'Fisioterapia', desc: 'Doentes, modalidades e equipa', diario: true, secoes: [
+      { id: 'resumo_geral', titulo: 'Resumo geral do dia', nota: 'A consulta externa (total) vem da tabela acima; o total geral é somado automaticamente.', grupos: [{ campos: [['rg_fisioterapia', 'Fisioterapia'], ['rg_nefrologia', 'Nefrologia'], ['rg_hospital_dia', 'Hospital de dia']] }] },
+      { id: 'consultorios', titulo: 'Médicos nos consultórios', textos: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ['consultorio_' + n, 'Consultório ' + n]) },
+    ], somas: { total_geral: ['total', 'rg_fisioterapia', 'rg_nefrologia', 'rg_hospital_dia'] },
+    resumo: [['total', 'Consulta externa (total)'], ['total_m', 'Masculino'], ['total_f', 'Feminino'], ['agendadas', 'Agendadas'], ['rg_fisioterapia', 'Fisioterapia'], ['rg_nefrologia', 'Nefrologia'], ['rg_hospital_dia', 'Hospital de dia'], ['total_geral', 'Total geral']] },
+    { id: 'fisioterapia', ficha: 'Movimento Diário da Fisioterapia', grupo: 'ambulatorio', nome: 'Fisioterapia', desc: 'Movimento diário', diario: true, secoes: [
       { id: 'responsavel', titulo: 'Fisioterapeuta responsável', textos: [['responsavel', 'Fisioterapeuta responsável']] },
-      { id: 'internos', titulo: 'Doentes internos atendidos', nota: 'Por especialidade de internamento.', grupos: [{ campos: FIS_INT.map((n) => ['int_' + slug(n), n]) }] },
-      { id: 'externos', titulo: 'Doentes externos atendidos', nota: 'Atendimentos externos / ambulatório.', grupos: [{ campos: FIS_EXT.map((n) => ['ext_' + slug(n), n]) }] },
-      { id: 'modalidades', titulo: 'Modalidades terapêuticas', nota: 'Técnicas e procedimentos aplicados (n.º de sessões).', grupos: [{ campos: FIS_MOD.map((n) => ['mod_' + slug(n), n]) }] },
-      { id: 'equipa', titulo: 'Equipa de fisioterapia', nota: 'Profissionais que trabalharam no dia.', lista: { item: 'profissional', max: 15, conta: 'fisioterapeutas',
-        colunas: [['nome', 'Nome do profissional', 'texto'], ['funcao', 'Função', 'escolha', [['fisioterapeuta', 'Fisioterapeuta'], ['tecnico', 'Técnico de Fisioterapia'], ['auxiliar', 'Auxiliar'], ['estagiario', 'Estagiário']]]] } },
-    ], somas: { total_internos: FIS_INT.map((n) => 'int_' + slug(n)), total_externos: FIS_EXT.map((n) => 'ext_' + slug(n)),
-      total_geral: FIS_INT.map((n) => 'int_' + slug(n)).concat(FIS_EXT.map((n) => 'ext_' + slug(n))), total_sessoes: FIS_MOD.map((n) => 'mod_' + slug(n)) },
-    resumo: [['total_geral', 'Total geral'], ['total_internos', 'Internos'], ['total_externos', 'Externos'], ['total_sessoes', 'Sessões'], ['fisioterapeutas', 'Fisioterapeutas']] },
+      { id: 'internos', titulo: 'Doentes atendidos — internos', nota: 'Por serviço de origem.', grupos: [{ campos: FIS_INT.map(([c, t]) => ['int_' + c, t]) }] },
+      { id: 'externos', titulo: 'Doentes atendidos — externos', nota: 'Por tipo de atendimento.', grupos: [{ campos: FIS_EXT.map(([c, t]) => ['ext_' + c, t]) }] },
+      { id: 'profissionais', titulo: 'Resumo do dia', nota: 'Os totais de internos, externos e geral são somados automaticamente.', total: false, grupos: [{ campos: [['profissionais', 'N.º de profissionais em serviço']] }] },
+    ], somas: { total_internos: FIS_INT.map(([c]) => 'int_' + c), total_externos: FIS_EXT.map(([c]) => 'ext_' + c), total_geral: FIS_INT.map(([c]) => 'int_' + c).concat(FIS_EXT.map(([c]) => 'ext_' + c)) },
+    resumo: [['total_geral', 'Total geral de doentes'], ['total_internos', 'Internos'], ['total_externos', 'Externos'], ['profissionais', 'Profissionais em serviço']] },
+    { id: 'psicologia', ficha: 'Movimento Diário da Psicologia e Neuropsicologia Clínica', cid: CID.psicologia, grupo: 'ambulatorio', nome: 'Psicologia e Neuropsicologia', desc: 'Movimento diário', diario: true, secoes: [
+      { id: 'responsavel', titulo: 'Psicólogos', textos: [['responsavel', 'Psicólogo responsável'], ['gabinete', 'Psicólogos em gabinete']] },
+      { id: 'internos', titulo: 'Doentes internos atendidos', nota: 'Por serviço de origem.', grupos: [{ campos: PSI_INT.map(([c, t]) => ['int_' + c, t]) }] },
+      { id: 'externos', titulo: 'Doentes externos atendidos — por patologia', nota: 'Patologia e número de casos (até 10).', lista: { item: 'patologia', max: 10, colunas: [['patologia', 'Patologia', 'texto'], ['casos', 'N.º de casos', 'numero']], somar: { casos: 'total_externos' } } },
+      { id: 'resumo_dia', titulo: 'Resumo do dia', nota: 'Os totais de internos, externos e geral são somados automaticamente.', total: false, grupos: [{ campos: [['psicologos', 'N.º de psicólogos em serviço']] }] },
+    ], somas: { total_internos: PSI_INT.map(([c]) => 'int_' + c), total_geral: PSI_INT.map(([c]) => 'int_' + c).concat(['total_externos']) },
+    resumo: [['total_geral', 'Total geral de doentes'], ['total_internos', 'Internos'], ['total_externos', 'Externos'], ['psicologos', 'Psicólogos em serviço']] },
 
     // ───────── Gestão ─────────
-    { id: 'supervisao', grupo: 'gestao', nome: 'Supervisão', desc: 'Supervisão do dia', secoes: [
-      { id: 'hospital', titulo: 'Movimento do hospital nas 24 horas', total: false, grupos: [{ campos: [
-        ['hosp_internados', 'Doentes internados no hospital'], ['admissoes', 'Admissões'], ['altas', 'Altas'],
-        ['transf_recebidas', 'Transferências recebidas'], ['transf_efetuadas', 'Transferências efectuadas'], ['obitos', 'Óbitos'],
-        ['leitos_vagos', 'Leitos vagos no hospital'],
-      ] }] },
-      { id: 'ocorrencias', titulo: 'Ocorrências', grupos: [{ campos: [
-        ['oc_faltas_pessoal', 'Faltas de pessoal'], ['oc_material', 'Falta de material / medicamentos'], ['oc_equipamento', 'Avarias de equipamento'],
-        ['oc_seguranca', 'Ocorrências de segurança'], ['oc_reclamacoes', 'Reclamações recebidas'], ['oc_outras', 'Outras ocorrências'],
-      ] }] },
-    ] },
+    { id: 'supervisao', ficha: 'Relatório da Supervisão das 24 Horas', cid: CID.supervisao, grupo: 'gestao', nome: 'Supervisão', desc: 'Relatório das 24 horas', secoes: [
+      { id: 'supervisores', titulo: 'Supervisores em serviço', textos: [['sup_clinico', 'Supervisor clínico'], ['sup_enf_1', 'Supervisor de enfermagem 1'], ['sup_enf_2', 'Supervisor de enfermagem 2'], ['sup_enf_3', 'Supervisor de enfermagem 3']] },
+      { id: 'atendidos', titulo: 'Pacientes atendidos', total: false, grupos: [
+        { campos: [['total_atendidos', 'Total de atendidos']] },
+        { rotulo: 'Por serviço / área', campos: [['obs_bu', 'Observados no Banco de Urgência'], ['at_medicina', 'Medicina'], ['at_cirurgia', 'Cirurgia'], ['at_maxilo', 'Maxilo-facial'],
+          ['at_neurocirurgia', 'Neurocirurgia'], ['at_oftalmologia', 'Oftalmologia'], ['at_otorrino', 'Otorrinolaringologia'], ['at_ortotrauma', 'Ortotraumatologia'],
+          ['at_consulta_externa', 'Consulta externa'], ['at_gabinete_utente', 'Gabinete do utente']] },
+      ] },
+      triagem('Observados por triagem de Manchester'),
+      { id: 'transf_recebidas', titulo: 'Transferências recebidas', nota: 'O total de pacientes recebidos é a soma das quantidades.', lista: { item: 'transferência', max: 16,
+        colunas: [['unidade', 'Unidade de origem', 'texto'], ['quant', 'Quant.', 'numero'], ['especialidade', 'Especialidade', 'texto']], somar: { quant: 'transf_recebidas' } } },
+      lista('transf_efetuadas', 'Transferências efectuadas', 'transferência', [['destino', 'Destino', 'texto'], ['nome', 'Nome do paciente', 'texto'], C.idade, C.diag], 'transf_efetuadas', 'O total de pacientes transferidos é o n.º de linhas.', 10),
+      { id: 'obitos', titulo: 'Óbitos — certificados e verificações', grade: { totais: 'ob', linhas: SUP_OBITOS, colunas: [['certif', 'Certif.', 'n'], ['verif', 'Verif.', 'n']] } },
+      { id: 'existencia', titulo: 'Existência de pacientes nos serviços', nota: 'Total, pacientes de outras especialidades (enfermaria e cama), entrados, altas e vagas (especificar as camas).', grade: {
+        totais: 'exi', linhas: SUP_EXIST,
+        colunas: [['total', 'Total', 'n'], ['outras', 'Outras especialidades (enf. e cama)', 't'], ['entrados', 'Entrados', 'n'], ['altas', 'Altas', 'n'], ['vagas', 'Vagas (camas)', 't']] } },
+      lista('graves', 'Pacientes graves nos serviços', 'paciente', [['servico', 'Serviço', 'texto'], ['cama', 'Quarto / cama', 'texto'], C.nome, C.idade, ['diag', 'Diagnóstico médico', 'texto']], 'graves', null, 11),
+      { id: 'passagem', titulo: 'Passagem de turno e intercorrências', textos: [['recebe_clinico', 'Supervisor clínico que recebe o turno'], ['recebe_enf_1', 'Supervisor de enfermagem 1 que recebe o turno'],
+        ['recebe_enf_2', 'Supervisor de enfermagem 2 que recebe o turno'], ['recebe_enf_3', 'Supervisor de enfermagem 3 que recebe o turno'], ['intercorrencias', 'Intercorrências', 'Descreva as intercorrências do turno']] },
+    ], somas: { tri_total: TRIAGEM, obitos_certif: ['ob_certif'], obitos_verif: ['ob_verif'], internados_total: ['exi_total'] },
+    resumo: [['total_atendidos', 'Total de atendidos'], ['obs_bu', 'Observados no BU'], ['tri_total', 'Triagem de Manchester'], ['transf_recebidas', 'Transf. recebidas'],
+      ['transf_efetuadas', 'Transf. efectuadas'], ['ob_certif', 'Óbitos certificados'], ['ob_verif', 'Verificações'], ['exi_total', 'Pacientes internados'], ['graves', 'Pacientes graves']] },
   ];
 
   window.URG_CLASSIF = [['calmo', 'Calmo'], ['moderado', 'Moderado'], ['movimentado', 'Movimentado'], ['agitado', 'Agitado'], ['critico', 'Crítico']];
@@ -355,8 +400,8 @@
     if ('obs_m' in contagens || 'obs_f' in contagens) {
       if (window.urgCampos(s).some((c) => c[0] === 'obs_m') && !window.urgCampos(s).some((c) => c[0] === 'observados')) d.observados = (Number(contagens.obs_m) || 0) + (Number(contagens.obs_f) || 0);
     }
-    Object.entries(s.somas || {}).forEach(([k, lista]) => { d[k] = lista.reduce((a, c) => a + (Number(d[c] ?? contagens[c]) || 0), 0); });
     if (s.id === 'consulta_externa') { d.total_m = d.m || 0; d.total_f = d.f || 0; d.total = (d.m || 0) + (d.f || 0); }
+    Object.entries(s.somas || {}).forEach(([k, lista]) => { d[k] = lista.reduce((a, c) => a + (Number(d[c] ?? contagens[c]) || 0), 0); });
     return d;
   };
   // O código CID (ex.: 'S72.0') está nos intervalos recomendados do serviço?

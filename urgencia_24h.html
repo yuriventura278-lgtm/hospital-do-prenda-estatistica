@@ -39,7 +39,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Fraunces:wght@600;700&display=swap">
 <link rel="stylesheet" href="zelo_tokens.css">
-<script src="urgencia_modelos.js?v=4"></script>
+<script src="urgencia_modelos.js?v=5"></script>
 <meta name="theme-color" content="#01467F">
 <style>
   /* Mesmo design do inquérito de satisfação (inquerito_satisfacao.html). */
@@ -438,6 +438,12 @@
   .la.del{background:var(--zelo-warn-soft);border-color:color-mix(in srgb,var(--zelo-warn) 40%,transparent);color:var(--zelo-warn-ink)}
   @keyframes abana{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
   .linha.abana{animation:abana .3s}
+  .lr-nome{margin:0 0 4px;font-weight:800;font-size:1.02rem;color:var(--zelo-accent-ink);overflow-wrap:anywhere}
+  .lr-nome + .lr-principal{font-weight:600;color:var(--zelo-ink-soft)}
+  /* Triagem de Manchester: cada contador com a sua cor */
+  .cont[id^="r-tri_"]{border-left:6px solid var(--tri);padding-left:12px;border-radius:10px}
+  #r-tri_vermelho{--tri:#D32F2F} #r-tri_laranja{--tri:#F57C00} #r-tri_amarelo{--tri:#F9C80E} #r-tri_verde{--tri:#2E9D57} #r-tri_azul{--tri:#1E6FD9}
+  .cont[id^="r-tri_"] label::before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--tri);margin-right:8px;vertical-align:-1px}
   /* Aviso rápido (toast) */
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:3000;background:#14263d;color:#fff;font-weight:700;font-size:.95rem;padding:12px 18px;border-radius:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);max-width:calc(100% - 32px);text-align:center;transition:opacity .2s,transform .2s;pointer-events:none}
   .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -510,10 +516,10 @@
   <div class="capa"><div class="capa-in">
     <div class="marca"><img src="icons/hospital_prenda_192.png" alt="Logótipo do Hospital do Prenda" width="96" height="96"><span>Banco de Urgência · 24 horas</span></div>
     <h1>Recolha de dados das 24 horas</h1>
-    <p>Ficha de recolha de dados do Serviço de Estatística. Sem nomes de doentes.</p>
+    <p>Ficha de recolha de dados do Serviço de Estatística, igual à ficha em papel de cada serviço.</p>
     <div class="selos">
       <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Turno de 24 horas</span>
-      <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Sem nomes de doentes</span>
+      <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Só o administrador lê</span>
       <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Pode corrigir</span>
     </div>
   </div></div>
@@ -573,7 +579,7 @@
         <div class="opcoes" id="classif"></div>
       </div>
       <div class="campo">
-        <label class="rot" for="observacoes">Observações <small>(opcional, sem nomes de doentes)</small></label>
+        <label class="rot" for="observacoes">Observações <small>(opcional)</small></label>
         <textarea id="observacoes" maxlength="1000" placeholder="Faltas de material, ocorrências, equipa incompleta…"></textarea>
         <div class="contador"><span id="cont">0</span>/1000</div>
       </div>
@@ -689,10 +695,11 @@ const ICONES = {
   consulta_externa: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 15l2 2 4-4"/>',
   fisioterapia: '<circle cx="12" cy="4" r="2"/><path d="m9 20 3-6 3 6M6 8l6 2 6-2M12 10v4"/>',
   supervisao: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  psicologia: '<path d="M9.5 2A5.5 5.5 0 0 0 4 7.5c0 1.6.7 3 1.7 4L5 22h9v-3h2a2 2 0 0 0 2-2v-3l2-1-2-3.5A7.5 7.5 0 0 0 9.5 2z"/><path d="M10 8.5a1.5 1.5 0 1 1 1.5 1.5v1.5"/>',
 };
 const CORES = { medicina_interna: '#4E8A5E', ortopedia: '#2F6B8A', cirurgia_geral: '#0B62A8', maxilo_facial: '#A0522D', neurocirurgia: '#7A5BA6',
   oftalmologia: '#2F7F7A', nefrologia: '#1F7A8C', uci: '#B33A2B', bloco_operatorio: '#1F5F8B', laboratorio: '#6B7F2F', imagiologia: '#55636F',
-  hemoterapia: '#A3283A', esterilizacao: '#B08A1E', consulta_externa: '#0B62A8', fisioterapia: '#C0662A', supervisao: '#2B415E' };
+  hemoterapia: '#A3283A', esterilizacao: '#B08A1E', consulta_externa: '#0B62A8', fisioterapia: '#C0662A', psicologia: '#6A4C93', supervisao: '#2B415E' };
 
 // ── Ecrã 1 ──
 function desenharServicos() {
@@ -806,9 +813,10 @@ function textoValor(sec, cod, v) {
 function htmlResumoLinha(sec, r) {
   const cols = sec.lista.colunas.filter((c) => r[c[0]] !== undefined && r[c[0]] !== '');
   if (!cols.length) return '<span class="lr-vazio">Sem dados</span>';
-  const pr = cols.find((c) => ['diag', 'causa', 'desc'].includes(c[0]));
-  const chips = cols.filter((c) => c !== pr).map((c) => `<span class="chip"><small>${esc(c[1])}</small>${esc(textoValor(sec, c[0], r[c[0]]))}</span>`).join('');
-  return `${pr ? `<p class="lr-principal">${esc(r[pr[0]])}</p>` : ''}${chips ? `<div class="lr-chips">${chips}</div>` : ''}`;
+  const pr = cols.find((c) => ['diag', 'causa', 'desc', 'patologia', 'exame'].includes(c[0]));
+  const nm = cols.find((c) => c[0] === 'nome' || c[0] === 'tecnico' || c[0] === 'medico');
+  const chips = cols.filter((c) => c !== pr && c !== nm).map((c) => `<span class="chip"><small>${esc(c[1])}</small>${esc(textoValor(sec, c[0], r[c[0]]))}</span>`).join('');
+  return `${nm ? `<p class="lr-nome">${esc(r[nm[0]])}</p>` : ''}${pr ? `<p class="lr-principal">${esc(r[pr[0]])}</p>` : ''}${chips ? `<div class="lr-chips">${chips}</div>` : ''}`;
 }
 const nomeItem = (sec) => sec.lista.item.charAt(0).toUpperCase() + sec.lista.item.slice(1);
 function acoesLinha(l) {
@@ -1495,7 +1503,7 @@ function guardarRascunho() {
 $('form').addEventListener('input', () => { clearTimeout(tRasc); tRasc = setTimeout(guardarRascunho, 700); });
 $('form').addEventListener('change', () => { clearTimeout(tRasc); tRasc = setTimeout(guardarRascunho, 700); });
 
-// ── PDF da ficha (como a ficha em papel; sem nomes de doentes) ──
+// ── PDF da ficha (como a ficha em papel) ──
 let pdfLib = null;
 function carregarPDF() {
   if (window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API.autoTable) return Promise.resolve();
@@ -1518,7 +1526,7 @@ async function gerarPDF(sv, reg) {
   if (logo) { try { d.addImage(logo, 'JPEG', M, 10, 20, 20); } catch (e) {} }
   d.setTextColor(30, 30, 30); d.setFont('helvetica', 'bold'); d.setFontSize(9); d.text('MINISTÉRIO DA SAÚDE', W / 2, 13, { align: 'center' });
   d.setFontSize(14); d.text('HOSPITAL DO PRENDA', W / 2, 19.5, { align: 'center' });
-  d.setTextColor(...AZUL); d.setFontSize(12.5); d.text(T(`${sv.nome} — ${sv.diario ? 'Movimento Diário' : 'Banco de Urgência'}`), W / 2, 26.5, { align: 'center' });
+  d.setTextColor(...AZUL); d.setFontSize(12.5); d.text(T(sv.ficha || `${sv.nome} — ${sv.diario ? 'Movimento Diário' : 'Banco de Urgência'}`), W / 2, 26.5, { align: 'center' });
   d.setTextColor(90, 90, 90); d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.text('FICHA DE RECOLHA DE DADOS · SERVIÇO DE ESTATÍSTICA', W / 2, 31.5, { align: 'center' });
   d.setDrawColor(...AZUL); d.setLineWidth(0.6); d.line(M, 35, W - M, 35);
   let y = 39;
