@@ -478,14 +478,14 @@ body .zelo-shell, .zelo-shell button, .zelo-shell input{font-family:Inter,'Sourc
 /* Ordem: painéis do dia em cima, painel do período por baixo (sem rolagem dupla) */
 .zelo-main{display:flex;flex-direction:column;padding:24px 28px 32px;}
 .zelo-main-inner{order:1;}
-.zelo-panel-dash{order:2;margin:18px -22px 0 !important;width:calc(100% + 44px) !important;}
+.zelo-panel-dash{order:2;margin:0 -22px 0 !important;width:calc(100% + 44px) !important;}
 .zelo-dash-iframe{min-height:0;}
 .zelo-row-2{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;}
 .zelo-row-2 > .zelo-panel{margin-bottom:0;}
 .zelo-main-inner > .zelo-row-2{margin-bottom:18px;}
 .zelo-main-inner > .zelo-panel{margin-bottom:0;}
 @media(max-width:1100px){ .zelo-row-2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));} }
-@media(max-width:860px){ .zelo-main{padding:16px 14px 24px;} .zelo-panel-dash{margin:16px -14px 0 !important;width:calc(100% + 28px) !important;} }
+@media(max-width:860px){ .zelo-main{padding:16px 14px 24px;} .zelo-panel-dash{margin:0 -14px 0 !important;width:calc(100% + 28px) !important;} }
 
 html:not([data-zelo-theme="dark"]) .zelo-body, html:not([data-zelo-theme="dark"]) .zelo-main{background:var(--zb-fundo);}
 /* Cartões */
@@ -1958,6 +1958,8 @@ async function carregarTendenciaSemanal(){
 }
 
 async function carregarAlertasAdmin(){
+  // O painel destes avisos saiu da página inicial: não ler nada à toa.
+  if(!document.getElementById('alertasList')) return;
   try{
     const usersSnap = await get(ref(db, 'users'));
     const usersObj = usersSnap.exists() ? usersSnap.val() : {};
@@ -2190,25 +2192,6 @@ document.addEventListener('DOMContentLoaded', function(){
         <iframe class="zelo-dash-iframe" title="Painel da página inicial" id="zeloDashIframe" allow="clipboard-write"></iframe>
       </div>
 
-      <div class="zelo-main-inner">
-        <div class="zelo-row-2">
-          <div class="zelo-panel">
-            <h2>Procedimentos de Enfermagem — Últimos 7 Dias</h2>
-            <div class="trend-chart-wrap"><canvas id="weeklyTrendChart"></canvas></div>
-          </div>
-          <div class="zelo-panel">
-            <h2>Registos de Hoje por Categoria</h2>
-            <div class="trend-chart-wrap"><canvas id="categoryPieChart"></canvas></div>
-            <div class="zelo-empty" id="categoryPieEmpty" style="display:none;">Ainda sem registos hoje.</div>
-          </div>
-        </div>
-
-        <div class="zelo-panel">
-          <h2>Últimos Registos</h2>
-          <div id="ultimosRegistosList" class="zelo-empty">A carregar…</div>
-        </div>
-
-      </div>
     </main>
   </div>
 
