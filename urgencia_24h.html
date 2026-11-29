@@ -39,7 +39,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Fraunces:wght@600;700&display=swap">
 <link rel="stylesheet" href="zelo_tokens.css">
-<script src="urgencia_modelos.js?v=5"></script>
+<script src="urgencia_modelos.js?v=6"></script>
 <meta name="theme-color" content="#01467F">
 <style>
   /* Mesmo design do inquérito de satisfação (inquerito_satisfacao.html). */
@@ -671,8 +671,9 @@ const hora = (ts) => { const d = new Date(ts); return pad(d.getHours()) + ':' + 
 const diaPorDefeito = (sv) => (sv && sv.diario ? hoje() : (new Date().getHours() < 10 ? diasAtras(1) : hoje()));
 
 const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
-let fb = null;
+let fb = null, fbUrl = '';
 const fbPronto = (async () => {
+  try { const { firebaseConfig } = await import('./zelo_firebase_config.js'); fbUrl = String(firebaseConfig.databaseURL || '').replace(/\/$/, ''); } catch (e) { console.warn(e); }
   try {
     const [{ initializeApp }, m, { firebaseConfig }] = await Promise.all([
       import(FB + 'firebase-app.js'), import(FB + 'firebase-database.js'), import('./zelo_firebase_config.js'),
@@ -680,6 +681,30 @@ const fbPronto = (async () => {
     fb = { db: m.getDatabase(initializeApp(firebaseConfig)), ref: m.ref, set: m.set, get: m.get };
   } catch (e) { console.warn('Firebase indisponível', e); }
 })();
+const ehRecusa = (e) => /permission|denied/i.test(String((e && (e.code || e.message)) || ''));
+// Grava um nó: primeiro pela ligação do Firebase; se não responder a tempo,
+// envia directamente por HTTPS (REST), que funciona melhor em redes móveis fracas.
+async function gravar(path, valor, prazo) {
+  let erro = null;
+  if (fb) {
+    try { await comPrazo(fb.set(fb.ref(fb.db, path), valor), prazo); return 'ligacao'; }
+    catch (e) { if (ehRecusa(e)) throw e; erro = e; console.warn('Firebase sem resposta, a tentar HTTPS', e); }
+  }
+  if (!fbUrl) throw erro || new Error('sem ligação ao servidor');
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const r = await fetch(`${fbUrl}/${path}.json`, { method: 'PUT', body: JSON.stringify(valor), signal: ctrl.signal });
+    if (!r.ok) {
+      const det = (await r.text().catch(() => '')).slice(0, 120);
+      const e = new Error(((r.status === 401 || r.status === 403) ? 'PERMISSION_DENIED ' : 'HTTP ' + r.status + ' ') + det);
+      e.code = (r.status === 401 || r.status === 403) ? 'PERMISSION_DENIED' : 'http_' + r.status; throw e;
+    }
+    return 'https';
+  } catch (e) { if (e.name === 'AbortError') throw new Error('o servidor não respondeu (internet lenta ou sem rede)'); if (e instanceof TypeError) throw new Error('sem ligação à internet'); throw e; }
+  finally { clearTimeout(t); }
+}
+// Hora do servidor (evita recusas quando o relógio do telemóvel está errado)
+const HORA_SERVIDOR = { '.sv': 'timestamp' };
 const comPrazo = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('tempo esgotado')), ms))]);
 const caminho = (dia, sv) => `urgencia_24h/${dia}/${sv}`;
 const caminhoMeta = (dia, sv) => `urgencia_24h_meta/${dia}/${sv}`;
@@ -783,7 +808,7 @@ function htmlGrade(sec) {
       return tipo === 'n'
         ? `<div><label for="g-${k}">${esc(cr)}</label><input type="number" id="g-${k}" data-g="${k}" inputmode="numeric" min="0" max="9999" placeholder="0"></div>`
         : cc === 'diag'
-          ? `<div class="gt"><div class="diag-cab"><label for="g-${k}">${esc(cr)}</label><button type="button" class="cid-abrir" data-cid-para="g-${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>CID</button></div><input type="text" id="g-${k}" data-gt="${k}" class="diag" data-diag="1" placeholder="CID ou outro diagnóstico" maxlength="200" autocomplete="off"></div>`
+          ? `<div class="gt"><div class="diag-cab"><label for="g-${k}">${esc(cr)}</label><button type="button" class="cid-abrir" data-cid-para="g-${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Lista CID-10</button></div><input type="text" id="g-${k}" data-gt="${k}" class="diag" data-diag="1" placeholder="Código ou nome CID-10, ou outro diagnóstico" maxlength="200" autocomplete="off"></div>`
           : `<div class="gt"><label for="g-${k}">${esc(cr)}</label><input type="text" id="g-${k}" data-gt="${k}" maxlength="120" autocomplete="off"></div>`;
     }).join('')}</div></div>`;
   }
@@ -881,7 +906,7 @@ function htmlLinha(sec, vals, aberta) {
     if (tipo === 'hora') return `<div><label for="${nm}">${esc(rot)}</label><input type="time" id="${nm}" data-col="${cod}" value="${esc(v || '')}"></div>`;
     if (tipo === 'genero') opcoes = [['m', 'M'], ['f', 'F']];
     if (tipo === 'genero' || tipo === 'escolha') return `<div class="${tipo === 'escolha' ? 'larga' : ''}"><label>${esc(rot)}</label><div class="opcoes" data-col="${cod}" data-escolha="1">${opcoes.map(([ov, ot]) => `<label><input type="radio" name="${nm}" value="${ov}"${v === ov ? ' checked' : ''}><span>${esc(ot)}</span></label>`).join('')}</div></div>`;
-    if (cod === 'diag') return `<div class="larga"><div class="diag-cab"><label for="${nm}">${esc(rot)}</label><button type="button" class="cid-abrir" data-cid-para="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Ver lista CID</button></div><textarea id="${nm}" class="diag" data-col="${cod}" data-diag="1" rows="2" maxlength="200" placeholder="Escreva (CID ou outro diagnóstico) ou toque em «Ver lista CID»">${esc(v || '')}</textarea></div>`;
+    if (cod === 'diag' || cod === 'causa' || cod === 'patologia') return `<div class="larga"><div class="diag-cab"><label for="${nm}">${esc(rot)}</label><button type="button" class="cid-abrir" data-cid-para="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Lista CID-10</button></div><textarea id="${nm}" class="diag" data-col="${cod}" data-diag="1" rows="2" maxlength="200" placeholder="${cod === 'causa' ? 'Escreva a causa do óbito (código ou nome CID-10) ou toque em «Lista CID-10». Se não estiver na lista, escreva-a.' : cod === 'patologia' ? 'Escreva a patologia (código ou nome CID-10) ou toque em «Lista CID-10». Se não estiver na lista, escreva-a.' : 'Escreva o diagnóstico (código ou nome CID-10) ou toque em «Lista CID-10». Se não estiver na lista, escreva-o.'}">${esc(v || '')}</textarea></div>`;
     return `<div class="larga"><label for="${nm}">${esc(rot)}</label><input type="text" id="${nm}" data-col="${cod}" maxlength="${cod === 'desc' ? 200 : 120}" autocomplete="off" value="${esc(v || '')}"></div>`;
   }).join('');
   const tem = vals && Object.keys(vals).length;
@@ -1214,9 +1239,10 @@ $('form').addEventListener('submit', async (e) => {
   btn.disabled = true; btnPdf.disabled = true; btn.textContent = 'A guardar…';
   try {
     await fbPronto;
-    if (!fb) throw new Error('sem firebase');
-    await comPrazo(fb.set(fb.ref(fb.db, caminho(dia, s.id)), reg), 15000);
-    try { await comPrazo(fb.set(fb.ref(fb.db, caminhoMeta(dia, s.id)), meta), 8000); } catch (e) { console.warn('resumo público não guardado', e); }
+    if (!fb && !fbUrl) throw new Error('sem ligação ao servidor');
+    const novo = !(mesmo && anterior.criado);
+    await gravar(caminho(dia, s.id), { ...reg, ts: HORA_SERVIDOR, criado: novo ? HORA_SERVIDOR : reg.criado }, 10000);
+    try { await gravar(caminhoMeta(dia, s.id), { ...meta, ts: HORA_SERVIDOR, criado: novo ? HORA_SERVIDOR : meta.criado }, 6000); } catch (e) { console.warn('resumo público não guardado', e); }
     anterior = reg;
     ls.set(`urg24:${dia}:${s.id}`, JSON.stringify(reg));
     try { localStorage.removeItem(`urg24:rasc:${dia}:${s.id}`); } catch (e) {}
@@ -1232,12 +1258,12 @@ $('form').addEventListener('submit', async (e) => {
   } catch (err) {
     console.error(err);
     querPDF = false;
-    const negado = /permission|denied|recus/i.test(String((err && (err.code || err.message)) || ''));
+    const negado = ehRecusa(err), motivo = String((err && err.message) || err || '').slice(0, 90);
     const msg = negado
       ? 'O servidor recusou a gravação (regras do Firebase). O rascunho ficou guardado neste telemóvel. Avise o administrador para publicar as regras da «Urgência 24 horas».'
       : !fb ? 'Sem ligação ao servidor. O rascunho ficou guardado neste telemóvel — verifique a internet e toque outra vez em «Guardar».'
         : 'Não foi possível guardar no servidor. O rascunho ficou guardado neste telemóvel — verifique a internet e toque outra vez em «Guardar».';
-    mostrarAviso(msg); toast(negado ? 'O servidor recusou a gravação' : 'Não foi possível guardar');
+    mostrarAviso(msg + (motivo ? ` (Motivo: ${motivo})` : '')); toast(negado ? 'O servidor recusou a gravação' : 'Não foi possível guardar');
     $('aviso').scrollIntoView({ behavior: 'smooth', block: 'center' });
   } finally {
     btn.disabled = false; btnPdf.disabled = false;
@@ -1285,7 +1311,7 @@ function mostrarDiag(el) {
   if (!dg) { dg = document.createElement('div'); dg.className = 'dg-lista'; dg.setAttribute('role', 'listbox'); document.body.appendChild(dg); }
   dgAlvo = el; dgAtivo = -1;
   const exato = dgItens.some((x) => norm(x[1]) === qn || norm(`${x[0]} – ${x[1]}`) === qn);
-  let h = exato ? '' : `<button type="button" class="dg-livre" data-livre="1">✎ Usar «${esc(q.slice(0, 60))}» — diagnóstico fora do CID</button>`, gr = '';
+  let h = exato ? '' : `<button type="button" class="dg-livre" data-livre="1">✎ Usar «${esc(q.slice(0, 60))}» — escrito por si (não está na lista CID-10)</button>`, gr = '';
   const NOMES = { usado: 'Usados neste telemóvel', esp: `CID-10 · ${atual && atual.cid ? atual.nome : 'recomendados'}`, cid: 'CID-10 · outras especialidades' };
   dgItens.forEach(([c, d, g], i) => {
     if (g !== gr) { h += `<div class="dg-gr">${esc(NOMES[g])}</div>`; gr = g; }
@@ -1385,7 +1411,9 @@ function maisCID() {
 $('cid-lista').addEventListener('scroll', (e) => { const b = e.currentTarget; if (b.scrollTop + b.clientHeight > b.scrollHeight - 600 && cidMostrados < cidItens.length) maisCID(); }, { passive: true });
 function abrirCID(el) {
   cidAlvo = el;
-  cidTab = atual && atual.cid ? 'esp' : 'todos';
+  const col = el.dataset.col;
+  $('cid-titulo').textContent = col === 'causa' ? 'Causa do óbito (CID-10)' : col === 'patologia' ? 'Patologia (CID-10)' : 'Diagnóstico (CID-10)';
+  cidTab = atual && atual.cid && col !== 'causa' ? 'esp' : 'todos';
   $('cid-q').value = el.value.trim().replace(/^[A-Z][0-9]{2}(\.[0-9A-Z]+)?\s*[–-]\s*/, '');
   desenharTabs();
   $('cid-sheet').hidden = false; document.body.classList.add('sem-scroll');
