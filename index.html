@@ -774,6 +774,52 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
     #zeloAuthGate .zag-vidro{padding:24px 20px 20px;}
   }
 </style>
+<style id="zagV3">
+  /* ── Entrada v3 (escolhida, «Vidro»): a fotografia da equipa no ecrã inteiro,
+     desfocada e escurecida; ao centro um cartão de vidro com ZELO e
+     «Sistema Estatístico e Gestão de Ocorrências». Só aspeto: o formulário,
+     os estados (utilizadores do aparelho, Caps Lock, erro, verificação, aviso)
+     e as suas funções são os mesmos. ── */
+  #zeloAuthGate{justify-content:center !important;align-items:center !important;background:#04122B !important;overflow:hidden !important;}
+  #zeloAuthGate .zag-foto-corte{left:0 !important;right:0 !important;top:0 !important;bottom:0 !important;height:auto !important;background:#04122B !important;}
+  #zeloAuthGate .zag-foto{inset:-30px !important;filter:blur(6px) saturate(1.05);animation:none !important;background-position:center 22% !important;}
+  #zeloAuthGate .zag-sombra{inset:0 !important;height:auto !important;background:linear-gradient(120deg,rgba(2,11,36,.92) 0%,rgba(2,11,36,.72) 50%,rgba(2,11,36,.9) 100%) !important;}
+  #zeloAuthGate .zag-foto-corte::after,#zeloAuthGate .zag-titulo,#zeloAuthGate .zag-logo-corner,#zeloAuthGate .zag-mobile-brand,#zagRede{display:none !important;}
+  #zeloAuthGate .zag-brand{display:flex !important;position:absolute;top:36px;left:44px;bottom:auto;align-items:center;gap:12px;max-width:none;z-index:5;}
+  #zeloAuthGate .zag-brand-icon{display:block !important;width:40px;height:40px;border-radius:10px;}
+  #zeloAuthGate .zag-top-word{font-family:inherit !important;font-size:1.1rem !important;font-weight:800 !important;letter-spacing:.3em !important;text-shadow:none !important;}
+  #zeloAuthGate .zag-top-sub{margin-top:3px !important;font-family:inherit !important;font-size:.82rem !important;font-weight:500 !important;text-transform:none !important;letter-spacing:0 !important;color:#A9C2E0 !important;text-shadow:none !important;}
+  #zeloAuthGate .zag-form-panel{position:relative !important;width:100% !important;max-width:none !important;background:transparent !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:24px !important;overflow:auto !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:none !important;border:0 !important;max-height:100vh !important;min-width:0 !important;}
+  #zeloAuthGate .zag-cartao{max-width:480px !important;padding:0 !important;background:none !important;animation:zagSobe .7s .2s both !important;}
+  #zeloAuthGate .zag-vidro{background:rgba(255,255,255,.07) !important;-webkit-backdrop-filter:blur(18px) !important;backdrop-filter:blur(18px) !important;border:1px solid rgba(255,255,255,.14);border-radius:24px !important;padding:34px 36px 26px !important;box-shadow:0 30px 80px -30px rgba(0,0,0,.7) !important;}
+  #zeloAuthGate .zag-brand-row{align-items:center !important;}
+  #zeloAuthGate .zag-brand-row .zag-brand-word{font-size:1.45rem !important;letter-spacing:.3em !important;}
+  #zeloAuthGate .zag-brand-row .zag-brand-sis{color:#E0F2FE;font-size:.86rem;font-weight:600;line-height:1.35;margin-top:4px;}
+  #zeloAuthGate .zag-brand-row .zag-brand-sub{color:#A9C2E0 !important;font-family:inherit !important;font-size:.78rem !important;font-weight:500 !important;letter-spacing:0 !important;text-transform:none !important;margin-top:2px !important;}
+  #zeloAuthGate .zag-saud{margin:22px 0 2px !important;font-size:1.05rem !important;font-weight:700 !important;}
+  #zeloAuthGate .zag-saud em{background:none !important;-webkit-background-clip:border-box !important;background-clip:border-box !important;color:#7DD3FC !important;}
+  #zeloAuthGate .zag-dia{font-size:.84rem !important;color:#9FB2CC !important;}
+  #zeloAuthGate .zag-title{font-size:1.75rem !important;font-weight:800 !important;letter-spacing:-.01em !important;text-transform:none !important;color:#fff !important;margin-top:18px !important;}
+  #zeloAuthGate .zag-sub{color:#B9C6D8 !important;font-size:.95rem !important;}
+  #zeloAuthGate label{text-transform:none !important;letter-spacing:0 !important;font-size:.85rem !important;font-weight:600 !important;color:#D3DDEA !important;}
+  #zeloAuthGate input:not([type=checkbox]){height:50px;border-radius:12px !important;background:rgba(255,255,255,.06) !important;border:1.5px solid rgba(255,255,255,.16) !important;font-size:1rem !important;}
+  #zeloAuthGate .zaf-row label{font-size:.9rem !important;color:#C9D4E3 !important;}
+  #zeloAuthGate .zaf-row a,#zeloAuthGate .zaq-other a{color:#7DD3FC !important;font-weight:600;}
+  #zeloAuthGate button[type=submit]{height:52px !important;border-radius:12px !important;background:#22D3EE !important;animation:none !important;color:#06213A !important;font-weight:800 !important;box-shadow:0 12px 28px -12px rgba(34,211,238,.7) !important;}
+  #zeloAuthGate .zag-lang button{border-radius:999px !important;}
+  /* Dia da Estatística: a imagem do dia continua nítida e inteira (sem desfoque) */
+  #zeloAuthGate.zag-especial .zag-foto{filter:none !important;inset:0 !important;}
+  #zeloAuthGate.zag-especial .zag-sombra{background:rgba(2,11,36,.45) !important;}
+  /* gráfico da página inicial nunca mais largo do que o ecrã (no telemóvel deslizava para o lado) */
+  #coverageChart{max-width:100% !important;}
+  @media(max-width:760px){
+    #zeloAuthGate .zag-foto-corte{right:0 !important;height:auto !important;}
+    #zeloAuthGate .zag-brand{display:none !important;}
+    #zeloAuthGate .zag-form-panel{padding:16px 12px !important;align-items:flex-start !important;}
+    #zeloAuthGate .zag-vidro{padding:24px 20px 20px !important;}
+    #zeloAuthGate .zag-title{font-size:1.5rem !important;}
+  }
+</style>
   <div class="zag-mobile-brand"><img src="icons/logo.png" alt="ZELO"><span>ZELO · Hospital do Prenda</span></div>
   <div class="zag-foto-fundo" aria-hidden="true"></div>
   <div class="zag-foto-corte" aria-hidden="true"><div class="zag-foto"></div><div class="zag-pessoas"></div><div class="zag-sombra"></div><div class="zag-titulo"><b>ZELO</b><span>Sistema Estatístico e <em>Gestão de Ocorrências</em></span><i></i></div></div>
@@ -792,6 +838,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
       <div class="zag-anel"><svg viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="29" fill="none" stroke="rgba(125,211,252,.16)" stroke-width="5"/><circle class="p" id="zagAnelP" cx="33" cy="33" r="29" fill="none" stroke="url(#zagGr)" stroke-width="5" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="182.2"/><defs><linearGradient id="zagGr"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#A78BFA"/></linearGradient></defs></svg><img src="icons/logo.png" alt="ZELO"></div>
       <div>
         <div class="zag-brand-word">ZELO</div>
+        <div class="zag-brand-sis" id="zagBrandSis">Sistema Estatístico e Gestão de Ocorrências</div>
         <div class="zag-brand-sub">Hospital do Prenda</div>
       </div>
     </div>
@@ -989,7 +1036,7 @@ window.__zeloEscapeHtml = escapeHtml;
   var langDict={
     pt:{ brand:'Hospital do Prenda', emailLabel:'Email', passLabel:'Password', emailPh:'nome@hospitaldoprenda.ao',
       remember:'Lembrar-me', forgot:'Esqueceu a password?', caps:'Caps Lock activado', enter:'Entrar',
-      captchaPrefix:'Verificação de segurança: quanto é ', foot1:'Sistema Estatístico e Gestão de Ocorrências',
+      captchaPrefix:'Verificação de segurança: quanto é ', foot1:'Sistema Estatístico e Gestão de Ocorrências', brandSis:'Sistema Estatístico e Gestão de Ocorrências',
       version:'Versão 3.1', rights:'Hospital do Prenda — Todos os direitos reservados.',
       signInTitle:'Iniciar sessão', signInSub:'Use a sua conta institucional para aceder ao sistema.',
       quickTitle:'Quem está a entrar?', quickSub:'Toque no seu nome ou entre com outra conta.',
@@ -998,7 +1045,7 @@ window.__zeloEscapeHtml = escapeHtml;
       quickAdmin:'Administrador', quickStaff:'Funcionário', quickSwap:'trocar' },
     en:{ brand:'Hospital do Prenda', emailLabel:'Email', passLabel:'Password', emailPh:'name@hospitaldoprenda.ao',
       remember:'Remember me', forgot:'Forgot your password?', caps:'Caps Lock is on', enter:'Sign in',
-      captchaPrefix:'Security check: what is ', foot1:'ZELO Statistical Monitoring and Incident Reporting System',
+      captchaPrefix:'Security check: what is ', foot1:'ZELO Statistical Monitoring and Incident Reporting System', brandSis:'Statistical System and Incident Management',
       version:'Version 3.1', rights:'Hospital do Prenda — All rights reserved.',
       signInTitle:'Sign in', signInSub:'Use your institutional account to access the system.',
       quickTitle:'Who’s signing in?', quickSub:'Tap your name, or sign in with a different account.',
@@ -1022,6 +1069,7 @@ window.__zeloEscapeHtml = escapeHtml;
     capsWarn.querySelector('span').textContent=t.caps;
     if(!btn.disabled) btnLabel.textContent=t.enter;
     document.getElementById('zeloFootSystem').textContent=t.foot1;
+    var bs=document.getElementById('zagBrandSis'); if(bs) bs.textContent=t.brandSis;
     document.getElementById('zeloFootRights').innerHTML='&copy; <span id="zeloFootYear">'+new Date().getFullYear()+'</span> '+t.rights;
     if(captchaBox.classList.contains('show')) captchaQ.textContent=t.captchaPrefix+captchaQ.dataset.a+' + '+captchaQ.dataset.b+'?';
     refreshFormTexts();
