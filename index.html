@@ -468,7 +468,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
 <style id="zeloInicioB">
 /* ── Página inicial «B · Claro Clínico» ──
    Barra de cima e menu brancos, fundo cinza-azulado muito claro, cartões
-   brancos com cantos de 14px. Primeiro os painéis do dia (Cobertura do Dia,
+   brancos com cantos de 14px. Primeiro os painéis do dia (
    Procedimentos dos últimos 7 dias, Registos de Hoje por Categoria e Últimos
    Registos), depois o período, o resumo e as secções por serviço. ── */
 :root{--zelo-sidebar-w:264px;--zb-pri:#0B5CAD;--zb-pri-tx:#0B4F94;--zb-pri-bg:#E8F1FB;--zb-fundo:#F7F9FB;--zb-borda:#E6EBF1;
@@ -480,7 +480,7 @@ body .zelo-shell, .zelo-shell button, .zelo-shell input{font-family:Inter,'Sourc
 .zelo-main-inner{order:1;}
 .zelo-panel-dash{order:2;margin:18px -22px 0 !important;width:calc(100% + 44px) !important;}
 .zelo-dash-iframe{min-height:0;}
-.zelo-row-2{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:18px;}
+.zelo-row-2{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;}
 .zelo-row-2 > .zelo-panel{margin-bottom:0;}
 .zelo-main-inner > .zelo-row-2{margin-bottom:18px;}
 .zelo-main-inner > .zelo-panel{margin-bottom:0;}
@@ -2125,15 +2125,6 @@ document.addEventListener('DOMContentLoaded', function(){
 
       <div class="zelo-main-inner">
         <div class="zelo-row-2">
-          <div class="zelo-panel">
-            <h2>Cobertura do Dia</h2>
-            <div class="cov-chart-wrap">
-              <canvas id="coverageChart"></canvas>
-              <div class="cov-center"><div class="n" id="covPct">—</div><div class="l">reportaram</div></div>
-            </div>
-            <div class="cov-pendentes" id="covPendentesTxt"></div>
-            <div id="alertasList" class="zelo-empty">A carregar…</div>
-          </div>
           <div class="zelo-panel">
             <h2>Procedimentos de Enfermagem — Últimos 7 Dias</h2>
             <div class="trend-chart-wrap"><canvas id="weeklyTrendChart"></canvas></div>

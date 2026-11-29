@@ -681,7 +681,7 @@ function renderizarSecoes(){
       '<div class="svc-hdr"><div><div class="svc-eyebrow">'+s.eyebrow+'</div>'+
       '<div class="svc-title">'+s.titulo+'</div>'+
       '<div class="svc-atualizado" id="upd-'+s.id+'"></div></div>'+
-      (s.wip ? '' : '<button class="svc-voz-btn" onclick="narrarSecao(\''+s.id+'\')">Ler em voz</button>')+'</div>'+
+      '</div>'+
       '<div id="corpo-'+s.id+'"><div class="svc-loading">A carregar…</div></div>'+
       '</div>';
   }).join('') : '<div class="svc-section" style="grid-column:1/-1;text-align:center;color:var(--tx3);padding:32px;">Ainda não tens nenhum serviço atribuído para ver aqui. Contacta um administrador do ZELO.</div>';
