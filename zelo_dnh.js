@@ -50,6 +50,7 @@
   var TRIAGEM_COR = { emergente: '#FF0000', muitoUrgente: '#ED7D31', urgente: '#FFFF00', poucoUrgente: '#92D050', naoUrgente: '#5B9BD5' };
   var PATOLOGIAS_SUGESTOES = ['Malária', 'Malária grave', 'Hipertensão arterial', 'Acidente vascular cerebral', 'Gastrite', 'Politraumatismo', 'Tuberculose pulmonar', 'Pneumonia', 'Diabetes mellitus', 'Insuficiência cardíaca', 'Insuficiência renal crónica', 'Gastroenterite aguda', 'Anemia', 'Anemia falciforme', 'Infecção do trato urinário', 'Traumatismo cranioencefálico', 'Fractura', 'Queimadura', 'Intoxicação', 'Crise asmática', 'Abdómen agudo', 'Apendicite aguda', 'Febre tifóide', 'Desidratação', 'Convulsões', 'Hemorragia digestiva alta', 'Celulite', 'Meningite', 'Sépsis', 'Infecção por VIH', 'Cetoacidose diabética', 'Eclâmpsia', 'Crise hipertensiva', 'Desnutrição aguda grave'];
 
+  var PADRAO = { camas: 16, salas: 4, consultorios: 12 };
   function vazio(data) {
     var r = { data: data, unidade: 'Hospital do Prenda', responsavel: '', contacto1: '', contacto2: '', patologias: {}, ocorrencias: '' };
     Object.keys(SEC).forEach(function (s) { r[s] = {}; SEC[s].campos.forEach(function (c) { r[s][c[0]] = null; }); });
@@ -135,14 +136,13 @@
     if (rec) { cur = normalizar(clone(rec.snapshot), d); base = normalizar(clone(rec.snapshot), d, true); baseTs = tsDoRegisto(rec); }
     else {
       cur = vazio(d); base = clone(cur); baseTs = {};
+      // Valores padrão do hospital (editáveis no dia): UCI 16 camas, Bloco 4 salas, Consulta Externa 12 consultórios.
+      cur.uci.camas = PADRAO.camas; cur.cir.salas = PADRAO.salas; cur.ce.consultorios = PADRAO.consultorios;
       if (ant) {
         var a = ant.snapshot;
         ['unidade', 'responsavel', 'contacto1', 'contacto2'].forEach(function (k) { if (a[k]) cur[k] = a[k]; });
         cur.urg.existAnt = a.urg && a.urg.existAct != null ? num(a.urg.existAct) : null;
         cur.uci.existAnt = a.uci ? uciExistAct(a.uci) : null;
-        if (a.uci && a.uci.camas != null) cur.uci.camas = num(a.uci.camas);
-        if (a.cir && a.cir.salas != null) cur.cir.salas = num(a.cir.salas);
-        if (a.ce && a.ce.consultorios != null) cur.ce.consultorios = num(a.ce.consultorios);
       }
     }
     sujo = false;

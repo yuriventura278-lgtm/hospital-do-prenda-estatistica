@@ -5057,6 +5057,8 @@ function _renderHistReport(containerId, dates, title, filterType) {
     </div>
   </div>`;
 
+  // Estudo por especialidade, diagnóstico, faixa etária e género (zelo_bloco_estudo.js).
+  if (window.ZeloBlocoEstudo) { try { html += window.ZeloBlocoEstudo.html(dates, filterType); } catch (e) { console.warn('Estudo do bloco:', e); } }
   container.innerHTML = html;
   _histReportData[containerId] = { agg: agg, title: title };
 }
@@ -5287,6 +5289,9 @@ function _buildAndPrintPeriodPDF(dates, title, filterType) {
     yy = Z.texto(doc, yy + 2, '', 'Sem cirurgias suspensas ou canceladas neste período.');
   }
 
+  // Estudo por especialidade, diagnóstico, faixa etária e género (zelo_bloco_estudo.js).
+  if (window.ZeloBlocoEstudo) { try { const _r = window.ZeloBlocoEstudo.pdf(doc, yy, dates, filterType, sec); yy = _r.y; sec = _r.sec; } catch (e) { console.warn('Estudo do bloco (PDF):', e); } }
+
   Z.rodape(doc);
 
   const safeName = title.replace(/[·\s]+/g, '_').replace(/[^a-zA-Z0-9À-ú_-]/g, '');
@@ -5447,6 +5452,7 @@ function exportDiarioPDF() {
 <script src="zelo_cid_carregar.js?v=1"></script>
 <script src="zelo_cid_busca.js?v=3"></script>
 <script src="zelo_diag.js?v=1"></script>
+<script src="zelo_bloco_estudo.js?v=1"></script>
 <script src="zelo_bloco_v2.js?v=13"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
 <script src="zelo_theme.js"></script>
