@@ -464,6 +464,88 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 function num(e){return e&&e.tagName==='INPUT'&&e.type==='number';}
 document.addEventListener('wheel',function(e){var t=e.target;if(num(t)&&document.activeElement===t)t.blur();},{passive:true});
 document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&!e.defaultPrevented)e.preventDefault();});})();</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style id="zeloInicioB">
+/* ── Página inicial «B · Claro Clínico» ──
+   Barra de cima e menu brancos, fundo cinza-azulado muito claro, cartões
+   brancos com cantos de 14px. Primeiro os painéis do dia (Cobertura do Dia,
+   Procedimentos dos últimos 7 dias, Registos de Hoje por Categoria e Últimos
+   Registos), depois o período, o resumo e as secções por serviço. ── */
+:root{--zelo-sidebar-w:264px;--zb-pri:#0B5CAD;--zb-pri-tx:#0B4F94;--zb-pri-bg:#E8F1FB;--zb-fundo:#F7F9FB;--zb-borda:#E6EBF1;
+  --zb-tx:#0F1B2D;--zb-tx2:#4A5A70;--zb-tx3:#7A889C;}
+body .zelo-shell, .zelo-shell button, .zelo-shell input{font-family:Inter,'Source Sans 3',system-ui,sans-serif;}
+
+/* Ordem: painéis do dia em cima, painel do período por baixo (sem rolagem dupla) */
+.zelo-main{display:flex;flex-direction:column;padding:24px 28px 32px;}
+.zelo-main-inner{order:1;}
+.zelo-panel-dash{order:2;margin:18px -22px 0 !important;width:calc(100% + 44px) !important;}
+.zelo-dash-iframe{min-height:0;}
+.zelo-row-2{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:18px;}
+.zelo-row-2 > .zelo-panel{margin-bottom:0;}
+.zelo-main-inner > .zelo-row-2{margin-bottom:18px;}
+.zelo-main-inner > .zelo-panel{margin-bottom:0;}
+@media(max-width:1100px){ .zelo-row-2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));} }
+@media(max-width:860px){ .zelo-main{padding:16px 14px 24px;} .zelo-panel-dash{margin:16px -14px 0 !important;width:calc(100% + 28px) !important;} }
+
+html:not([data-zelo-theme="dark"]) .zelo-body, html:not([data-zelo-theme="dark"]) .zelo-main{background:var(--zb-fundo);}
+/* Cartões */
+html:not([data-zelo-theme="dark"]) .zelo-panel{background:#fff;border:1px solid var(--zb-borda);border-radius:14px;padding:20px 22px;box-shadow:0 1px 2px rgba(15,27,45,.04);}
+.zelo-panel h2{font-family:'Plus Jakarta Sans',Inter,sans-serif;font-size:1rem;font-weight:700;letter-spacing:0;text-transform:none;gap:10px;margin-bottom:16px;}
+html:not([data-zelo-theme="dark"]) .zelo-panel h2{color:var(--zb-tx);}
+.zelo-panel h2::before{content:'';width:4px;height:18px;border-radius:3px;background:var(--zb-pri);flex:none;}
+html:not([data-zelo-theme="dark"]) .cov-center .n{color:var(--zb-tx);font-family:'Plus Jakarta Sans',Inter,sans-serif;}
+html:not([data-zelo-theme="dark"]) .cov-center .l, html:not([data-zelo-theme="dark"]) .cov-pendentes{color:var(--zb-tx3);}
+
+/* Barra de cima branca */
+html:not([data-zelo-theme="dark"]) .zelo-topbar{background:#fff !important;color:var(--zb-tx);border-bottom:1px solid var(--zb-borda);box-shadow:0 1px 2px rgba(15,27,45,.04);}
+html:not([data-zelo-theme="dark"]) .zelo-topbar .tb-deco{display:none;}
+html:not([data-zelo-theme="dark"]) .tb-logo{box-shadow:none;}
+html:not([data-zelo-theme="dark"]) .tb-ident{border-left:0;padding-left:2px;}
+html:not([data-zelo-theme="dark"]) .tb-ident-zelo{color:#5B6B80;font-weight:500;}
+html:not([data-zelo-theme="dark"]) .tb-ident-zelo b{color:var(--zb-tx);text-shadow:none;font-weight:800;letter-spacing:.3em;font-size:1.25rem;}
+html:not([data-zelo-theme="dark"]) .tb-relogio{color:#5B6B80;}
+html:not([data-zelo-theme="dark"]) .tb-relogio-dot{background:#22C55E;box-shadow:0 0 0 4px rgba(34,197,94,.18);}
+html:not([data-zelo-theme="dark"]) .zelo-topbar .tb-right > button[onclick], html:not([data-zelo-theme="dark"]) #zeloNotifBtn, html:not([data-zelo-theme="dark"]) .zelo-menu-toggle{color:var(--zb-tx) !important;background:#F1F4F8 !important;border:1px solid #E3E9F1 !important;border-radius:11px !important;width:38px !important;height:38px !important;}
+html:not([data-zelo-theme="dark"]) #zeloNotifBtn{width:auto !important;min-width:38px;justify-content:center;}
+html:not([data-zelo-theme="dark"]) .zelo-topbar .tb-right > button[onclick]:hover, html:not([data-zelo-theme="dark"]) #zeloNotifBtn:hover, html:not([data-zelo-theme="dark"]) .zelo-menu-toggle:hover{background:var(--zb-pri-bg) !important;color:var(--zb-pri) !important;border-color:#CFE0F3 !important;}
+html:not([data-zelo-theme="dark"]) .tb-search svg{color:#7A889C;}
+html:not([data-zelo-theme="dark"]) .tb-search input{background:#F1F4F8;border:1px solid #E3E9F1;color:var(--zb-tx);border-radius:12px;width:280px;}
+html:not([data-zelo-theme="dark"]) .tb-search input::placeholder{color:#7A889C;}
+html:not([data-zelo-theme="dark"]) .tb-search input:focus{background:#fff;border-color:var(--zb-pri);box-shadow:0 0 0 4px var(--zb-pri-bg);width:320px;}
+html:not([data-zelo-theme="dark"]) .tb-user{background:#F1F4F8;border:1px solid #E3E9F1;color:var(--zb-tx);border-radius:12px;}
+html:not([data-zelo-theme="dark"]) .tb-user:hover{background:var(--zb-pri-bg);border-color:#CFE0F3;}
+html:not([data-zelo-theme="dark"]) .tb-user-avatar{background:#0E9F9A;border-radius:9px;}
+html:not([data-zelo-theme="dark"]) .tb-user-name{color:var(--zb-tx);}
+html:not([data-zelo-theme="dark"]) .zelo-theme-header-btn{border:1px solid #E3E9F1 !important;color:var(--zb-tx) !important;background:#fff !important;border-radius:12px !important;}
+html:not([data-zelo-theme="dark"]) .zelo-theme-header-btn:hover{border-color:var(--zb-pri) !important;color:var(--zb-pri) !important;}
+
+/* Menu lateral branco, realce azul-claro com barra à esquerda */
+html:not([data-zelo-theme="dark"]) .zelo-sidebar{background:#fff;border-right:1px solid var(--zb-borda);padding:16px 12px 28px;}
+html:not([data-zelo-theme="dark"]) .sb-link{color:#2B3A50;font-size:.86rem;font-weight:500;min-height:38px;padding:7px 12px;border-radius:10px;}
+html:not([data-zelo-theme="dark"]) .sb-link .sb-ic{background:transparent;border-color:transparent;color:#5B6B80;width:28px;height:28px;}
+html:not([data-zelo-theme="dark"]) .sb-link.active{background:var(--zb-pri-bg);color:var(--zb-pri-tx);font-weight:700;box-shadow:inset 3px 0 0 var(--zb-pri);}
+html:not([data-zelo-theme="dark"]) .sb-link.active .sb-ic{background:transparent;color:var(--zb-pri);border-color:transparent;transform:none;}
+html:not([data-zelo-theme="dark"]) .sb-link:hover:not(.active), html:not([data-zelo-theme="dark"]) .sb-cat-link:hover, html:not([data-zelo-theme="dark"]) .sb-svc-link:hover, html:not([data-zelo-theme="dark"]) .sb-sis-link:hover{background:#F3F7FC;color:var(--zb-pri);box-shadow:inset 3px 0 0 var(--zb-pri);}
+html:not([data-zelo-theme="dark"]) .sb-link:hover .sb-ic{background:transparent;border-color:transparent;color:var(--zb-pri);}
+html:not([data-zelo-theme="dark"]) .sb-section-label{color:#8392A6;font-size:.68rem;letter-spacing:.12em;border-top-color:#EEF2F6;}
+html:not([data-zelo-theme="dark"]) .sb-cat-link{color:#2B3A50;font-weight:500;}
+html:not([data-zelo-theme="dark"]) .sb-svc-link{color:#4A5A70;font-weight:500;}
+html:not([data-zelo-theme="dark"]) .sb-toggle.open, html:not([data-zelo-theme="dark"]) .sb-cat-toggle.open, html:not([data-zelo-theme="dark"]) .sb-svc-toggle.open{background:var(--zb-pri-bg);color:var(--zb-pri);}
+html:not([data-zelo-theme="dark"]) .sb-cat-row:has(> .sb-cat-toggle.open) .sb-cat-link{background:#F3F7FC;color:var(--zb-pri);}
+html:not([data-zelo-theme="dark"]) .sb-link .sb-badge{background:#EEF2F6;color:#8392A6;border-radius:999px;}
+
+/* Rodapé claro (só na página inicial) */
+html:not([data-zelo-theme="dark"]) .zr-rodape{background:#fff !important;border-top:1px solid var(--zb-borda) !important;box-shadow:none !important;color:#5B6B80 !important;margin-left:var(--zelo-sidebar-w) !important;}
+html:not([data-zelo-theme="dark"]) .zr-rodape::before{display:none;}
+html:not([data-zelo-theme="dark"]) .zr-zelo{color:var(--zb-tx) !important;text-shadow:none !important;border-left-color:var(--zb-pri) !important;}
+html:not([data-zelo-theme="dark"]) .zr-sep{background:var(--zb-borda) !important;}
+html:not([data-zelo-theme="dark"]) .zr-txt small{color:#5B6B80 !important;}
+html:not([data-zelo-theme="dark"]) .zr-txt b{color:var(--zb-tx) !important;}
+html:not([data-zelo-theme="dark"]) .zr-meta{color:#5B6B80 !important;}
+html:not([data-zelo-theme="dark"]) .zr-meta svg{stroke:#7A889C !important;}
+html:not([data-zelo-theme="dark"]) .zr-versao{background:transparent !important;border-color:#CBD5E1 !important;color:#4A5A70 !important;}
+@media(max-width:860px){ html:not([data-zelo-theme="dark"]) .zr-rodape{margin-left:0 !important;} }
+</style>
 </head>
 <body>
 <div id="splash" style="position:fixed;inset:0;background:linear-gradient(145deg,#0E141C 0%,#16222F 45%,#2B415E 100%);z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px;">
@@ -1871,12 +1953,38 @@ window.zeloDashboardInit = function(role){
 function ajustarAlturaDashboard(){
   var ifr = document.getElementById('zeloDashIframe');
   if(!ifr) return;
+  // Altura = conteúdo do painel (mesma origem). Se não der para ler, fica a
+  // altura antiga (ecrã disponível).
+  try{
+    var d = ifr.contentDocument;
+    if(d && d.body && d.body.firstElementChild){
+      var h = Math.ceil(d.body.getBoundingClientRect().height);
+      if(h > 80){ ifr.style.height = h + 'px'; vigiarAlturaDashboard(ifr, d); return; }
+    }
+  }catch(e){}
   if(window.innerWidth <= 860){ ifr.style.height = ''; return; }
   var topNoDocumento = ifr.getBoundingClientRect().top + window.scrollY;
   var altura = window.innerHeight - topNoDocumento - 24;
   ifr.style.height = Math.max(altura, 640) + 'px';
 }
+// Quando as secções do painel carregam (ou mudam de período), a altura acompanha.
+function vigiarAlturaDashboard(ifr, d){
+  if(d.__zeloAlturaVigiada || !window.ResizeObserver) return;
+  d.__zeloAlturaVigiada = true;
+  var pend = false;
+  new ResizeObserver(function(){
+    if(pend) return; pend = true;
+    requestAnimationFrame(function(){ pend = false;
+      var h = Math.ceil(d.body.getBoundingClientRect().height);
+      if(h > 80 && Math.abs(h - ifr.offsetHeight) > 1) ifr.style.height = h + 'px';
+    });
+  }).observe(d.body);
+}
 window.addEventListener('resize', ajustarAlturaDashboard);
+document.addEventListener('DOMContentLoaded', function(){
+  var ifr = document.getElementById('zeloDashIframe');
+  if(ifr) ifr.addEventListener('load', function(){ ajustarAlturaDashboard(); setTimeout(ajustarAlturaDashboard, 400); });
+});
 
 window.zeloEnviarAuthParaIframe = function(){
   if(!window.zeloAuthInfo) return;
