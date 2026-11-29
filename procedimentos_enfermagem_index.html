@@ -157,7 +157,8 @@ function renderPicker(role, permissoes){
 }
 renderPicker(sessionStorage.getItem('zeloRole'), JSON.parse(sessionStorage.getItem('zeloPermissoes') || '{}'));
 window.addEventListener('zelo-gate-ready', function(ev){
-  renderPicker(ev.detail.role, ev.detail.permissoes);
+  var d = (ev && ev.detail) || {};
+  renderPicker(d.role || sessionStorage.getItem('zeloRole'), d.permissoes || JSON.parse(sessionStorage.getItem('zeloPermissoes') || '{}'));
 });
 </script>
 
