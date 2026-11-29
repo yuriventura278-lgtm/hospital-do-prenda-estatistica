@@ -218,6 +218,8 @@ const SISTEMAS_LOCAIS_MENU = [
   { nome: 'Inquérito de Satisfação', file: 'inquerito_satisfacao_admin.html', modulo: 'sistemas_independentes', item: 'inquerito_satisfacao' },
   // Totais das 24 horas de cada serviço do Banco de Urgência (formulário público urgencia_24h.html).
   { nome: 'Banco de Urgência · 24 horas', file: 'urgencia_24h_admin.html', modulo: 'sistemas_independentes', item: 'urgencia_24h' },
+  // DNH — Boletim Hospitalar das 24 horas do Nível Terciário (Direcção Nacional dos Hospitais).
+  { nome: 'DNH · Boletim Hospitalar 24h', file: 'dnh_boletim.html', modulo: 'sistemas_independentes', item: 'dnh_boletim' },
   // Secretaria Geral e Reprografia estão agora em Serviços (SERVICOS_MENU),
   // cada uma com a sua entrada, a seguir à Supervisão.
 ];

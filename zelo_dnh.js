@@ -1,0 +1,742 @@
+// ── ZELO — DNH: Boletim Hospitalar das 24 horas do Nível Terciário ──
+// (Direcção Nacional dos Hospitais — Consultas Externas, Banco de Urgência,
+// Bloco Operatório e UCI). Mesma organização da Consulta Externa:
+//   • Registo diário com todas as secções do boletim, totais automáticos,
+//     existência anterior trazida do dia anterior e verificações.
+//   • Guarda neste computador (IndexedDB, zelo_armazem.js) e sincroniza com
+//     os outros computadores (Firebase, campo a campo — nada se perde).
+//   • Importa os números do dia da Consulta Externa do ZELO.
+//   • Histórico, relatórios por dia/semana/mês/trimestre/semestre/ano,
+//     PDF igual ao boletim oficial, PDF do relatório e PowerPoint.
+// Servidor: registos_sistemas_locais/dnh_boletim/<AAAA-MM-DD> = { savedAt, snapshot, camposTs, criadoPor }
+(function () {
+  'use strict';
+  var FB = 'registos_sistemas_locais/dnh_boletim';
+  var SERVICO = 'Serviço de Admissão e Arquivo Médico Estatístico';
+  var store = ZeloArmazem.criar('dnh', function (k) { return /^dnh_/.test(k); });
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function hojeISO() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function addDias(iso, n) { var d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function fmtD(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : ''; }
+  function num(v) { var n = parseInt(v, 10); return isNaN(n) || n < 0 ? 0 : n; }
+  function n0(v) { return Number(v || 0).toLocaleString('pt-PT'); }
+  function n1(v) { return (Math.round((v || 0) * 10) / 10).toLocaleString('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+  function pct(a, b) { return b ? n1(a / b * 100) + '%' : '0,0%'; }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function quem() { try { return { nome: sessionStorage.getItem('zeloNome') || null, email: sessionStorage.getItem('zeloEmail') || null }; } catch (e) { return { nome: null, email: null }; } }
+  function toast(m, tipo) {
+    var t = $('dnh-toast'); if (!t) return;
+    t.textContent = m; t.className = 'dnh-toast on ' + (tipo || ''); clearTimeout(t._h); t._h = setTimeout(function () { t.className = 'dnh-toast'; }, 3200);
+  }
+  function chaveNome(n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'x'; }
+
+  // ── Estrutura do boletim (a mesma do modelo da DNH) ──
+  var SEC = {
+    urg: { titulo: 'Total de Doentes Observados nas Urgências', campos: [['existAnt', 'Existência Anterior'], ['observados', 'Total Observados'], ['transfRec', 'Transferências Recebidas'], ['obitos', 'Óbitos nas 24h'], ['transfEfec', 'Transferências Efectuadas'], ['internamentos', 'Internamentos'], ['existAct', 'Existência Actual']] },
+    triagem: { titulo: 'Total Observados Distribuídos por Triagem de Manchester', total: 'Total Triados', campos: [['emergente', 'Emergente'], ['muitoUrgente', 'Muito Urgente'], ['urgente', 'Urgente'], ['poucoUrgente', 'Pouco Urgente'], ['naoUrgente', 'Não Urgente']] },
+    lab: { titulo: 'Laboratório de Urgência', total: 'Total de Exames nas 24h', campos: [['bioquimica', 'Bioquímica'], ['hematologia', 'Hematologia'], ['serologia', 'Serologia'], ['imunologia', 'Imunologia'], ['parasitologia', 'Parasitologia']] },
+    img: { titulo: 'Imagiologia na Urgência', total: 'Total de Exames nas 24h', campos: [['tac', 'TAC'], ['rmn', 'RMN'], ['rx', 'RX'], ['ecog', 'ECOG.']] },
+    uci: { titulo: 'UCI — Unidades de Cuidados Intensivos', campos: [['existAnt', 'Existência Anterior'], ['admitidos', 'Admitidos'], ['transfInterna', 'Transferência Interna'], ['obitosMenos48', 'Óbitos < 48h'], ['obitosMais48', 'Óbitos > 48h'], ['transfExterna', 'Transferência Externa'], ['camas', 'Nº de Camas'], ['aguardam', 'Doentes que aguardam vaga']] },
+    cir: { titulo: 'Grandes Cirurgias Realizadas', campos: [['urgentes', 'Urgentes'], ['electivas', 'Electivas'], ['salas', 'Nº de Salas Operatórias (funcional)']] },
+    hemo: { titulo: 'Hemotransfusões', campos: [['solicitado', 'Solicitado'], ['realizado', 'Realizado']] },
+    doacoes: { titulo: 'Doações Sanguíneas', campos: [['realizadas', 'Realizadas'], ['rejeitadas', 'Rejeitadas']] },
+    dadores: { titulo: 'Dadores', campos: [['familiares', 'Familiares'], ['voluntarios', 'Voluntários']] },
+    ce: { titulo: 'Consultas Externas', campos: [['agendadas', 'Consultas Agendadas'], ['realizadas', 'Consultas Realizadas'], ['canceladas', 'Consultas Canceladas'], ['ausentes', 'Nº de Doentes Ausentes'], ['medicos', 'Nº de Médicos Agendados'], ['consultorios', 'Nº de Consultórios']] }
+  };
+  var TRIAGEM_COR = { emergente: '#FF0000', muitoUrgente: '#ED7D31', urgente: '#FFFF00', poucoUrgente: '#92D050', naoUrgente: '#5B9BD5' };
+  var PATOLOGIAS_SUGESTOES = ['AVC', 'HTA', 'Malária', 'Gastrite', 'Politraumatismo', 'TB pulmonar', 'Pneumonia', 'Diabetes mellitus descompensada', 'Insuficiência cardíaca', 'Insuficiência renal', 'Gastroenterite aguda', 'Anemia', 'Infecção urinária', 'Traumatismo craniano', 'Fractura', 'Queimadura', 'Intoxicação', 'Crise asmática', 'Abdómen agudo', 'Apendicite aguda', 'Febre tifóide', 'Desidratação', 'Convulsões', 'Hemorragia digestiva', 'Celulite', 'Meningite', 'Sépsis', 'VIH/SIDA', 'Cetoacidose diabética', 'Eclâmpsia'];
+
+  function vazio(data) {
+    var r = { data: data, unidade: 'Hospital do Prenda', responsavel: '', contacto1: '', contacto2: '', patologias: {}, ocorrencias: '' };
+    Object.keys(SEC).forEach(function (s) { r[s] = {}; SEC[s].campos.forEach(function (c) { r[s][c[0]] = null; }); });
+    return r;
+  }
+  function soma(o, campos) { return campos.reduce(function (a, c) { return a + num(o && o[c[0]]); }, 0); }
+  function uciExistAct(u) { return Math.max(0, num(u.existAnt) + num(u.admitidos) - num(u.obitosMenos48) - num(u.obitosMais48) - num(u.transfInterna) - num(u.transfExterna)); }
+  function uciVagas(u) { return num(u.camas) - uciExistAct(u); }
+  function listaPatologias(r) {
+    var p = r.patologias || {};
+    return Object.keys(p).map(function (k) { return p[k]; }).filter(function (x) { return x && x.nome; })
+      .sort(function (a, b) { return num(b.n) - num(a.n) || String(a.nome).localeCompare(String(b.nome), 'pt'); });
+  }
+
+  // ── Armazenamento local ──
+  function kDia(d) { return 'dnh_' + d; }
+  function lerRegisto(d) { try { var r = JSON.parse(store.getItem(kDia(d)) || 'null'); return r && r.snapshot ? r : null; } catch (e) { return null; } }
+  function gravarLocal(d, rec) { store.setItem(kDia(d), JSON.stringify(rec)); }
+  function datasGuardadas() { return store.keys().filter(function (k) { return /^dnh_\d{4}-\d{2}-\d{2}$/.test(k); }).map(function (k) { return k.slice(4); }).filter(function (d) { return !!lerRegisto(d); }).sort(); }
+  function anteriorA(d) { var l = datasGuardadas().filter(function (x) { return x < d; }); return l.length ? lerRegisto(l[l.length - 1]) : null; }
+
+  // Junção campo a campo (zelo_sync.js): cada valor fica com a versão alterada mais recentemente.
+  function normalizar(snap, d) {
+    var r = vazio(d);
+    Object.keys(snap || {}).forEach(function (k) {
+      if (SEC[k] && snap[k] && typeof snap[k] === 'object') Object.assign(r[k], snap[k]);
+      else if (k === 'patologias') r.patologias = (snap.patologias && typeof snap.patologias === 'object' && !Array.isArray(snap.patologias)) ? snap.patologias : {};
+      else r[k] = snap[k];
+    });
+    r.data = d; return r;
+  }
+  function juntar(local, remoto) {
+    if (!local) return remoto; if (!remoto || !remoto.snapshot) return local;
+    var J = window.zeloJuntarCampos; if (!J || !J.juntar) return (Number(remoto.savedAt) || 0) > (Number(local.savedAt) || 0) ? remoto : local;
+    var r = J.juntar(local, remoto), d = (local.snapshot && local.snapshot.data) || remoto.snapshot.data;
+    r.snapshot = normalizar(r.snapshot, d);
+    return r;
+  }
+  // As alterações feitas aqui (desde «base») ficam por cima de «rec»: as horas
+  // dessas alterações são «agora»; os outros campos mantêm a hora que tinham.
+  function porCima(rec, d) {
+    var J = window.zeloJuntarCampos, agora = Date.now();
+    var snap = clone(cur); snap.data = d;
+    if (!J) return { savedAt: agora, snapshot: snap, camposTs: {} };
+    var bP = J.achatar(base || {}), nP = J.achatar(snap), t = Object.assign({}, baseTs), ks = {};
+    Object.keys(bP).concat(Object.keys(nP)).forEach(function (k) { ks[k] = 1; });
+    Object.keys(ks).forEach(function (k) {
+      var a = bP[k] == null || bP[k] === '' ? null : bP[k], b = nP[k] == null || nP[k] === '' ? null : nP[k];
+      if (JSON.stringify(a) !== JSON.stringify(b)) t[k] = agora; else if (t[k] == null) t[k] = 0;
+    });
+    var meu = { savedAt: agora, snapshot: snap, camposTs: J.tsPara(t) };
+    if (!rec || !rec.snapshot) return meu;
+    var r = juntar(meu, rec); r.savedAt = agora; return r;
+  }
+  function tsDoRegisto(rec) { var J = window.zeloJuntarCampos; return J && rec && rec.camposTs ? J.tsDe(rec.camposTs) : {}; }
+
+  // ── Estado do ecrã ──
+  var cur = null, base = null, baseTs = {}, dataAtual = null, sujo = false, tAuto = null, ultimoEnvio = {}, cancelarEscuta = null;
+
+  function abrirDia(d) {
+    if (sujo && dataAtual) gravar(true);
+    dataAtual = d; try { sessionStorage.setItem('dnh_dia', d); } catch (e) {}
+    var rec = lerRegisto(d), ant = anteriorA(d);
+    if (rec) { cur = normalizar(clone(rec.snapshot), d); base = clone(cur); baseTs = tsDoRegisto(rec); }
+    else {
+      cur = vazio(d); base = clone(cur); baseTs = {};
+      if (ant) {
+        var a = ant.snapshot;
+        ['unidade', 'responsavel', 'contacto1', 'contacto2'].forEach(function (k) { if (a[k]) cur[k] = a[k]; });
+        cur.urg.existAnt = a.urg && a.urg.existAct != null ? num(a.urg.existAct) : null;
+        cur.uci.existAnt = a.uci ? uciExistAct(a.uci) : null;
+        if (a.uci && a.uci.camas != null) cur.uci.camas = num(a.uci.camas);
+        if (a.cir && a.cir.salas != null) cur.cir.salas = num(a.cir.salas);
+        if (a.ce && a.ce.consultorios != null) cur.ce.consultorios = num(a.ce.consultorios);
+      }
+    }
+    sujo = false;
+    desenharRegisto();
+    mostrarAutor(rec);
+    escutarDia(d);
+  }
+
+  function mostrarAutor(rec) {
+    var el = $('dnh-autor'); if (!el) return;
+    if (rec && rec.criadoPor && rec.criadoPor.nome) {
+      var h = new Date(typeof rec.savedAt === 'number' ? rec.savedAt : Date.parse(rec.savedAt) || Date.now());
+      el.innerHTML = 'Última gravação: <b>' + esc(rec.criadoPor.nome) + '</b> às ' + pad(h.getHours()) + ':' + pad(h.getMinutes());
+    } else el.textContent = rec ? 'Guardado neste computador' : 'Dia ainda não guardado';
+  }
+  function estado(txt, tipo) { var el = $('dnh-estado'); if (el) { el.textContent = txt; el.dataset.tipo = tipo || ''; } }
+
+  // ── Formulário ──
+  function inputNum(sec, campo, rotulo, extra) {
+    var v = cur[sec][campo];
+    return '<label class="dnh-campo' + (extra && extra.cls ? ' ' + extra.cls : '') + '"' + (extra && extra.cor ? ' style="--cor:' + extra.cor + '"' : '') + '><span>' + esc(rotulo) + '</span>' +
+      '<input type="number" min="0" inputmode="numeric" data-sec="' + sec + '" data-campo="' + campo + '" value="' + (v == null ? '' : esc(v)) + '" placeholder="0"' + (extra && extra.titulo ? ' title="' + esc(extra.titulo) + '"' : '') + '></label>';
+  }
+  function campoTotal(rotulo, valor, id) { return '<div class="dnh-campo total"><span>' + esc(rotulo) + '</span><output id="' + id + '">' + n0(valor) + '</output></div>'; }
+  function cartao(id, titulo, corpo, nota) { return '<section class="dnh-sec" id="sec-' + id + '"><h3>' + esc(titulo) + '</h3>' + (nota ? '<p class="dnh-nota">' + nota + '</p>' : '') + corpo + '</section>'; }
+
+  function desenharRegisto() {
+    var raiz = $('dnh-form'); if (!raiz) return;
+    $('dnh-data').value = dataAtual;
+    var h = '';
+    h += cartao('id', 'Identificação', '<div class="dnh-grid g4">' +
+      '<label class="dnh-campo txt"><span>Unidade Sanitária</span><input type="text" data-top="unidade" value="' + esc(cur.unidade) + '"></label>' +
+      '<label class="dnh-campo txt"><span>O Responsável</span><input type="text" data-top="responsavel" value="' + esc(cur.responsavel) + '" placeholder="Nome do responsável"></label>' +
+      '<label class="dnh-campo txt"><span>Contacto 1</span><input type="tel" data-top="contacto1" value="' + esc(cur.contacto1) + '" placeholder="9xx xxx xxx"></label>' +
+      '<label class="dnh-campo txt"><span>Contacto 2</span><input type="tel" data-top="contacto2" value="' + esc(cur.contacto2) + '" placeholder="9xx xxx xxx"></label></div>');
+    h += cartao('urg', SEC.urg.titulo, '<div class="dnh-grid g7">' + SEC.urg.campos.map(function (c) { return inputNum('urg', c[0], c[1], c[0] === 'existAnt' ? { titulo: 'Trazida da Existência Actual do dia anterior — pode corrigir' } : null); }).join('') + '</div>');
+    h += cartao('triagem', SEC.triagem.titulo, '<div class="dnh-grid g6">' + SEC.triagem.campos.map(function (c) { return inputNum('triagem', c[0], c[1], { cls: 'tri', cor: TRIAGEM_COR[c[0]] }); }).join('') + campoTotal(SEC.triagem.total, soma(cur.triagem, SEC.triagem.campos), 'tot-triagem') + '</div>');
+    h += '<div class="dnh-duas">' +
+      cartao('lab', SEC.lab.titulo, '<div class="dnh-grid g3">' + SEC.lab.campos.map(function (c) { return inputNum('lab', c[0], c[1]); }).join('') + campoTotal(SEC.lab.total, soma(cur.lab, SEC.lab.campos), 'tot-lab') + '</div>') +
+      cartao('img', SEC.img.titulo, '<div class="dnh-grid g3">' + SEC.img.campos.map(function (c) { return inputNum('img', c[0], c[1]); }).join('') + campoTotal(SEC.img.total, soma(cur.img, SEC.img.campos), 'tot-img') + '</div>') + '</div>';
+    h += cartao('uci', SEC.uci.titulo, '<div class="dnh-grid g5">' + SEC.uci.campos.map(function (c) { return inputNum('uci', c[0], c[1], c[0] === 'existAnt' ? { titulo: 'Trazida da Existência Actual do dia anterior — pode corrigir' } : null); }).join('') +
+      campoTotal('Existência Actual', uciExistAct(cur.uci), 'tot-uci-ex') + campoTotal('Nº de Vagas', uciVagas(cur.uci), 'tot-uci-vagas') + '</div>',
+      'Existência Actual = Existência Anterior + Admitidos − Óbitos − Transferências (interna e externa) · Vagas = Camas − Existência Actual');
+    var pats = listaPatologias(cur);
+    h += cartao('pat', 'Patologias mais frequentes nas urgências', '<div id="dnh-pat-lista">' + desenharPatologias(pats) + '</div>' +
+      '<div class="dnh-pat-add"><input type="text" id="dnh-pat-nome" list="dnh-pat-sug" placeholder="Patologia (ex.: Malária)"><input type="number" min="1" inputmode="numeric" id="dnh-pat-n" placeholder="Nº"><button type="button" class="dnh-btn" id="dnh-pat-btn">Adicionar</button></div>' +
+      '<datalist id="dnh-pat-sug">' + PATOLOGIAS_SUGESTOES.map(function (p) { return '<option value="' + esc(p) + '">'; }).join('') + '</datalist>',
+      'Pelo menos as 6 mais frequentes (Obs. do modelo da DNH).');
+    h += '<div class="dnh-duas">' +
+      cartao('cir', SEC.cir.titulo + ' e Salas', '<div class="dnh-grid g3">' + SEC.cir.campos.map(function (c) { return inputNum('cir', c[0], c[1]); }).join('') + '</div>') +
+      cartao('hemo', 'Hemotransfusões, Doações e Dadores', '<div class="dnh-grid g3">' + inputNum('hemo', 'solicitado', 'Hemotransf. Solicitado') + inputNum('hemo', 'realizado', 'Hemotransf. Realizado') + inputNum('doacoes', 'realizadas', 'Doações Realizadas') + inputNum('doacoes', 'rejeitadas', 'Doações Rejeitadas') + inputNum('dadores', 'familiares', 'Dadores Familiares') + inputNum('dadores', 'voluntarios', 'Dadores Voluntários') + '</div>') + '</div>';
+    h += cartao('ce', SEC.ce.titulo, '<div class="dnh-grid g6">' + SEC.ce.campos.map(function (c) { return inputNum('ce', c[0], c[1]); }).join('') + '</div>' +
+      '<div class="dnh-acoes-linha"><button type="button" class="dnh-btn sec" id="dnh-importar-ce">Importar da Consulta Externa do ZELO</button><span class="dnh-nota" id="dnh-importar-info">Traz as consultas agendadas, realizadas, ausentes, médicos e consultórios registados nesse dia.</span></div>');
+    h += cartao('oco', 'Principais Ocorrências / Constrangimentos', '<textarea data-top="ocorrencias" rows="3" placeholder="Ex.: A Consulta Externa não teve consultas nas últimas 24 horas.">' + esc(cur.ocorrencias) + '</textarea>');
+    raiz.innerHTML = h;
+    ligarEventos();
+    verificar();
+  }
+  function desenharPatologias(pats) {
+    if (!pats.length) return '<p class="dnh-vazio">Ainda sem patologias registadas.</p>';
+    var tot = pats.reduce(function (a, p) { return a + num(p.n); }, 0);
+    return '<table class="dnh-tab"><thead><tr><th>#</th><th>Patologia</th><th class="n">Número</th><th class="n">%</th><th></th></tr></thead><tbody>' +
+      pats.map(function (p, i) {
+        var k = chaveNome(p.nome);
+        return '<tr><td>' + (i + 1) + '</td><td>' + esc(p.nome) + '</td><td class="n"><input type="number" min="0" inputmode="numeric" data-pat="' + esc(k) + '" value="' + num(p.n) + '"></td><td class="n">' + pct(num(p.n), tot) + '</td><td><button type="button" class="dnh-x" data-pat-rem="' + esc(k) + '" aria-label="Retirar ' + esc(p.nome) + '">×</button></td></tr>';
+      }).join('') + '</tbody><tfoot><tr><td></td><td>Total</td><td class="n">' + n0(tot) + '</td><td class="n">100%</td><td></td></tr></tfoot></table>';
+  }
+
+  // Actualiza os valores no ecrã sem refazer o formulário (não tira o cursor do campo).
+  function preencherValores() {
+    var raiz = $('dnh-form'); if (!raiz || !raiz.firstChild) return desenharRegisto();
+    var ativo = document.activeElement;
+    raiz.querySelectorAll('input[data-sec]').forEach(function (el) { var v = cur[el.dataset.sec][el.dataset.campo]; var t = v == null ? '' : String(v); if (el !== ativo && el.value !== t) el.value = t; });
+    raiz.querySelectorAll('[data-top]').forEach(function (el) { var t = cur[el.dataset.top] == null ? '' : String(cur[el.dataset.top]); if (el !== ativo && el.value !== t) el.value = t; });
+    var lp = $('dnh-pat-lista');
+    if (lp && !(ativo && lp.contains(ativo))) lp.innerHTML = desenharPatologias(listaPatologias(cur));
+    atualizarTotais();
+  }
+  function ligarEventos() {
+    var raiz = $('dnh-form');
+    raiz.oninput = function (e) {
+      var el = e.target;
+      if (el.dataset.sec) { cur[el.dataset.sec][el.dataset.campo] = el.value === '' ? null : num(el.value); atualizarTotais(); }
+      else if (el.dataset.top) cur[el.dataset.top] = el.value;
+      else if (el.dataset.pat) { var p = cur.patologias[el.dataset.pat]; if (p) p.n = num(el.value); }
+      else return;
+      mudou();
+    };
+    raiz.onchange = function (e) { if (e.target.dataset.pat) { atualizarPatologias(); } };
+    raiz.onclick = function (e) {
+      var r = e.target.closest('[data-pat-rem]');
+      if (r) { delete cur.patologias[r.dataset.patRem]; atualizarPatologias(); mudou(); return; }
+      if (e.target.id === 'dnh-pat-btn') adicionarPatologia();
+      if (e.target.id === 'dnh-importar-ce') importarCE();
+    };
+    var pn = $('dnh-pat-nome'), pq = $('dnh-pat-n');
+    [pn, pq].forEach(function (x) { x.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); if (x === pn) pq.focus(); else adicionarPatologia(); } }); });
+  }
+  function adicionarPatologia() {
+    var nome = $('dnh-pat-nome').value.trim(), n = num($('dnh-pat-n').value);
+    if (!nome) { toast('Escreva o nome da patologia.', 'erro'); $('dnh-pat-nome').focus(); return; }
+    nome = nome.charAt(0).toUpperCase() + nome.slice(1);
+    var k = chaveNome(nome);
+    if (cur.patologias[k]) cur.patologias[k].n = num(cur.patologias[k].n) + (n || 1);
+    else cur.patologias[k] = { nome: nome, n: n || 1 };
+    $('dnh-pat-nome').value = ''; $('dnh-pat-n').value = '';
+    atualizarPatologias(); mudou(); $('dnh-pat-nome').focus();
+  }
+  function atualizarPatologias() { var el = $('dnh-pat-lista'); if (el) el.innerHTML = desenharPatologias(listaPatologias(cur)); verificar(); }
+  function atualizarTotais() {
+    var s = function (id, v) { var el = $(id); if (el) el.textContent = n0(v); };
+    s('tot-triagem', soma(cur.triagem, SEC.triagem.campos)); s('tot-lab', soma(cur.lab, SEC.lab.campos)); s('tot-img', soma(cur.img, SEC.img.campos));
+    s('tot-uci-ex', uciExistAct(cur.uci)); s('tot-uci-vagas', uciVagas(cur.uci));
+    verificar();
+  }
+  function verificar() {
+    var avisos = [], r = cur;
+    var tri = soma(r.triagem, SEC.triagem.campos), obs = num(r.urg.observados);
+    if ((tri || obs) && tri !== obs) avisos.push('Total triados (' + tri + ') diferente do Total Observados (' + obs + ').');
+    if (uciVagas(r.uci) < 0) avisos.push('UCI com mais doentes (' + uciExistAct(r.uci) + ') do que camas (' + num(r.uci.camas) + ').');
+    if (num(r.hemo.realizado) > num(r.hemo.solicitado)) avisos.push('Hemotransfusões realizadas (' + num(r.hemo.realizado) + ') maiores do que as solicitadas (' + num(r.hemo.solicitado) + ').');
+    if (num(r.ce.realizadas) > num(r.ce.agendadas) && num(r.ce.agendadas)) avisos.push('Consultas realizadas (' + num(r.ce.realizadas) + ') maiores do que as agendadas (' + num(r.ce.agendadas) + ').');
+    var nPat = listaPatologias(r).length;
+    if (obs && nPat < 6) avisos.push('Faltam patologias: registe pelo menos as 6 mais frequentes (tem ' + nPat + ').');
+    if (num(r.urg.obitos) > obs + num(r.urg.existAnt) + num(r.urg.transfRec)) avisos.push('Óbitos nas urgências maiores do que os doentes observados.');
+    var el = $('dnh-avisos'); if (!el) return avisos;
+    el.innerHTML = avisos.length ? '<b>Verificações</b><ul>' + avisos.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>' : '<b>Verificações</b> <span>Tudo coerente.</span>';
+    el.dataset.ok = avisos.length ? '0' : '1';
+    return avisos;
+  }
+
+  function mudou() { sujo = true; estado('Alterações por guardar…', 'pend'); clearTimeout(tAuto); tAuto = setTimeout(function () { gravar(true); }, 1200); }
+
+  // ── Gravar e sincronizar ──
+  function gravar(silencioso) {
+    clearTimeout(tAuto);
+    if (!dataAtual || !cur) return;
+    var d = dataAtual, rec = porCima(lerRegisto(d), d);
+    rec.criadoPor = quem();
+    gravarLocal(d, rec);
+    var mudouOutro = JSON.stringify(rec.snapshot) !== JSON.stringify(normalizar(clone(cur), d));
+    cur = normalizar(clone(rec.snapshot), d); base = clone(cur); baseTs = tsDoRegisto(rec); sujo = false;
+    if (mudouOutro) preencherValores();
+    estado('Guardado às ' + pad(new Date().getHours()) + ':' + pad(new Date().getMinutes()), 'ok');
+    mostrarAutor(rec);
+    if (!silencioso) toast('✓ Boletim de ' + fmtD(d) + ' guardado.', 'ok');
+    enviar(d, rec);
+    if (typeof window.dnhAposGravar === 'function') window.dnhAposGravar();
+  }
+  function enviar(d, rec) {
+    if (typeof window.zeloQueueWrite !== 'function') return;
+    ultimoEnvio[d] = rec.savedAt;
+    window.zeloQueueWrite(FB + '/' + d, rec).then(function (r) {
+      if (r && r.dados && r.dados.snapshot) aplicarRemoto(d, r.dados, true);
+      if (r && r.queued) estado('Guardado neste computador — será enviado quando houver ligação', 'pend');
+    }).catch(function () {});
+  }
+  function fbPronto() { return window.__fbReady && typeof window.__fbGet === 'function'; }
+  function esperarFb(ms) { return new Promise(function (res) { var t0 = Date.now(); (function v() { if (fbPronto()) return res(true); if (Date.now() - t0 > (ms || 20000)) return res(false); setTimeout(v, 200); })(); }); }
+  function aplicarRemoto(d, remoto, deEnvio) {
+    if (!remoto || !remoto.snapshot) return false;
+    var local = lerRegisto(d), junto = juntar(local, remoto);
+    junto.snapshot = normalizar(junto.snapshot, d);
+    junto.savedAt = Math.max(Number(local && local.savedAt) || 0, Number(remoto.savedAt) || Date.parse(remoto.savedAt) || 0);
+    if (!junto.criadoPor) junto.criadoPor = remoto.criadoPor || (local && local.criadoPor) || null;
+    if (local && JSON.stringify(junto.snapshot) === JSON.stringify(normalizar(local.snapshot, d))) return false;
+    gravarLocal(d, junto);
+    if (d === dataAtual) {
+      // O que se está a escrever neste momento fica por cima do que chegou.
+      var novo = sujo ? porCima(junto, d) : junto;
+      cur = normalizar(clone(novo.snapshot), d);
+      base = normalizar(clone(junto.snapshot), d); baseTs = tsDoRegisto(junto);
+      preencherValores(); mostrarAutor(junto);
+    }
+    // Este computador tinha campos que o servidor ainda não tinha: envia a versão junta.
+    if (!deEnvio && local && JSON.stringify(junto.snapshot) !== JSON.stringify(normalizar(remoto.snapshot, d))) enviar(d, junto);
+    return true;
+  }
+  function escutarDia(d) {
+    if (cancelarEscuta) { try { cancelarEscuta(); } catch (e) {} cancelarEscuta = null; }
+    esperarFb().then(function (ok) {
+      if (!ok || typeof window.__fbListen !== 'function' || d !== dataAtual) return;
+      cancelarEscuta = window.__fbListen(FB + '/' + d, function (remoto) {
+        if (!remoto || d !== dataAtual) return;
+        if (Number(remoto.savedAt) === ultimoEnvio[d]) return;
+        aplicarRemoto(d, remoto);
+      });
+    });
+  }
+  // Ao abrir: todos os dias gravados noutros computadores juntam-se aos daqui.
+  function puxarTodos() {
+    return esperarFb().then(function (ok) {
+      if (!ok) return 0;
+      var ler = typeof window.zeloLerHistorico === 'function' ? window.zeloLerHistorico(FB) : window.__fbGet(FB);
+      return Promise.resolve(ler).then(function (todos) {
+        var n = 0;
+        Object.keys(todos || {}).forEach(function (d) { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && aplicarRemoto(d, todos[d])) n++; });
+        // Dias só deste computador (ex.: gravados sem internet) seguem para o servidor.
+        datasGuardadas().forEach(function (d) { if (!todos || !todos[d]) { var r = lerRegisto(d); if (r) enviar(d, r); } });
+        if (n && typeof window.dnhAposGravar === 'function') window.dnhAposGravar();
+        return n;
+      });
+    }).catch(function () { return 0; });
+  }
+
+  // ── Importar da Consulta Externa do ZELO ──
+  function lerSessoesCE() {
+    return new Promise(function (res) {
+      if (!window.indexedDB) return res([]);
+      var criada = false, req;
+      try { req = indexedDB.open('ConsultaExternaDB'); } catch (e) { return res([]); }
+      // A base ainda não existe neste computador: não a criar (estragaria a da Consulta Externa).
+      req.onupgradeneeded = function () { criada = true; try { req.transaction.abort(); } catch (e) {} };
+      req.onerror = function () { res([]); };
+      req.onsuccess = function () {
+        var db = req.result;
+        if (criada || !db.objectStoreNames.contains('sessoes')) { db.close(); return res([]); }
+        try {
+          var r = db.transaction('sessoes', 'readonly').objectStore('sessoes').getAll();
+          r.onsuccess = function () { db.close(); res(r.result || []); };
+          r.onerror = function () { db.close(); res([]); };
+        } catch (e) { db.close(); res([]); }
+      };
+    });
+  }
+  function importarCE() {
+    var d = dataAtual, info = $('dnh-importar-info');
+    if (info) info.textContent = 'A ler a Consulta Externa…';
+    lerSessoesCE().then(function (locais) {
+      var doDia = locais.filter(function (s) { return s && s.data === d; });
+      if (doDia.length || !fbPronto()) return doDia;
+      return window.__fbGet('registos_sistemas_locais/consulta_externa/' + d).then(function (v) {
+        var l = v && v.snapshot && v.snapshot.sessoes; return Array.isArray(l) ? l : (l ? Object.keys(l).map(function (k) { return l[k]; }) : []);
+      }).catch(function () { return []; });
+    }).then(function (sessoes) {
+      // uma sessão por especialidade (a mais recente) — sem duplicar
+      var porEsp = {};
+      sessoes.forEach(function (s) { if (!s || !s.especialidade) return; var a = porEsp[s.especialidade]; if (!a || (s.createdAt || 0) > (a.createdAt || 0)) porEsp[s.especialidade] = s; });
+      var l = Object.keys(porEsp).map(function (k) { return porEsp[k]; });
+      if (!l.length) { if (info) info.textContent = 'Sem consultas registadas na Consulta Externa em ' + fmtD(d) + '.'; toast('A Consulta Externa não tem registos em ' + fmtD(d) + '.', 'erro'); return; }
+      var ag = 0, re = 0, au = 0, meds = {}, consult = 0;
+      l.forEach(function (s) {
+        ag += num(s.agendados); re += num(s.realizadas); au += num(s.canceladas);
+        (s.medicos || []).forEach(function (m) { consult++; String(m.nome || '').split(',').forEach(function (n) { n = n.trim(); if (n && n !== 'Hospital de Dia') meds[chaveNome(n.replace(/^(dr|dra)\.?\s+/i, ''))] = 1; }); });
+      });
+      cur.ce.agendadas = ag; cur.ce.realizadas = re; cur.ce.ausentes = au;
+      if (cur.ce.canceladas == null) cur.ce.canceladas = 0;
+      cur.ce.medicos = Object.keys(meds).length;
+      if (!cur.ce.consultorios) cur.ce.consultorios = consult;
+      desenharRegisto(); mudou();
+      var msg = '✓ Importado: ' + l.length + ' especialidade(s), ' + re + ' consulta(s) realizada(s), ' + Object.keys(meds).length + ' médico(s).';
+      var inf2 = $('dnh-importar-info'); if (inf2) inf2.textContent = msg; toast(msg, 'ok');
+    });
+  }
+
+  // ═════════════════════════════════════════════════════════════
+  //  Histórico
+  // ═════════════════════════════════════════════════════════════
+  function desenharHistorico() {
+    var el = $('dnh-hist'); if (!el) return;
+    var ds = datasGuardadas().slice().reverse();
+    if (!ds.length) { el.innerHTML = '<p class="dnh-vazio">Ainda não há boletins guardados.</p>'; return; }
+    el.innerHTML = '<div class="dnh-tab-wrap"><table class="dnh-tab"><thead><tr><th>Data</th><th class="n">Observados</th><th class="n">Internam.</th><th class="n">Óbitos urg.</th><th class="n">UCI (ocup.)</th><th class="n">Exames lab.</th><th class="n">Exames imag.</th><th class="n">Cirurgias</th><th class="n">Consultas</th><th>Por</th><th></th></tr></thead><tbody>' +
+      ds.map(function (d) {
+        var r = lerRegisto(d), s = r.snapshot;
+        return '<tr><td><b>' + fmtD(d) + '</b></td><td class="n">' + n0(s.urg.observados) + '</td><td class="n">' + n0(s.urg.internamentos) + '</td><td class="n">' + n0(s.urg.obitos) + '</td><td class="n">' + n0(uciExistAct(s.uci)) + '/' + n0(s.uci.camas) + '</td><td class="n">' + n0(soma(s.lab, SEC.lab.campos)) + '</td><td class="n">' + n0(soma(s.img, SEC.img.campos)) + '</td><td class="n">' + n0(num(s.cir.urgentes) + num(s.cir.electivas)) + '</td><td class="n">' + n0(s.ce.realizadas) + '</td><td>' + esc((r.criadoPor && r.criadoPor.nome) || '—') + '</td>' +
+          '<td class="acoes"><button type="button" class="dnh-btn sm sec" data-abrir="' + d + '">Abrir</button><button type="button" class="dnh-btn sm" data-pdf="' + d + '">PDF</button></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  // ═════════════════════════════════════════════════════════════
+  //  Relatório por período
+  // ═════════════════════════════════════════════════════════════
+  function periodo(tipo, ref) {
+    ref = ref || hojeISO(); var y = +ref.slice(0, 4), m = +ref.slice(5, 7), ini, fim, label;
+    var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    function ult(yy, mm) { return new Date(yy, mm, 0).getDate(); }
+    if (tipo === 'dia') { ini = fim = ref; label = 'Diário — ' + fmtD(ref); }
+    else if (tipo === 'semana') { var dd = new Date(ref + 'T00:00:00'), dw = (dd.getDay() + 6) % 7; ini = addDias(ref, -dw); fim = addDias(ini, 6); label = 'Semanal — ' + fmtD(ini) + ' a ' + fmtD(fim); }
+    else if (tipo === 'mes') { ini = y + '-' + pad(m) + '-01'; fim = y + '-' + pad(m) + '-' + pad(ult(y, m)); label = 'Mensal — ' + MESES[m - 1] + ' de ' + y; }
+    else if (tipo === 'trimestre') { var t = Math.floor((m - 1) / 3); ini = y + '-' + pad(t * 3 + 1) + '-01'; fim = y + '-' + pad(t * 3 + 3) + '-' + pad(ult(y, t * 3 + 3)); label = 'Trimestral — ' + (t + 1) + 'º trimestre de ' + y; }
+    else if (tipo === 'semestre') { var s = m <= 6 ? 0 : 1; ini = y + '-' + (s ? '07' : '01') + '-01'; fim = y + '-' + (s ? '12-31' : '06-30'); label = 'Semestral — ' + (s + 1) + 'º semestre de ' + y; }
+    else { ini = y + '-01-01'; fim = y + '-12-31'; label = 'Anual — ' + y; tipo = 'ano'; }
+    return { tipo: tipo, inicio: ini, fim: fim, label: label };
+  }
+  function agregar(per) {
+    var dias = datasGuardadas().filter(function (d) { return d >= per.inicio && d <= per.fim; });
+    var regs = dias.map(function (d) { return lerRegisto(d).snapshot; });
+    var T = {}; Object.keys(SEC).forEach(function (s) { T[s] = {}; SEC[s].campos.forEach(function (c) { T[s][c[0]] = regs.reduce(function (a, r) { return a + num(r[s] && r[s][c[0]]); }, 0); }); });
+    var pat = {};
+    regs.forEach(function (r) { listaPatologias(r).forEach(function (p) { var k = chaveNome(p.nome); pat[k] = pat[k] || { nome: p.nome, n: 0 }; pat[k].n += num(p.n); }); });
+    var patologias = Object.keys(pat).map(function (k) { return pat[k]; }).sort(function (a, b) { return b.n - a.n || a.nome.localeCompare(b.nome, 'pt'); });
+    var primeiro = regs[0], ultimo = regs[regs.length - 1];
+    var ocupacoes = regs.filter(function (r) { return num(r.uci.camas); }).map(function (r) { return uciExistAct(r.uci) / num(r.uci.camas) * 100; });
+    var R = {
+      periodo: per, dias: dias, nDias: dias.length, regs: regs, T: T, patologias: patologias,
+      urgExistIni: primeiro ? num(primeiro.urg.existAnt) : 0, urgExistFim: ultimo ? num(ultimo.urg.existAct) : 0,
+      uciExistIni: primeiro ? num(primeiro.uci.existAnt) : 0, uciExistFim: ultimo ? uciExistAct(ultimo.uci) : 0,
+      uciCamas: ultimo ? num(ultimo.uci.camas) : 0, uciOcupMedia: ocupacoes.length ? ocupacoes.reduce(function (a, b) { return a + b; }, 0) / ocupacoes.length : 0,
+      uciObitos: T.uci.obitosMenos48 + T.uci.obitosMais48, aguardamMax: regs.reduce(function (a, r) { return Math.max(a, num(r.uci.aguardam)); }, 0),
+      triados: soma(T.triagem, SEC.triagem.campos), exLab: soma(T.lab, SEC.lab.campos), exImg: soma(T.img, SEC.img.campos),
+      cirurgias: T.cir.urgentes + T.cir.electivas, salasMedia: regs.length ? regs.reduce(function (a, r) { return a + num(r.cir.salas); }, 0) / regs.length : 0,
+      ocorrencias: regs.filter(function (r) { return r.ocorrencias && r.ocorrencias.trim(); }).map(function (r) { return [r.data, r.ocorrencias.trim()]; })
+    };
+    R.media = function (v) { return R.nDias ? v / R.nDias : 0; };
+    return R;
+  }
+  function barra(rot, v, max, cor, extra) { return '<div class="dnh-barra"><span>' + esc(rot) + '</span><div><i style="width:' + (max ? Math.max(1, Math.round(v / max * 100)) : 0) + '%;background:' + (cor || 'var(--azul)') + '"></i></div><b>' + n0(v) + '</b>' + (extra ? '<em>' + extra + '</em>' : '') + '</div>'; }
+  function kpi(v, rot, cor) { return '<div class="dnh-kpi" style="--cor:' + (cor || 'var(--azul)') + '"><b>' + v + '</b><span>' + esc(rot) + '</span></div>'; }
+  var ultimoRelatorio = null;
+  function desenharRelatorio() {
+    var tipo = $('dnh-r-tipo').value, ref = $('dnh-r-ref').value || hojeISO();
+    var R = agregar(periodo(tipo, ref)); ultimoRelatorio = R;
+    var out = $('dnh-relatorio'), T = R.T;
+    if (!R.nDias) { out.innerHTML = '<p class="dnh-vazio">Sem boletins guardados em ' + esc(R.periodo.label.replace(/^[^—]+— /, '')) + '.</p>'; return; }
+    var h = '<h2 class="dnh-r-tit">' + esc(R.periodo.label) + ' <small>' + R.nDias + ' dia(s) com boletim</small></h2>';
+    h += '<div class="dnh-kpis">' + kpi(n0(T.urg.observados), 'Doentes observados nas urgências', '#1A56DB') + kpi(n0(T.urg.internamentos), 'Internamentos', '#7C3AED') + kpi(n0(T.urg.obitos), 'Óbitos nas urgências', '#B91C1C') +
+      kpi(pct(T.urg.obitos, T.urg.observados), 'Mortalidade nas urgências', '#B91C1C') + kpi(n0(R.exLab + R.exImg), 'Exames (laboratório + imagiologia)', '#0EA5E9') + kpi(n0(R.cirurgias), 'Grandes cirurgias', '#059669') +
+      kpi(n1(R.uciOcupMedia) + '%', 'Ocupação média da UCI', '#D97706') + kpi(n0(T.ce.realizadas), 'Consultas externas realizadas', '#0F766E') + '</div>';
+    // Urgências
+    h += '<section class="dnh-sec"><h3>Urgências</h3><div class="dnh-tab-wrap"><table class="dnh-tab"><thead><tr><th>Existência inicial</th><th>Observados</th><th>Transf. recebidas</th><th>Óbitos</th><th>Transf. efectuadas</th><th>Internamentos</th><th>Existência final</th></tr></thead><tbody><tr><td>' +
+      [R.urgExistIni, T.urg.observados, T.urg.transfRec, T.urg.obitos, T.urg.transfEfec, T.urg.internamentos, R.urgExistFim].map(n0).join('</td><td>') + '</td></tr><tr class="media"><td>Média/dia</td><td>' +
+      [T.urg.observados, T.urg.transfRec, T.urg.obitos, T.urg.transfEfec, T.urg.internamentos].map(function (v) { return n1(R.media(v)); }).join('</td><td>') + '</td><td></td></tr></tbody></table></div></section>';
+    // Triagem
+    var maxT = Math.max.apply(null, SEC.triagem.campos.map(function (c) { return T.triagem[c[0]]; }).concat([1]));
+    h += '<div class="dnh-duas"><section class="dnh-sec"><h3>Triagem de Manchester <small>' + n0(R.triados) + ' triados</small></h3>' + SEC.triagem.campos.map(function (c) { return barra(c[1], T.triagem[c[0]], maxT, TRIAGEM_COR[c[0]], pct(T.triagem[c[0]], R.triados)); }).join('') + '</section>';
+    var maxP = R.patologias.length ? R.patologias[0].n : 1, totP = R.patologias.reduce(function (a, p) { return a + p.n; }, 0);
+    h += '<section class="dnh-sec"><h3>Patologias mais frequentes <small>' + n0(totP) + ' casos</small></h3>' + (R.patologias.length ? R.patologias.slice(0, 12).map(function (p) { return barra(p.nome, p.n, maxP, '#7C3AED', pct(p.n, totP)); }).join('') : '<p class="dnh-vazio">Sem patologias registadas.</p>') + '</section></div>';
+    // Lab + imag
+    var maxL = Math.max.apply(null, SEC.lab.campos.map(function (c) { return T.lab[c[0]]; }).concat([1])), maxI = Math.max.apply(null, SEC.img.campos.map(function (c) { return T.img[c[0]]; }).concat([1]));
+    h += '<div class="dnh-duas"><section class="dnh-sec"><h3>Laboratório de urgência <small>' + n0(R.exLab) + ' exames · ' + n1(R.media(R.exLab)) + '/dia</small></h3>' + SEC.lab.campos.map(function (c) { return barra(c[1], T.lab[c[0]], maxL, '#0EA5E9', pct(T.lab[c[0]], R.exLab)); }).join('') + '</section>' +
+      '<section class="dnh-sec"><h3>Imagiologia na urgência <small>' + n0(R.exImg) + ' exames · ' + n1(R.media(R.exImg)) + '/dia</small></h3>' + SEC.img.campos.map(function (c) { return barra(c[1], T.img[c[0]], maxI, '#0369A1', pct(T.img[c[0]], R.exImg)); }).join('') + '</section></div>';
+    // UCI
+    h += '<section class="dnh-sec"><h3>UCI — Unidades de Cuidados Intensivos</h3><div class="dnh-tab-wrap"><table class="dnh-tab"><thead><tr><th>Existência inicial</th><th>Admitidos</th><th>Transf. interna</th><th>Óbitos &lt;48h</th><th>Óbitos &gt;48h</th><th>Transf. externa</th><th>Existência final</th><th>Camas</th><th>Ocupação média</th><th>Máx. a aguardar vaga</th></tr></thead><tbody><tr><td>' +
+      [n0(R.uciExistIni), n0(T.uci.admitidos), n0(T.uci.transfInterna), n0(T.uci.obitosMenos48), n0(T.uci.obitosMais48), n0(T.uci.transfExterna), n0(R.uciExistFim), n0(R.uciCamas), n1(R.uciOcupMedia) + '%', n0(R.aguardamMax)].join('</td><td>') + '</td></tr></tbody></table></div></section>';
+    // Bloco, sangue, CE
+    h += '<div class="dnh-duas"><section class="dnh-sec"><h3>Bloco operatório e sangue</h3><div class="dnh-tab-wrap"><table class="dnh-tab"><tbody>' +
+      [['Grandes cirurgias urgentes', T.cir.urgentes], ['Grandes cirurgias electivas', T.cir.electivas], ['Salas operatórias funcionais (média)', n1(R.salasMedia)], ['Hemotransfusões solicitadas', T.hemo.solicitado], ['Hemotransfusões realizadas', T.hemo.realizado + ' (' + pct(T.hemo.realizado, T.hemo.solicitado) + ')'], ['Doações realizadas', T.doacoes.realizadas], ['Doações rejeitadas', T.doacoes.rejeitadas], ['Dadores familiares', T.dadores.familiares], ['Dadores voluntários', T.dadores.voluntarios]]
+        .map(function (x) { return '<tr><td>' + esc(x[0]) + '</td><td class="n"><b>' + (typeof x[1] === 'number' ? n0(x[1]) : esc(x[1])) + '</b></td></tr>'; }).join('') + '</tbody></table></div></section>' +
+      '<section class="dnh-sec"><h3>Consultas externas</h3><div class="dnh-tab-wrap"><table class="dnh-tab"><tbody>' +
+      [['Agendadas', T.ce.agendadas], ['Realizadas', T.ce.realizadas + ' (' + pct(T.ce.realizadas, T.ce.agendadas) + ' das agendadas)'], ['Canceladas', T.ce.canceladas], ['Doentes ausentes', T.ce.ausentes], ['Médicos agendados (média/dia)', n1(R.media(T.ce.medicos))], ['Consultórios (média/dia)', n1(R.media(T.ce.consultorios))]]
+        .map(function (x) { return '<tr><td>' + esc(x[0]) + '</td><td class="n"><b>' + (typeof x[1] === 'number' ? n0(x[1]) : esc(x[1])) + '</b></td></tr>'; }).join('') + '</tbody></table></div></section></div>';
+    // Dia a dia
+    if (R.nDias > 1) {
+      h += '<section class="dnh-sec"><h3>Dia a dia</h3><div class="dnh-tab-wrap"><table class="dnh-tab"><thead><tr><th>Data</th><th class="n">Observados</th><th class="n">Triados</th><th class="n">Internam.</th><th class="n">Óbitos urg.</th><th class="n">UCI</th><th class="n">Lab.</th><th class="n">Imag.</th><th class="n">Cirurgias</th><th class="n">Consultas</th></tr></thead><tbody>' +
+        R.regs.map(function (r) { return '<tr><td>' + fmtD(r.data) + '</td><td class="n">' + [r.urg.observados, soma(r.triagem, SEC.triagem.campos), r.urg.internamentos, r.urg.obitos].map(n0).join('</td><td class="n">') + '</td><td class="n">' + n0(uciExistAct(r.uci)) + '/' + n0(r.uci.camas) + '</td><td class="n">' + [soma(r.lab, SEC.lab.campos), soma(r.img, SEC.img.campos), num(r.cir.urgentes) + num(r.cir.electivas), r.ce.realizadas].map(n0).join('</td><td class="n">') + '</td></tr>'; }).join('') +
+        '</tbody></table></div></section>';
+    }
+    if (R.ocorrencias.length) h += '<section class="dnh-sec"><h3>Ocorrências / constrangimentos</h3><ul class="dnh-oco">' + R.ocorrencias.map(function (o) { return '<li><b>' + fmtD(o[0]) + '</b> — ' + esc(o[1]) + '</li>'; }).join('') + '</ul></section>';
+    h += '<p class="dnh-rodape-txt">' + SERVICO + ' · Hospital do Prenda</p>';
+    out.innerHTML = h;
+  }
+
+  // ═════════════════════════════════════════════════════════════
+  //  PDF do boletim diário — igual ao modelo oficial da DNH (A4 horizontal)
+  // ═════════════════════════════════════════════════════════════
+  function comPDF(fn) {
+    var t = window.ZeloPdfTardio;
+    var pronto = window.jspdf && window.jspdf.jsPDF;
+    if (pronto) return fn();
+    toast('A preparar o PDF…');
+    var falhou = function () { toast('O gerador de PDF não carregou. Verifique a ligação e tente de novo.', 'erro'); };
+    (t && t.carregar ? t.carregar() : Promise.resolve(false)).then(function (ok) { if (ok || (window.jspdf && window.jspdf.jsPDF)) fn(); else falhou(); }, falhou);
+  }
+  function pdfBoletim(d) {
+    comPDF(function () {
+      var rec = lerRegisto(d); if (!rec) { toast('Guarde o boletim primeiro.', 'erro'); return; }
+      var s = rec.snapshot, J = window.jspdf.jsPDF, doc = new J({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      var W = 297, M = 12, CINZA = '#D9D9D9', AZUL = '#DCE6F1', y;
+      doc.setFont('helvetica', 'normal');
+      function txt(t, x, yy, o) { doc.text(String(t == null ? '' : t), x, yy, o || {}); }
+      function cel(x, yy, w, h, t, o) {
+        o = o || {};
+        if (o.fill) { doc.setFillColor(o.fill); doc.rect(x, yy, w, h, 'F'); }
+        doc.setDrawColor(0); doc.setLineWidth(0.25); doc.rect(x, yy, w, h);
+        doc.setFont('helvetica', o.bold ? 'bold' : 'normal'); doc.setFontSize(o.fs || 8); doc.setTextColor(o.cor || '#000000');
+        var linhas = doc.splitTextToSize(String(t == null ? '' : t), w - 2);
+        var ty = yy + h / 2 - (linhas.length - 1) * (o.fs || 8) * 0.18 + (o.fs || 8) * 0.12;
+        linhas.forEach(function (l, i) { doc.text(l, o.left ? x + 1.5 : x + w / 2, ty + i * (o.fs || 8) * 0.38, { align: o.left ? 'left' : 'center' }); });
+      }
+      function tabelaSec(x, yy, titulo, cabs, vals, larg, extra) {
+        var tw = larg.reduce(function (a, b) { return a + b; }, 0);
+        cel(x, yy, tw, 5.5, titulo, { fill: AZUL, bold: true, fs: 8.5 });
+        var cx = x; cabs.forEach(function (c, i) { cel(cx, yy + 5.5, larg[i], 9, c.t || c, { fill: (c.fill) || CINZA, fs: 7.8, cor: c.cor }); cx += larg[i]; });
+        cx = x; vals.forEach(function (v, i) { cel(cx, yy + 14.5, larg[i], 5, n0(v), { fill: CINZA, fs: 8 }); cx += larg[i]; });
+        return yy + 19.5;
+      }
+      // Cabeçalho
+      doc.setFontSize(8); doc.setTextColor('#000000');
+      txt('República de Angola', W / 2, 14, { align: 'center' }); txt('Ministério da Saúde', W / 2, 18, { align: 'center' }); txt('Direcção Nacional dos Hospitais', W / 2, 22, { align: 'center' });
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); txt('Boletim Hospitalar das 24 horas do Nível Terciário', W / 2, 28, { align: 'center' });
+      doc.setFontSize(8.5); txt('(Consultas Externas / Banco de Urgência / Bloco Operatório & UCI)', W / 2, 32.5, { align: 'center' });
+      doc.setFillColor(CINZA); doc.rect(M, 38, 125, 4.6, 'F'); doc.rect(W - M - 40, 38, 40, 4.6, 'F');
+      doc.setFontSize(8); txt('UNIDADE SANITÁRIA: ' + (s.unidade || ''), M + 1, 41.3); txt('DATA: ' + fmtD(d), W - M - 39, 41.3);
+      doc.setFillColor(CINZA); doc.rect(M, 46, 125, 4.6, 'F'); txt('O RESPONSÁVEL: ' + (s.responsavel || ''), M + 1, 49.3);
+      doc.setLineWidth(0.3); doc.line(M, 50.6, M + 125, 50.6);
+      txt('CONTACTOS:', M + 1, 54); doc.setFont('helvetica', 'bold'); txt((s.contacto1 || '') + (s.contacto2 ? '   / ' + s.contacto2 : ''), M + 45, 54);
+      doc.line(M, 55.2, M + 125, 55.2);
+      y = 60;
+      var L7 = [30, 31, 34, 31, 34, 28, 23];
+      y = tabelaSec(M, y, SEC.urg.titulo, SEC.urg.campos.map(function (c) { return c[1]; }), SEC.urg.campos.map(function (c) { return s.urg[c[0]]; }), L7) + 7;
+      y = tabelaSec(M, y, 'Total observados distribuídos por Triagem de Manchester', SEC.triagem.campos.map(function (c) { return { t: c[1], fill: TRIAGEM_COR[c[0]], cor: c[0] === 'emergente' ? '#FFFFFF' : '#000000' }; }).concat([{ t: 'Total Triados', fill: AZUL }]),
+        SEC.triagem.campos.map(function (c) { return s.triagem[c[0]]; }).concat([soma(s.triagem, SEC.triagem.campos)]), [30, 31, 34, 31, 34, 28]) + 7;
+      y = tabelaSec(M, y, SEC.lab.titulo, SEC.lab.campos.map(function (c) { return c[1]; }).concat([SEC.lab.total]), SEC.lab.campos.map(function (c) { return s.lab[c[0]]; }).concat([soma(s.lab, SEC.lab.campos)]), [30, 31, 34, 31, 34, 28]) + 7;
+      tabelaSec(M, y, 'Imagiologia na Urgência', SEC.img.campos.map(function (c) { return c[1]; }).concat([SEC.img.total]), SEC.img.campos.map(function (c) { return s.img[c[0]]; }).concat([soma(s.img, SEC.img.campos)]), [30, 31, 34, 31, 34]);
+      // Página 2
+      doc.addPage();
+      y = 16;
+      var Lu = [27, 25, 30, 26, 26, 30, 27, 24, 24, 34];
+      var xs = [M]; Lu.forEach(function (w, i) { xs.push(xs[i] + w); });
+      var tw = Lu.reduce(function (a, b) { return a + b; }, 0);
+      cel(M, y, tw, 5.5, 'UCI - Unidades de Cuidados Intensivos', { fill: AZUL, bold: true, fs: 8.5 });
+      cel(xs[0], y + 5.5, Lu[0], 12, 'Existência Anterior', { fill: CINZA, fs: 7.8 }); cel(xs[1], y + 5.5, Lu[1], 12, 'Admitidos', { fill: CINZA, fs: 7.8 }); cel(xs[2], y + 5.5, Lu[2], 12, 'Transferência Interna', { fill: CINZA, fs: 7.8 });
+      cel(xs[3], y + 5.5, Lu[3] + Lu[4], 6, 'Óbitos', { fill: CINZA, fs: 7.8 }); cel(xs[3], y + 11.5, Lu[3], 6, 'Menos de 48h', { fill: CINZA, fs: 7.8 }); cel(xs[4], y + 11.5, Lu[4], 6, 'Mais de 48h', { fill: CINZA, fs: 7.8 });
+      cel(xs[5], y + 5.5, Lu[5], 12, 'Transferência Externa', { fill: CINZA, fs: 7.8 }); cel(xs[6], y + 5.5, Lu[6], 12, 'Existência Actual', { fill: CINZA, fs: 7.8 });
+      cel(xs[7], y + 5.5, Lu[7] + Lu[8], 6, 'Capacidade', { fill: CINZA, fs: 7.8 }); cel(xs[7], y + 11.5, Lu[7], 6, 'Nº de Camas', { fill: CINZA, fs: 7.8 }); cel(xs[8], y + 11.5, Lu[8], 6, 'Nº de Vagas', { fill: CINZA, fs: 7.8 });
+      cel(xs[9], y + 5.5, Lu[9], 12, 'Doentes que aguardam vaga na UCI', { fill: CINZA, fs: 7.4 });
+      [s.uci.existAnt, s.uci.admitidos, s.uci.transfInterna, s.uci.obitosMenos48, s.uci.obitosMais48, s.uci.transfExterna, uciExistAct(s.uci), s.uci.camas, uciVagas(s.uci), s.uci.aguardam].forEach(function (v, i) { cel(xs[i], y + 17.5, Lu[i], 5, n0(v), { fill: CINZA }); });
+      y += 30;
+      var pats = listaPatologias(s); while (pats.length < 6) pats.push({ nome: '', n: '' });
+      cel(M, y, 197, 5, 'Patologias mais frequentes nas urgências*', { fill: AZUL, bold: true }); cel(M + 197, y, 23, 5, 'Número', { fill: AZUL, bold: true });
+      pats.forEach(function (p, i) { cel(M, y + 5 + i * 4.6, 197, 4.6, p.nome, { fill: CINZA, left: true }); cel(M + 197, y + 5 + i * 4.6, 23, 4.6, p.n === '' ? '' : n0(p.n), { fill: CINZA }); });
+      y += 5 + pats.length * 4.6 + 3.2;
+      doc.setFont('helvetica', 'bolditalic'); doc.setFontSize(6.5); doc.setTextColor('#1F3864'); txt('Obs: Pelo menos as 6 mais frequentes*', M, y); doc.setTextColor('#000000');
+      y += 6;
+      var Lc = [30, 31, 34, 31, 34, 31, 28, 23, 23];
+      var xc = [M]; Lc.forEach(function (w, i) { xc.push(xc[i] + w); });
+      cel(xc[0], y, Lc[0] + Lc[1], 9, 'Grandes Cirurgias Realizadas', { fill: AZUL, bold: true }); cel(xc[2], y, Lc[2], 9, 'Nº Total de Salas Operatórias', { fill: AZUL, bold: true, fs: 7.6 });
+      cel(xc[3], y, Lc[3] + Lc[4], 9, 'Hemotransfusões', { fill: AZUL, bold: true }); cel(xc[5], y, Lc[5] + Lc[6], 9, 'Doações Sanguíneas', { fill: AZUL, bold: true }); cel(xc[7], y, Lc[7] + Lc[8], 9, 'Dadores', { fill: AZUL, bold: true });
+      ['Urgentes', 'Electivas', '(Funcional)', 'Solicitado', 'Realizado', 'Realizadas', 'Rejeitadas', 'Familiares', 'Voluntários'].forEach(function (t, i) { cel(xc[i], y + 9, Lc[i], 6, t, { fill: CINZA, fs: 7.8 }); });
+      [s.cir.urgentes, s.cir.electivas, s.cir.salas, s.hemo.solicitado, s.hemo.realizado, s.doacoes.realizadas, s.doacoes.rejeitadas, s.dadores.familiares, s.dadores.voluntarios].forEach(function (v, i) { cel(xc[i], y + 15, Lc[i], 5, n0(v), { fill: CINZA }); });
+      y += 27;
+      y = tabelaSec(M, y, 'Consultas Externas', SEC.ce.campos.map(function (c) { return c[1]; }), SEC.ce.campos.map(function (c) { return s.ce[c[0]]; }), [30, 31, 34, 31, 34, 28]) + 4;
+      cel(M, y, 188, 6, 'Principais Ocorrências / Constrangimentos', { fill: AZUL, bold: true });
+      var oc = doc.splitTextToSize(s.ocorrencias || '—', 184), hO = Math.max(9, oc.length * 3.6 + 4);
+      doc.setFillColor('#BFBFBF'); doc.rect(M, y + 6, 188, hO, 'F'); doc.rect(M, y + 6, 188, hO);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8); oc.forEach(function (l, i) { txt(l, M + 94, y + 11 + i * 3.6, { align: 'center' }); });
+      y += 6 + hO + 4;
+      doc.rect(M, y, W - 2 * M, 10);
+      doc.setFontSize(7.4); doc.setTextColor('#C00000'); txt('E-mail: ', M + 1, y + 4); doc.setTextColor('#C00000'); txt('dnh@minsa.gov.ao', M + 10, y + 4); doc.setTextColor('#1F3864'); txt('- "Direcção Nacional dos Hospitais";', M + 34, y + 4);
+      doc.setTextColor('#1F3864'); txt('Telefone: +244 922 127 546 - "Camalândua Afonso" ; Telefone: +244 928 237 427 - "João Marcelino Nunes" & Telefone: +244 932 992 750 - "Carla Baú"', M + 1, y + 8.2);
+      doc.setTextColor('#64748B'); doc.setFontSize(6.5);
+      var pg = doc.getNumberOfPages();
+      for (var i = 1; i <= pg; i++) { doc.setPage(i); doc.text('Gerado pelo ZELO · ' + SERVICO + ' · Hospital do Prenda · ' + new Date().toLocaleString('pt-PT') + ' · pág. ' + i + '/' + pg, W / 2, 205, { align: 'center' }); }
+      doc.save('Boletim_DNH_24h_' + d + '.pdf');
+      toast('✓ PDF do boletim gerado.', 'ok');
+    });
+  }
+
+  // ═════════════════════════════════════════════════════════════
+  //  PDF do relatório por período (desenho ZELO)
+  // ═════════════════════════════════════════════════════════════
+  function pdfRelatorio() {
+    if (!ultimoRelatorio || !ultimoRelatorio.nDias) { toast('Gere um relatório com dados primeiro.', 'erro'); return; }
+    comPDF(function () {
+      var R = ultimoRelatorio, T = R.T, pdf = ZeloPDF.criar(), d = pdf.d, M = pdf.M, CW = pdf.CW;
+      var y = pdf.cab('DNH — Boletim Hospitalar 24h · Relatório', R.periodo.label + ' · ' + R.nDias + ' dia(s) com boletim');
+      y = pdf.kv(y, [['Observados (urgências)', n0(T.urg.observados)], ['Internamentos', n0(T.urg.internamentos)], ['Óbitos (urgências)', n0(T.urg.obitos) + ' · ' + pct(T.urg.obitos, T.urg.observados)]]);
+      y = pdf.kv(y, [['Exames laboratório', n0(R.exLab)], ['Exames imagiologia', n0(R.exImg)], ['Grandes cirurgias', n0(R.cirurgias)]]);
+      y = pdf.kv(y, [['Ocupação média UCI', n1(R.uciOcupMedia) + '%'], ['Óbitos UCI', n0(R.uciObitos)], ['Consultas externas realizadas', n0(T.ce.realizadas)]]);
+      y = pdf.secT(y, '1. Urgências');
+      y = pdf.tabela(y, ['Exist. inicial', 'Observados', 'Transf. rec.', 'Óbitos', 'Transf. efect.', 'Internam.', 'Exist. final'], [26, 26, 26, 24, 28, 26, CW - 156],
+        [[R.urgExistIni, T.urg.observados, T.urg.transfRec, T.urg.obitos, T.urg.transfEfec, T.urg.internamentos, R.urgExistFim].map(n0),
+         ['Média/dia', n1(R.media(T.urg.observados)), n1(R.media(T.urg.transfRec)), n1(R.media(T.urg.obitos)), n1(R.media(T.urg.transfEfec)), n1(R.media(T.urg.internamentos)), '']]);
+      y = pdf.secT(y, '2. Triagem de Manchester');
+      y = pdf.tabela(y, ['Categoria', 'Doentes', '% dos triados'], [CW - 60, 30, 30], SEC.triagem.campos.map(function (c) { return [c[1], n0(T.triagem[c[0]]), pct(T.triagem[c[0]], R.triados)]; }).concat([['TOTAL TRIADOS', n0(R.triados), '100%']]));
+      y = pdf.secT(y, '3. Patologias mais frequentes');
+      var totP = R.patologias.reduce(function (a, p) { return a + p.n; }, 0);
+      y = R.patologias.length ? pdf.tabela(y, ['Nº', 'Patologia', 'Casos', '%'], [10, CW - 70, 30, 30], R.patologias.map(function (p, i) { return [String(i + 1), p.nome, n0(p.n), pct(p.n, totP)]; })) : pdf.txt(y, ' ', 'Sem patologias registadas.');
+      y = pdf.secT(y, '4. Laboratório e Imagiologia na urgência');
+      y = pdf.tabela(y, ['Exame', 'Total', '% ', 'Média/dia'], [CW - 90, 30, 30, 30], SEC.lab.campos.map(function (c) { return ['Lab. · ' + c[1], n0(T.lab[c[0]]), pct(T.lab[c[0]], R.exLab), n1(R.media(T.lab[c[0]]))]; }).concat([['TOTAL LABORATÓRIO', n0(R.exLab), '100%', n1(R.media(R.exLab))]])
+        .concat(SEC.img.campos.map(function (c) { return ['Imag. · ' + c[1], n0(T.img[c[0]]), pct(T.img[c[0]], R.exImg), n1(R.media(T.img[c[0]]))]; })).concat([['TOTAL IMAGIOLOGIA', n0(R.exImg), '100%', n1(R.media(R.exImg))]]));
+      y = pdf.secT(y, '5. UCI');
+      y = pdf.tabela(y, ['Indicador', 'Valor'], [CW - 40, 40], [['Existência inicial', n0(R.uciExistIni)], ['Admitidos', n0(T.uci.admitidos)], ['Transferência interna', n0(T.uci.transfInterna)], ['Óbitos < 48h', n0(T.uci.obitosMenos48)], ['Óbitos > 48h', n0(T.uci.obitosMais48)], ['Transferência externa', n0(T.uci.transfExterna)], ['Existência final', n0(R.uciExistFim)], ['Nº de camas', n0(R.uciCamas)], ['Ocupação média', n1(R.uciOcupMedia) + '%'], ['Máximo de doentes a aguardar vaga', n0(R.aguardamMax)]]);
+      y = pdf.secT(y, '6. Bloco operatório, sangue e consultas externas');
+      y = pdf.tabela(y, ['Indicador', 'Valor'], [CW - 50, 50], [['Grandes cirurgias urgentes', n0(T.cir.urgentes)], ['Grandes cirurgias electivas', n0(T.cir.electivas)], ['Salas operatórias funcionais (média)', n1(R.salasMedia)], ['Hemotransfusões solicitadas / realizadas', n0(T.hemo.solicitado) + ' / ' + n0(T.hemo.realizado)], ['Doações realizadas / rejeitadas', n0(T.doacoes.realizadas) + ' / ' + n0(T.doacoes.rejeitadas)], ['Dadores familiares / voluntários', n0(T.dadores.familiares) + ' / ' + n0(T.dadores.voluntarios)],
+        ['Consultas agendadas / realizadas', n0(T.ce.agendadas) + ' / ' + n0(T.ce.realizadas) + ' (' + pct(T.ce.realizadas, T.ce.agendadas) + ')'], ['Consultas canceladas', n0(T.ce.canceladas)], ['Doentes ausentes', n0(T.ce.ausentes)]]);
+      if (R.nDias > 1) {
+        y = pdf.secT(y, '7. Dia a dia');
+        y = pdf.tabela(y, ['Data', 'Observ.', 'Internam.', 'Óbitos', 'UCI', 'Lab.', 'Imag.', 'Cirurg.', 'Consult.'], [24, 20, 20, 18, 20, 20, 20, 20, CW - 162],
+          R.regs.map(function (r) { return [fmtD(r.data), n0(r.urg.observados), n0(r.urg.internamentos), n0(r.urg.obitos), n0(uciExistAct(r.uci)) + '/' + n0(r.uci.camas), n0(soma(r.lab, SEC.lab.campos)), n0(soma(r.img, SEC.img.campos)), n0(num(r.cir.urgentes) + num(r.cir.electivas)), n0(r.ce.realizadas)]; }));
+      }
+      if (R.ocorrencias.length) { y = pdf.secT(y, (R.nDias > 1 ? '8' : '7') + '. Ocorrências / constrangimentos'); y = pdf.tabela(y, ['Data', 'Ocorrência'], [24, CW - 24], R.ocorrencias.map(function (o) { return [fmtD(o[0]), o[1]]; })); }
+      pdf.rodape();
+      d.save('Relatorio_DNH_' + R.periodo.tipo + '_' + R.periodo.inicio + '_a_' + R.periodo.fim + '.pdf');
+      toast('✓ PDF do relatório gerado.', 'ok');
+    });
+  }
+
+  // ═════════════════════════════════════════════════════════════
+  //  PowerPoint do relatório (visual ZELO, gráficos nativos)
+  // ═════════════════════════════════════════════════════════════
+  function pptxRelatorio() {
+    if (!ultimoRelatorio || !ultimoRelatorio.nDias) { toast('Gere um relatório com dados primeiro.', 'erro'); return; }
+    var carregar = window.PptxGenJS ? Promise.resolve() : new Promise(function (ok, falha) { var s = document.createElement('script'); s.src = 'lib/pptxgen-3.12.0.bundle.js'; s.onload = ok; s.onerror = falha; document.head.appendChild(s); });
+    toast('A preparar o PowerPoint…');
+    carregar.then(function () {
+      var R = ultimoRelatorio, T = R.T, p = new window.PptxGenJS(); p.layout = 'LAYOUT_WIDE'; p.author = SERVICO; p.title = 'DNH — ' + R.periodo.label;
+      var C = { nv: '0B1730', bl: '1A56DB', cy: '0EA5E9', cyl: '22D3EE', gr: '059669', am: 'D97706', pu: '7C3AED', rd: 'B91C1C', tx: '0F172A', tx3: '64748B', br: 'E2E8F0', card: 'F8FAFD' };
+      var W = 13.333, H = 7.5, FONTE = 'Segoe UI', total = 8, n = 0;
+      var lg = (window.ZeloPDF && ZeloPDF.LOGO) || null;
+      function rodape(s) { n++; if (lg) s.addImage({ data: lg, x: 0.55, y: H - 0.5, w: 0.26, h: 0.26 }); s.addText(SERVICO + ' · Hospital do Prenda', { x: 0.9, y: H - 0.52, w: 9, h: 0.3, fontFace: FONTE, fontSize: 10, bold: true, color: C.tx3 }); s.addText(n + ' / ' + total, { x: W - 1.6, y: H - 0.52, w: 1.05, h: 0.3, fontFace: 'Consolas', fontSize: 10, color: C.tx3, align: 'right' }); }
+      function cab(s, eb, t) { s.background = { color: 'FFFFFF' }; s.addShape(p.ShapeType.rect, { x: 0, y: 0, w: W, h: 0.12, fill: { color: C.bl }, line: { color: C.bl } }); s.addText(eb.toUpperCase(), { x: 0.6, y: 0.32, w: 10, h: 0.32, fontFace: 'Consolas', fontSize: 12, bold: true, color: C.bl, charSpacing: 3 }); s.addText(t, { x: 0.6, y: 0.62, w: 12, h: 0.7, fontFace: FONTE, fontSize: 28, bold: true, color: C.tx }); s.addText(R.periodo.label + ' · ' + R.nDias + ' dia(s) com boletim', { x: 0.6, y: 1.36, w: 12, h: 0.36, fontFace: FONTE, fontSize: 13, color: '334155' }); }
+      function cartoes(s, y, itens) { var gap = 0.16, w = (W - 1.2 - gap * (itens.length - 1)) / itens.length; itens.forEach(function (it, i) { var x = 0.6 + i * (w + gap); s.addShape(p.ShapeType.roundRect, { x: x, y: y, w: w, h: 1, fill: { color: C.card }, line: { color: C.br }, rectRadius: 0.1 }); s.addShape(p.ShapeType.rect, { x: x, y: y + 0.07, w: 0.07, h: 0.86, fill: { color: it[2] }, line: { color: it[2] } }); s.addText(String(it[0]), { x: x + 0.18, y: y + 0.05, w: w - 0.25, h: 0.55, fontFace: FONTE, fontSize: 22, bold: true, color: C.tx, valign: 'bottom', fit: 'shrink' }); s.addText(it[1], { x: x + 0.18, y: y + 0.6, w: w - 0.25, h: 0.36, fontFace: FONTE, fontSize: 10.5, color: C.tx3, fit: 'shrink' }); }); }
+      function bar(s, x, y, w, h, nomes, vals, cor, horiz) { s.addChart(p.ChartType.bar, [{ name: 'Total', labels: nomes, values: vals }], { x: x, y: y, w: w, h: h, barDir: horiz ? 'bar' : 'col', chartColors: Array.isArray(cor) ? cor : [cor], catAxisLabelFontSize: 10, valAxisLabelFontSize: 9, showValue: true, dataLabelFontSize: 10, catAxisOrientation: horiz ? 'maxMin' : 'minMax', valGridLine: { color: C.br, size: 0.5 } }); }
+      // 1 capa
+      var s = p.addSlide(); s.background = { color: C.nv };
+      if (lg) { s.addShape(p.ShapeType.roundRect, { x: W / 2 - 0.6, y: 0.9, w: 1.2, h: 1.2, fill: { color: 'FFFFFF' }, line: { color: 'FFFFFF' }, rectRadius: 0.22 }); s.addImage({ data: lg, x: W / 2 - 0.5, y: 1, w: 1, h: 1 }); }
+      s.addText('ZELO · DIRECÇÃO NACIONAL DOS HOSPITAIS', { x: 0, y: 2.3, w: W, h: 0.4, align: 'center', fontFace: 'Consolas', fontSize: 14, bold: true, color: '9FB3D9', charSpacing: 5 });
+      s.addText('Boletim Hospitalar das 24 horas', { x: 0.5, y: 2.8, w: W - 1, h: 1, align: 'center', fontFace: FONTE, fontSize: 42, bold: true, color: 'FFFFFF' });
+      s.addText(R.periodo.label, { x: 0.5, y: 3.85, w: W - 1, h: 0.5, align: 'center', fontFace: FONTE, fontSize: 18, color: 'C7D2E8' });
+      s.addText('Consultas Externas · Banco de Urgência · Bloco Operatório · UCI', { x: 0.5, y: 4.45, w: W - 1, h: 0.4, align: 'center', fontFace: FONTE, fontSize: 14, color: '9FB3D9' });
+      n++;
+      // 2 visão geral
+      s = p.addSlide(); cab(s, 'Visão geral', 'O período em números');
+      cartoes(s, 2.0, [[n0(T.urg.observados), 'Observados nas urgências', C.bl], [n0(T.urg.internamentos), 'Internamentos', C.pu], [n0(T.urg.obitos), 'Óbitos nas urgências', C.rd], [pct(T.urg.obitos, T.urg.observados), 'Mortalidade nas urgências', C.rd]]);
+      cartoes(s, 3.2, [[n0(R.exLab + R.exImg), 'Exames lab. + imagiologia', C.cy], [n0(R.cirurgias), 'Grandes cirurgias', C.gr], [n1(R.uciOcupMedia) + '%', 'Ocupação média da UCI', C.am], [n0(T.ce.realizadas), 'Consultas externas realizadas', '0F766E']]);
+      if (R.nDias > 1) bar(s, 0.5, 4.35, 12.3, 2.45, R.regs.map(function (r) { return fmtD(r.data).slice(0, 5); }), R.regs.map(function (r) { return num(r.urg.observados); }), C.bl);
+      rodape(s);
+      // 3 urgências e triagem
+      s = p.addSlide(); cab(s, 'Banco de urgência', 'Doentes e Triagem de Manchester');
+      bar(s, 0.5, 1.95, 6.2, 4.85, ['Observados', 'Transf. recebidas', 'Óbitos', 'Transf. efectuadas', 'Internamentos'], [T.urg.observados, T.urg.transfRec, T.urg.obitos, T.urg.transfEfec, T.urg.internamentos], C.bl);
+      s.addChart(p.ChartType.doughnut, [{ name: 'Triagem', labels: SEC.triagem.campos.map(function (c) { return c[1]; }), values: SEC.triagem.campos.map(function (c) { return T.triagem[c[0]]; }) }], { x: 7, y: 1.95, w: 5.8, h: 4.85, holeSize: 50, chartColors: ['FF0000', 'ED7D31', 'FFC000', '92D050', '5B9BD5'], showPercent: true, showLegend: true, legendPos: 'b', legendFontSize: 11, dataLabelColor: '000000', dataLabelFontSize: 11 });
+      rodape(s);
+      // 4 patologias
+      s = p.addSlide(); cab(s, 'Patologias', 'Patologias mais frequentes nas urgências');
+      var top = R.patologias.slice(0, 12);
+      if (top.length) bar(s, 0.5, 1.95, 12.3, 4.85, top.map(function (x) { return x.nome; }), top.map(function (x) { return x.n; }), C.pu, true); else s.addText('Sem patologias registadas.', { x: 0.6, y: 2.2, w: 8, h: 0.4, fontFace: FONTE, fontSize: 14, color: C.tx3 });
+      rodape(s);
+      // 5 exames
+      s = p.addSlide(); cab(s, 'Meios de diagnóstico', 'Laboratório e Imagiologia na urgência');
+      bar(s, 0.5, 1.95, 6.2, 4.85, SEC.lab.campos.map(function (c) { return c[1]; }), SEC.lab.campos.map(function (c) { return T.lab[c[0]]; }), C.cy);
+      bar(s, 6.9, 1.95, 5.9, 4.85, SEC.img.campos.map(function (c) { return c[1]; }), SEC.img.campos.map(function (c) { return T.img[c[0]]; }), '0369A1');
+      rodape(s);
+      // 6 UCI
+      s = p.addSlide(); cab(s, 'UCI', 'Unidades de Cuidados Intensivos');
+      cartoes(s, 2.0, [[n0(R.uciExistIni) + ' → ' + n0(R.uciExistFim), 'Existência inicial → final', C.bl], [n0(T.uci.admitidos), 'Admitidos', C.gr], [n0(R.uciObitos), 'Óbitos (<48h ' + n0(T.uci.obitosMenos48) + ' · >48h ' + n0(T.uci.obitosMais48) + ')', C.rd], [n1(R.uciOcupMedia) + '%', 'Ocupação média (' + n0(R.uciCamas) + ' camas)', C.am]]);
+      if (R.nDias > 1) s.addChart(p.ChartType.line, [{ name: 'Doentes na UCI', labels: R.regs.map(function (r) { return fmtD(r.data).slice(0, 5); }), values: R.regs.map(function (r) { return uciExistAct(r.uci); }) }, { name: 'Camas', labels: R.regs.map(function (r) { return fmtD(r.data).slice(0, 5); }), values: R.regs.map(function (r) { return num(r.uci.camas); }) }], { x: 0.5, y: 3.2, w: 12.3, h: 3.6, chartColors: [C.am, C.tx3], showLegend: true, legendPos: 'b', lineSize: 2, catAxisLabelFontSize: 9, valAxisLabelFontSize: 9 });
+      rodape(s);
+      // 7 bloco, sangue, CE
+      s = p.addSlide(); cab(s, 'Bloco, sangue e consultas', 'Bloco operatório, sangue e consultas externas');
+      cartoes(s, 2.0, [[n0(T.cir.urgentes), 'Cirurgias urgentes', C.rd], [n0(T.cir.electivas), 'Cirurgias electivas', C.gr], [n0(T.hemo.realizado) + ' / ' + n0(T.hemo.solicitado), 'Hemotransfusões realiz./solic.', C.pu], [n0(T.doacoes.realizadas), 'Doações realizadas', C.cy]]);
+      cartoes(s, 3.2, [[n0(T.ce.agendadas), 'Consultas agendadas', C.bl], [n0(T.ce.realizadas), 'Consultas realizadas (' + pct(T.ce.realizadas, T.ce.agendadas) + ')', C.gr], [n0(T.ce.ausentes), 'Doentes ausentes', C.am], [n0(T.dadores.familiares + T.dadores.voluntarios), 'Dadores (fam. ' + n0(T.dadores.familiares) + ' · vol. ' + n0(T.dadores.voluntarios) + ')', C.rd]]);
+      rodape(s);
+      // 8 fecho
+      s = p.addSlide(); s.background = { color: C.nv }; n++;
+      s.addText('Obrigado', { x: 0.5, y: 2.5, w: W - 1, h: 0.9, align: 'center', fontFace: FONTE, fontSize: 44, bold: true, color: 'FFFFFF' });
+      s.addText(SERVICO, { x: 0.5, y: 3.5, w: W - 1, h: 0.7, align: 'center', fontFace: FONTE, fontSize: 26, bold: true, color: C.cyl });
+      s.addText('Hospital do Prenda · Gerado pelo ZELO em ' + new Date().toLocaleString('pt-PT'), { x: 0.5, y: 4.3, w: W - 1, h: 0.5, align: 'center', fontFace: FONTE, fontSize: 14, color: 'C7D2E8' });
+      return p.writeFile({ fileName: 'DNH_' + R.periodo.tipo + '_' + R.periodo.inicio + '_a_' + R.periodo.fim + '.pptx' });
+    }).then(function () { toast('✓ PowerPoint gerado.', 'ok'); }, function () { toast('Não foi possível gerar o PowerPoint.', 'erro'); });
+  }
+
+  // ═════════════════════════════════════════════════════════════
+  //  Início (painel)
+  // ═════════════════════════════════════════════════════════════
+  function desenharInicio() {
+    var el = $('dnh-inicio'); if (!el) return;
+    var ds = datasGuardadas(), ult = ds.length ? lerRegisto(ds[ds.length - 1]) : null;
+    var hoje = hojeISO(), temHoje = !!lerRegisto(hoje);
+    var h = '<div class="dnh-hero"><div><b>Boletim Hospitalar das 24 horas</b><span>Direcção Nacional dos Hospitais · Nível Terciário</span></div>' +
+      '<button type="button" class="dnh-btn claro" data-ir="registo">' + (temHoje ? 'Abrir o boletim de hoje' : 'Preencher o boletim de hoje') + '</button></div>';
+    if (!ult) { el.innerHTML = h + '<p class="dnh-vazio">Ainda não há boletins. Comece por preencher o de hoje.</p>'; return; }
+    var s = ult.snapshot;
+    h += '<h3 class="dnh-sub">Último boletim — ' + fmtD(s.data) + '</h3><div class="dnh-kpis">' +
+      kpi(n0(s.urg.observados), 'Observados nas urgências', '#1A56DB') + kpi(n0(s.urg.internamentos), 'Internamentos', '#7C3AED') + kpi(n0(s.urg.obitos), 'Óbitos nas urgências', '#B91C1C') +
+      kpi(n0(uciExistAct(s.uci)) + '/' + n0(s.uci.camas), 'Ocupação da UCI', '#D97706') + kpi(n0(soma(s.lab, SEC.lab.campos) + soma(s.img, SEC.img.campos)), 'Exames lab. + imagiologia', '#0EA5E9') + kpi(n0(num(s.cir.urgentes) + num(s.cir.electivas)), 'Grandes cirurgias', '#059669') + '</div>';
+    var ult7 = ds.slice(-7), max = Math.max.apply(null, ult7.map(function (d) { return num(lerRegisto(d).snapshot.urg.observados); }).concat([1]));
+    h += '<section class="dnh-sec"><h3>Doentes observados nas urgências — últimos ' + ult7.length + ' boletins</h3>' + ult7.map(function (d) { var v = num(lerRegisto(d).snapshot.urg.observados); return barra(fmtD(d), v, max, '#1A56DB'); }).join('') + '</section>';
+    var falta = []; for (var i = 6; i >= 0; i--) { var dd = addDias(hoje, -i); if (!lerRegisto(dd)) falta.push(dd); }
+    if (falta.length) h += '<section class="dnh-sec aviso"><h3>Dias sem boletim nos últimos 7 dias</h3><p>' + falta.map(function (d) { return '<button type="button" class="dnh-chip" data-abrir="' + d + '">' + fmtD(d) + '</button>'; }).join(' ') + '</p></section>';
+    el.innerHTML = h;
+  }
+
+  // ═════════════════════════════════════════════════════════════
+  //  Navegação e arranque
+  // ═════════════════════════════════════════════════════════════
+  function irPara(v) {
+    document.querySelectorAll('.dnh-nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.vista === v); });
+    document.querySelectorAll('.dnh-vista').forEach(function (s) { s.hidden = s.id !== 'vista-' + v; });
+    if (v === 'inicio') desenharInicio();
+    if (v === 'historico') desenharHistorico();
+    if (v === 'relatorio') desenharRelatorio();
+    try { sessionStorage.setItem('dnh_vista', v); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  window.dnhAposGravar = function () { var v = document.querySelector('.dnh-nav button.on'); v = v && v.dataset.vista; if (v === 'historico') desenharHistorico(); if (v === 'inicio') desenharInicio(); if (v === 'relatorio' && ultimoRelatorio) desenharRelatorio(); };
+
+  function arrancar() {
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-vista]'); if (b && b.closest('.dnh-nav')) { irPara(b.dataset.vista); return; }
+      var ir = e.target.closest('[data-ir]'); if (ir) { if (ir.dataset.ir === 'registo') abrirDia(hojeISO()); irPara(ir.dataset.ir); return; }
+      var ab = e.target.closest('[data-abrir]'); if (ab) { abrirDia(ab.dataset.abrir); irPara('registo'); return; }
+      var pd = e.target.closest('[data-pdf]'); if (pd) { pdfBoletim(pd.dataset.pdf); return; }
+    });
+    $('dnh-data').addEventListener('change', function () { if (this.value) abrirDia(this.value); });
+    $('dnh-ant').addEventListener('click', function () { abrirDia(addDias(dataAtual, -1)); });
+    $('dnh-seg').addEventListener('click', function () { abrirDia(addDias(dataAtual, 1)); });
+    $('dnh-guardar').addEventListener('click', function () { gravar(false); });
+    $('dnh-pdf-dia').addEventListener('click', function () { if (sujo || !lerRegisto(dataAtual)) gravar(true); pdfBoletim(dataAtual); });
+    $('dnh-r-gerar').addEventListener('click', desenharRelatorio);
+    $('dnh-r-tipo').addEventListener('change', desenharRelatorio);
+    $('dnh-r-ref').addEventListener('change', desenharRelatorio);
+    $('dnh-r-pdf').addEventListener('click', function () { desenharRelatorio(); pdfRelatorio(); });
+    $('dnh-r-pptx').addEventListener('click', function () { desenharRelatorio(); pptxRelatorio(); });
+    $('dnh-r-ref').value = hojeISO();
+    window.addEventListener('beforeunload', function () { if (sujo) gravar(true); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && sujo) gravar(true); });
+    var dia = null; try { dia = sessionStorage.getItem('dnh_dia'); } catch (e) {}
+    abrirDia(dia || hojeISO());
+    var vista = null; try { vista = sessionStorage.getItem('dnh_vista'); } catch (e) {}
+    irPara(vista || 'inicio');
+    puxarTodos();
+  }
+  store.pronto.then(function () { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar); else arrancar(); });
+
+  window.ZeloDNH = { abrirDia: abrirDia, gravar: gravar, pdfBoletim: pdfBoletim, agregar: agregar, periodo: periodo, estado: function () { return { dataAtual: dataAtual, cur: cur, sujo: sujo }; } };
+})();
