@@ -542,14 +542,14 @@
     var cont = bancosPorMedico(mes + '-01', mes + '-31');
     var h = '<section class="bu-sec"><h3><i>+</i>Cadastrar médico de banco</h3><div class="bu-medform"><label class="bu-campo"><span>Nome do médico</span><input type="text" id="bu-med-nome" placeholder="Ex.: Dr. João Manuel"></label>' +
       '<label class="bu-campo"><span>Especialidade</span><select id="bu-med-esp">' + ESP_MED.map(function (e) { return '<option>' + e + '</option>'; }).join('') + '</select></label><button type="button" class="bu-btn" id="bu-med-add">Cadastrar</button></div></section>';
-    if (!ls.length) { el.innerHTML = h + '<p class="bu-vazio">Ainda não há médicos cadastrados.</p>' + secHospitais(); return; }
+    if (!ls.length) { el.innerHTML = h + '<p class="bu-vazio">Ainda não há médicos cadastrados.</p>'; return; }
     var porEsp = {}; ls.forEach(function (m) { (porEsp[m.esp || 'Outra'] = porEsp[m.esp || 'Outra'] || []).push(m); });
     h += '<section class="bu-sec"><h3><i>' + ls.length + '</i>Médicos cadastrados<small>bancos feitos em ' + MESES[+mes.slice(5) - 1].toLowerCase() + '</small></h3>' + Object.keys(porEsp).sort().map(function (e) {
       return '<h4>' + esc(e) + ' <small>' + porEsp[e].length + '</small></h4><table class="bu-tab"><thead><tr><th>Médico</th><th>Bancos este mês</th><th>Estado</th><th></th></tr></thead><tbody>' + porEsp[e].map(function (m) {
         return '<tr class="' + (m.ativo === false ? 'inativo' : '') + '"><td><b>' + esc(m.nome) + '</b></td><td class="v"><span class="bu-pill">' + (cont[m.id] || 0) + '</span></td><td>' + (m.ativo === false ? 'Inativo' : 'Ativo') + '</td><td class="acoes"><button type="button" class="bu-btn sm sec" data-med-ativo="' + m.id + '">' + (m.ativo === false ? 'Reativar' : 'Desativar') + '</button></td></tr>';
       }).join('') + '</tbody></table>';
     }).join('') + '<p class="bu-nota">Desativar tira o médico da lista do dia, mas mantém os bancos que já fez nos relatórios.</p></section>';
-    el.innerHTML = h + secHospitais();
+    el.innerHTML = h;
   }
   function secHospitais() {
     var bloco = function (tipo, tit) {
