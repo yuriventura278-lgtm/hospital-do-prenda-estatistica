@@ -20,6 +20,10 @@
   function rgb(h) { h = hex(h).replace('#', ''); if (h.length === 3) h = h.replace(/(.)/g, '$1$1'); var n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
   function luz(h) { var c = rgb(h); return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; }
 
+  // Estilo: 'A' = Claro Clínico (cabeçalho branco); 'B' = Institucional minimalista (faixa azul).
+  function estB() { return window.ZELO_PROC_PDF_ESTILO === 'B'; }
+  function mistura(c, f) { var a = rgb(c); return hex(a.map(function (v) { return v + (255 - v) * f; })); }
+  var CAB_B = '#EEF2F7';
   function pronto() { return window.ZeloPDF && typeof window.ZeloPDF.padronizar === 'function'; }
   function ligar() {
     var Z = window.ZeloPDF, limpar = Z.limpar || function (t) { return String(t == null ? '' : t); };
@@ -37,31 +41,35 @@
       var linhasSub = d.splitTextToSize('Hospital do Prenda' + (sub ? ' · ' + limpar(sub) : ''), larg);
       var altTit = linhasTit.length * tam * 0.42, altSub = linhasSub.length * 4.1;
       var H = Math.max(26, 7 + altTit + 2 + altSub + 5);
-      d.setFillColor('#FFFFFF'); d.rect(0, 0, W, H, 'F');
-      try { d.addImage(Z.LOGO, 'JPEG', M, (H - 15) / 2, 15, 15); } catch (e) {}
+      var B = estB();
+      d.setFillColor(B ? AZUL : '#FFFFFF'); d.rect(0, 0, W, H, 'F');
+      if (B) { d.setFillColor('#FFFFFF'); d.roundedRect(M, (H - 17) / 2, 17, 17, 2.5, 2.5, 'F'); }
+      try { d.addImage(Z.LOGO, 'JPEG', M + (B ? 1 : 0), (H - 15) / 2, 15, 15); } catch (e) {}
       var y = (H - (altTit + 2 + altSub)) / 2 + tam * 0.34;
-      d.setTextColor(TINTA); d.setFont('helvetica', 'bold'); d.setFontSize(tam);
+      d.setTextColor(B ? '#FFFFFF' : TINTA); d.setFont('helvetica', 'bold'); d.setFontSize(tam);
       linhasTit.forEach(function (l) { d.text(l, x, y); y += tam * 0.42; });
       y += 2 - tam * 0.42 + 4.1;
-      d.setTextColor(CINZA); d.setFont('helvetica', 'normal'); d.setFontSize(9.5);
+      d.setTextColor(B ? '#D6E6F7' : CINZA); d.setFont('helvetica', 'normal'); d.setFontSize(9.5);
       linhasSub.forEach(function (l) { d.text(l, x, y); y += 4.1; });
-      d.setFont('helvetica', 'bold'); d.setFontSize(7.5); d.setTextColor(CINZA2);
+      d.setFont('helvetica', 'bold'); d.setFontSize(7.5); d.setTextColor(B ? '#D6E6F7' : CINZA2);
       d.text('PROCEDIMENTOS DE ENFERMAGEM', W - M, H / 2 - 1.5, { align: 'right' });
-      d.setFontSize(10); d.setTextColor(AZUL); d.text('ZELO', W - M, H / 2 + 3.5, { align: 'right', charSpace: 1.4 });
+      d.setFontSize(10); d.setTextColor(B ? '#FFFFFF' : AZUL); d.text('ZELO', W - M, H / 2 + 3.5, { align: 'right', charSpace: 1.4 });
       if (d.setCharSpace) d.setCharSpace(0);
-      d.setFillColor(AZUL); d.rect(M, H, W - 2 * M, 0.9, 'F');
+      if (!B) { d.setFillColor(AZUL); d.rect(M, H, W - 2 * M, 0.9, 'F'); }
       d.setTextColor(TINTA); d.setFont('helvetica', 'normal');
-      return H + 0.9 + 7;
+      return H + (B ? 0 : 0.9) + 7;
     }
     function cabecalhoCompacto(d, titulo, sub) {
       var g = dims(d), W = g.W, M = g.M;
-      d.setFillColor('#FFFFFF'); d.rect(0, 0, W, 15, 'F');
-      try { d.addImage(Z.LOGO, 'JPEG', M, 2.5, 10, 10); } catch (e) {}
-      d.setTextColor(TINTA); d.setFont('helvetica', 'bold'); d.setFontSize(11);
+      var B = estB();
+      d.setFillColor(B ? AZUL : '#FFFFFF'); d.rect(0, 0, W, 15, 'F');
+      if (B) { d.setFillColor('#FFFFFF'); d.roundedRect(M, 2, 11, 11, 1.5, 1.5, 'F'); }
+      try { d.addImage(Z.LOGO, 'JPEG', M + (B ? 0.5 : 0), 2.5, 10, 10); } catch (e) {}
+      d.setTextColor(B ? '#FFFFFF' : TINTA); d.setFont('helvetica', 'bold'); d.setFontSize(11);
       d.text('HOSPITAL DO PRENDA · ' + limpar(titulo), M + 13, 7);
-      d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(CINZA);
+      d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(B ? '#D6E6F7' : CINZA);
       d.text(SERVICO + (sub ? ' · ' + limpar(sub) : ''), M + 13, 12);
-      d.setFillColor(AZUL); d.rect(M, 15, W - 2 * M, 0.7, 'F');
+      if (!B) { d.setFillColor(AZUL); d.rect(M, 15, W - 2 * M, 0.7, 'F'); }
       d.setTextColor(TINTA);
       return 19;
     }
@@ -108,9 +116,12 @@
       d.roundedRect = function (x, y, w, h, rx, ry, estilo) {
         var cor = hex(d.getFillColor());
         if (estilo === 'F' && luz(cor) < 0.55 && h >= 10 && h <= 24 && w > 20) {
-          d.setFillColor('#FFFFFF'); d.setDrawColor(LINHA); d.setLineWidth(0.3);
-          rr.call(d, x, y, w, h, 1.8, 1.8, 'FD');
-          d.setFillColor(cor); d.rect(x, y + 1.2, 1.4, h - 2.4, 'F');
+          if (estB()) { d.setFillColor(mistura(cor, 0.9)); rr.call(d, x, y, w, h, 2, 2, 'F'); }
+          else {
+            d.setFillColor('#FFFFFF'); d.setDrawColor(LINHA); d.setLineWidth(0.3);
+            rr.call(d, x, y, w, h, 1.8, 1.8, 'FD');
+            d.setFillColor(cor); d.rect(x, y + 1.2, 1.4, h - 2.4, 'F');
+          }
           zonas.push({ x: x, y: y, w: w, h: h, cor: cor, tipo: 'caixa', p: d.internal.getCurrentPageInfo().pageNumber });
           d.setFillColor(cor);
           return d;
@@ -142,10 +153,13 @@
         o.didParseCell = function (data) {
           if (typeof dpc === 'function') dpc.call(this, data);
           var s = data.cell.styles;
-          if (data.section === 'head') { s.fillColor = AZUL; s.textColor = '#FFFFFF'; s.lineColor = AZUL; }
+          var B = estB();
+          if (B) s.lineWidth = data.section === 'head' ? { top: 0, right: 0, bottom: 0.6, left: 0 } : { top: 0, right: 0, bottom: 0.25, left: 0 };
+          if (data.section === 'head') { s.fillColor = B ? CAB_B : AZUL; s.textColor = B ? TINTA : '#FFFFFF'; s.lineColor = B ? AZUL : AZUL; }
           else if (data.section === 'body') {
             s.lineColor = LINHA;
-            if (data.row.index % 2 === 1 && (!s.fillColor || luz(hex(s.fillColor)) > 0.9)) s.fillColor = ALT;
+            if (B) s.fillColor = '#FFFFFF';
+            else if (data.row.index % 2 === 1 && (!s.fillColor || luz(hex(s.fillColor)) > 0.9)) s.fillColor = ALT;
             var txt = [].concat(data.cell.text || []).join('').trim();
             if (txt === '0' && data.column.index > 0) s.textColor = ZERO;
           }
@@ -158,18 +172,23 @@
           var raw = data.row && data.row.raw, c0 = raw && (Array.isArray(raw) ? raw[0] : raw[Object.keys(raw)[0]]);
           if (c0 && typeof c0 === 'object' && c0.content != null) c0 = c0.content;
           if (data.section === 'body' && /^\s*TOTAL/i.test(String(c0 == null ? '' : c0))) {
-            d.setFillColor(TINT); data.cell.styles.fillColor = TINT; data.cell.styles.textColor = AZUL2;
+            var tf = estB() ? CAB_B : TINT; d.setFillColor(tf); data.cell.styles.fillColor = tf; data.cell.styles.textColor = estB() ? TINTA : AZUL2;
           }
         };
         o.didParseCell = dpc2;
-        o.styles = Object.assign({}, opts.styles || {}, { lineColor: LINHA, lineWidth: 0.2 });
+        o.styles = Object.assign({}, opts.styles || {}, { lineColor: LINHA, lineWidth: estB() ? { top: 0, right: 0, bottom: 0.25, left: 0 } : 0.2 });
         return at.call(d, o);
       };
       return d;
     }
     // barra de secção: azul-claro com faixa azul; o título (escrito a branco pela página) fica azul
     function barra(d, x, y, w, h) {
-      d.setFillColor(TINT); d.roundedRect.call ? null : null;
+      if (estB()) {   // só o título em azul com um traço fino por baixo
+        d.setFillColor(AZUL); d.rect(x, y + h - 0.4, w, 0.5, 'F');
+        if (d.__zeloZona) d.__zeloZona({ x: x, y: y, w: w, h: h, cor: AZUL, tipo: 'barra' });
+        d.setFillColor('#FFFFFF'); return;
+      }
+      d.setFillColor(TINT);
       var rr = Object.getPrototypeOf(d).roundedRect || d.roundedRect;
       rr.call(d, x, y, w, h, 1.6, 1.6, 'F');
       d.setFillColor(AZUL); d.rect(x, y, 1.4, h, 'F');
