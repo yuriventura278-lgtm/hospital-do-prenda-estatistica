@@ -1037,7 +1037,7 @@
     el.innerHTML = html;
     comChart(function () { if (vistaAtual === 'inicio') graficosPainel(R, KP, rot, serie, ordem, grupos); });
   }
-  function notaAntiga() { return '<p class="bu-nota">Os registos feitos na página anterior do Movimento do Banco de Urgência continuam guardados e disponíveis em <a href="banco_urgencia.html">Registos anteriores</a>.</p>'; }
+  function notaAntiga() { return ''; }
   function graficosPainel(R, KP, rot, serie) {
     graficos.forEach(function (g) { try { g.destroy(); } catch (e) {} }); graficos = [];
     var C = window.Chart, T = R.T, tinta = cor('--ink2'), linha = cor('--line');
