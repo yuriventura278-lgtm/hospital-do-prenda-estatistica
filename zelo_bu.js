@@ -522,6 +522,176 @@
       '<div><h4>Por género</h4>' + barra('Masculino', M, Math.max(M, F, sem, 1), '#2563EB', pct(M, tt)) + barra('Feminino', F, Math.max(M, F, sem, 1), '#DB2777', pct(F, tt)) + (sem > 0 ? barra('Sem género/idade', sem, Math.max(M, F, sem, 1), '#94A3B8', pct(sem, tt)) : '') +
       '<h4 style="margin-top:14px">Por faixa etária</h4>' + FX.map(function (f, i) { return barra(f + ' anos', fx[i], mxF, cor, pct(fx[i], tt)); }).join('') + '</div></div>' + tab + '</section>';
   }
+
+  // ═════════════ Estudo estatístico ═════════════
+  // Calculado uma vez (tabelas + destaques) e desenhado no ecrã e no PDF.
+  var DSEM = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  function est(vals) {
+    var n = vals.length; if (!n) return { n: 0, soma: 0, media: 0, mediana: 0, dp: 0, min: 0, max: 0 };
+    var soma = vals.reduce(function (a, b) { return a + b; }, 0), media = soma / n, o = vals.slice().sort(function (a, b) { return a - b; });
+    var mediana = n % 2 ? o[(n - 1) / 2] : (o[n / 2 - 1] + o[n / 2]) / 2;
+    var dp = Math.sqrt(vals.reduce(function (a, v) { return a + (v - media) * (v - media); }, 0) / n);
+    return { n: n, soma: soma, media: media, mediana: mediana, dp: dp, min: o[0], max: o[n - 1] };
+  }
+  function diaDe(R, f, qual) { var best = null; R.regs.forEach(function (r) { var v = f(r); if (best == null || (qual === 'max' ? v > best.v : v < best.v)) best = { d: r.data, v: v }; }); return best; }
+  // variação da média por dia em relação ao período anterior; sobe = mau para óbitos
+  function variacao(a, b, mauSobe) {
+    if (b == null) return { t: '—', c: '' };
+    if (!b) return { t: a ? 'novo' : '0%', c: a ? (mauSobe ? 'mau' : 'bom') : '' };
+    var v = (a - b) / b * 100, t = (v > 0 ? '▲ +' : v < 0 ? '▼ ' : '') + n1(v) + '%';
+    return { t: t, c: Math.abs(v) < 0.05 ? '' : (v > 0) === !!mauSobe ? 'mau' : 'bom' };
+  }
+  function obsDia(r) { return totTri(r) || totMov(r, 'observados'); }
+  function obitosSexo(r, sx) { return lista(r.diagObitos).reduce(function (a, x) { return a + sexoD(x, sx); }, 0); }
+  function estudo(R) {
+    var T = R.T, per = R.periodo, nd = R.nDias || 1;
+    var ant = periodo(per.tipo, addDias(per.inicio, -1)), R0 = agregar(ant), temAnt = R0.nDias > 0, nd0 = R0.nDias || 1;
+    var mAnt = function (f) { return temAnt ? R0.regs.reduce(function (a, r) { return a + f(r); }, 0) / nd0 : null; };
+    var out = { antLabel: ant.label, temAnt: temAnt, tabelas: [], destaques: [], barras: {} };
+    var D = function (t) { out.destaques.push(t); };
+    // 1. médias diárias
+    var IND = [
+      ['Atendimentos (doentes observados)', obsDia, null, false],
+      ['Internamentos', function (r) { return totInt(r, 'internados'); }, 'taxa de internamento', false],
+      ['Óbitos', function (r) { return totInt(r, 'obitos'); }, 'mortalidade', true],
+      ['Verificações (de óbito)', function (r) { return totInt(r, 'verificacoes'); }, '% dos observados', false],
+      ['Transferências recebidas', function (r) { return somaO(r.transfRec); }, '% dos observados', false],
+      ['Transferências efectuadas', function (r) { return somaO(r.transfEf); }, 'taxa de transferência', false],
+      ['Sinistralidade', function (r) { return somaO(r.sinis); }, '% dos observados', true],
+      ['Pequena cirurgia', function (r) { return num(r.pequenaCirurgia); }, '% dos observados', false],
+      ['Existência no banco', function (r) { return num(r.exist.soh) + num(r.exist.som); }, null, false]];
+    var obsT = R.obs;
+    out.tabelas.push({ id: 'medias', tit: 'Médias diárias e variação', sub: R.nDias + ' dia(s) preenchidos · comparação com ' + ant.label.replace(/^[^—]+— /, '') + (temAnt ? ' (' + R0.nDias + ' dia(s))' : ' (sem registos)'),
+      cab: ['Indicador', 'Total', 'Média/dia', 'Mediana', 'Mínimo', 'Máximo', 'Desvio-padrão', 'Taxa', 'Média/dia anterior', 'Variação'],
+      linhas: IND.map(function (ind) {
+        var vals = R.regs.map(ind[1]), e = est(vals), mn = diaDe(R, ind[1], 'min'), mx = diaDe(R, ind[1], 'max'), a = mAnt(ind[1]), vr = variacao(e.media, a, ind[3]);
+        var eExist = /Existência/.test(ind[0]);
+        return [ind[0], eExist ? '—' : n0(e.soma), n1(e.media), n1(e.mediana), mn ? n0(mn.v) + ' (' + fmtD(mn.d).slice(0, 5) + ')' : '—', mx ? n0(mx.v) + ' (' + fmtD(mx.d).slice(0, 5) + ')' : '—', n1(e.dp),
+          ind[2] && !eExist && ind[0].indexOf('Atendimentos') < 0 ? pct(e.soma, obsT) : '—', a == null ? '—' : n1(a), { t: vr.t, c: vr.c }];
+      }), nota: 'Taxas calculadas sobre o total de doentes observados. Desvio-padrão: quanto os dias variam em relação à média.' });
+    var eObs = est(R.regs.map(obsDia)), aObs = mAnt(obsDia);
+    D('Atendimento médio de <b>' + n1(eObs.media) + ' doentes por dia</b> (mediana ' + n1(eObs.mediana) + ', entre ' + n0(eObs.min) + ' e ' + n0(eObs.max) + ')' + (aObs != null ? ' — ' + variacao(eObs.media, aObs).t + ' face ao período anterior (' + n1(aObs) + '/dia).' : '.'));
+    // 2. por especialidade
+    var linE = ESP_TRI.map(function (e) {
+      var k = e[0], o = totTriEsp(T, k), noInt = ESP_INT.map(function (x) { return x[0]; }).indexOf(k) < 0;
+      var it = noInt ? null : num(T.intern.internados[k]), ob = noInt ? null : num(T.intern.obitos[k]), vf = noInt ? null : num(T.intern.verificacoes[k]);
+      var ob0 = noInt || !temAnt ? null : num(R0.T.intern.obitos[k]) / nd0;
+      return { nome: e[1], o: o, it: it, ob: ob, vf: vf, ob0: ob0 };
+    });
+    var gO = obsT, gI = R.internados, gB = R.obitos, gV = R.verificacoes;
+    out.tabelas.push({ id: 'esp', tit: 'Internamentos, óbitos e verificações por especialidade', sub: 'médias por dia e taxas sobre os observados de cada especialidade',
+      cab: ['Especialidade', 'Observados', 'Média/dia', 'Internados', 'Taxa int.', 'Óbitos', 'Óbitos/dia', 'Mortalidade', '% dos óbitos', 'Var. óbitos/dia', 'Verificações', 'Verif./dia'],
+      linhas: linE.map(function (x) {
+        var nn = function (v) { return v == null ? '—' : n0(v); }, md = function (v) { return v == null ? '—' : n1(v / nd); };
+        var vr = x.ob == null ? { t: '—', c: '' } : variacao(x.ob / nd, x.ob0, true);
+        return [x.nome, n0(x.o), n1(x.o / nd), nn(x.it), x.it == null ? '—' : pct(x.it, x.o), nn(x.ob), md(x.ob), x.ob == null ? '—' : pct(x.ob, x.o), x.ob == null ? '—' : pct(x.ob, gB), vr, nn(x.vf), md(x.vf)];
+      }).concat([[{ t: 'Geral', b: 1 }, n0(gO), n1(gO / nd), n0(gI), pct(gI, gO), n0(gB), n1(gB / nd), pct(gB, gO), gB ? '100%' : '—', variacao(gB / nd, temAnt ? R0.obitos / nd0 : null, true), n0(gV), n1(gV / nd)]]),
+      nota: 'Oftalmologia não tem internamentos, óbitos nem verificações no modelo do relatório diário.' });
+    var comOb = linE.filter(function (x) { return x.ob; }).sort(function (a, b) { return b.ob - a.ob; });
+    if (comOb.length) {
+      D('Especialidade com <b>mais óbitos: ' + comOb[0].nome + '</b> (' + n0(comOb[0].ob) + ', ' + pct(comOb[0].ob, gB) + ' dos óbitos; ' + n1(comOb[0].ob / nd) + ' por dia).');
+      var tx = comOb.filter(function (x) { return x.o; }).sort(function (a, b) { return b.ob / b.o - a.ob / a.o; });
+      if (tx.length) D('Maior <b>taxa de mortalidade: ' + tx[0].nome + '</b> (' + pct(tx[0].ob, tx[0].o) + ' dos observados da especialidade). Mortalidade geral: <b>' + pct(gB, gO) + '</b>.');
+    }
+    out.barras.mortEsp = linE.filter(function (x) { return x.ob != null; }).map(function (x) { return [x.nome, x.ob, pct(x.ob, x.o)]; });
+    // 3. homem ou mulher — quem morre mais
+    var oM = 0, oF = 0, oS = 0, dM = 0, dF = 0, dI = 0, dSem = 0, diasOb = [];
+    R.regs.forEach(function (r) {
+      var t = totInt(r, 'obitos') || totMov(r, 'falecidos'), m = obitosSexo(r, 'm'), f = obitosSexo(r, 'f'), sg = Math.max(0, t - m - f);
+      oM += m; oF += f; oS += sg;
+      if (!t && !m && !f) { dSem++; return; }
+      if (m > f) dM++; else if (f > m) dF++; else dI++;
+      diasOb.push([fmtD(r.data), DSEM[new Date(r.data + 'T00:00:00').getDay()], m, f, sg, Math.max(t, m + f), m > f ? 'Homens' : f > m ? 'Mulheres' : 'Igual']);
+    });
+    out.tabelas.push({ id: 'sexo', tit: 'Óbitos no banco: homem ou mulher', sub: 'a partir dos diagnósticos dos óbitos (género) e do total de óbitos do dia',
+      cab: ['', 'Homens', 'Mulheres', 'Sem género indicado', 'Total'],
+      linhas: [['Óbitos no período', n0(oM), n0(oF), n0(oS), n0(oM + oF + oS)], ['Média por dia', n1(oM / nd), n1(oF / nd), n1(oS / nd), n1((oM + oF + oS) / nd)], ['% dos óbitos', pct(oM, oM + oF + oS), pct(oF, oM + oF + oS), pct(oS, oM + oF + oS), (oM + oF + oS) ? '100%' : '—'],
+        ['Dias em que morreram mais', n0(dM), n0(dF), '—', 'Igual: ' + n0(dI) + ' · sem óbitos: ' + n0(dSem)]] });
+    if (diasOb.length) out.tabelas.push({ id: 'sexoDias', tit: 'Óbitos por dia e por género', cab: ['Data', 'Dia da semana', 'Homens', 'Mulheres', 'Sem género', 'Total', 'Morreram mais'], linhas: diasOb, rolar: true });
+    if (oM + oF) D('Morrem mais <b>' + (oM > oF ? 'homens' : oF > oM ? 'mulheres' : 'homens e mulheres por igual') + '</b> no banco: ' + n0(oM) + ' homens e ' + n0(oF) + ' mulheres (' + n1(oM / nd) + ' e ' + n1(oF / nd) + ' por dia). Morreram mais homens em ' + dM + ' dia(s) e mais mulheres em ' + dF + '.');
+    // 4. diagnósticos que mais matam
+    var lo = lista(T.diagObitos), obsD = {}; lista(T.diag).forEach(function (x) { obsD[chaveNome(x.nome)] = x.n; });
+    var tob = somaO(T.diagObitos);
+    out.tabelas.push({ id: 'mata', tit: 'Diagnósticos que mais matam', sub: n0(tob) + ' óbitos com diagnóstico no período',
+      cab: ['N.º', 'CID', 'Diagnóstico', 'Óbitos', '% dos óbitos', 'Média/dia', 'Homens', 'Mulheres', 'Faixa mais atingida', 'Casos observados', 'Letalidade'],
+      linhas: lo.length ? lo.map(function (x, i) {
+        var fx = FX.map(function (f, j) { return faixaD(x, j); }), mi = fx.indexOf(Math.max.apply(null, fx)), oc = obsD[chaveNome(x.nome)];
+        return [i + 1, x.cid || '—', { t: x.nome, b: 1 }, n0(x.n), pct(x.n, tob), n1(x.n / nd), n0(sexoD(x, 'm')), n0(sexoD(x, 'f')), fx[mi] ? FX[mi] + ' anos (' + fx[mi] + ')' : '—', oc ? n0(oc) : '—', oc ? pct(x.n, oc) : '—'];
+      }) : [['', '', 'Sem óbitos com diagnóstico', '', '', '', '', '', '', '', '']],
+      nota: 'Letalidade = óbitos pelo diagnóstico ÷ doentes observados com o mesmo diagnóstico (quando o diagnóstico aparece nos dois quadros).' });
+    if (lo.length) D('O diagnóstico que <b>mais mata</b> é <b>' + esc(lo[0].nome) + (lo[0].cid ? ' (' + lo[0].cid + ')' : '') + '</b>: ' + n0(lo[0].n) + ' óbito(s), ' + pct(lo[0].n, tob) + ' dos óbitos com diagnóstico.');
+    // 5. diagnósticos por género e idade
+    var ld = lista(T.diag), topSx = function (sx) { return ld.map(function (x) { return { x: x, v: sexoD(x, sx) }; }).filter(function (y) { return y.v; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 5); };
+    var hM = topSx('m'), hF = topSx('f'), lin5 = [];
+    for (var i = 0; i < Math.max(hM.length, hF.length, 1); i++) lin5.push([i + 1, hM[i] ? hM[i].x.nome + (hM[i].x.cid ? ' (' + hM[i].x.cid + ')' : '') : '—', hM[i] ? n0(hM[i].v) : '', hF[i] ? hF[i].x.nome + (hF[i].x.cid ? ' (' + hF[i].x.cid + ')' : '') : '—', hF[i] ? n0(hF[i].v) : '']);
+    out.tabelas.push({ id: 'sx', tit: 'Diagnósticos que mais aparecem por género', sub: 'doentes observados', cab: ['N.º', 'Homens — diagnóstico', 'Casos', 'Mulheres — diagnóstico', 'Casos'], linhas: lin5 });
+    out.tabelas.push({ id: 'fx', tit: 'Diagnósticos que mais aparecem por faixa etária', sub: 'doentes observados · os três mais frequentes em cada faixa',
+      cab: ['Faixa etária', 'Casos', 'Homens', 'Mulheres', '1.º diagnóstico', '2.º diagnóstico', '3.º diagnóstico'],
+      linhas: FX.map(function (f, j) {
+        var t3 = ld.map(function (x) { return { x: x, v: faixaD(x, j) }; }).filter(function (y) { return y.v; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 3);
+        var c = function (k) { return t3[k] ? t3[k].x.nome + ' (' + t3[k].v + ')' : '—'; };
+        return [f + ' anos', n0(ld.reduce(function (a, x) { return a + faixaD(x, j); }, 0)), n0(ld.reduce(function (a, x) { return a + num(x.g['m' + j]); }, 0)), n0(ld.reduce(function (a, x) { return a + num(x.g['f' + j]); }, 0)), c(0), c(1), c(2)];
+      }) });
+    if (hM.length || hF.length) D('Mais frequente nos homens: <b>' + (hM[0] ? esc(hM[0].x.nome) : '—') + '</b>; nas mulheres: <b>' + (hF[0] ? esc(hF[0].x.nome) : '—') + '</b>.');
+    // 6. sinistralidade
+    var ts = somaO(T.sinis);
+    var ls = SINIS.map(function (sx) { return { nome: sx[1], v: num(T.sinis[sx[0]]), a: temAnt ? num(R0.T.sinis[sx[0]]) / nd0 : null }; }).sort(function (a, b) { return b.v - a.v; });
+    out.tabelas.push({ id: 'sinis', tit: 'Sinistralidade mais atendida', sub: n0(ts) + ' casos · ' + pct(ts, obsT) + ' dos observados',
+      cab: ['N.º', 'Sinistralidade', 'Casos', '% da sinistralidade', 'Média/dia', 'Média/dia anterior', 'Variação'],
+      linhas: ls.map(function (x, i) { return [i + 1, x.nome, n0(x.v), pct(x.v, ts), n1(x.v / nd), x.a == null ? '—' : n1(x.a), variacao(x.v / nd, x.a, true)]; }) });
+    if (ts) D('Sinistralidade mais atendida: <b>' + ls[0].nome + '</b> (' + n0(ls[0].v) + ', ' + pct(ls[0].v, ts) + ').');
+    // 7. transferências
+    var trf = function (o, o0, tit, id, rot) {
+      var l = lista(o).filter(function (x) { return x.n; }), tt = somaO(o), l0 = {}; if (temAnt) lista(o0).forEach(function (x) { l0[x.k] = x.n / nd0; });
+      out.tabelas.push({ id: id, tit: tit, sub: n0(tt) + ' no período · ' + n1(tt / nd) + ' por dia · ' + pct(tt, obsT) + ' dos observados',
+        cab: ['N.º', rot, 'Transferências', '%', 'Média/dia', 'Média/dia anterior', 'Variação'],
+        linhas: l.length ? l.map(function (x, i) { var a = temAnt ? (l0[x.k] || 0) : null; return [i + 1, x.nome, n0(x.n), pct(x.n, tt), n1(x.n / nd), a == null ? '—' : n1(a), variacao(x.n / nd, a, false)]; }) : [['', 'Sem transferências', '', '', '', '', '']] });
+      return l;
+    };
+    var lr = trf(T.transfRec, R0.T.transfRec, 'Hospitais que mais transferem para o banco (recebidas)', 'trec', 'Hospital / unidade de origem');
+    var le = trf(T.transfEsp, R0.T.transfEsp, 'Transferências por especialidade', 'tesp', 'Especialidade');
+    var lf = trf(T.transfEf, R0.T.transfEf, 'Transferências efectuadas (para onde o banco transfere)', 'tef', 'Hospital / unidade de destino');
+    if (lr.length) D('Hospital que <b>mais transfere</b> para o banco: <b>' + esc(lr[0].nome) + '</b> (' + n0(lr[0].n) + ', ' + pct(lr[0].n, somaO(T.transfRec)) + ').' + (le.length ? ' Especialidade com mais transferências: <b>' + esc(le[0].nome) + '</b>.' : ''));
+    if (lf.length) D('O banco transfere mais para <b>' + esc(lf[0].nome) + '</b> (' + n0(lf[0].n) + ').');
+    // 8. variações dentro do período
+    if (R.nDias > 1) {
+      var sem = DSEM.map(function () { return { n: 0, o: 0, i: 0, b: 0 }; });
+      R.regs.forEach(function (r) { var w = sem[new Date(r.data + 'T00:00:00').getDay()]; w.n++; w.o += obsDia(r); w.i += totInt(r, 'internados'); w.b += totInt(r, 'obitos'); });
+      var ordem = [1, 2, 3, 4, 5, 6, 0];
+      out.tabelas.push({ id: 'semana', tit: 'Variação por dia da semana', sub: 'médias dos dias preenchidos',
+        cab: ['Dia da semana', 'Dias', 'Atendimentos/dia', 'Internamentos/dia', 'Óbitos/dia'],
+        linhas: ordem.map(function (d) { var w = sem[d]; return [DSEM[d], n0(w.n), w.n ? n1(w.o / w.n) : '—', w.n ? n1(w.i / w.n) : '—', w.n ? n1(w.b / w.n) : '—']; }) });
+      var cs = ordem.filter(function (d) { return sem[d].n; }).sort(function (a, b) { return sem[b].o / sem[b].n - sem[a].o / sem[a].n; });
+      var meio = Math.floor(R.regs.length / 2), m1 = est(R.regs.slice(0, meio).map(obsDia)).media, m2 = est(R.regs.slice(meio).map(obsDia)).media;
+      var mx = diaDe(R, obsDia, 'max'), mn = diaDe(R, obsDia, 'min');
+      D('Dia com mais atendimentos: <b>' + fmtD(mx.d) + '</b> (' + n0(mx.v) + '); com menos: <b>' + fmtD(mn.d) + '</b> (' + n0(mn.v) + '). ' + (cs.length ? 'Em média, ' + DSEM[cs[0]].toLowerCase() + ' é o dia mais movimentado.' : ''));
+      D('Tendência no período: ' + n1(m1) + ' atendimentos/dia na 1.ª metade e ' + n1(m2) + ' na 2.ª (' + variacao(m2, m1).t + ').');
+    }
+    return out;
+  }
+  function celHTML(c) { if (c && typeof c === 'object') return c.b ? '<b>' + esc(c.t) + '</b>' : '<span class="bu-var ' + (c.c || '') + '">' + esc(c.t) + '</span>'; return esc(c); }
+  function celPDF(c) { return c && typeof c === 'object' ? String(c.t).replace(/[▲▼] ?/g, '') : c; }
+  function estudoHTML(R) {
+    var E = estudo(R), tab = function (id) { var t = E.tabelas.filter(function (x) { return x.id === id; })[0]; if (!t) return ''; return '<section class="bu-sec"><h3><i>Σ</i>' + esc(t.tit) + (t.sub ? '<small>' + esc(t.sub) + '</small>' : '') + '</h3><div class="bu-wrap' + (t.rolar ? ' bu-rolar' : '') + '"><table class="bu-tab bu-est"><thead><tr>' + t.cab.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + t.linhas.map(function (l) { return '<tr>' + l.map(function (c) { return '<td>' + celHTML(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' + (t.nota ? '<p class="bu-nota">' + esc(t.nota) + '</p>' : '') + '</section>'; };
+    var mb = E.barras.mortEsp, mxb = Math.max.apply(null, mb.map(function (x) { return x[1]; }).concat([1]));
+    return '<div class="bu-estudo"><h2 class="bu-r-tit">Estudo estatístico <small>' + esc(R.periodo.label) + (E.temAnt ? ' · comparado com ' + esc(E.antLabel.replace(/^[^—]+— /, '')) : '') + '</small></h2>' +
+      '<section class="bu-sec bu-dest"><h3><i>!</i>Principais conclusões</h3><ul>' + E.destaques.map(function (d) { return '<li>' + d + '</li>'; }).join('') + '</ul></section>' +
+      tab('medias') + tab('esp') +
+      '<div class="bu-duas"><section class="bu-sec"><h3><i>Σ</i>Óbitos por especialidade</h3>' + mb.map(function (x) { return barra(x[0], x[1], mxb, '#DC2626', x[2]); }).join('') + '<p class="bu-nota">% = mortalidade na especialidade.</p></section>' + tab('sexo') + '</div>' +
+      tab('sexoDias') + tab('mata') + tab('sx') + tab('fx') + tab('sinis') + tab('trec') + tab('tesp') + tab('tef') + tab('semana') + '</div>';
+  }
+  function estudoPDF(doc, R) {
+    var E = estudo(R);
+    var y = secPDF(doc, 'E', 'ESTUDO ESTATÍSTICO — ' + R.periodo.label.toUpperCase(), 14);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(20);
+    E.destaques.forEach(function (d) { var t = doc.splitTextToSize('• ' + d.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/[▲▼] ?/g, ''), 272); doc.text(t, 12, y + 3); y += t.length * 4; });
+    E.tabelas.forEach(function (t) {
+      if (y > 175) { doc.addPage(); y = 10; }
+      y = secPDF(doc, 'E', t.tit.toUpperCase(), y + 8);
+      y = tabPDF(doc, y, t.cab, t.linhas.map(function (l) { return l.map(celPDF); }), { fs: 7.2, cols: { 0: { halign: 'left', fontStyle: 'bold' } } });
+      if (t.nota) { doc.setFont('helvetica', 'italic'); doc.setFontSize(7); doc.text(t.nota, 10, y + 4); doc.setFont('helvetica', 'normal'); y += 3; }
+    });
+  }
   var ultimoR = null;
   function desenharRelatorio() {
     var out = $('bu-relatorio'); if (!out) return;
@@ -533,6 +703,7 @@
       kpi(n0(R.obitos), 'Óbitos', '#DC2626', 'mortalidade ' + pct(R.obitos, R.obs)) + kpi(n0(somaO(T.transfRec)), 'Transferências recebidas', '#0E9F9A') + kpi(n0(somaO(T.transfEf)), 'Transferências efectuadas', '#D97706') +
       kpi(n0(somaO(T.sinis)), 'Sinistralidade', '#EA580C') + kpi(n0(T.pequenaCirurgia), 'Pequena cirurgia', '#475569') + kpi(n1(R.existMedia), 'Existência média no banco', '#2563EB', R.camas ? R.camas + ' camas' : '') + '</div>';
     h += graficoDias(R);
+    h += estudoHTML(R);
     // Triagem
     var maxC = Math.max.apply(null, CORES.map(function (c) { return totTriCor(T, c[0]); }).concat([1]));
     var maxE = Math.max.apply(null, ESP_TRI.map(function (e) { return totTriEsp(T, e[0]); }).concat([1]));
@@ -654,7 +825,7 @@
     comPDF(function () {
       var R = ultimoR, T = R.T, doc = novoDoc('Relatório do Banco de Urgência', R.periodo.label + '  ·  ' + R.nDias + ' de ' + R.diasPeriodo + ' dia(s) preenchidos'), y;
       doc.__cab();
-      y = secPDF(doc, '★', 'INDICADORES DO PERÍODO', 34);
+      y = secPDF(doc, 'i', 'INDICADORES DO PERÍODO', 34);
       y = tabPDF(doc, y, ['Indicador', 'Total', 'Média por dia', '%'], [['Doentes observados', n0(R.obs), n1(R.obs / R.nDias), '100%'], ['Internados', n0(R.internados), n1(R.internados / R.nDias), pct(R.internados, R.obs)], ['Óbitos', n0(R.obitos), n1(R.obitos / R.nDias), pct(R.obitos, R.obs)], ['Verificações', n0(R.verificacoes), n1(R.verificacoes / R.nDias), pct(R.verificacoes, R.obs)],
         ['Transferências recebidas', n0(somaO(T.transfRec)), n1(somaO(T.transfRec) / R.nDias), ''], ['Transferências efectuadas', n0(somaO(T.transfEf)), n1(somaO(T.transfEf) / R.nDias), ''], ['Sinistralidade', n0(somaO(T.sinis)), n1(somaO(T.sinis) / R.nDias), pct(somaO(T.sinis), R.obs)], ['Pequena cirurgia', n0(T.pequenaCirurgia), n1(num(T.pequenaCirurgia) / R.nDias), ''], ['Existência média no banco', n1(R.existMedia), '', '']], { w: 160 });
       y = secPDF(doc, 1, 'TRIAGEM DE MANCHESTER POR ESPECIALIDADE', y + 8);
@@ -666,7 +837,7 @@
       tabPDF(doc, y, ['Especialidade', '< 15', '15+', 'Total'], ESP_IDADE.map(function (e) { return [e[1], n0(T.idade[e[0]].menor), n0(T.idade[e[0]].maior), n0(num(T.idade[e[0]].menor) + num(T.idade[e[0]].maior))]; }), { w: 135 });
       y = tabPDF(doc, y, ['Movimento', 'Médica', 'Cirúrgica', 'Total'], MOV.map(function (m) { return [m[1], n0(T.mov[m[0]].medica), n0(T.mov[m[0]].cirurgica), n0(totMov(T, m[0]))]; }), { x: 152, w: 135 });
       doc.addPage();
-      y = secPDF(doc, '★', 'BANCOS FEITOS POR MÉDICO', 14);
+      y = secPDF(doc, 'B', 'BANCOS FEITOS POR MÉDICO', 14);
       var yB = tabPDF(doc, y, ['Médico', 'Especialidade', 'Bancos'], R.bancos.length ? R.bancos.map(function (b) { return [b.nome, b.esp, b.n]; }) : [['Sem equipas registadas', '', '']], { w: 135 });
       tabPDF(doc, y, ['Sinistralidade', 'Frequência', '%'], SINIS.map(function (s) { return [s[1], n0(T.sinis[s[0]]), pct(num(T.sinis[s[0]]), somaO(T.sinis))]; }), { x: 152, w: 135, fs: 7.5 });
       doc.addPage();
@@ -675,6 +846,8 @@
       tabPDF(doc, y, ['Recebidas — unidade de origem', 'Casos'], lt(T.transfRec), { w: 135, fs: 7.5, foot: ['Total', n0(somaO(T.transfRec))] });
       var yT = tabPDF(doc, y, ['Efectuadas — unidade de destino', 'Casos'], lt(T.transfEf), { x: 152, w: 135, fs: 7.5, foot: ['Total', n0(somaO(T.transfEf))] });
       tabPDF(doc, yT + 4, ['Por especialidade', 'Casos'], lt(T.transfEsp), { x: 152, w: 135, fs: 7.5, foot: ['Total', n0(somaO(T.transfEsp))] });
+      doc.addPage();
+      estudoPDF(doc, R);
       doc.addPage();
       y = secPDF(doc, 7, '20 PRINCIPAIS DIAGNÓSTICOS DOS OBSERVADOS — POR GÉNERO E FAIXA ETÁRIA', 14);
       y = pdfDiagGF(doc, y, lista(T.diag).slice(0, 20), 'Casos', somaO(T.diag));

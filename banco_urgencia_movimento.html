@@ -196,6 +196,17 @@ body.bu-registo main{padding-bottom:96px}
 .bu-diag td.g.m input:not(:placeholder-shown){background:#EAF1FE;border-color:#BCD1F6}
 .bu-diag td.g.f input:not(:placeholder-shown){background:#FDEEF5;border-color:#F4C2D9}
 .bu-cid{width:74px;height:36px;border:1px solid #D5DDE7;border-radius:9px;text-align:center;font:700 13px ui-monospace,Consolas,monospace;color:var(--pri2);background:var(--sur)}
+.bu-estudo{margin:8px 0 22px;padding-top:6px}
+.bu-dest{border-left:4px solid var(--pri)}
+.bu-dest ul{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--ink2)}
+.bu-dest b{color:var(--ink)}
+.bu-est td,.bu-est th{text-align:center;white-space:nowrap}
+.bu-est td:first-child,.bu-est th:first-child{text-align:left}
+.bu-est td:first-child{font-weight:600}
+.bu-est tbody tr:last-child td{border-bottom:0}
+.bu-var{font-weight:700;color:var(--ink2)}
+.bu-var.mau{color:#B91C1C}.bu-var.bom{color:#15803D}
+.bu-rolar{max-height:340px;overflow:auto}
 .bu-r-tit{font:800 20px "Plus Jakarta Sans",Inter,sans-serif;margin:0 0 14px}
 .bu-r-tit small{font:500 13px Inter,sans-serif;color:var(--ink3);margin-left:8px}
 .bu-toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#0F1B2D;color:#fff;padding:11px 18px;border-radius:12px;font-weight:600;font-size:13.5px;transition:.25s;z-index:999;box-shadow:0 12px 30px rgba(0,0,0,.25)}
@@ -265,7 +276,7 @@ body.bu-registo main{padding-bottom:96px}
     </section>
 
     <section class="bu-vista" id="vista-relatorio" hidden>
-      <div class="bu-tit"><div><h1>Relatórios</h1><p>Diário, semanal, mensal, trimestral, semestral e anual — totais, gráficos, diagnósticos por género e faixa etária e bancos por médico.</p></div></div>
+      <div class="bu-tit"><div><h1>Relatórios</h1><p>Diário, semanal, mensal, trimestral, semestral e anual — estudo estatístico, totais, gráficos, diagnósticos por género e faixa etária e bancos por médico.</p></div></div>
       <div class="bu-filtros">
         <input type="hidden" id="bu-r-tipo" value="mes">
         <div class="bu-per" role="tablist" aria-label="Período do relatório"><button type="button" data-per="dia">Diário</button><button type="button" data-per="semana">Semanal</button><button type="button" data-per="mes" class="on">Mensal</button><button type="button" data-per="trimestre">Trimestral</button><button type="button" data-per="semestre">Semestral</button><button type="button" data-per="ano">Anual</button></div>
@@ -286,7 +297,7 @@ body.bu-registo main{padding-bottom:96px}
 <script src="zelo_cid_carregar.js?v=1"></script>
 <script src="zelo_cid_busca.js?v=3"></script>
 <script src="zelo_diag.js?v=1"></script>
-<script src="zelo_bu.js?v=2"></script>
+<script src="zelo_bu.js?v=3"></script>
 <script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-2.5.2.min.js" data-a="lib/jspdf-autotable-3.8.4.min.js"></script>
 <script src="zelo_servicos_menu.js?v=9"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
