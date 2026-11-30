@@ -14,7 +14,7 @@ document.addEventListener('wheel',function(e){var t=e.target;if(num(t)&&document
 document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&!e.defaultPrevented)e.preventDefault();});})();</script>
 
 <script src="zelo_espera.js?v=18"></script>
-<script defer src="zelo_cabecalho.js?v=3"></script>
+<script defer src="zelo_cabecalho.js?v=4"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
 <script>window.ZELO_ITEM='laboratorio_geral';</script>
@@ -403,6 +403,31 @@ body.sel-mode .lab-row, body.sel-mode .pos-row{user-select:text;-webkit-user-sel
 .dash-period input,.dash-period select{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Roboto Mono',monospace;font-size:.82rem;font-weight:500;padding:6px 10px;border-radius:5px;outline:none;}
 .dash-period input:focus,.dash-period select:focus{border-color:var(--accent);}
 
+</style>
+<style id="lab-claro">
+/* ── Laboratório «Claro Clínico» ── */
+html:not([data-zelo-theme="dark"]) body{background:#F7F9FB}
+#sec-registo .pg-hdr{border-bottom:0;padding-bottom:0;margin-bottom:6px}
+#sec-registo .pg-hdr-icon,#sec-registo .pg-badge{display:none}
+#sec-registo .pg-hdr h2{font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:26px;letter-spacing:-.01em}
+#sec-registo .pg-hdr p{font-size:13px;letter-spacing:0;text-transform:none;margin-top:4px}
+#sec-registo .kpi-grid{grid-template-columns:repeat(9,minmax(0,1fr));gap:12px}
+@media(max-width:1600px){#sec-registo .kpi-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:700px){#sec-registo .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#sec-registo .kpi{display:grid;grid-template-columns:42px 1fr;grid-template-areas:"ic val" "ic lab";column-gap:12px;align-items:center;text-align:left;padding:14px;border-radius:14px;border-color:#E6EBF1;box-shadow:0 1px 2px rgba(15,27,45,.04)}
+#sec-registo .kpi:hover{transform:none}
+#sec-registo .kpi-ic{grid-area:ic;width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--ic-bg,#E8F1FB);color:var(--ic,#0B5CAD)}
+#sec-registo .kpi-val{grid-area:val;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:1.6rem;font-weight:800;line-height:1.05}
+#sec-registo .kpi-label{grid-area:lab;font-size:.74rem;text-transform:none;letter-spacing:0;font-weight:500;margin:3px 0 0;color:#4A5A70;font-family:inherit}
+#sec-registo .card{border-radius:14px;border-color:#E6EBF1;box-shadow:0 1px 2px rgba(15,27,45,.04)}
+#sec-registo .card-red{border-color:#FECDCA}
+/* Exames positivos e observações ao lado da tabela */
+.lab-duas{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
+.lab-duas>.lab-lado{position:sticky;top:84px;display:flex;flex-direction:column;gap:0}
+@media(max-width:1200px){.lab-duas{grid-template-columns:minmax(0,1fr)}.lab-duas>.lab-lado{position:static}}
+/* barra de guardar */
+html:not([data-zelo-theme="dark"]) .save-bar{height:60px;background:rgba(255,255,255,.94);border-top:1px solid #E6EBF1;box-shadow:0 -10px 30px -20px rgba(15,27,45,.35)}
+.save-bar .btn-save{background:#0B5CAD !important;border-color:#0B5CAD !important;border-radius:10px !important;height:40px;padding:0 18px !important;font-weight:700}
 </style>
 </head>
 <body>
@@ -4188,6 +4213,29 @@ if (typeof ZeloAutoBackup !== 'undefined') {
   ZeloAutoBackup.montarUI('laboratorio');
   ZeloAutoBackup.iniciar('laboratorio');
 }
+</script>
+<script>
+/* Laboratório: ícones nos indicadores e Exames positivos + Observações ao lado da tabela. */
+(function () {
+  var IC = { total: ['#0B5CAD', '#E8F1FB', '<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>'], bu: ['#DC2626', '#FDECEC', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'],
+    int: ['#0B5CAD', '#E8F1FB', '<path d="M2 18V7"/><path d="M2 14h20v4"/><path d="M22 14v-3a3 3 0 0 0-3-3h-8v6"/><circle cx="6.5" cy="10.5" r="2"/>'], pos: ['#D97706', '#FEF3E2', '<path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17v.5"/>'],
+    hematologia: ['#DB2777', '#FDEBF4', '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11Z"/>'], parasitologia: ['#7C3AED', '#F1EBFE', '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/>'],
+    imunologia: ['#0E9F9A', '#E6F6F5', '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/>'], bioquimica: ['#2563EB', '#EAF1FE', '<path d="M9 3h6M10 3v15a2 2 0 0 0 4 0V3"/><path d="M10 12h4"/>'], outros: ['#64748B', '#EEF2F6', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'] };
+  document.querySelectorAll('#kpi-grid-diario .kpi').forEach(function (k) {
+    var v = k.querySelector('.kpi-val'); if (!v || k.querySelector('.kpi-ic')) return;
+    var c = IC[(v.id || '').replace('kpi-', '')] || IC.outros;
+    var s = document.createElement('span'); s.className = 'kpi-ic'; s.style.setProperty('--ic', c[0]); s.style.setProperty('--ic-bg', c[1]);
+    s.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + c[2] + '</svg>';
+    k.insertBefore(s, k.firstChild);
+  });
+  var ex = document.getElementById('card-exames'), pos = document.getElementById('card-positivos');
+  if (!ex || !pos) return;
+  var obs = document.getElementById('notas-dia'); obs = obs && obs.closest('.card');
+  var duas = document.createElement('div'); duas.className = 'lab-duas';
+  var lado = document.createElement('div'); lado.className = 'lab-lado';
+  ex.parentNode.insertBefore(duas, ex);
+  duas.appendChild(ex); duas.appendChild(lado); lado.appendChild(pos); if (obs) lado.appendChild(obs);
+})();
 </script>
 <script src="zelo_servicos_menu.js?v=8"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>

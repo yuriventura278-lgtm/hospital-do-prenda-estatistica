@@ -4,7 +4,7 @@
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
 <script src="zelo_espera.js?v=18"></script>
-<script defer src="zelo_cabecalho.js?v=3"></script>
+<script defer src="zelo_cabecalho.js?v=4"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
 <script>window.ZELO_ITEM='imagiologia_radiologia_geral';</script>
@@ -819,6 +819,45 @@ html[data-zelo-theme="dark"] #sec-registo .tech-destaque{background:#111A2E;}
 <style id="zelo-sem-setas">/* ZELO: nenhuma caixa de preenchimento com setas (em todo o sistema) */
 input[type=number]{-moz-appearance:textfield !important;appearance:textfield !important}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none !important;appearance:none !important;margin:0 !important;display:none !important}</style>
+<style id="imag-claro">
+/* ── Imagiologia «Claro Clínico» ── */
+html:not([data-zelo-theme="dark"]) body,html:not([data-zelo-theme="dark"]) .main-content{background:#F7F9FB}
+#sec-registo .img-pg-hdr{border-bottom:0;padding-bottom:0;margin-bottom:6px}
+#sec-registo .img-pg-hdr-icon,#sec-registo .img-pg-badge{display:none}
+#sec-registo .img-pg-hdr h2{font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:26px;letter-spacing:-.01em}
+#sec-registo .img-pg-hdr p{font-size:13px;letter-spacing:0;text-transform:none;margin-top:4px}
+#sec-registo .img-reg-actions{margin-bottom:16px}
+/* indicadores: cartão branco, ícone colorido à esquerda, número e rótulo */
+#sec-registo .kpi-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:12px}
+@media(max-width:1600px){#sec-registo .kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:620px){#sec-registo .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#sec-registo .kpi{display:grid;grid-template-columns:42px 1fr;grid-template-areas:"ic val" "ic lab" "ic sub";column-gap:12px;align-items:center;padding:14px 14px;text-align:left;border-radius:14px;border-color:#E6EBF1;box-shadow:0 1px 2px rgba(15,27,45,.04)}
+#sec-registo .kpi::before{display:none}
+#sec-registo .kpi:hover{transform:none}
+#sec-registo .kpi-icon{grid-area:ic;width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0;font-size:20px;background:#E8F1FB;color:#0B5CAD}
+#sec-registo .kpi.cyan .kpi-icon{background:#E6F6F5;color:#0E9F9A}#sec-registo .kpi.purple .kpi-icon{background:#F1EBFE;color:#7C3AED}
+#sec-registo .kpi.red .kpi-icon{background:#FDECEC;color:#DC2626}#sec-registo .kpi.amber .kpi-icon{background:#FEF3E2;color:#D97706}#sec-registo .kpi.green .kpi-icon{background:#E8F7EE;color:#16A34A}
+#sec-registo .kpi-val{grid-area:val;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:1.6rem;font-weight:800;line-height:1.05}
+#sec-registo .kpi-label{grid-area:lab;font-size:.74rem;text-transform:none;letter-spacing:0;font-weight:500;margin:3px 0 0;color:#4A5A70}
+#sec-registo .kpi-sub{grid-area:sub;font-size:.68rem;color:#7A889C}
+/* cartões e tabelas */
+#sec-registo .img-card{border-radius:14px;border-color:#E6EBF1;box-shadow:0 1px 2px rgba(15,27,45,.04)}
+#sec-registo .img-exam-table .num-input{height:36px;border-radius:9px;border-color:#D5DDE7;font-weight:600}
+#sec-registo .img-exam-table thead th{font-size:.68rem}
+/* separadores das modalidades */
+.imag-mod{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 14px}
+.imag-mod-seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:#EEF2F7;border:1px solid #E6EBF1}
+.imag-mod-seg button{border:0;background:transparent;font:inherit;font-weight:600;font-size:13.5px;color:#4A5A70;height:34px;padding:0 15px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.imag-mod-seg button b{font-size:11.5px;padding:1px 7px;border-radius:999px;background:#fff;color:#4A5A70}
+.imag-mod-seg button.on{background:#0B5CAD;color:#fff;font-weight:700}
+.imag-mod-seg button.on b{background:rgba(255,255,255,.22);color:#fff}
+[data-zelo-theme="dark"] .imag-mod-seg{background:var(--surface2,#1D2A36);border-color:var(--border,#2A3947)}
+#sec-registo .imag-escondido{display:none !important}
+/* barra de guardar */
+html:not([data-zelo-theme="dark"]) .save-bar{background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid #E6EBF1;box-shadow:0 -10px 30px -20px rgba(15,27,45,.35)}
+.save-bar .btn-primary{background:#0B5CAD !important;border-color:#0B5CAD !important;border-radius:10px !important;height:40px;padding:0 18px !important;font-weight:700}
+@media print{.imag-mod{display:none}#sec-registo .imag-escondido{display:block !important}}
+</style>
 <script id="zelo-sem-setas-js">/* A roda do rato e as setas do teclado não mudam números sem querer
    (as páginas que usam as setas para andar entre células continuam a funcionar). */
 (function(){if(window.__zeloSemSetas)return;window.__zeloSemSetas=1;
@@ -3476,6 +3515,26 @@ IMG_LS.pronto.then(()=>{
   if (_abrir === 'historico' && typeof showSection === 'function') showSection('historico', null);
   if (_abrir === 'exportar' && typeof showSection === 'function') showSection('exportar', null);
   if (_abrir === 'estatisticas' && typeof showSection === 'function') showSection('estatisticas', null);
+})();
+</script>
+<script>
+/* Imagiologia: TAC, Ecografia, Raio X e Total geral em separadores (uma de cada vez). */
+(function () {
+  var CARTOES = [['card-exames-tac', 'TAC', 'tac-grand-display'], ['card-exames-eco', 'Ecografia', 'eco-grand-display'], ['card-exames-rx', 'Raio X', 'rx-grand-display'], ['card-exames-total', 'Total geral', 'kpi-total']];
+  var primeiro = document.getElementById(CARTOES[0][0]); if (!primeiro) return;
+  var barra = document.createElement('div'); barra.className = 'imag-mod';
+  barra.innerHTML = '<div class="imag-mod-seg" role="tablist" aria-label="Modalidade">' + CARTOES.map(function (c, i) {
+    return '<button type="button" role="tab" data-mod="' + i + '"' + (i ? '' : ' class="on" aria-selected="true"') + '>' + c[1] + ' <b data-tot="' + c[2] + '">0</b></button>'; }).join('') + '</div>';
+  primeiro.parentNode.insertBefore(barra, primeiro);
+  function mostrar(i) {
+    CARTOES.forEach(function (c, k) { var el = document.getElementById(c[0]); if (el) el.classList.toggle('imag-escondido', k !== i); });
+    barra.querySelectorAll('button').forEach(function (b, k) { b.classList.toggle('on', k === i); b.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
+    try { localStorage.setItem('imagModalidade', String(i)); } catch (e) {}
+  }
+  barra.addEventListener('click', function (e) { var b = e.target.closest('[data-mod]'); if (b) mostrar(+b.dataset.mod); });
+  function totais() { barra.querySelectorAll('[data-tot]').forEach(function (b) { var o = document.getElementById(b.dataset.tot); if (o) b.textContent = (o.textContent || '0').trim(); }); }
+  var ini = 0; try { ini = +(localStorage.getItem('imagModalidade') || 0) || 0; } catch (e) {}
+  mostrar(ini); totais(); setInterval(totais, 1000);
 })();
 </script>
 <script src="zelo_servicos_menu.js?v=8"></script>

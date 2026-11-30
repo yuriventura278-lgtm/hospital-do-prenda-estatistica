@@ -268,6 +268,12 @@
   function escurecerTexto(h) {
     var todos = Array.prototype.slice.call(h.querySelectorAll('*'));
     todos.forEach(function (e) {
+      // campos (ex.: a data) pensados para o fundo escuro: texto escuro sobre branco
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) && !e.closest('.zc-id')) {
+        var ci = getComputedStyle(e);
+        if (luminancia(ci.color).l > 0.7) { poe(e, 'color', '#0F1B2D'); poe(e, 'background-color', '#fff'); poe(e, 'border-color', '#D5DDE7'); poe(e, 'color-scheme', 'light'); }
+        return;
+      }
       if (e.closest('.zc-id,#last-saved-status,input,select,textarea,svg')) return;
       var cs = getComputedStyle(e), bg = luminancia(cs.backgroundColor);
       if ((e.tagName === 'BUTTON' || e.tagName === 'A') && (bg.a <= 0.35 || bg.l < 0.35)) {
