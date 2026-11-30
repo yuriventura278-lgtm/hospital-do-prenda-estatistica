@@ -86,6 +86,9 @@
     // caixas neutras (sem cores de turno)
     '.proc-cell input[type=number]{max-width:96px !important;height:40px !important;border:1px solid #D5DDE7 !important;border-radius:10px !important;background:#fff !important;font:700 16px Inter,sans-serif !important;color:#0F1B2D !important;text-align:center;box-shadow:none !important}',
     '.proc-cell input[type=number]:focus{outline:none !important;border-color:#0B5CAD !important;box-shadow:0 0 0 3px #E8F1FB !important}',
+    // bloqueado depois de Guardar: cinzento, sem cursor de escrita (clicar em Editar para alterar)
+    '.proc-cell input[type=number][readonly],.proc-cell input.locked-field{background:#F1F4F8 !important;color:#4A5A70 !important;border-color:#E3E8EF !important;cursor:not-allowed !important;opacity:1 !important}',
+    'html[data-zelo-theme="dark"] .proc-cell input[type=number][readonly]{background:#1A2436 !important;color:#B4C0D0 !important}',
     '.proc-total-val{min-width:58px;height:34px;padding:0 10px;border-radius:9px;background:#E8F1FB;color:#0B4F94 !important;font:800 16px Inter,sans-serif !important;display:inline-flex;align-items:center;justify-content:center}',
     '.proc-total-val.zpc-zero{background:#F3F5F8;color:#9AA6B6 !important}',
     // totais do fim da tabela e notas
