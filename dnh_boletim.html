@@ -170,6 +170,53 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
 body.dnh-tem-barra main{padding-bottom:96px}
 @media (max-width:1000px){#vista-registo.dnh-com-seccoes{display:block}.dnh-seccoes{position:static;max-height:none;margin-bottom:14px}.dnh-seccoes button{display:none}.dnh-seccoes h4{display:none}.dnh-prog{margin-bottom:0}}
 @media print{.dnh-seccoes,.dnh-guardar-barra{display:none}}
+/* ── mesmos critérios do Banco de Urgência ── */
+.dnh-barra-dia{box-shadow:0 10px 22px -18px rgba(15,27,45,.45)}
+.dnh-avn{font-size:12.5px;color:var(--muted)}
+#dnh-avisos-n{font-style:normal;font-weight:700;color:#B45309}#dnh-avisos-n[data-ok="1"]{color:#067647}
+.dnh-rkp{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.dnh-rkp div{padding:5px 12px;border-radius:12px;background:var(--surface2);text-align:center;min-width:84px}
+.dnh-rkp b{display:block;font-size:18px;font-weight:800;line-height:1.2;color:var(--text)}
+.dnh-rkp small{font-size:11px;color:var(--muted);font-weight:600}
+.dnh-rkp .r{background:#FEECEC}.dnh-rkp .r b{color:#B91C1C}.dnh-rkp .v{background:#E9F8EF}.dnh-rkp .v b{color:#15803D}
+[data-zelo-theme="dark"] .dnh-rkp .r{background:#3A1A1A}[data-zelo-theme="dark"] .dnh-rkp .v{background:#123222}
+.dnh-segs{flex:1 1 100%;display:flex;gap:4px}
+.dnh-segs button{flex:1;height:6px;border:0;border-radius:9px;background:#DCE3EC;cursor:pointer;padding:0}
+.dnh-segs button.ok{background:#16A34A}
+#dnh-form .dnh-fsec{padding:0;overflow:hidden}
+#dnh-form .dnh-fsec>header h3::before{display:none !important}
+.dnh-sh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border)}
+.dnh-sh>i{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;background:var(--azul-claro);color:var(--azul);flex:none}
+.dnh-ic{width:18px;height:18px}
+.dnh-fsec.dnh-feita .dnh-sh>i{background:#DCFCE7;color:#15803D}
+.dnh-sht h3{margin:0 !important;font-size:15.5px}
+.dnh-res{margin-left:auto;font-size:12.5px;color:var(--muted);text-align:right}
+.dnh-res b{color:var(--text)}
+.dnh-dob{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+.dnh-dob svg{width:18px;height:18px;transition:transform .2s}
+.dnh-fsec.dobrada .dnh-dob svg{transform:rotate(-90deg)}
+.dnh-fsec.dobrada .dnh-corpo{display:none}
+.dnh-fsec.dobrada .dnh-sh{border-bottom:0;cursor:pointer}
+.dnh-corpo{padding:16px 18px}
+.dnh-aviso{margin-top:12px;background:#FFF7ED;border:1px solid #FDBA74;border-radius:12px;padding:10px 14px;font-size:13px;display:grid;gap:6px}
+.dnh-aviso[hidden]{display:none}
+.dnh-guardar-barra>div{padding-right:92px !important}
+.dnh-pat-add{grid-template-columns:minmax(0,1fr) 140px auto !important}
+@media (max-width:760px){.dnh-pat-add{grid-template-columns:1fr 120px !important}}
+.dnh-aviso>div{display:flex;gap:9px;align-items:flex-start}.dnh-aviso svg{width:17px;height:17px;color:#C2410C;flex:none;margin-top:1px}
+.dnh-aviso b{color:#9A3412}
+.dnh-ir{border:0;background:none;padding:0;color:var(--azul);font:600 13px Inter,sans-serif;text-decoration:underline;cursor:pointer}
+[data-zelo-theme="dark"] .dnh-aviso{background:#2A1C10;border-color:#7C4A1C}
+.dnh-campo input[type=number]::placeholder{color:#B8C3D1}
+.dnh-campo input[type=number]:not(:placeholder-shown){background:var(--azul-claro);border-color:#B9D3F0}
+.dnh-campo.tri{background:color-mix(in srgb,var(--cor) 9%,var(--surface));border-radius:12px;padding:8px 10px}
+.dnh-campo.tri input:not(:placeholder-shown){background:var(--surface);border-color:var(--cor);box-shadow:inset 0 0 0 1px var(--cor)}
+.dnh-lab{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin:12px 0 8px}
+.dnh-atalhos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.dnh-atalhos button{height:32px;padding:0 12px;border-radius:999px;border:1px dashed #9DB8DA;background:#F7FAFE;color:#0B4F94;font:600 12.5px Inter,sans-serif;cursor:pointer}
+.dnh-atalhos button:hover{border-style:solid;background:var(--azul-claro)}
+[data-zelo-theme="dark"] .dnh-atalhos button{background:var(--surface2);color:var(--text)}
+@media (max-width:760px){.dnh-rkp div{min-width:0;flex:1}.dnh-res{display:none}}
 </style>
 </head>
 <body>
@@ -190,11 +237,14 @@ body.dnh-tem-barra main{padding-bottom:96px}
       <button type="button" class="dnh-btn sec ico" id="dnh-ant" aria-label="Dia anterior">‹</button>
       <input type="date" id="dnh-data" aria-label="Data do boletim">
       <button type="button" class="dnh-btn sec ico" id="dnh-seg" aria-label="Dia seguinte">›</button>
+      <span class="dnh-avn">Boletim das 24 horas · <em id="dnh-avisos-n"></em></span>
+      <div class="dnh-rkp" id="dnh-rkp"></div>
+      <div class="dnh-segs" id="dnh-segs" aria-label="Secções preenchidas"></div>
       <div class="dnh-info"><span id="dnh-estado">—</span><span id="dnh-autor"></span></div>
       <button type="button" class="dnh-btn sec" id="dnh-pdf-dia">Boletim em PDF</button>
       <button type="button" class="dnh-btn" id="dnh-guardar">Guardar</button>
     </div>
-    <div id="dnh-avisos"></div>
+    <div id="dnh-avisos" hidden></div>
     <div id="dnh-form"></div>
   </section>
 
@@ -218,51 +268,19 @@ body.dnh-tem-barra main{padding-bottom:96px}
 <script src="zelo_cid_carregar.js?v=1"></script>
 <script src="zelo_cid_busca.js?v=3"></script>
 <script src="zelo_diag.js?v=1"></script>
-<script src="zelo_dnh.js?v=8"></script>
+<script src="zelo_dnh.js?v=9"></script>
 <script>
-/* DNH «Claro Clínico»: secções do boletim (com o que já está preenchido) e barra
-   fixa em baixo com o estado, Boletim em PDF e Guardar (os mesmos botões, movidos). */
+/* DNH: barra fixa em baixo com o estado, Boletim em PDF e Guardar (os mesmos botões, movidos).
+   As secções preenchidas, o resumo e os avisos estão no próprio formulário (zelo_dnh.js). */
 (function () {
-  var vista = document.getElementById('vista-registo'), form = document.getElementById('dnh-form');
-  if (!vista || !form) return;
-  var lado = document.createElement('aside'); lado.className = 'dnh-seccoes'; lado.setAttribute('aria-label', 'Secções do boletim');
-  vista.insertBefore(lado, vista.firstChild); vista.classList.add('dnh-com-seccoes');
-  // barra fixa: estado + Boletim em PDF + Guardar
+  var vista = document.getElementById('vista-registo'); if (!vista) return;
   var barra = document.createElement('div'); barra.className = 'dnh-guardar-barra'; barra.innerHTML = '<div></div>';
   var dentro = barra.firstChild;
   ['.dnh-barra-dia .dnh-info', '#dnh-pdf-dia', '#dnh-guardar'].forEach(function (q) { var e = vista.querySelector(q); if (e) dentro.appendChild(e); });
   document.body.appendChild(barra);
   function mostrarBarra() { var on = !vista.hidden; barra.style.display = on ? '' : 'none'; document.body.classList.toggle('dnh-tem-barra', on); }
   new MutationObserver(mostrarBarra).observe(vista, { attributes: true, attributeFilter: ['hidden'] }); mostrarBarra();
-  function preenchida(sec) {
-    if (sec.querySelector('tbody tr td input[data-pat]')) return true;
-    return Array.prototype.some.call(sec.querySelectorAll('input:not([type=hidden]),textarea'), function (i) {
-      if (i.id === 'dnh-pat-nome' || i.closest('.dnh-pat-add')) return false;
-      // valores que já vêm preenchidos (padrão ou trazidos do dia anterior) não contam
-      if (/^(camas|salas|consultorios|existAnt)$/.test(i.dataset.campo || '')) return false;
-      var v = (i.value || '').trim(); return i.type === 'number' ? (+v > 0) : v !== '' && i.dataset.top !== 'unidade';
-    });
-  }
-  function nomeCurto(t) { return t.replace(/^Total (de )?/, '').replace(/ Distribuídos por /, ' · ').replace(/^Doentes Observados nas Urgências$/, 'Doentes Observados nas Urgências'); }
-  function atualizar() {
-    var secs = form.querySelectorAll('.dnh-sec'); if (!secs.length) return;
-    var feitas = 0, lista = '';
-    Array.prototype.forEach.call(secs, function (sec, i) {
-      var h = sec.querySelector('h3'); if (!h) return;
-      var ok = preenchida(sec); sec.classList.toggle('dnh-feita', ok); if (ok) feitas++;
-      lista += '<button type="button" data-ir="' + sec.id + '" class="' + (ok ? 'feita' : '') + '"><i></i><span>' + nomeCurto((h.firstChild && h.firstChild.textContent || h.textContent).trim()).replace(/[<>&]/g, '') + '</span></button>';
-    });
-    lado.innerHTML = '<h4>Secções do boletim</h4><div class="dnh-prog"><div><span>Preenchido</span><b>' + feitas + ' de ' + secs.length + '</b></div><div class="barra"><i style="width:' + Math.round(feitas / secs.length * 100) + '%"></i></div></div>' + lista;
-  }
-  lado.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-ir]'); if (!b) return;
-    var alvo = document.getElementById(b.dataset.ir); if (!alvo) return;
-    window.scrollTo({ top: alvo.getBoundingClientRect().top + window.scrollY - 140, behavior: 'smooth' });
-  });
-  var t = null; function pedir() { clearTimeout(t); t = setTimeout(atualizar, 120); }
-  form.addEventListener('input', pedir); form.addEventListener('change', pedir);
-  new MutationObserver(pedir).observe(form, { childList: true, subtree: true });
-  atualizar();
+  vista.addEventListener('click', function (e) { var b = e.target.closest('.dnh-segs [data-ir-sec]'); if (!b) return; if (window.ZeloDNH && ZeloDNH.irSec) ZeloDNH.irSec(b.dataset.irSec); });
 })();
 </script>
 <script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-4.2.1.min.js" data-at="nenhum"></script>
