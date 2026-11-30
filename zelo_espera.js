@@ -9,7 +9,7 @@
 // percentagem aparece em números grandes no meio.
 // Tem de ser carregado cedo, no <head>, antes do ecrã de abertura da página.
 // Também carrega zelo_icones.js (emojis → ícones SVG) em todas as páginas.
-// E zelo_graficos.js (gráficos no modelo da Consulta Externa), de forma
+// E zelo_graficos.js (gráficos no estilo Power BI), de forma
 // síncrona, para estar pronto antes de o Chart.js da página ser carregado.
 (function () {
   // Páginas que só querem o ecrã de espera (bancos de dados, inquérito, urgência 24h):
@@ -18,8 +18,8 @@
   var eu = document.currentScript && document.currentScript.src;
   function url(f) { return eu ? eu.replace(/zelo_espera\.js(\?.*)?$/, f) : f; }
   if (!window.__zeloGraficos && !document.querySelector('script[src$="zelo_graficos.js"]')) {
-    if (document.readyState === 'loading') document.write('<script src="' + url('zelo_graficos.js') + '"><\/script>');
-    else { var g = document.createElement('script'); g.src = url('zelo_graficos.js'); document.head.appendChild(g); }
+    if (document.readyState === 'loading') document.write('<script src="' + url('zelo_graficos.js?v=2') + '"><\/script>');
+    else { var g = document.createElement('script'); g.src = url('zelo_graficos.js?v=2'); document.head.appendChild(g); }
   }
   // Histórico de registos (quem registou/editou o quê): carregado já, antes
   // das leituras da página, para saber o "antes" de cada alteração.

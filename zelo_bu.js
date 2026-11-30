@@ -1016,8 +1016,8 @@
     var serie = function (f) { return ordem.map(function (k) { return grupos[k].reduce(function (a, r) { return a + f(r); }, 0); }); };
     var fObs = function (r) { return totTri(r) || totMov(r, 'observados'); };
     var KP = [
-      ['Atendimentos', fObs, '#0B5CAD', false], ['Internamentos', function (r) { return totInt(r, 'internados'); }, '#7C3AED', false],
-      ['Óbitos', function (r) { return totInt(r, 'obitos') || totMov(r, 'falecidos'); }, '#DC2626', true], ['Transf. recebidas', function (r) { return somaO(r.transfRec); }, '#0E9F9A', false],
+      ['Atendimentos', fObs, '#118DFF', false], ['Internamentos', function (r) { return totInt(r, 'internados'); }, '#12239E', false],
+      ['Óbitos', function (r) { return totInt(r, 'obitos') || totMov(r, 'falecidos'); }, '#DC2626', true], ['Transf. recebidas', function (r) { return somaO(r.transfRec); }, '#197278', false],
       ['Transf. efectuadas', function (r) { return somaO(r.transfEf); }, '#D97706', false], ['Sinistralidade', function (r) { return somaO(r.sinis); }, '#EA580C', true]];
     html += '<div class="pb-kpis">' + KP.map(function (k, i) {
       var tot = R.regs.reduce(function (a, r) { return a + k[1](r); }, 0), med = tot / nd;
@@ -1040,7 +1040,7 @@
   function graficosPainel(R, KP, rot, serie) {
     graficos.forEach(function (g) { try { g.destroy(); } catch (e) {} }); graficos = [];
     var C = window.Chart, T = R.T, tinta = cor('--ink2'), linha = cor('--line');
-    C.defaults.font.family = 'Inter, "Segoe UI", Roboto, Arial, sans-serif'; C.defaults.font.size = 11.5; C.defaults.color = tinta;
+    C.defaults.font.family = "'Segoe UI', Inter, Roboto, Arial, sans-serif"; C.defaults.font.size = 11.5; C.defaults.color = tinta;
     // cores com significado (triagem, género): fora do estilo automático dos gráficos do ZELO
     var centro = { id: 'buCentro', afterDraw: function (ch) {
       if (ch.config.type !== 'doughnut') return; var m = ch.getDatasetMeta(0); if (!m || !m.data.length) return;
@@ -1057,58 +1057,58 @@
     } };
     var novo = function (id, cfg) { var c = $(id); if (!c) return; cfg.zeloSemEstilo = true; cfg.plugins = [centro, valores]; var g = new C(c, cfg); if (id === 'pb-sin' && cfg.data.labels[0] === 'Sem casos') g.$semDados = true; graficos.push(g); };
     var eixos = function (horiz, extra) { var g = { grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } }, n = { grid: { display: false }, border: { display: false } }; return Object.assign(horiz ? { x: g, y: n } : { x: n, y: g }, extra || {}); };
-    var base = { responsive: true, maintainAspectRatio: false, animation: { duration: 500 }, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0F1B2D', padding: 10, cornerRadius: 8 } } };
+    var base = { responsive: true, maintainAspectRatio: false, animation: { duration: 500 }, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#fff', titleColor: '#252423', bodyColor: '#605E5C', borderColor: '#C8C6C4', borderWidth: 1, padding: 10, cornerRadius: 2 } } };
     var opts = function (o) { return Object.assign({ layout: { padding: { right: 28, top: 14 } } }, base, o, { plugins: Object.assign({}, base.plugins, o && o.plugins) }); };
     // mini-gráficos dos indicadores
-    KP.forEach(function (k, i) { novo('pb-sp' + i, { type: 'line', data: { labels: rot, datasets: [{ data: serie(k[1]), borderColor: k[2], backgroundColor: k[2] + '22', fill: true, tension: .35, pointRadius: 0, borderWidth: 2 }] }, options: opts({ scales: { x: { display: false }, y: { display: false, beginAtZero: true } }, plugins: { tooltip: { enabled: false } }, animation: false }) }); });
+    KP.forEach(function (k, i) { novo('pb-sp' + i, { type: 'line', data: { labels: rot, datasets: [{ data: serie(k[1]), borderColor: k[2], backgroundColor: k[2] + '22', fill: true, tension: 0, pointRadius: 0, borderWidth: 2 }] }, options: opts({ scales: { x: { display: false }, y: { display: false, beginAtZero: true } }, plugins: { tooltip: { enabled: false } }, animation: false }) }); });
     // linha temporal
     novo('pb-linha', { type: 'line', data: { labels: rot, datasets: [
-      { label: 'Atendimentos', data: serie(KP[0][1]), borderColor: '#0B5CAD', backgroundColor: 'rgba(11,92,173,.12)', fill: true, tension: .35, pointRadius: 3, borderWidth: 2.5 },
-      { label: 'Internamentos', data: serie(KP[1][1]), borderColor: '#7C3AED', tension: .35, pointRadius: 2, borderWidth: 2 },
-      { label: 'Óbitos', data: serie(KP[2][1]), borderColor: '#DC2626', tension: .35, pointRadius: 2, borderWidth: 2 }] },
-      options: opts({ interaction: { mode: 'index', intersect: false }, scales: eixos(false, { y: { beginAtZero: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } } }), plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
+      { label: 'Atendimentos', data: serie(KP[0][1]), borderColor: '#118DFF', backgroundColor: 'rgba(17,141,255,.18)', fill: true, tension: 0, pointRadius: 3, borderWidth: 2.5 },
+      { label: 'Internamentos', data: serie(KP[1][1]), borderColor: '#12239E', tension: 0, pointRadius: 2, borderWidth: 2 },
+      { label: 'Óbitos', data: serie(KP[2][1]), borderColor: '#DC2626', tension: 0, pointRadius: 2, borderWidth: 2 }] },
+      options: opts({ interaction: { mode: 'index', intersect: false }, scales: eixos(false, { y: { beginAtZero: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } } }), plugins: { legend: { display: true, position: 'top', align: 'start', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
     // triagem
     novo('pb-tri', { type: 'doughnut', data: { labels: CORES.map(function (c) { return c[1]; }), datasets: [{ data: CORES.map(function (c) { return totTriCor(T, c[0]); }), backgroundColor: CORES.map(function (c) { return c[2]; }), borderColor: cor('--sur') || '#fff', borderWidth: 2 }] },
       options: opts({ cutout: '62%', plugins: { legend: { display: true, position: 'right', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
     // especialidades
-    novo('pb-esp', { type: 'bar', data: { labels: ESP_TRI.map(function (e) { return e[1]; }), datasets: [{ data: ESP_TRI.map(function (e) { return totTriEsp(T, e[0]); }), backgroundColor: '#0B5CAD', borderRadius: 6, maxBarThickness: 22 }] }, options: opts({ indexAxis: 'y', scales: eixos(true) }) });
+    novo('pb-esp', { type: 'bar', data: { labels: ESP_TRI.map(function (e) { return e[1]; }), datasets: [{ data: ESP_TRI.map(function (e) { return totTriEsp(T, e[0]); }), backgroundColor: '#118DFF', borderRadius: 0, maxBarThickness: 22 }] }, options: opts({ indexAxis: 'y', scales: eixos(true) }) });
     novo('pb-mort', { type: 'bar', data: { labels: ESP_INT.map(function (e) { return e[1]; }), datasets: [
-      { label: 'Óbitos', data: ESP_INT.map(function (e) { return num(T.intern.obitos[e[0]]); }), backgroundColor: '#DC2626', borderRadius: 6, maxBarThickness: 26, yAxisID: 'y' },
+      { label: 'Óbitos', data: ESP_INT.map(function (e) { return num(T.intern.obitos[e[0]]); }), backgroundColor: '#DC2626', borderRadius: 0, maxBarThickness: 26, yAxisID: 'y' },
       { type: 'line', label: 'Mortalidade (%)', data: ESP_INT.map(function (e) { var o = totTriEsp(T, e[0]); return o ? Math.round(num(T.intern.obitos[e[0]]) / o * 1000) / 10 : 0; }), borderColor: '#0F1B2D', pointBackgroundColor: '#0F1B2D', pointRadius: 3, borderWidth: 1.5, yAxisID: 'y2' }] },
-      options: opts({ scales: { x: { grid: { display: false }, border: { display: false }, ticks: { autoSkip: false, maxRotation: 40 } }, y: { beginAtZero: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } }, y2: { position: 'right', beginAtZero: true, grid: { display: false }, border: { display: false }, ticks: { callback: function (v) { return v + '%'; } } } }, plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
+      options: opts({ scales: { x: { grid: { display: false }, border: { display: false }, ticks: { autoSkip: false, maxRotation: 40 } }, y: { beginAtZero: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } }, y2: { position: 'right', beginAtZero: true, grid: { display: false }, border: { display: false }, ticks: { callback: function (v) { return v + '%'; } } } }, plugins: { legend: { display: true, position: 'top', align: 'start', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
     novo('pb-mov', { type: 'bar', data: { labels: MOV.map(function (m) { return m[1].replace('Transferidos para ', 'Transf. ').replace('Vindos de outros hospitais', 'Vindos de outros hosp.'); }), datasets: [
-      { label: 'Médica', data: MOV.map(function (m) { return num(T.mov[m[0]].medica); }), backgroundColor: '#0B5CAD', borderRadius: 4, maxBarThickness: 18 },
-      { label: 'Cirúrgica', data: MOV.map(function (m) { return num(T.mov[m[0]].cirurgica); }), backgroundColor: '#0E9F9A', borderRadius: 4, maxBarThickness: 18 }] },
-      options: opts({ indexAxis: 'y', scales: { x: { stacked: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } }, y: { stacked: true, grid: { display: false }, border: { display: false } } }, plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
+      { label: 'Médica', data: MOV.map(function (m) { return num(T.mov[m[0]].medica); }), backgroundColor: '#118DFF', borderRadius: 0, maxBarThickness: 18 },
+      { label: 'Cirúrgica', data: MOV.map(function (m) { return num(T.mov[m[0]].cirurgica); }), backgroundColor: '#197278', borderRadius: 0, maxBarThickness: 18 }] },
+      options: opts({ indexAxis: 'y', scales: { x: { stacked: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } }, y: { stacked: true, grid: { display: false }, border: { display: false } } }, plugins: { legend: { display: true, position: 'top', align: 'start', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
     // diagnósticos
     var ld = lista(T.diag).slice(0, 10);
     novo('pb-diag', { type: 'bar', data: { labels: ld.map(function (x) { return (x.cid ? x.cid + ' · ' : '') + (x.nome.length > 34 ? x.nome.slice(0, 33) + '…' : x.nome); }), datasets: [
-      { label: 'Homens', data: ld.map(function (x) { return sexoD(x, 'm'); }), backgroundColor: '#2563EB', borderRadius: 4, maxBarThickness: 20 },
-      { label: 'Mulheres', data: ld.map(function (x) { return sexoD(x, 'f'); }), backgroundColor: '#DB2777', borderRadius: 4, maxBarThickness: 20 },
-      { label: 'Sem género', data: ld.map(function (x) { return Math.max(0, x.n - sexoD(x, 'm') - sexoD(x, 'f')); }), backgroundColor: '#94A3B8', borderRadius: 4, maxBarThickness: 20 }] },
-      options: opts({ indexAxis: 'y', scales: { x: { stacked: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } }, y: { stacked: true, grid: { display: false }, border: { display: false } } }, plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
+      { label: 'Homens', data: ld.map(function (x) { return sexoD(x, 'm'); }), backgroundColor: '#118DFF', borderRadius: 0, maxBarThickness: 20 },
+      { label: 'Mulheres', data: ld.map(function (x) { return sexoD(x, 'f'); }), backgroundColor: '#E044A7', borderRadius: 0, maxBarThickness: 20 },
+      { label: 'Sem género', data: ld.map(function (x) { return Math.max(0, x.n - sexoD(x, 'm') - sexoD(x, 'f')); }), backgroundColor: '#94A3B8', borderRadius: 0, maxBarThickness: 20 }] },
+      options: opts({ indexAxis: 'y', scales: { x: { stacked: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } }, y: { stacked: true, grid: { display: false }, border: { display: false } } }, plugins: { legend: { display: true, position: 'top', align: 'start', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
     var todos = lista(T.diag);
     var fxM = FX.map(function (f, i) { return -todos.reduce(function (a, x) { return a + num(x.g['m' + i]); }, 0); }), fxF = FX.map(function (f, i) { return todos.reduce(function (a, x) { return a + num(x.g['f' + i]); }, 0); });
     novo('pb-pir', { type: 'bar', data: { labels: FX.slice().map(function (f) { return f + ' anos'; }), datasets: [
-      { label: 'Homens', data: fxM, backgroundColor: '#2563EB', borderRadius: 4, maxBarThickness: 30 }, { label: 'Mulheres', data: fxF, backgroundColor: '#DB2777', borderRadius: 4, maxBarThickness: 30 }] },
+      { label: 'Homens', data: fxM, backgroundColor: '#118DFF', borderRadius: 0, maxBarThickness: 30 }, { label: 'Mulheres', data: fxF, backgroundColor: '#E044A7', borderRadius: 0, maxBarThickness: 30 }] },
       options: opts({ indexAxis: 'y', scales: { x: { stacked: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0, callback: function (v) { return Math.abs(v); } } }, y: { stacked: true, reverse: true, grid: { display: false }, border: { display: false } } },
-        plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + Math.abs(c.raw); } } } } }) });
+        plugins: { legend: { display: true, position: 'top', align: 'start', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + Math.abs(c.raw); } } } } }) });
     // sinistralidade
     var ls = SINIS.map(function (x) { return [x[1], num(T.sinis[x[0]])]; }).filter(function (x) { return x[1]; }).sort(function (a, b) { return b[1] - a[1]; });
-    var PAL = ['#EA580C', '#F59E0B', '#0B5CAD', '#0E9F9A', '#7C3AED', '#DB2777', '#64748B'];
+    var PAL = ['#EA580C', '#F59E0B', '#118DFF', '#197278', '#12239E', '#E044A7', '#64748B'];
     var top6 = ls.slice(0, 6), outros = ls.slice(6).reduce(function (a, x) { return a + x[1]; }, 0); if (outros) top6.push(['Outros', outros]);
     novo('pb-sin', { type: 'doughnut', data: { labels: top6.length ? top6.map(function (x) { return x[0]; }) : ['Sem casos'], datasets: [{ data: top6.length ? top6.map(function (x) { return x[1]; }) : [1], backgroundColor: top6.length ? PAL : ['#E2E8F0'], borderColor: cor('--sur') || '#fff', borderWidth: 2 }] },
       options: opts({ cutout: '58%', plugins: { legend: { display: true, position: 'right', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } }, tooltip: { enabled: !!top6.length } } }) });
     var lh = lista(T.transfRec).filter(function (x) { return x.n; }).slice(0, 8);
-    novo('pb-hosp', { type: 'bar', data: { labels: lh.map(function (x) { return x.nome.length > 26 ? x.nome.slice(0, 25) + '…' : x.nome; }), datasets: [{ data: lh.map(function (x) { return x.n; }), backgroundColor: '#0E9F9A', borderRadius: 6, maxBarThickness: 20 }] }, options: opts({ indexAxis: 'y', scales: eixos(true) }) });
+    novo('pb-hosp', { type: 'bar', data: { labels: lh.map(function (x) { return x.nome.length > 26 ? x.nome.slice(0, 25) + '…' : x.nome; }), datasets: [{ data: lh.map(function (x) { return x.n; }), backgroundColor: '#197278', borderRadius: 0, maxBarThickness: 20 }] }, options: opts({ indexAxis: 'y', scales: eixos(true) }) });
     var lb = R.bancos.slice(0, 10);
-    novo('pb-med', { type: 'bar', data: { labels: lb.map(function (b) { return b.nome; }), datasets: [{ data: lb.map(function (b) { return b.n; }), backgroundColor: '#0B5CAD', borderRadius: 6, maxBarThickness: 20 }] }, options: opts({ indexAxis: 'y', scales: eixos(true), plugins: { tooltip: { callbacks: { afterLabel: function (c) { return lb[c.dataIndex].esp; } } } } }) });
+    novo('pb-med', { type: 'bar', data: { labels: lb.map(function (b) { return b.nome; }), datasets: [{ data: lb.map(function (b) { return b.n; }), backgroundColor: '#118DFF', borderRadius: 0, maxBarThickness: 20 }] }, options: opts({ indexAxis: 'y', scales: eixos(true), plugins: { tooltip: { callbacks: { afterLabel: function (c) { return lb[c.dataIndex].esp; } } } } }) });
     var lo = lista(T.diagObitos).slice(0, 10);
     novo('pb-dob', { type: 'bar', data: { labels: lo.map(function (x) { return (x.cid ? x.cid + ' · ' : '') + x.nome; }), datasets: [
-      { label: 'Homens', data: lo.map(function (x) { return sexoD(x, 'm'); }), backgroundColor: '#2563EB', borderRadius: 4, maxBarThickness: 26 },
-      { label: 'Mulheres', data: lo.map(function (x) { return sexoD(x, 'f'); }), backgroundColor: '#DB2777', borderRadius: 4, maxBarThickness: 26 },
-      { label: 'Sem género', data: lo.map(function (x) { return Math.max(0, x.n - sexoD(x, 'm') - sexoD(x, 'f')); }), backgroundColor: '#94A3B8', borderRadius: 4, maxBarThickness: 26 }] },
-      options: opts({ scales: { x: { stacked: true, grid: { display: false }, border: { display: false } }, y: { stacked: true, beginAtZero: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } } }, plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
+      { label: 'Homens', data: lo.map(function (x) { return sexoD(x, 'm'); }), backgroundColor: '#118DFF', borderRadius: 0, maxBarThickness: 26 },
+      { label: 'Mulheres', data: lo.map(function (x) { return sexoD(x, 'f'); }), backgroundColor: '#E044A7', borderRadius: 0, maxBarThickness: 26 },
+      { label: 'Sem género', data: lo.map(function (x) { return Math.max(0, x.n - sexoD(x, 'm') - sexoD(x, 'f')); }), backgroundColor: '#94A3B8', borderRadius: 0, maxBarThickness: 26 }] },
+      options: opts({ scales: { x: { stacked: true, grid: { display: false }, border: { display: false } }, y: { stacked: true, beginAtZero: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } } }, plugins: { legend: { display: true, position: 'top', align: 'start', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
   }
 
   // ═════════════ Navegação e arranque ═════════════
