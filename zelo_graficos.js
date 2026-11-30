@@ -1,8 +1,9 @@
-// ── ZELO — Gráficos no modelo da Consulta Externa ──
-// Todos os gráficos Chart.js do sistema passam a ter o aspeto dos gráficos
-// do painel da Consulta Externa (a referência): colunas arredondadas com o
-// valor por cima e sem grelha, anel (donut) com o total ao centro, a mesma
-// paleta de cores, letra Inter e legenda com pontos redondos.
+// ── ZELO — Gráficos no estilo Power BI ──
+// Todos os gráficos Chart.js do sistema têm o aspeto dos visuais do Power BI:
+// paleta do tema padrão do Power BI, letra Segoe UI, legenda em cima à
+// esquerda, colunas de cantos retos com o valor por cima, grelha fina
+// tracejada só no eixo dos valores, anel (donut) com o total ao centro e
+// caixa de detalhe branca com contorno.
 // Os dados, os tipos de gráfico e o que cada página faz com eles (atualizar,
 // exportar para PDF, destruir) não mudam: só o aspeto.
 // Carregado de forma síncrona por zelo_espera.js, antes de o Chart.js da
@@ -11,9 +12,10 @@
   if (window.__zeloGraficos) return;
   window.__zeloGraficos = true;
 
-  var CORES = ['#4e79c7', '#d64550', '#2fa66a', '#8a5fc9', '#e0973a', '#3aa0c9', '#8a9a4b', '#c0587e'];
-  var TEXTO = '#152238', SUAVE = '#647184', GRELHA = 'rgba(100,113,132,.12)';
-  var FONTE = "Inter, 'Segoe UI', Arial, sans-serif";
+  // tema padrão do Power BI
+  var CORES = ['#118DFF', '#12239E', '#E66C37', '#6B007B', '#E044A7', '#744EC2', '#D9B300', '#D64550', '#197278', '#1AAB40'];
+  var TEXTO = '#252423', SUAVE = '#605E5C', GRELHA = 'rgba(0,0,0,.09)';
+  var FONTE = "'Segoe UI', 'Segoe UI Web (West European)', Inter, -apple-system, Roboto, Arial, sans-serif";
   window.ZELO_CORES_GRAFICO = CORES;
 
   function hexRgba(hex, a) {
@@ -49,12 +51,11 @@
         ds.pointBackgroundColor = c;
         ds.pointBorderColor = '#ffffff';
         ds.pointBorderWidth = 1.5;
-        if (ds.pointRadius == null || ds.pointRadius > 0) ds.pointRadius = 3;
+        if (ds.pointRadius == null || ds.pointRadius > 0) ds.pointRadius = 2.5;
         ds.pointHoverRadius = 5;
-        ds.borderWidth = 2.5;
-        if (ds.tension == null) ds.tension = 0.35;
-        ds.cubicInterpolationMode = 'monotone';
-        ds.backgroundColor = ds.fill ? hexRgba(c, 0.12) : c;
+        ds.borderWidth = 2;
+        if (ds.tension == null) ds.tension = 0;
+        ds.backgroundColor = ds.fill ? hexRgba(c, 0.18) : c;
       } else {
         // Barras: uma cor por série (como as colunas da Consulta Externa).
         var cor = CORES[i % CORES.length];
@@ -62,9 +63,10 @@
         ds.hoverBackgroundColor = hexRgba(cor, 0.85);
         ds.borderWidth = 0;
         ds.borderColor = cor;
-        ds.borderRadius = 6;
+        ds.borderRadius = 0;
         ds.borderSkipped = false;
-        if (ds.maxBarThickness == null) ds.maxBarThickness = 46;
+        if (ds.maxBarThickness == null) ds.maxBarThickness = 42;
+        if (ds.categoryPercentage == null) ds.categoryPercentage = 0.72;
       }
     });
 
@@ -72,20 +74,22 @@
     var leg = obj(plugins, 'legend');
     var lab = obj(leg, 'labels');
     lab.usePointStyle = true; lab.pointStyle = 'circle'; lab.boxWidth = 8; lab.boxHeight = 8;
-    lab.padding = 14; lab.color = SUAVE;
-    lab.font = { family: FONTE, size: 11, weight: '600' };
+    lab.padding = 12; lab.color = SUAVE;
+    lab.font = { family: FONTE, size: 11, weight: '400' };
     if (leg.display === undefined && !circular && sets.length < 2) leg.display = false;
-    if (!leg.position) leg.position = 'bottom';
+    // Power BI: legenda em cima, à esquerda (no anel, à direita)
+    if (!leg.position) leg.position = circular ? 'right' : 'top';
+    if (!leg.align) leg.align = circular ? 'center' : 'start';
     var tip = obj(plugins, 'tooltip');
-    tip.backgroundColor = TEXTO; tip.titleColor = '#ffffff'; tip.bodyColor = '#E2E8F0';
-    tip.cornerRadius = 8; tip.padding = 10; tip.boxPadding = 4; tip.usePointStyle = true;
-    tip.titleFont = { family: FONTE, weight: '700', size: 12 };
+    tip.backgroundColor = '#ffffff'; tip.titleColor = TEXTO; tip.bodyColor = SUAVE; tip.borderColor = '#C8C6C4'; tip.borderWidth = 1;
+    tip.cornerRadius = 2; tip.padding = 10; tip.boxPadding = 4; tip.usePointStyle = true;
+    tip.titleFont = { family: FONTE, weight: '600', size: 12 };
     tip.bodyFont = { family: FONTE, size: 12 };
     var tit = plugins.title;
-    if (tit && typeof tit === 'object') { tit.color = TEXTO; tit.font = { family: FONTE, size: 13, weight: '700' }; }
+    if (tit && typeof tit === 'object') { tit.color = TEXTO; tit.align = tit.align || 'start'; tit.font = { family: FONTE, size: 14, weight: '600' }; }
 
     if (circular) {
-      if (tipo === 'doughnut' || tipo === 'pie') opt.cutout = '62%';
+      if (tipo === 'doughnut' || tipo === 'pie') opt.cutout = '58%';
       if (tipo === 'pie') cfg.type = 'doughnut';
       delete opt.scales;
     } else {
@@ -134,7 +138,7 @@
         if (r > 22) {
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillStyle = TEXTO;
-          ctx.font = '800 ' + Math.max(14, Math.min(30, r * 0.46)) + 'px ' + FONTE;
+          ctx.font = '600 ' + Math.max(14, Math.min(30, r * 0.46)) + 'px ' + FONTE;
           ctx.fillText((Math.round(total * 10) / 10).toLocaleString('pt-PT'), arc.x, arc.y - r * 0.1);
           ctx.fillStyle = SUAVE;
           ctx.font = '600 ' + Math.max(9, Math.min(12, r * 0.2)) + 'px ' + FONTE;
@@ -155,7 +159,7 @@
             var larg = horizontal ? bar.height : bar.width;
             if (!larg || larg < 12) return;
             ctx.fillStyle = TEXTO;
-            ctx.font = '700 ' + (larg < 22 ? 9 : 11) + 'px ' + FONTE;
+            ctx.font = '400 ' + (larg < 22 ? 9 : 11) + 'px ' + FONTE;
             var txt = (Math.round(v * 10) / 10).toLocaleString('pt-PT');
             if (horizontal) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, bar.x + 5, bar.y); }
             else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(txt, bar.x, bar.y - 4); }
