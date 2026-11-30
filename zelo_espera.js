@@ -78,6 +78,10 @@
   var css = [
     // o ecrã de abertura de cada página fica por baixo do nosso (a página continua a controlá-lo)
     'html:not(.zelo-espera-off) #splash{visibility:hidden !important;}',
+    'html.ze-sem-splash:not(.ze-splash-clique) #splash{opacity:0 !important;pointer-events:none !important;transition:none !important;animation:none !important;}',
+    '.ze-barra-topo{position:fixed;left:0;right:0;top:0;height:3px;z-index:2147483000;visibility:visible !important;overflow:hidden;background:rgba(11,92,173,.15)}',
+    '.ze-barra-topo i{position:absolute;top:0;bottom:0;width:35%;background:#0B5CAD;border-radius:3px;animation:zeBarra 1.1s ease-in-out infinite}',
+    '@keyframes zeBarra{0%{left:-35%}100%{left:100%}}',
     '.ze-camada{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;visibility:visible !important;',
     '  font-family:Inter,"Segoe UI",Arial,sans-serif;transition:opacity .35s ease;opacity:1;-webkit-font-smoothing:antialiased;}',
     '.ze-camada.ze-sai{opacity:0;pointer-events:none;}',
@@ -528,8 +532,24 @@
     if (jaVisto && parseFloat(cs.opacity) < 0.5) return true;
     return false;
   }
+  // Navegação sem ecrãs de espera (a pedido): a página aparece logo e vai-se
+  // preenchendo; o ecrã de abertura da própria página não se vê, a não ser
+  // que peça um clique (ex.: mensagem de boas-vindas com «Começar»).
+  function aberturaSemEspera(sp) {
+    var html = document.documentElement;
+    html.classList.add('ze-sem-splash', 'zelo-espera-off');
+    if (html.style.visibility === 'hidden') barraTopo();
+    var inicio = Date.now();
+    var iv = setInterval(function () {
+      var s = document.getElementById('splash');
+      if (!s || !s.isConnected || Date.now() - inicio > 15000) { clearInterval(iv); return; }
+      var pede = Array.prototype.some.call(s.querySelectorAll('button,a[href],input,[onclick]'), function (b) { return b.getClientRects().length > 0 && getComputedStyle(b).visibility !== 'hidden'; });
+      if (pede) { clearInterval(iv); s.classList.add('ze-splash-msg'); html.classList.add('ze-splash-clique'); }
+    }, 150);
+  }
   function iniciarAbertura(sp) {
     if (abertura || window.ZELO_ESPERA_MODO === 'entrada' || noIframe) return;
+    if (window.ZELO_ESPERA_PAGINA !== 'ecra') return aberturaSemEspera(sp);
     // Só a informação de carregar a página: sem percentagem nem textos
     // próprios de cada página.
     abertura = ecra({ indeterminado: true, mensagem: 'A carregar a página…', detalhe: 'Aguarde um momento.' });
@@ -577,6 +597,8 @@
     var u; try { u = new URL(href, location.href); } catch (x) { return; }
     if (u.origin !== location.origin || !/\.html?$|\/$/.test(u.pathname)) return;
     if (u.pathname === location.pathname && u.search === location.search) return;
+    // sem ecrã «A carregar a página…» ao mudar de página (navegação imediata)
+    if (window.ZELO_ESPERA_PAGINA !== 'ecra') return;
     setTimeout(function () {
       if (e.defaultPrevented || navEcra || noIframe) return;
       navEcra = ecra({ indeterminado: true, mensagem: 'A carregar a página…', detalhe: 'Aguarde um momento.' });
@@ -587,7 +609,20 @@
   });
   // Páginas sem #splash que ficam escondidas até a sessão ser confirmada:
   // o ecrã de espera fica até a página aparecer (no máximo 25 s).
+  // Sem ecrã inteiro: só uma barra fina no topo, e só se a página demorar.
+  function barraTopo() {
+    var html = document.documentElement, b = null, t0 = Date.now();
+    var iv = setInterval(function () {
+      var escondida = html.style.visibility === 'hidden';
+      if (!escondida || Date.now() - t0 > 25000) { clearInterval(iv); if (b) b.remove(); return; }
+      if (!b && Date.now() - t0 > 600) {
+        b = document.createElement('div'); b.className = 'ze-barra-topo';
+        b.innerHTML = '<i></i>'; (document.body || html).appendChild(b);
+      }
+    }, 100);
+  }
   function esperarPaginaVisivel() {
+    if (window.ZELO_ESPERA_PAGINA !== 'ecra') return barraTopo();
     if (abertura) return;
     abertura = ecra({ indeterminado: true, mensagem: 'A carregar a página…', detalhe: 'Aguarde um momento.' });
     var inicio = Date.now();
@@ -610,7 +645,7 @@
     obs.observe(document.documentElement, { childList: true, subtree: true });
     document.addEventListener('DOMContentLoaded', function () {
       obs.disconnect();
-      if (!procurarSplash() && window.ZELO_ESPERA_SO_ECRA && !noIframe && document.documentElement.style.visibility === 'hidden') esperarPaginaVisivel();
+      if (!procurarSplash() && !noIframe && document.documentElement.style.visibility === 'hidden') { if (window.ZELO_ESPERA_SO_ECRA) esperarPaginaVisivel(); else barraTopo(); }
       if (!procurarSplash() && !navigator.onLine) setTimeout(semInternet, 800);
     });
   }

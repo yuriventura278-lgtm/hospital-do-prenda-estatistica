@@ -14,11 +14,11 @@
 // • Nunca guarda pedidos de autenticação nem da base de dados do Firebase —
 //   os dados vivem no aparelho (localStorage/IndexedDB) e a fila de
 //   sincronização (zelo_sync.js) envia-os quando a rede voltar.
-const VERSAO = 'v89';
+const VERSAO = 'v90';
 // Nome fixo a partir de agora: com os scripts versionados (?v=…) e as páginas
 // revalidadas em fundo, não é preciso apagar a cache inteira a cada versão
 // (isso obrigava a descarregar tudo de novo numa rede lenta).
-const SHELL_CACHE = 'zelo-shell-v101';
+const SHELL_CACHE = 'zelo-shell-v102';
 const SDK_CACHE = 'zelo-sdk-v3';
 const NETWORK_TIMEOUT_MS = 3000;
 const NAV_TIMEOUT_MS = 2500;
@@ -128,6 +128,20 @@ self.addEventListener('fetch', (event) => {
         cache.put(req, inteira.clone()); if (url.search) cache.put(url.origin + url.pathname, inteira.clone());
         return inteira;
       });
+      // Navegação imediata: a página já guardada neste computador abre logo;
+      // a versão do servidor chega em segundo plano e, se for diferente, a
+      // página é avisada (como antes). Sem cópia guardada, vem da rede.
+      if (cached && req.mode === 'navigate') {
+        const antigaTxt = cached.clone().text().catch(() => '');
+        pedidoDeRede.then(async (res) => {
+          const antiga = await antigaTxt, nova = await res.clone().text().catch(() => antiga);
+          if (res.ok && nova !== antiga) {
+            const cl = await self.clients.matchAll({ type: 'window' });
+            cl.forEach((c) => { try { c.postMessage({ tipo: 'zelo-versao-nova', url: req.url }); } catch (x) {} });
+          }
+        }).catch(() => {});
+        return cached;
+      }
       // Páginas: espera mais em rede lenta (3G) antes de mostrar a cópia guardada.
       const limite = req.mode === 'navigate' ? NAV_TIMEOUT_MS : NETWORK_TIMEOUT_MS;
       try {
