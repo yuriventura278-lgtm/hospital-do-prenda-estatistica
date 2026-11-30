@@ -334,6 +334,25 @@
   @media (max-width:700px){ .b2-reqc{display:none} .b2-rod{gap:8px} .b2-sec{padding:8px 10px 10px} }
   #b2-idade::-webkit-outer-spin-button,#b2-idade::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
   #b2-idade{-moz-appearance:textfield}
+  /* ── «Claro Clínico»: faixa clara com a hora e a data; indicadores em cartões brancos ── */
+  html:not([data-zelo-theme="dark"]){--bx-accent:#0B5CAD;--bx-tint:#E8F1FB;--bx-ring:#B7D3EF}
+  html:not([data-zelo-theme="dark"]) .b3-faixa{background:transparent;color:#0F1B2D;box-shadow:none;padding:0;border-radius:0;gap:12px}
+  html:not([data-zelo-theme="dark"]) .b3-faixa .d{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%}
+  html:not([data-zelo-theme="dark"]) .b3-faixa .d small{opacity:1;color:#0B5CAD;background:#E8F1FB;border-radius:999px;padding:7px 12px;letter-spacing:.06em}
+  html:not([data-zelo-theme="dark"]) .b3-faixa .d b{margin:0;font-size:1rem;color:#0B5CAD;background:#E8F1FB;border-radius:999px;padding:5px 12px}
+  html:not([data-zelo-theme="dark"]) .b3-faixa .d span{opacity:1;color:#4A5A70;font-size:.95rem}
+  html:not([data-zelo-theme="dark"]) .b3-nums{width:100%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px}
+  @media(max-width:1300px){html:not([data-zelo-theme="dark"]) .b3-nums{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @media(max-width:620px){html:not([data-zelo-theme="dark"]) .b3-nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  html:not([data-zelo-theme="dark"]) .b3-num{align-items:flex-start;background:#fff;border:1px solid #E6EBF1;border-left:1px solid #E6EBF1;border-radius:14px;padding:14px 16px;min-width:0;box-shadow:0 1px 2px rgba(15,27,45,.04)}
+  html:not([data-zelo-theme="dark"]) .b3-num:first-child{border-left:1px solid #E6EBF1}
+  html:not([data-zelo-theme="dark"]) .b3-num b{font:800 1.6rem "Plus Jakarta Sans",Inter,sans-serif;color:#0F1B2D}
+  html:not([data-zelo-theme="dark"]) .b3-num span{opacity:1;color:#4A5A70;font:500 .8rem Inter,"Segoe UI",Arial,sans-serif;letter-spacing:0;text-transform:none;margin-top:3px}
+  html:not([data-zelo-theme="dark"]) .b3-num.u b{color:#DC2626}html:not([data-zelo-theme="dark"]) .b3-num.e b{color:#0E9F9A}html:not([data-zelo-theme="dark"]) .b3-num.m b{color:#2563EB}html:not([data-zelo-theme="dark"]) .b3-num.f b{color:#DB2777}html:not([data-zelo-theme="dark"]) .b3-num.s b{color:#D97706}html:not([data-zelo-theme="dark"]) .b3-num.v b{color:#7C3AED}
+  html:not([data-zelo-theme="dark"]) .b3-btn.p{background:#0B5CAD;border-color:#0B5CAD;color:#fff;border-radius:10px}
+  html:not([data-zelo-theme="dark"]) .b3-btn{border-radius:10px}
+  html:not([data-zelo-theme="dark"]) .b3-card{border-radius:14px;border-color:#E6EBF1}
+
 `;
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

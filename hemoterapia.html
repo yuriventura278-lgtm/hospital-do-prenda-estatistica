@@ -4,7 +4,7 @@
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
 <script src="zelo_espera.js?v=18"></script>
-<script defer src="zelo_cabecalho.js?v=3"></script>
+<script defer src="zelo_cabecalho.js?v=4"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
 <script>window.ZELO_ITEM='hemoterapia';</script>
@@ -375,6 +375,32 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 function num(e){return e&&e.tagName==='INPUT'&&e.type==='number';}
 document.addEventListener('wheel',function(e){var t=e.target;if(num(t)&&document.activeElement===t)t.blur();},{passive:true});
 document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&!e.defaultPrevented)e.preventDefault();});})();</script>
+<style id="hemo-claro">
+/* ── Hemoterapia «Claro Clínico» ── */
+html:not([data-zelo-theme="dark"]) body{background:#F7F9FB}
+#sec-registo .pg-hdr{border-bottom:0;padding-bottom:0;margin-bottom:14px}
+#sec-registo .pg-hdr-icon{display:none}
+#sec-registo .pg-hdr h2{font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:26px;font-weight:800;letter-spacing:-.01em}
+#sec-registo .pg-hdr p{font-size:13px;letter-spacing:0;text-transform:none;margin-top:4px}
+/* os mesmos números já estão nos indicadores por baixo */
+#sec-registo .spec-totals{display:none}
+#sec-registo .kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:700px){#sec-registo .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#sec-registo .kpi{display:grid;grid-template-columns:42px 1fr;grid-template-areas:"ic val" "ic lab" "ic sub";column-gap:12px;align-items:center;text-align:left;padding:14px 16px;border-radius:14px;border-color:#E6EBF1;box-shadow:0 1px 2px rgba(15,27,45,.04)}
+#sec-registo .kpi:hover{transform:none}
+#sec-registo .kpi-icon{grid-area:ic;width:42px;height:42px;border-radius:12px;margin:0}
+#sec-registo .kpi-val{grid-area:val;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:1.6rem;font-weight:800;line-height:1.05;color:#0F1B2D}
+#sec-registo .kpi-lbl{grid-area:lab;font-size:.76rem;text-transform:none;letter-spacing:0;font-weight:500;margin:3px 0 0;color:#4A5A70}
+#sec-registo .kpi-sub{grid-area:sub;font-size:.68rem;color:#7A889C;overflow-wrap:anywhere}
+#sec-registo .kpi>*{min-width:0}
+#sec-registo .kpi-lbl,#sec-registo .kpi-sub,#sec-registo .pg-hdr p{font-family:Inter,"Source Sans 3",system-ui,sans-serif !important}
+#sec-registo .card{border-radius:14px;border-color:#E6EBF1;box-shadow:0 1px 2px rgba(15,27,45,.04);overflow:hidden}
+html:not([data-zelo-theme="dark"]) #sec-registo .card-hdr,html:not([data-zelo-theme="dark"]) #sec-registo .card-hdr.red-hdr,html:not([data-zelo-theme="dark"]) #sec-registo .card-hdr.blue-hdr,html:not([data-zelo-theme="dark"]) #sec-registo .card-hdr.amber-hdr{background:#fff}
+#sec-registo .card-title{font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:16px}
+#sec-registo .card-title .ic{width:28px;height:28px;padding:6px;border-radius:8px;background:#E8F1FB;color:#0B5CAD;box-sizing:border-box}
+html:not([data-zelo-theme="dark"]) .save-bar{height:60px;background:rgba(255,255,255,.94);border-top:1px solid #E6EBF1;box-shadow:0 -10px 30px -20px rgba(15,27,45,.35)}
+.save-bar .btn-save,.save-bar .btn-h.btn-save{background:#0B5CAD !important;border-color:#0B5CAD !important;border-radius:10px !important;height:40px;padding:0 18px !important;font-weight:700}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
