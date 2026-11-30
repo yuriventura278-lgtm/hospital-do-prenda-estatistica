@@ -33,6 +33,16 @@
     '.zr-versao{padding:3px 9px;border-radius:999px;background:rgba(34,211,238,.14);border:1px solid rgba(34,211,238,.35);color:#BFF3FF !important;',
     '  font-weight:800;font-size:.66rem;letter-spacing:.06em;}',
     '.zr-antigo{display:none !important;}',
+    // «Claro Clínico» (tema claro): rodapé branco com texto escuro
+    'html:not([data-zelo-theme="dark"]) .zr-rodape{background:#fff !important;border-top:1px solid #E6EBF1 !important;box-shadow:none !important;color:#5B6B80 !important;}',
+    'html:not([data-zelo-theme="dark"]) .zr-rodape::before{display:none;}',
+    'html:not([data-zelo-theme="dark"]) .zr-zelo{color:#0F1B2D !important;text-shadow:none !important;border-left-color:#0B5CAD !important;}',
+    'html:not([data-zelo-theme="dark"]) .zr-sep{background:#E6EBF1 !important;}',
+    'html:not([data-zelo-theme="dark"]) .zr-txt small{color:#5B6B80 !important;}',
+    'html:not([data-zelo-theme="dark"]) .zr-txt b{color:#0F1B2D !important;}',
+    'html:not([data-zelo-theme="dark"]) .zr-meta{color:#5B6B80 !important;}',
+    'html:not([data-zelo-theme="dark"]) .zr-meta svg{stroke:#7A889C !important;}',
+    'html:not([data-zelo-theme="dark"]) .zr-versao{background:transparent !important;border-color:#CBD5E1 !important;color:#4A5A70 !important;}',
     '@media(max-width:700px){.zr-rodape{padding:14px 16px !important;flex-direction:column;align-items:flex-start;}.zr-meta{gap:6px 12px;}.zr-meta span{white-space:normal;}}'
   ].join('\n');
   var ICO = {
@@ -187,6 +197,23 @@
     '.zc-relogio i{width:7px;height:7px;border-radius:50%;background:#4ADE80;box-shadow:0 0 6px #4ADE80;flex-shrink:0;animation:zcPulso 2.4s ease-in-out infinite;}',
     '@keyframes zcPulso{0%,100%{opacity:1}50%{opacity:.35}}',
     '.zc-oculto{display:none !important;}',
+    // «Claro Clínico» (tema claro): cabeçalho branco; o texto e os botões que a
+    // página pensou para o fundo escuro passam a escuros (ver escurecerTexto).
+    'html:not([data-zelo-theme="dark"]) .zc-cab{background:#fff !important;background-image:none !important;color:#0F1B2D !important;border-bottom:1px solid #E6EBF1 !important;box-shadow:0 1px 2px rgba(15,27,45,.05) !important;}',
+    'html:not([data-zelo-theme="dark"]) .zc-deco{display:none;}',
+    'html:not([data-zelo-theme="dark"]) .zc-logo{box-shadow:none;}',
+    'html:not([data-zelo-theme="dark"]) .zc-zelo{border-left:0;padding-left:0;color:#0F1B2D !important;text-shadow:none;letter-spacing:.3em;font-weight:800;font-size:1.2rem;}',
+    'html:not([data-zelo-theme="dark"]) .zc-sep{background:#E6EBF1;}',
+    'html:not([data-zelo-theme="dark"]) .zc-pag small{color:#5B6B80 !important;}',
+    'html:not([data-zelo-theme="dark"]) .zc-pag b{color:#0F1B2D !important;}',
+    'html:not([data-zelo-theme="dark"]) .zc-relogio{color:#5B6B80 !important;}',
+    'html:not([data-zelo-theme="dark"]) .zc-relogio i{background:#22C55E;box-shadow:0 0 0 4px rgba(34,197,94,.18);}',
+    'html:not([data-zelo-theme="dark"]) .zc-cab .zc-claro-btn{border-radius:11px !important;transition:background .15s,border-color .15s,color .15s;}',
+    'html:not([data-zelo-theme="dark"]) .zc-cab .zc-claro-btn:hover{background:#E8F1FB !important;border-color:#CFE0F3 !important;color:#0B5CAD !important;}',
+    // blocos de destaque que eram azul-escuro: azul claro clínico
+    'html:not([data-zelo-theme="dark"]) .dash-hero,html:not([data-zelo-theme="dark"]) .date-panel{background:linear-gradient(120deg,#0B5CAD 0%,#1673C7 55%,#0E9F9A 135%) !important;border:0 !important;border-radius:14px !important;box-shadow:0 12px 26px -16px rgba(11,92,173,.6) !important;}',
+    // menu da página: item activo em azul-claro com barra à esquerda
+    'html:not([data-zelo-theme="dark"]) .nav-item.active,html:not([data-zelo-theme="dark"]) .cpx-item.ativo{background:#E8F1FB !important;color:#0B4F94 !important;box-shadow:inset 3px 0 0 #0B5CAD !important;font-weight:700 !important;}',
     '@media(max-width:1180px){.zc-relogio{display:none;}}',
     '@media(max-width:1100px){.zc-id{flex:0 1 auto;}}',
     '@media(max-width:600px){.zc-cab{flex-wrap:wrap !important;height:auto !important;row-gap:8px !important;}.zc-acoes{flex-wrap:wrap !important;justify-content:flex-end !important;max-width:100% !important;min-width:0 !important;row-gap:6px !important;margin-left:auto !important;}}',
@@ -217,6 +244,50 @@
     if (!m) return { l: 1, a: 1 };
     return { l: (0.299 * m[1] + 0.587 * m[2] + 0.114 * m[3]) / 255, a: m[4] == null ? 1 : +m[4] };
   }
+  function escuro() { return document.documentElement.getAttribute('data-zelo-theme') === 'dark'; }
+  // Muda um estilo guardando o original (para se poder repor ao trocar de tema).
+  // Guarda só as propriedades que muda (valor e prioridade originais), para repor
+  // sem desfazer o que a página entretanto mudou no mesmo elemento.
+  function poe(e, prop, val) {
+    var o = {}; try { o = JSON.parse(e.getAttribute('data-zc-orig') || '{}'); } catch (x) {}
+    if (!(prop in o)) { o[prop] = [e.style.getPropertyValue(prop), e.style.getPropertyPriority(prop)]; e.setAttribute('data-zc-orig', JSON.stringify(o)); }
+    e.style.setProperty(prop, val, 'important');
+  }
+  function repor(h) {
+    [h].concat(Array.prototype.slice.call(h.querySelectorAll('[data-zc-orig]'))).forEach(function (e) {
+      if (!e.hasAttribute('data-zc-orig')) return;
+      var o = {}; try { o = JSON.parse(e.getAttribute('data-zc-orig')); } catch (x) {}
+      // por ordem inversa: as propriedades abreviadas (border) antes das detalhadas
+      Object.keys(o).reverse().forEach(function (prop) { if (o[prop][0]) e.style.setProperty(prop, o[prop][0], o[prop][1]); else e.style.removeProperty(prop); });
+      e.removeAttribute('data-zc-orig');
+    });
+    Array.prototype.forEach.call(h.querySelectorAll('.zc-fundo-claro,.zc-claro-btn'), function (e) { e.classList.remove('zc-fundo-claro', 'zc-claro-btn'); });
+  }
+  // Tema claro («Claro Clínico»): cabeçalho branco — botões translúcidos passam a
+  // cinzento-claro com texto escuro; texto claro sem fundo próprio passa a escuro.
+  function escurecerTexto(h) {
+    var todos = Array.prototype.slice.call(h.querySelectorAll('*'));
+    todos.forEach(function (e) {
+      if (e.closest('.zc-id,#last-saved-status,input,select,textarea,svg')) return;
+      var cs = getComputedStyle(e), bg = luminancia(cs.backgroundColor);
+      if ((e.tagName === 'BUTTON' || e.tagName === 'A') && (bg.a <= 0.35 || bg.l < 0.35)) {
+        e.classList.add('zc-claro-btn');
+        poe(e, 'background', '#F1F4F8'); poe(e, 'border-color', '#E3E9F1'); poe(e, 'color', '#0F1B2D'); poe(e, 'opacity', '1');
+        if (!parseFloat(cs.borderTopWidth)) poe(e, 'border', '1px solid #E3E9F1');
+        Array.prototype.forEach.call(e.querySelectorAll('*'), function (f) { if (f.tagName !== 'svg' && !f.closest('svg')) poe(f, 'color', 'inherit'); });
+        return;
+      }
+      if (e.closest('.zc-claro-btn')) return;
+      var temFundo = bg.a > 0.35 || (cs.backgroundImage && cs.backgroundImage !== 'none');
+      if (temFundo) return;
+      // dentro de uma pílula/caixa com fundo próprio: fica como está
+      var p = e.parentElement, dentro = false;
+      while (p && p !== h) { var b2 = luminancia(getComputedStyle(p).backgroundColor); if (b2.a > 0.35) { dentro = true; break; } p = p.parentElement; }
+      if (dentro) return;
+      if (luminancia(cs.color).l > 0.7) poe(e, 'color', '#4A5A70');
+    });
+  }
+  function pintar(h) { repor(h); if (escuro()) clarearTexto(h); else escurecerTexto(h); }
   // Texto escuro sobre fundo transparente passa a claro (fica legível no degradé).
   function clarearTexto(h) {
     var todos = [h].concat(Array.prototype.slice.call(h.querySelectorAll('*')));
@@ -227,10 +298,10 @@
       var bg = luminancia(cs.backgroundColor);
       // botões com fundo branco translúcido: fundo e contorno claros no degradé
       if ((e.tagName === 'BUTTON' || e.tagName === 'A') && bg.a > 0 && bg.a <= 0.35 && bg.l > 0.7) {
-        e.style.setProperty('background', 'rgba(255,255,255,.1)', 'important');
-        e.style.setProperty('border-color', 'rgba(255,255,255,.22)', 'important');
-        e.style.setProperty('color', '#E7ECFA', 'important');
-        e.style.setProperty('opacity', '1', 'important');
+        poe(e, 'background', 'rgba(255,255,255,.1)');
+        poe(e, 'border-color', 'rgba(255,255,255,.22)');
+        poe(e, 'color', '#E7ECFA');
+        poe(e, 'opacity', '1');
         return;
       }
       var temFundo = bg.a > 0.35 || (cs.backgroundImage && cs.backgroundImage !== 'none' && e !== h);
@@ -238,9 +309,9 @@
       if (temFundo && e !== h && bg.a > 0.35 && bg.l > 0.6) { e.classList.add('zc-fundo-claro'); return; }
       if (temFundo) return;
       var c = luminancia(cs.color);
-      if (c.l < 0.55) e.style.setProperty('color', '#E7ECFA', 'important');
+      if (c.l < 0.55) poe(e, 'color', '#E7ECFA');
       var bc = luminancia(cs.borderTopColor);
-      if (parseFloat(cs.borderTopWidth) > 0 && bc.l < 0.5 && (e.tagName === 'BUTTON' || e.tagName === 'A')) e.style.setProperty('border-color', 'rgba(255,255,255,.22)', 'important');
+      if (parseFloat(cs.borderTopWidth) > 0 && bc.l < 0.5 && (e.tagName === 'BUTTON' || e.tagName === 'A')) poe(e, 'border-color', 'rgba(255,255,255,.22)');
     });
   }
 
@@ -317,8 +388,26 @@
       if (c === deco || c.contains(bloco)) return;
       if (getComputedStyle(c).display.indexOf('flex') >= 0 && c.querySelector('button,a')) c.classList.add('zc-acoes');
     });
-    clarearTexto(h);
+    pintar(h);
+    // trocar de tema (botão «Tema») volta a pintar o cabeçalho e as cores
+    if (window.MutationObserver && !window.__zcTemaObs) {
+      window.__zcTemaObs = true;
+      new MutationObserver(function () { pintar(h); cores(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-zelo-theme'] });
+    }
     return true;
+  }
+  var VARS = ['--zelo-accent', '--zelo-accent-dark', '--zelo-accent-ink', '--zelo-accent-soft', '--accent', '--accent-dark', '--accent-soft', '--accent-tint',
+              '--bl', '--bl2', '--blt', '--blxt', '--cpx-accent', '--cpx-tint', '--pri', '--primary', '--azul'];
+  var NOVA = { '#3e5c87': '#0B5CAD', '#2b415e': '#0A4E93', '#1f2f45': '#0A3F78', '#e9eef4': '#E8F1FB', '#5d7fad': '#1673C7', '#8fa9d1': '#5E9BDB' };
+  function cores() {
+    var r = document.documentElement;
+    VARS.forEach(function (v) { if (r.getAttribute('data-zc-cor' + v) != null) { r.style.removeProperty(v); r.removeAttribute('data-zc-cor' + v); } });
+    if (escuro()) return;
+    var cs = getComputedStyle(r);
+    VARS.forEach(function (v) {
+      var val = (cs.getPropertyValue(v) || '').trim().toLowerCase();
+      if (NOVA[val]) { r.style.setProperty(v, NOVA[val]); r.setAttribute('data-zc-cor' + v, ''); }
+    });
   }
 
   function iniciar() {
@@ -353,6 +442,7 @@
     }
     [300, 1500, 4000].forEach(function (ms) { setTimeout(sairEmUltimo, ms); });
     [400, 1500, 4000, 8000].forEach(function (ms) { setTimeout(colocarEtiqueta, ms); });
+    cores(); [600, 2000, 5000].forEach(function (ms) { setTimeout(cores, ms); });
     if (aplicar()) return;
     // Cabeçalhos que só aparecem depois (ex.: após verificar a sessão).
     var n = 0, iv = setInterval(function () { if (aplicar() || ++n > 20) clearInterval(iv); }, 300);

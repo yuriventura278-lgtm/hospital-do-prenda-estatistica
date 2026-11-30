@@ -131,6 +131,13 @@
     '.table-section tbody tr:hover td{background:var(--cpx-tint) !important}',
     '.table-section code{background:var(--cpx-tint);border-radius:6px;padding:2px 7px;color:var(--cpx-accent)}',
     '.btn-small{border-radius:9px !important;height:32px;padding:0 12px !important}',
+    // «Claro Clínico»: cabeçalho da tabela neutro, nome em destaque, cama em etiqueta
+    'html:not([data-zelo-theme="dark"]) .table-section th{background:#F9FBFD !important;color:#7A889C !important;font-size:.68rem !important;letter-spacing:.08em;text-transform:uppercase;padding:12px !important;border-bottom:1px solid var(--cpx-br) !important}',
+    '.table-section td{padding:13px 12px !important}',
+    'html:not([data-zelo-theme="dark"]) #tabelaInternados td:nth-child(2){font-weight:600;color:#0F1B2D}',
+    'html:not([data-zelo-theme="dark"]) #tabelaInternados td:nth-child(6){font-family:"JetBrains Mono","IBM Plex Mono",ui-monospace,monospace;font-weight:700}',
+    'html:not([data-zelo-theme="dark"]) .table-section tbody tr:hover td{background:#F5F9FE !important}',
+    'html:not([data-zelo-theme="dark"]) .table-section code{background:#F1F4F8;color:#4A5A70}',
     // Botão Atualizar bem visível (tabela e cartões)
     '.cp-btn-atualizar{background:linear-gradient(135deg,#2B415E,#3E5C87) !important;color:#fff !important;border:0 !important;height:36px !important;padding:0 16px !important;font:700 .84rem Inter,Arial,sans-serif !important;box-shadow:0 3px 10px rgba(43,65,94,.28) !important;display:inline-flex !important;align-items:center;gap:7px}',
     '.cp-btn-atualizar:hover{filter:brightness(1.12);transform:translateY(-1px)}',
