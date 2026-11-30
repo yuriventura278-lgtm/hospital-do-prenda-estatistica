@@ -137,6 +137,95 @@ td.acoes .bu-btn{margin-left:6px}
 .bu-barra-dia .dia b{display:block;font:700 15px "Plus Jakarta Sans",Inter,sans-serif}
 .bu-barra-dia .dia span{font-size:12px;color:var(--ink3)}
 .bu-reg{display:block}
+/* resumo fixo no topo */
+.bu-resumo{position:sticky;top:0;z-index:30;background:var(--bg);padding:6px 0 12px;margin:-6px 0 4px}
+.bu-resumo .bu-barra-dia{margin:0;box-shadow:0 10px 22px -18px rgba(15,27,45,.45)}
+.bu-rkp{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.bu-rkp div{padding:5px 12px;border-radius:12px;background:var(--sur2);text-align:center;min-width:84px}
+.bu-rkp b{display:block;font:800 18px "Plus Jakarta Sans",Inter,sans-serif;line-height:1.2}
+.bu-rkp small{font-size:11px;color:var(--ink3);font-weight:600}
+.bu-rkp .r{background:#FEECEC}.bu-rkp .r b{color:#B91C1C}.bu-rkp .v{background:#E9F8EF}.bu-rkp .v b{color:#15803D}
+html[data-zelo-theme="dark"] .bu-rkp .r{background:#3A1A1A}html[data-zelo-theme="dark"] .bu-rkp .v{background:#123222}
+#bu-avisos-n{font-style:normal;font-weight:700;color:var(--warn)}#bu-avisos-n[data-ok="1"]{color:#15803D}
+.bu-segs{display:flex;gap:4px;margin-top:10px}
+.bu-segs button{flex:1;height:6px;border:0;border-radius:9px;background:#DCE3EC;cursor:pointer;padding:0}
+.bu-segs button.ok{background:#16A34A}
+/* secções do formulário */
+.bu-fsec{padding:0;overflow:hidden}
+.bu-sh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.bu-sh>i{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;border-radius:9px;background:var(--tint);color:var(--pri);font:800 13px Inter,sans-serif;font-style:normal;flex:none}
+.bu-sh>i .bu-ic{width:17px;height:17px}
+.bu-fsec.feita .bu-sh>i{background:#DCFCE7;color:#15803D}
+.bu-sht h3{margin:0;font:700 15.5px "Plus Jakarta Sans",Inter,sans-serif}
+.bu-sht small{font-size:12px;color:var(--ink3)}
+.bu-res{margin-left:auto;font-size:12.5px;color:var(--ink3);text-align:right}
+.bu-res b{color:var(--ink)}
+.bu-dob{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--sur);color:var(--ink2);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+.bu-dob svg{width:18px;height:18px;transition:transform .2s}
+.bu-fsec.dobrada .bu-dob svg{transform:rotate(-90deg)}
+.bu-fsec.dobrada .bu-corpo{display:none}
+.bu-fsec.dobrada .bu-sh{border-bottom:0;cursor:pointer}
+.bu-corpo{padding:16px 18px}
+.bu-ic{width:18px;height:18px;vertical-align:-4px}
+.bu-aviso{margin-top:12px;background:#FFF7ED;border:1px solid #FDBA74;border-radius:12px;padding:10px 14px;font-size:13px;display:grid;gap:6px}
+.bu-aviso[hidden],.bu-nada[hidden]{display:none}
+.bu-aviso>div{display:flex;gap:9px;align-items:flex-start}.bu-aviso svg{width:17px;height:17px;color:#C2410C;flex:none;margin-top:1px}
+.bu-aviso b{color:#9A3412}
+.bu-ir{border:0;background:none;padding:0;color:var(--pri);font:600 13px Inter,sans-serif;text-decoration:underline;cursor:pointer}
+html[data-zelo-theme="dark"] .bu-aviso{background:#2A1C10;border-color:#7C4A1C}
+/* triagem: linhas na cor de Manchester */
+.bu-lcor th,.bu-lcor td{background:color-mix(in srgb,var(--c) 7%,var(--sur))}
+.bu-lcor th:first-child{border-radius:12px 0 0 12px}.bu-lcor td:last-child{border-radius:0 12px 12px 0;color:var(--c)}
+.bu-lcor .bu-cor i{width:8px;height:22px;border-radius:5px;vertical-align:middle}
+.bu-lcor input:not(:placeholder-shown){border-color:var(--c);background:var(--sur);box-shadow:inset 0 0 0 1px var(--c)}
+.bu-tab input[type=number]::placeholder{color:#B8C3D1}
+/* sinistralidade em mosaicos */
+.bu-mos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bu-ti{border:1px solid var(--line);border-radius:14px;padding:12px 10px 10px;text-align:center;background:var(--sur);display:flex;flex-direction:column;align-items:center;gap:6px}
+.bu-tic{width:24px;height:24px;color:var(--ink2)}
+.bu-ti span{font-size:12.5px;font-weight:600;color:var(--ink2);min-height:32px;line-height:1.25;display:flex;align-items:center}
+.bu-st{display:flex;align-items:center;border:1px solid #D5DDE7;border-radius:10px;overflow:hidden;width:100%;max-width:150px}
+.bu-st button{width:36px;height:36px;border:0;background:var(--sur2);font:700 17px Inter,sans-serif;color:var(--ink2);cursor:pointer;flex:none}
+.bu-st button:hover{background:var(--tint);color:var(--pri)}
+.bu-st input{flex:1;min-width:0;width:100%;height:36px;border:0;text-align:center;font:800 15px Inter,sans-serif;background:var(--sur);color:var(--ink);-moz-appearance:textfield}
+.bu-st input::-webkit-outer-spin-button,.bu-st input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.bu-st input::placeholder{color:#B8C3D1}
+.bu-st input:focus{outline:none;background:var(--tint)}
+.bu-ti.on{border-color:#FDBA74;background:#FFF7ED}.bu-ti.on .bu-tic{color:#EA580C}.bu-ti.on .bu-st{border-color:#FDBA74}
+html[data-zelo-theme="dark"] .bu-ti.on{background:#2A1C10}
+/* transferências compactas */
+.bu-lab{font:700 11px Inter,sans-serif;color:var(--ink3);letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px}
+.bu-busca{margin:0 0 10px;align-items:center}
+.bu-bin{flex:1;position:relative;display:flex;min-width:200px}
+.bu-bin svg{position:absolute;left:11px;top:11px;width:18px;height:18px;color:var(--ink3)}
+.bu-bin input{padding-left:36px !important;width:100%}
+.bu-sw{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.bu-sw input{position:absolute;opacity:0}
+.bu-sw i{width:34px;height:20px;border-radius:10px;background:#CBD5E1;position:relative;transition:.2s}
+.bu-sw i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.bu-sw input:checked+i{background:var(--pri)}.bu-sw input:checked+i::after{left:16px}
+.bu-sw input:focus-visible+i{box-shadow:0 0 0 3px var(--tint)}
+.bu-uns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.bu-un{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 5px 4px 12px;font-size:13px;min-width:0}
+.bu-un[hidden]{display:none}
+.bu-un span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bu-un input{width:58px;height:34px;border:1px solid #D5DDE7;border-radius:8px;text-align:center;font:700 14px Inter,sans-serif;background:var(--sur);color:var(--ink);flex:none;-moz-appearance:textfield}
+.bu-un input::-webkit-outer-spin-button,.bu-un input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.bu-un input::placeholder{color:#B8C3D1}
+.bu-un input:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--tint)}
+.bu-un.on{border-color:#99D5CF;background:#EFFAF8}.bu-un.on input{border-color:#0E9F9A}
+html[data-zelo-theme="dark"] .bu-un.on{background:#0F2A28}
+/* diagnósticos: atalhos e linha de pesquisa */
+.bu-atalhos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.bu-atalhos button{height:32px;padding:0 12px;border-radius:999px;border:1px dashed #9DB8DA;background:#F7FAFE;color:var(--pri2);font:600 12.5px Inter,sans-serif;cursor:pointer}
+.bu-atalhos button:hover{border-style:solid;background:var(--tint)}
+.bu-atalhos small{color:var(--ink3);font-weight:600;margin-left:3px}
+html[data-zelo-theme="dark"] .bu-atalhos button{background:var(--sur2)}
+.bu-add-diag{display:grid;grid-template-columns:minmax(200px,1fr) 96px 130px 130px 130px auto;gap:8px}
+.bu-add select{height:40px;border:1px solid #D5DDE7;border-radius:10px;padding:0 10px;font:500 13.5px Inter,sans-serif;background:var(--sur);color:var(--ink)}
+.bu-add input.bu-qt2{text-align:center;font-weight:700}
+@media (max-width:1100px){.bu-add-diag{grid-template-columns:1fr 1fr}.bu-add-diag>input:first-child{grid-column:1/-1}}
+@media (max-width:860px){.bu-uns{grid-template-columns:minmax(0,1fr)}.bu-rkp div{min-width:0;flex:1}.bu-res{display:none}.bu-resumo{top:50px}}
 .bu-seccoes{position:sticky;top:16px;background:var(--sur);border:1px solid var(--line);border-radius:14px;padding:14px 10px;max-height:calc(100vh - 120px);overflow:auto}
 .bu-seccoes h4{margin:0 8px 10px;font:700 11px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
 .bu-prog{margin:0 8px 12px}
@@ -254,14 +343,18 @@ body.bu-registo main{padding-bottom:96px}
     </section>
 
     <section class="bu-vista" id="vista-registo" hidden>
-      <div class="bu-barra-dia">
-        <button type="button" class="bu-btn sec ico" id="bu-ant" aria-label="Dia anterior">‹</button>
-        <input type="date" id="bu-data" aria-label="Data do registo">
-        <button type="button" class="bu-btn sec ico" id="bu-seg" aria-label="Dia seguinte">›</button>
-        <div class="dia"><b id="bu-dia-longo"></b><span>Turno de 24 horas</span></div>
+      <div class="bu-resumo">
+        <div class="bu-barra-dia">
+          <button type="button" class="bu-btn sec ico" id="bu-ant" aria-label="Dia anterior">‹</button>
+          <input type="date" id="bu-data" aria-label="Data do registo">
+          <button type="button" class="bu-btn sec ico" id="bu-seg" aria-label="Dia seguinte">›</button>
+          <div class="dia"><b id="bu-dia-longo"></b><span>Turno de 24 horas · <em id="bu-avisos-n"></em></span></div>
+          <div class="bu-rkp" id="bu-rkp"></div>
+        </div>
+        <div class="bu-segs" id="bu-segs" aria-label="Secções preenchidas"></div>
       </div>
       <div class="bu-reg">
-        <div><div id="bu-avisos"></div><div id="bu-form"></div></div>
+        <div><div id="bu-form"></div></div>
       </div>
     </section>
 
@@ -297,7 +390,7 @@ body.bu-registo main{padding-bottom:96px}
 <script src="zelo_cid_carregar.js?v=1"></script>
 <script src="zelo_cid_busca.js?v=3"></script>
 <script src="zelo_diag.js?v=1"></script>
-<script src="zelo_bu.js?v=3"></script>
+<script src="zelo_bu.js?v=4"></script>
 <script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-2.5.2.min.js" data-a="lib/jspdf-autotable-3.8.4.min.js"></script>
 <script src="zelo_servicos_menu.js?v=9"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
