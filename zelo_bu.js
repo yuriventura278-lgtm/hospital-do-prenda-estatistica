@@ -69,6 +69,27 @@
     } catch (e) {}
     return '';
   }
+  function svg(d, cls) { return '<svg class="' + (cls || 'bu-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  var IC_SIN = {
+    agressao: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    trabalho: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>',
+    domestico: '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    desportivo: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/><path d="M12 7V3M16 10l4-1.5M14.5 14.5l2.5 3.5M9.5 14.5L7 18M8 10L4 8.5"/>',
+    escolar: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/>',
+    atropelamento: '<circle cx="13" cy="4.5" r="2"/><path d="M9 21l2.5-6.5L14 17v4M8.5 11l3-3 3 3 3 1M11.5 14.5L10 10"/>',
+    pessoal: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    queimadura: '<path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-9-1 2-2 3-3 3 0-2-1-4-3-6 0 4-4 6-4 12 0 4 3 7 7 7z"/>',
+    violacao: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v5M12 16h.01"/>',
+    armaBranca: '<path d="M14.5 3.5l6 6L9 15l-3-3z"/><path d="M7.5 13.5L3 18l3 3 4.5-4.5"/>',
+    armaFogo: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    afogamento: '<path d="M2 13c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><circle cx="12" cy="6" r="2.5"/>',
+    quedas: '<path d="M4 20h4v-4h4v-4h4V8h4"/><path d="M7 4v6M4.5 7.5L7 10l2.5-2.5"/>',
+    viacao: '<path d="M5 17h14v-5l-2-5H7l-2 5z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/><path d="M5 12h14"/>'
+  };
+  var IC = {
+    equipa: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5"/>',
+    dobrar: '<path d="M6 9l6 6 6-6"/>', busca: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', aviso: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'
+  };
   function zeros(lista) { var o = {}; lista.forEach(function (x) { o[x[0]] = null; }); return o; }
   function vazio(d) {
     var tri = {}; CORES.forEach(function (c) { tri[c[0]] = zeros(ESP_TRI); });
@@ -179,7 +200,7 @@
       cur = vazio(d); base = clone(cur); baseTs = {};
       // Nº de camas e responsável: os do último dia preenchido (editáveis).
       var ant = datasGuardadas().filter(function (x) { return x < d; }).pop();
-      if (ant) { var a = lerRegisto(ant).snapshot; cur.camas = { soh: a.camas && a.camas.soh, som: a.camas && a.camas.som }; if (a.responsavel) cur.responsavel = a.responsavel; }
+      if (ant) { var a = lerRegisto(ant).snapshot; cur.camas = { soh: a.camas && a.camas.soh, som: a.camas && a.camas.som }; }
     }
     sujo = false;
     var di2 = $('bu-data'); if (di2) di2.value = d;
@@ -195,17 +216,50 @@
   function estado(txt, tipo) { var el = $('bu-estado'); if (el) { el.textContent = txt; el.dataset.tipo = tipo || ''; } }
 
   // ── Registo diário ──
-  function inp(path, v, extra) { return '<input type="number" min="0" inputmode="numeric" data-p="' + path + '" value="' + (v == null ? '' : esc(v)) + '" placeholder="0"' + (extra || '') + '>'; }
+  function inp(path, v, extra) { return '<input type="number" min="0" inputmode="numeric" data-p="' + path + '" value="' + (v == null ? '' : esc(v)) + '" placeholder="—"' + (extra || '') + '>'; }
   function tot(id, v) { return '<output id="' + id + '">' + n0(v) + '</output>'; }
-  function cartao(n, id, titulo, corpo, sub) { return '<section class="bu-sec" id="sec-' + id + '"><h3><i>' + n + '</i>' + esc(titulo) + (sub ? '<small>' + sub + '</small>' : '') + '</h3>' + corpo + '</section>'; }
+  var dobradas = {};
+  function cartao(n, id, titulo, corpo, sub) {
+    return '<section class="bu-sec bu-fsec' + (dobradas[id] ? ' dobrada' : '') + '" id="sec-' + id + '"><header class="bu-sh"><i>' + n + '</i><div class="bu-sht"><h3>' + esc(titulo) + '</h3>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="bu-res" id="res-' + id + '"></span>' +
+      '<button type="button" class="bu-dob" data-dobrar="' + id + '" title="' + (dobradas[id] ? 'Abrir' : 'Recolher') + '" aria-expanded="' + (dobradas[id] ? 'false' : 'true') + '">' + svg(IC.dobrar) + '</button></header>' +
+      '<div class="bu-corpo">' + corpo + '<div class="bu-aviso" id="av-' + id + '" hidden></div></div></section>';
+  }
   function tabelaUnidades(chave, fixas, rotulo) {
     fixas = unidadesFixas(chave);
-    var o = cur[chave] || {}, extra = Object.keys(o).filter(function (k) { return fixas.map(chaveNome).indexOf(k) < 0 && o[k] && o[k].nome; });
-    var linhas = fixas.map(function (u, i) { var k = chaveNome(u); return '<tr><td class="n">' + (i + 1) + '</td><td>' + esc(u) + '</td><td class="v">' + inp(chave + '.' + k + '.n', o[k] && o[k].n, ' data-nome="' + esc(u) + '"') + '</td></tr>'; });
-    extra.forEach(function (k, j) { linhas.push('<tr><td class="n">' + (fixas.length + j + 1) + '</td><td>' + esc(o[k].nome) + ' <button type="button" class="bu-x" data-rem="' + chave + '.' + k + '" title="Remover">×</button></td><td class="v">' + inp(chave + '.' + k + '.n', o[k].n, ' data-nome="' + esc(o[k].nome) + '"') + '</td></tr>'); });
-    return '<table class="bu-tab"><thead><tr><th>N.º</th><th>' + rotulo + '</th><th>N.º de casos</th></tr></thead><tbody>' + linhas.join('') + '</tbody><tfoot><tr><td colspan="2">Total</td><td class="v">' + tot('tot-' + chave, somaO(o)) + '</td></tr></tfoot></table>' +
-      (chave === 'transfEsp' ? '<div class="bu-add"><input type="text" placeholder="Outra especialidade…" data-addnome="' + chave + '"><button type="button" class="bu-btn sec" data-add="' + chave + '">+ Adicionar</button></div>'
-        : '<div class="bu-add"><input type="text" placeholder="Nome do hospital ou unidade…" data-addnome="' + chave + '"><button type="button" class="bu-btn sec" data-add="' + chave + '">+ Registar hospital</button></div><p class="bu-nota">O hospital registado fica na lista para os próximos dias, em todos os computadores.</p>');
+    var o = cur[chave] || {}, ks = fixas.map(chaveNome);
+    var itens = fixas.map(function (u) { var k = chaveNome(u); return { k: k, nome: u, v: o[k] && o[k].n, extra: false }; });
+    Object.keys(o).forEach(function (k) { if (ks.indexOf(k) < 0 && o[k] && o[k].nome) itens.push({ k: k, nome: o[k].nome, v: o[k].n, extra: true }); });
+    // os que têm casos primeiro (ordem do modelo dentro de cada grupo)
+    itens = itens.filter(function (x) { return num(x.v) > 0; }).concat(itens.filter(function (x) { return !(num(x.v) > 0); }));
+    var esp = chave === 'transfEsp';
+    var topo = esp ? '<div class="bu-add bu-busca"><input type="text" placeholder="Outra especialidade…" data-addnome="' + chave + '"><button type="button" class="bu-btn sec" data-add="' + chave + '">+ Adicionar</button></div>'
+      : '<div class="bu-add bu-busca"><label class="bu-bin">' + svg(IC.busca) + '<input type="text" placeholder="Procurar ou registar hospital…" data-addnome="' + chave + '" data-filtro="' + chave + '" autocomplete="off"></label>' +
+        '<label class="bu-sw"><input type="checkbox" data-socasos="' + chave + '"><i></i>Só com casos</label><button type="button" class="bu-btn sec" data-add="' + chave + '">+ Registar hospital</button></div>';
+    return topo + '<div class="bu-uns" id="uns-' + chave + '">' + itens.map(function (x) {
+      return '<div class="bu-un' + (num(x.v) > 0 ? ' on' : '') + '" data-un="' + esc(chaveNome(x.nome).replace(/_/g, ' ')) + '"><span title="' + esc(x.nome) + '">' + esc(x.nome) + '</span>' + (x.extra ? '<button type="button" class="bu-x" data-rem="' + chave + '.' + x.k + '" title="Remover deste dia">×</button>' : '') + inp(chave + '.' + x.k + '.n', x.v, ' data-nome="' + esc(x.nome) + '"') + '</div>';
+    }).join('') + '</div><p class="bu-vazio bu-nada" id="nada-' + chave + '" hidden>Nenhum hospital com esse nome — carregue em «+ Registar hospital» para o acrescentar.</p>' +
+      '<p class="bu-tot-linha">' + rotulo + ' · total ' + tot('tot-' + chave, somaO(o)) + '</p>';
+  }
+  function filtrar(chave) {
+    var q = document.querySelector('[data-filtro="' + chave + '"]'), so = document.querySelector('[data-socasos="' + chave + '"]'), box = $('uns-' + chave); if (!box) return;
+    var t = chaveNome(q && q.value || '').replace(/_/g, ' ').replace(/^x$/, ''), vis = 0;
+    Array.prototype.forEach.call(box.querySelectorAll('.bu-un'), function (u) {
+      var v = num(u.querySelector('input').value), ok = (!t || u.dataset.un.indexOf(t) >= 0) && (!(so && so.checked) || v > 0);
+      u.hidden = !ok; if (ok) vis++;
+    });
+    var nd = $('nada-' + chave); if (nd) nd.hidden = !(t && !vis);
+  }
+  var selDiag = {};
+  function sel(ch) { return selDiag[ch] || { sx: 'm', fx: '0' }; }
+  function atalhos(chave) {
+    if (!dataAtual) return '';
+    var mes = dataAtual.slice(0, 7), c = {}, ja = {}; Object.keys(cur[chave] || {}).forEach(function (k) { ja[chaveNome(nomeDiag((cur[chave][k] || {}).nome))] = 1; });
+    datasGuardadas().filter(function (d) { return d.slice(0, 7) === mes && d !== dataAtual; }).forEach(function (d) {
+      var sn = lerRegisto(d).snapshot[chave] || {}; lista(sn).forEach(function (x) { var nm = nomeDiag(x.nome), k = chaveNome(nm); if (ja[k]) return; c[k] = c[k] || { nome: nm, cid: x.cid || cidDe(nm), n: 0 }; c[k].n += x.n || 1; });
+    });
+    var l = Object.keys(c).map(function (k) { return c[k]; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 8);
+    if (!l.length) return '';
+    return '<div class="bu-lab">Mais usados este mês — um clique escolhe</div><div class="bu-atalhos">' + l.map(function (x) { return '<button type="button" data-atalho="' + chave + '" data-nome="' + esc(x.nome) + '" data-cid="' + esc(x.cid || '') + '">+ ' + esc(x.nome) + (x.cid ? ' <small>' + esc(x.cid) + '</small>' : '') + '</button>'; }).join('') + '</div>';
   }
   function colTot(o, c) { return Object.keys(o || {}).reduce(function (a, k) { return a + num(o[k] && o[k].g && o[k].g[c]); }, 0); }
   function tabelaDiag(chave, max, rot) {
@@ -218,21 +272,25 @@
     }).join('');
     var pe = '<tfoot><tr><td colspan="3">Total</td>' + GCOL.map(function (c) { return '<td class="t">' + tot('dc-' + chave + '-' + c, colTot(o, c)) + '</td>'; }).join('') + '<td class="t">' + tot('tot-' + chave, somaO(o)) + '</td></tr></tfoot>';
     return (l.length ? '<div class="bu-wrap"><table class="bu-tab bu-grade bu-diag">' + cab + '<tbody>' + linhas + '</tbody>' + pe + '</table></div>' : '<p class="bu-vazio">Ainda sem diagnósticos.</p>') +
-      (l.length < max ? '<div class="bu-add"><input type="text" placeholder="Diagnóstico — nome, abreviatura ou CID…" data-cid-busca="nome" autocomplete="off" data-addnome="' + chave + '"><input type="text" class="bu-qt" placeholder="CID" data-cid-busca="codigo" autocomplete="off" data-addcid="' + chave + '"><button type="button" class="bu-btn sec" data-add="' + chave + '">+ Adicionar diagnóstico</button></div><p class="bu-nota">Depois de adicionar, escreva os casos por género (M/F) e faixa etária — o total é automático.</p>' : '<p class="bu-nota">Já tem os ' + max + ' diagnósticos do modelo.</p>');
+      (l.length < max || true ? atalhos(chave) + '<div class="bu-add bu-add-diag"><input type="text" placeholder="Diagnóstico — nome, abreviatura ou CID…" data-cid-busca="nome" autocomplete="off" data-addnome="' + chave + '"><input type="text" class="bu-qt" placeholder="CID" data-cid-busca="codigo" autocomplete="off" data-addcid="' + chave + '">' +
+        '<select data-addsx="' + chave + '" aria-label="Género"><option value="m"' + (sel(chave).sx === 'm' ? ' selected' : '') + '>Masculino</option><option value="f"' + (sel(chave).sx === 'f' ? ' selected' : '') + '>Feminino</option></select>' +
+        '<select data-addfx="' + chave + '" aria-label="Faixa etária">' + FX.map(function (f, i) { return '<option value="' + i + '"' + (sel(chave).fx === String(i) ? ' selected' : '') + '>' + f + ' anos</option>'; }).join('') + '</select>' +
+        '<input type="number" min="1" inputmode="numeric" class="bu-qt2" placeholder="N.º de casos" data-addn="' + chave + '"><button type="button" class="bu-btn" data-add="' + chave + '">+ Adicionar</button></div>' +
+        '<p class="bu-nota">Escolha o diagnóstico, o género, a faixa etária e o n.º de casos, e carregue em Enter. Se o diagnóstico já estiver na lista, os casos somam-se. Também pode corrigir os números diretamente na tabela.' + (l.length >= max ? ' (O modelo pede os ' + max + ' principais.)' : '') + '</p>' : '');
   }
   function desenharRegisto() {
     var r = cur, h = '';
     // Equipa de banco do dia
     var meds = listaMedicos(true), eq = r.equipa || {};
     var porEsp = {}; meds.forEach(function (m) { (porEsp[m.esp || 'Outra'] = porEsp[m.esp || 'Outra'] || []).push(m); });
-    h += cartao('★', 'equipa', 'Equipa de banco do dia', meds.length ? Object.keys(porEsp).map(function (e) {
+    h += cartao(svg(IC.equipa), 'equipa', 'Equipa de banco do dia', meds.length ? Object.keys(porEsp).map(function (e) {
       return '<div class="bu-eq-grupo"><b>' + esc(e) + '</b><div>' + porEsp[e].map(function (m) { return '<label class="bu-chip' + (eq[m.id] ? ' on' : '') + '"><input type="checkbox" data-eq="' + m.id + '"' + (eq[m.id] ? ' checked' : '') + '>' + esc(m.nome) + '</label>'; }).join('') + '</div></div>';
     }).join('') + '<p class="bu-nota">' + Object.keys(eq).filter(function (k) { return eq[k]; }).length + ' médico(s) de banco neste dia.</p>' : '<p class="bu-vazio">Ainda não há médicos cadastrados. <button type="button" class="bu-btn sec" data-vai="medicos">Cadastrar médicos</button></p>', 'marque quem fez o banco neste dia');
     // 1 Triagem
     var t1 = '<div class="bu-wrap"><table class="bu-tab bu-grade"><thead><tr><th></th>' + ESP_TRI.map(function (e) { return '<th>' + e[1] + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody>' +
-      CORES.map(function (c) { return '<tr><th class="bu-cor" style="--c:' + c[2] + '"><i></i>' + c[1] + '</th>' + ESP_TRI.map(function (e) { return '<td>' + inp('triagem.' + c[0] + '.' + e[0], r.triagem[c[0]][e[0]]) + '</td>'; }).join('') + '<td class="t">' + tot('tri-c-' + c[0], totTriCor(r, c[0])) + '</td></tr>'; }).join('') +
+      CORES.map(function (c) { return '<tr class="bu-lcor" style="--c:' + c[2] + '"><th class="bu-cor"><i></i>' + c[1] + '</th>' + ESP_TRI.map(function (e) { return '<td>' + inp('triagem.' + c[0] + '.' + e[0], r.triagem[c[0]][e[0]]) + '</td>'; }).join('') + '<td class="t">' + tot('tri-c-' + c[0], totTriCor(r, c[0])) + '</td></tr>'; }).join('') +
       '</tbody><tfoot><tr><td>Total</td>' + ESP_TRI.map(function (e) { return '<td class="t">' + tot('tri-e-' + e[0], totTriEsp(r, e[0])) + '</td>'; }).join('') + '<td class="t">' + tot('tri-tot', totTri(r)) + '</td></tr></tfoot></table></div>';
-    h += cartao(1, 'triagem', 'Pacientes observados por triagem de Manchester e por especialidade', t1);
+    h += cartao(1, 'triagem', 'Observados por triagem de Manchester', t1, 'por especialidade');
     // 2 Internamentos
     var t2 = '<div class="bu-wrap"><table class="bu-tab bu-grade"><thead><tr><th></th>' + ESP_INT.map(function (e) { return '<th>' + e[1] + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody>' +
       LIN_INT.map(function (l) { return '<tr><th>' + l[1] + '</th>' + ESP_INT.map(function (e) { return '<td>' + inp('intern.' + l[0] + '.' + e[0], r.intern[l[0]][e[0]]) + '</td>'; }).join('') + '<td class="t">' + tot('int-' + l[0], totInt(r, l[0])) + '</td></tr>'; }).join('') + '</tbody></table></div>';
@@ -251,14 +309,14 @@
       MOV.map(function (m, i) { return '<tr><td class="n">' + (i + 1) + '</td><th>' + m[1] + '</th><td>' + inp('mov.' + m[0] + '.medica', r.mov[m[0]].medica) + '</td><td>' + inp('mov.' + m[0] + '.cirurgica', r.mov[m[0]].cirurgica) + '</td><td class="t">' + tot('mov-' + m[0], totMov(r, m[0])) + '</td></tr>'; }).join('') + '</tbody></table>';
     h += cartao(4, 'idade', 'Doentes atendidos por especialidade e faixa etária · Movimento do banco de urgência', '<div class="bu-duas"><div class="bu-wrap">' + t4a + '</div><div class="bu-wrap">' + t4b + '</div></div>');
     // 5 Sinistralidade
-    var metade = Math.ceil(SINIS.length / 2), sTab = function (lst, ini) { return '<table class="bu-tab"><thead><tr><th>N.º</th><th>Sinistralidade</th><th>Frequência</th></tr></thead><tbody>' + lst.map(function (s, i) { return '<tr><td class="n">' + (ini + i + 1) + '</td><td>' + s[1] + '</td><td class="v">' + inp('sinis.' + s[0], r.sinis[s[0]]) + '</td></tr>'; }).join('') + '</tbody></table>'; };
-    h += cartao(5, 'sinis', 'Doentes atendidos por sinistralidade', '<div class="bu-duas">' + sTab(SINIS.slice(0, metade), 0) + sTab(SINIS.slice(metade), metade) + '</div><p class="bu-tot-linha">Total: ' + tot('sinis-tot', somaO(r.sinis)) + '</p>');
+    h += cartao(5, 'sinis', 'Doentes atendidos por sinistralidade', '<div class="bu-mos">' + SINIS.map(function (s) {
+      return '<div class="bu-ti' + (num(r.sinis[s[0]]) > 0 ? ' on' : '') + '" id="ti-' + s[0] + '">' + svg(IC_SIN[s[0]], 'bu-tic') + '<span>' + s[1] + '</span><div class="bu-st"><button type="button" data-passo="sinis.' + s[0] + '" data-d="-1" aria-label="Menos">−</button>' + inp('sinis.' + s[0], r.sinis[s[0]], ' aria-label="' + s[1] + '"') + '<button type="button" data-passo="sinis.' + s[0] + '" data-d="1" aria-label="Mais">+</button></div></div>';
+    }).join('') + '</div><p class="bu-tot-linha">Total: ' + tot('sinis-tot', somaO(r.sinis)) + '</p>');
     // 6 Transferências
-    h += cartao(6, 'transf', 'Transferências recebidas e efectuadas, por unidade', '<div class="bu-duas"><div><h4>Recebidas</h4>' + tabelaUnidades('transfRec', UN_REC, 'Unidade de origem') + '</div><div><h4>Efectuadas</h4>' + tabelaUnidades('transfEf', UN_EF, 'Unidade de destino') + '<h4 style="margin-top:16px">Transferências por especialidade</h4>' + tabelaUnidades('transfEsp', ESP_TRANSF, 'Especialidade') + '</div></div>');
+    h += cartao(6, 'transf', 'Transferências recebidas e efectuadas', '<div class="bu-duas"><div><div class="bu-lab">Recebidas — unidade de origem</div>' + tabelaUnidades('transfRec', UN_REC, 'Recebidas') + '</div><div><div class="bu-lab">Efectuadas — unidade de destino</div>' + tabelaUnidades('transfEf', UN_EF, 'Efectuadas') + '<div class="bu-lab" style="margin-top:18px">Transferências por especialidade</div>' + tabelaUnidades('transfEsp', ESP_TRANSF, 'Por especialidade') + '</div></div>');
     // 7 e 8 Diagnósticos
     h += cartao(7, 'diag', '20 principais diagnósticos dos observados', tabelaDiag('diag', 20, 'N.º de casos'));
     h += cartao(8, 'diagObitos', '10 principais diagnósticos dos óbitos', tabelaDiag('diagObitos', 10, 'N.º de óbitos'));
-    h += cartao('✎', 'resp', 'Responsável pelo preenchimento', '<label class="bu-campo largo"><span>Nome</span><input type="text" data-top="responsavel" value="' + esc(r.responsavel) + '" placeholder="Nome do responsável"></label>');
     $('bu-form').innerHTML = h;
     verificar(); progresso();
   }
@@ -276,20 +334,27 @@
     MOV.forEach(function (m) { s('mov-' + m[0], totMov(r, m[0])); });
     s('sinis-tot', somaO(r.sinis)); ['transfRec', 'transfEf', 'transfEsp', 'diag', 'diagObitos'].forEach(function (k) { s('tot-' + k, somaO(r[k])); });
     ['diag', 'diagObitos'].forEach(function (ch) { Object.keys(r[ch] || {}).forEach(function (k) { s('dt-' + ch + '-' + k, totD(r[ch][k])); }); GCOL.forEach(function (c) { s('dc-' + ch + '-' + c, colTot(r[ch], c)); }); });
+    SINIS.forEach(function (x) { var t = $('ti-' + x[0]); if (t) t.classList.toggle('on', num(r.sinis[x[0]]) > 0); });
     verificar(); progresso();
   }
   function verificar() {
     var r = cur, av = [], tri = totTri(r), idade = totIdade(r, 'menor') + totIdade(r, 'maior'), obs = totMov(r, 'observados');
-    if (tri && obs && tri !== obs) av.push('Total da triagem (' + tri + ') diferente dos doentes observados no movimento (' + obs + ').');
-    if (tri && idade && tri !== idade) av.push('Total da triagem (' + tri + ') diferente do total por faixa etária (' + idade + ').');
+    var A = function (sec, t, ir, irTxt) { av.push({ sec: sec, t: t, ir: ir, irTxt: irTxt }); };
+    if (tri && obs && tri !== obs) A('triagem', 'Observados por triagem <b>' + tri + '</b> ≠ doentes observados no movimento <b>' + obs + '</b>', 'idade', 'ir para o movimento');
+    if (tri && idade && tri !== idade) A('triagem', 'Observados por triagem <b>' + tri + '</b> ≠ total por faixa etária <b>' + idade + '</b>', 'idade', 'ir para a faixa etária');
     var ob1 = totInt(r, 'obitos'), ob2 = totMov(r, 'falecidos');
-    if ((ob1 || ob2) && ob1 !== ob2) av.push('Óbitos por especialidade (' + ob1 + ') diferentes dos falecidos no movimento (' + ob2 + ').');
+    if ((ob1 || ob2) && ob1 !== ob2) A('intern', 'Óbitos por especialidade <b>' + ob1 + '</b> ≠ falecidos no movimento <b>' + ob2 + '</b>', 'idade', 'ir para o movimento');
     var ex = num(r.exist.soh) + num(r.exist.som), cm = num(r.camas.soh) + num(r.camas.som);
-    if (cm && ex > cm) av.push('Existência no banco (' + ex + ') maior do que o número de camas (' + cm + ').');
-    var dOb = somaO(r.diagObitos); if (dOb && ob2 && dOb !== ob2) av.push('Diagnósticos dos óbitos (' + dOb + ') diferentes dos falecidos (' + ob2 + ').');
-    var el = $('bu-avisos'); if (!el) return av;
-    el.innerHTML = av.length ? '<b>Verificações</b><ul>' + av.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>' : '<b>Verificações</b> <span>Tudo coerente.</span>';
-    el.dataset.ok = av.length ? '0' : '1'; return av;
+    if (cm && ex > cm) A('camas', 'Existência no banco <b>' + ex + '</b> maior do que o número de camas <b>' + cm + '</b>');
+    var dOb = somaO(r.diagObitos); if (dOb && ob2 && dOb !== ob2) A('diagObitos', 'Casos nos diagnósticos dos óbitos <b>' + dOb + '</b> ≠ falecidos no movimento <b>' + ob2 + '</b>', 'idade', 'ir para o movimento');
+    NOMES_SEC.forEach(function (sx) {
+      var el = $('av-' + sx[0]); if (!el) return;
+      var meus = av.filter(function (a) { return a.sec === sx[0]; });
+      el.hidden = !meus.length;
+      el.innerHTML = meus.map(function (a) { return '<div>' + svg(IC.aviso) + '<span>' + a.t + (a.ir ? ' — <button type="button" class="bu-ir" data-ir-sec="' + a.ir + '">' + a.irTxt + '</button>' : '') + '</span></div>'; }).join('');
+    });
+    var an = $('bu-avisos-n'); if (an) { an.textContent = av.length ? av.length + ' aviso(s)' : 'Tudo coerente'; an.dataset.ok = av.length ? '0' : '1'; }
+    return av;
   }
   function preenchida(id) {
     var r = cur;
@@ -299,12 +364,32 @@
       case 'camas': return num(r.exist.soh) + num(r.exist.som) + num(r.pequenaCirurgia) > 0 || r.exist.soh === 0 || r.exist.som === 0;
       case 'idade': return totIdade(r, 'menor') + totIdade(r, 'maior') + MOV.reduce(function (a, m) { return a + totMov(r, m[0]); }, 0) > 0;
       case 'sinis': return somaO(r.sinis) > 0; case 'transf': return somaO(r.transfRec) + somaO(r.transfEf) + somaO(r.transfEsp) > 0;
-      case 'diag': return lista(r.diag).length > 0; case 'diagObitos': return lista(r.diagObitos).length > 0; case 'resp': return !!(r.responsavel || '').trim();
+      case 'diag': return lista(r.diag).length > 0; case 'diagObitos': return lista(r.diagObitos).length > 0;
     }
     return false;
   }
-  var NOMES_SEC = [['equipa', 'Equipa de banco'], ['triagem', 'Triagem de Manchester'], ['intern', 'Internamentos e óbitos'], ['camas', 'Camas e existência'], ['idade', 'Faixa etária e movimento'], ['sinis', 'Sinistralidade'], ['transf', 'Transferências'], ['diag', 'Diagnósticos'], ['diagObitos', 'Diagnósticos dos óbitos'], ['resp', 'Responsável']];
+  var NOMES_SEC = [['equipa', 'Equipa de banco'], ['triagem', 'Observados por triagem'], ['intern', 'Internamentos e óbitos'], ['camas', 'Camas e existência'], ['idade', 'Faixa etária e movimento'], ['sinis', 'Sinistralidade'], ['transf', 'Transferências'], ['diag', 'Diagnósticos'], ['diagObitos', 'Diagnósticos dos óbitos']];
+  function resumoSec(id) {
+    var r = cur;
+    switch (id) {
+      case 'equipa': var nm = Object.keys(r.equipa || {}).filter(function (k) { return r.equipa[k]; }).map(function (k) { var m = medicos()[k]; return m ? m.nome : null; }).filter(Boolean); return nm.length ? esc(nm.join(' · ')) : 'ninguém marcado';
+      case 'triagem': return 'Total <b>' + n0(totTri(r)) + '</b>';
+      case 'intern': return 'Internados <b>' + n0(totInt(r, 'internados')) + '</b> · Óbitos <b>' + n0(totInt(r, 'obitos')) + '</b> · Verificações <b>' + n0(totInt(r, 'verificacoes')) + '</b>';
+      case 'camas': return 'Existência <b>' + n0(num(r.exist.soh) + num(r.exist.som)) + '/' + n0(num(r.camas.soh) + num(r.camas.som)) + '</b> · Pequena cirurgia <b>' + n0(r.pequenaCirurgia) + '</b>';
+      case 'idade': return 'Observados <b>' + n0(totMov(r, 'observados')) + '</b> · Altas <b>' + n0(totMov(r, 'altas')) + '</b>';
+      case 'sinis': return 'Total <b>' + n0(somaO(r.sinis)) + '</b>';
+      case 'transf': return 'Recebidas <b>' + n0(somaO(r.transfRec)) + '</b> · Efectuadas <b>' + n0(somaO(r.transfEf)) + '</b>';
+      case 'diag': case 'diagObitos': return n0(lista(r[id]).length) + ' diagnóstico(s) · <b>' + n0(somaO(r[id])) + '</b> ' + (id === 'diag' ? 'casos' : 'óbitos');
+    }
+    return '';
+  }
   function progresso() {
+    var feitas = 0;
+    NOMES_SEC.forEach(function (sx) { var ok = preenchida(sx[0]); if (ok) feitas++; var sec = $('sec-' + sx[0]); if (sec) sec.classList.toggle('feita', ok); var rs = $('res-' + sx[0]); if (rs) rs.innerHTML = resumoSec(sx[0]); });
+    var sg = $('bu-segs'); if (sg) sg.innerHTML = NOMES_SEC.map(function (sx) { return '<button type="button" data-ir-sec="' + sx[0] + '" class="' + (preenchida(sx[0]) ? 'ok' : '') + '" title="' + sx[1] + '"></button>'; }).join('');
+    var kp = $('bu-rkp'), r = cur;
+    if (kp && r) kp.innerHTML = '<div><b>' + n0(totTri(r) || totMov(r, 'observados')) + '</b><small>Observados</small></div><div><b>' + n0(totInt(r, 'internados')) + '</b><small>Internados</small></div><div class="r"><b>' + n0(totInt(r, 'obitos') || totMov(r, 'falecidos')) + '</b><small>Óbitos</small></div>' +
+      '<div><b>' + n0(num(r.exist.soh) + num(r.exist.som)) + '/' + n0(num(r.camas.soh) + num(r.camas.som)) + '</b><small>Existência/camas</small></div><div class="v"><b>' + feitas + ' de ' + NOMES_SEC.length + '</b><small>Secções</small></div>';
     var el = $('bu-seccoes');
     if (!el) { NOMES_SEC.forEach(function (s) { var sec = $('sec-' + s[0]); if (sec) sec.classList.toggle('feita', preenchida(s[0])); }); return; }
     var feitas = 0, li = NOMES_SEC.map(function (s) { var ok = preenchida(s[0]); if (ok) feitas++; var sec = $('sec-' + s[0]); if (sec) sec.classList.toggle('feita', ok); return '<button type="button" data-ir-sec="' + s[0] + '" class="' + (ok ? 'feita' : '') + '"><i></i>' + s[1] + '</button>'; }).join('');
@@ -323,18 +408,44 @@
         }
         else definir(p, v);
         atualizarTotais(); mudou();
-      } else if (el.dataset.top) { cur[el.dataset.top] = el.value; progresso(); mudou(); }
+        var un = el.closest('.bu-un'); if (un) un.classList.toggle('on', num(el.value) > 0);
+      } else if (el.dataset.filtro) { filtrar(el.dataset.filtro); }
+      else if (el.dataset.top) { cur[el.dataset.top] = el.value; progresso(); mudou(); }
       else if (el.dataset.txt) { var tp = el.dataset.txt.split('.'); if (cur[tp[0]][tp[1]]) { cur[tp[0]][tp[1]][tp[2]] = el.value.trim().toUpperCase(); mudou(); } }
     });
     raiz.addEventListener('change', function (e) {
       var el = e.target;
+      if (el.dataset.socasos) { filtrar(el.dataset.socasos); return; }
+      if (el.dataset.addsx || el.dataset.addfx) { var cc = el.dataset.addsx || el.dataset.addfx, sl = sel(cc); selDiag[cc] = { sx: el.dataset.addsx ? el.value : sl.sx, fx: el.dataset.addfx ? el.value : sl.fx }; return; }
       if (el.dataset.eq) { cur.equipa = cur.equipa || {}; cur.equipa[el.dataset.eq] = el.checked ? true : null; el.closest('.bu-chip').classList.toggle('on', el.checked); var nt = raiz.querySelector('#sec-equipa .bu-nota'); if (nt) nt.textContent = Object.keys(cur.equipa).filter(function (k) { return cur.equipa[k]; }).length + ' médico(s) de banco neste dia.'; progresso(); mudou(); }
     });
     raiz.addEventListener('click', function (e) {
+      var ps = e.target.closest('[data-passo]'); if (ps) { var ip = raiz.querySelector('input[data-p="' + ps.dataset.passo + '"]'); if (ip) { ip.value = Math.max(0, num(ip.value) + (+ps.dataset.d)) || ''; if (ip.value === '0') ip.value = ''; ip.dispatchEvent(new Event('input', { bubbles: true })); } return; }
+      var db = e.target.closest('[data-dobrar]'); if (db) { var id = db.dataset.dobrar, sc = $('sec-' + id); dobradas[id] = !dobradas[id]; if (sc) sc.classList.toggle('dobrada', !!dobradas[id]); db.title = dobradas[id] ? 'Abrir' : 'Recolher'; db.setAttribute('aria-expanded', dobradas[id] ? 'false' : 'true'); return; }
+      var sh = e.target.closest('.bu-sh'); if (sh && !e.target.closest('button,input,a')) { var b2 = sh.querySelector('[data-dobrar]'); if (b2 && dobradas[b2.dataset.dobrar]) b2.click(); return; }
+      var at = e.target.closest('[data-atalho]'); if (at) { var ch = at.dataset.atalho, ni = raiz.querySelector('[data-addnome="' + ch + '"]'), ci = raiz.querySelector('[data-addcid="' + ch + '"]'), qi = raiz.querySelector('[data-addn="' + ch + '"]'); if (ni) ni.value = at.dataset.nome; if (ci) ci.value = at.dataset.cid; if (qi) qi.focus(); return; }
       var a = e.target.closest('[data-add]'); if (a) { adicionar(a.dataset.add); return; }
       var r = e.target.closest('[data-rem]'); if (r) { var pp = r.dataset.rem.split('.'); delete cur[pp[0]][pp[1]]; desenharRegisto(); mudou(); return; }
     });
-    raiz.addEventListener('keydown', function (e) { var k = e.target.dataset.addnome || e.target.dataset.addcid; if (e.key === 'Enter' && k && !e.defaultPrevented) { e.preventDefault(); adicionar(k); } });
+    raiz.addEventListener('keydown', function (e) {
+      var t = e.target, k = t.dataset.addnome || t.dataset.addcid || t.dataset.addn;
+      if (e.key === 'Enter' && k && !e.defaultPrevented) { if (t.dataset.filtro && !t.value.trim()) return; e.preventDefault(); adicionar(k); return; }
+      if (!t.dataset.p || e.altKey || e.ctrlKey || e.metaKey) return;
+      // como numa folha de cálculo: Enter = seguinte; setas movem entre células
+      var todos = Array.prototype.filter.call(raiz.querySelectorAll('input[data-p]'), function (x) { return x.offsetParent !== null; }), i = todos.indexOf(t), alvo = null;
+      if (e.key === 'Enter' || e.key === 'ArrowRight') alvo = todos[i + (e.shiftKey && e.key === 'Enter' ? -1 : 1)];
+      else if (e.key === 'ArrowLeft') alvo = todos[i - 1];
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        var td = t.closest('td'), tr = td && td.parentElement;
+        if (tr && tr.parentElement) {
+          var col = Array.prototype.indexOf.call(tr.children, td), lin = e.key === 'ArrowUp' ? tr.previousElementSibling : tr.nextElementSibling;
+          var c2 = lin && lin.children[col]; alvo = c2 && c2.querySelector('input[data-p]');
+        }
+        if (!alvo) alvo = todos[i + (e.key === 'ArrowUp' ? -1 : 1)];
+      } else return;
+      e.preventDefault();
+      if (alvo) { alvo.focus(); try { alvo.select(); } catch (x) {} }
+    });
   }
   function adicionar(chave) {
     var ni = $('bu-form').querySelector('[data-addnome="' + chave + '"]'), ci = $('bu-form').querySelector('[data-addcid="' + chave + '"]');
@@ -345,9 +456,14 @@
     if (diag) nome = nomeDiag(nome);
     var k = chaveNome(nome), foco = null;
     if (diag) {
-      if (cur[chave][k]) { toast('Esse diagnóstico já está na lista — escreva os casos na linha dele.'); if (cid && !cur[chave][k].cid) cur[chave][k].cid = cid; }
-      else cur[chave][k] = { nome: nome, cid: cid || cidDe(nome), n: null, g: {} };
-      foco = chave + '.' + k + '.g.m0';
+      var qi = $('bu-form').querySelector('[data-addn="' + chave + '"]'), sxi = $('bu-form').querySelector('[data-addsx="' + chave + '"]'), fxi = $('bu-form').querySelector('[data-addfx="' + chave + '"]');
+      var qn = num(qi && qi.value), sx = sxi ? sxi.value : 'm', fx = fxi ? fxi.value : '0';
+      selDiag[chave] = { sx: sx, fx: fx };
+      if (!cur[chave][k]) cur[chave][k] = { nome: nome, cid: cid || cidDe(nome), n: null, g: {} };
+      var ob = cur[chave][k]; ob.g = ob.g || {}; if (cid && !ob.cid) ob.cid = cid;
+      if (qn) { ob.g[sx + fx] = num(ob.g[sx + fx]) + qn; ob.n = somaG(ob.g); toast('✓ ' + nome + ': +' + qn + ' (' + (sx === 'm' ? 'M' : 'F') + ', ' + FX[+fx] + ' anos)', 'ok'); }
+      else toast('Diagnóstico adicionado — escreva o n.º de casos na linha dele.');
+      foco = qn ? null : chave + '.' + k + '.g.' + sx + fx;
     } else if (chave === 'transfRec' || chave === 'transfEf') {
       if (registarHospital(nome, chave === 'transfRec' ? 'rec' : 'ef')) toast('✓ ' + nome + ' registado.', 'ok'); else toast('Esse hospital já está na lista.');
       foco = chave + '.' + k + '.n';
@@ -469,9 +585,9 @@
     var el = $('bu-hist'); if (!el) return;
     var ds = datasGuardadas().slice().reverse();
     if (!ds.length) { el.innerHTML = '<p class="bu-vazio">Ainda não há dias guardados.</p>'; return; }
-    el.innerHTML = '<div class="bu-wrap"><table class="bu-tab"><thead><tr><th>Data</th><th>Observados</th><th>Internados</th><th>Óbitos</th><th>Transf. recebidas</th><th>Médicos de banco</th><th>Responsável</th><th></th></tr></thead><tbody>' + ds.map(function (d) {
+    el.innerHTML = '<div class="bu-wrap"><table class="bu-tab"><thead><tr><th>Data</th><th>Observados</th><th>Internados</th><th>Óbitos</th><th>Transf. recebidas</th><th>Médicos de banco</th><th></th></tr></thead><tbody>' + ds.map(function (d) {
       var r = normalizar(lerRegisto(d).snapshot, d), eq = Object.keys(r.equipa || {}).filter(function (k) { return r.equipa[k]; }).length;
-      return '<tr><td><b>' + fmtD(d) + '</b></td><td class="v">' + n0(totTri(r) || totMov(r, 'observados')) + '</td><td class="v">' + n0(totInt(r, 'internados')) + '</td><td class="v">' + n0(totInt(r, 'obitos')) + '</td><td class="v">' + n0(somaO(r.transfRec)) + '</td><td class="v">' + eq + '</td><td>' + esc(r.responsavel || '—') + '</td><td class="acoes"><button type="button" class="bu-btn sm sec" data-abrir="' + d + '">Abrir</button><button type="button" class="bu-btn sm" data-pdf="' + d + '">PDF</button></td></tr>';
+      return '<tr><td><b>' + fmtD(d) + '</b></td><td class="v">' + n0(totTri(r) || totMov(r, 'observados')) + '</td><td class="v">' + n0(totInt(r, 'internados')) + '</td><td class="v">' + n0(totInt(r, 'obitos')) + '</td><td class="v">' + n0(somaO(r.transfRec)) + '</td><td class="v">' + eq + '</td><td class="acoes"><button type="button" class="bu-btn sm sec" data-abrir="' + d + '">Abrir</button><button type="button" class="bu-btn sm" data-pdf="' + d + '">PDF</button></td></tr>';
     }).join('') + '</tbody></table></div>';
   }
 
@@ -707,7 +823,7 @@
     // Triagem
     var maxC = Math.max.apply(null, CORES.map(function (c) { return totTriCor(T, c[0]); }).concat([1]));
     var maxE = Math.max.apply(null, ESP_TRI.map(function (e) { return totTriEsp(T, e[0]); }).concat([1]));
-    h += '<div class="bu-duas"><section class="bu-sec"><h3><i>1</i>Triagem de Manchester</h3>' + CORES.map(function (c) { var v = totTriCor(T, c[0]); return barra(c[1], v, maxC, c[2], pct(v, totTri(T))); }).join('') + '</section>' +
+    h += '<div class="bu-duas"><section class="bu-sec"><h3><i>1</i>Observados por triagem de Manchester</h3>' + CORES.map(function (c) { var v = totTriCor(T, c[0]); return barra(c[1], v, maxC, c[2], pct(v, totTri(T))); }).join('') + '</section>' +
       '<section class="bu-sec"><h3><i>1</i>Observados por especialidade</h3>' + ESP_TRI.map(function (e) { var v = totTriEsp(T, e[0]); return barra(e[1], v, maxE, '#0B5CAD', pct(v, totTri(T))); }).join('') + '</section></div>';
     // Internamentos por especialidade
     h += '<section class="bu-sec"><h3><i>2</i>Internamentos, óbitos e verificações por especialidade</h3><div class="bu-wrap"><table class="bu-tab bu-grade"><thead><tr><th></th>' + ESP_INT.map(function (e) { return '<th>' + e[1] + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody>' +
@@ -773,7 +889,7 @@
       var r = normalizar(rec.snapshot, d), doc = novoDoc('Relatório Diário do Banco de Urgência', 'Banco de Urgência  ·  Ficha de recolha de dados'), y;
       // Página 1
       doc.__cab(); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('Data:  ' + fmtD(d), 12, 33); doc.text('Turno:  24 horas', 90, 33);
-      y = secPDF(doc, 1, 'PACIENTES OBSERVADOS POR TRIAGEM DE MANCHESTER E POR ESPECIALIDADE', 41);
+      y = secPDF(doc, 1, 'OBSERVADOS POR TRIAGEM DE MANCHESTER (POR ESPECIALIDADE)', 41);
       y = tabPDF(doc, y, [''].concat(ESP_TRI.map(function (e) { return e[1]; })).concat(['Total']), CORES.map(function (c) { return [c[1]].concat(ESP_TRI.map(function (e) { return v(r.triagem[c[0]][e[0]]); })).concat([n0(totTriCor(r, c[0]))]); }),
         { foot: ['Total'].concat(ESP_TRI.map(function (e) { return n0(totTriEsp(r, e[0])); })).concat([n0(totTri(r))]) });
       y = secPDF(doc, 2, 'INTERNAMENTOS, ÓBITOS E VERIFICAÇÕES POR ESPECIALIDADE', y + 8);
@@ -812,7 +928,7 @@
       var dob = lista(r.diagObitos);
       tabPDF(doc, y, ['N.º', 'CID', 'Diagnóstico', 'N.º de óbitos'], lin(dob, 0, 5), { w: 135, cols: cols1 });
       var y8 = tabPDF(doc, y, ['N.º', 'CID', 'Diagnóstico', 'N.º de óbitos'], lin(dob, 5, 5), { x: 152, w: 135, cols: cols1 });
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(r.responsavel || '', 148.5, y8 + 18, { align: 'center' }); doc.line(98, y8 + 20, 199, y8 + 20); doc.setFontSize(9); doc.text('Responsável pelo preenchimento', 148.5, y8 + 25, { align: 'center' });
+      doc.setFont('helvetica', 'normal'); doc.line(98, y8 + 20, 199, y8 + 20); doc.setFontSize(9); doc.text('Responsável pelo preenchimento', 148.5, y8 + 25, { align: 'center' });
       var eqN = Object.keys(r.equipa || {}).filter(function (k) { return r.equipa[k]; }).map(function (id) { var m = medicos()[id]; return m ? m.nome + ' (' + m.esp + ')' : null; }).filter(Boolean);
       if (eqN.length) { doc.setFontSize(8); doc.text(doc.splitTextToSize('Médicos de banco: ' + eqN.join('; '), 270), 10, y8 + 33); }
       if (dg.length || dob.length) { doc.addPage(); var y9 = secPDF(doc, 7, 'DIAGNÓSTICOS DOS OBSERVADOS POR GÉNERO E FAIXA ETÁRIA', 14); y9 = pdfDiagGF(doc, y9, dg, 'Casos'); y9 = secPDF(doc, 8, 'DIAGNÓSTICOS DOS ÓBITOS POR GÉNERO E FAIXA ETÁRIA', y9 + 8); pdfDiagGF(doc, y9, dob, 'Óbitos'); }
@@ -828,7 +944,7 @@
       y = secPDF(doc, 'i', 'INDICADORES DO PERÍODO', 34);
       y = tabPDF(doc, y, ['Indicador', 'Total', 'Média por dia', '%'], [['Doentes observados', n0(R.obs), n1(R.obs / R.nDias), '100%'], ['Internados', n0(R.internados), n1(R.internados / R.nDias), pct(R.internados, R.obs)], ['Óbitos', n0(R.obitos), n1(R.obitos / R.nDias), pct(R.obitos, R.obs)], ['Verificações', n0(R.verificacoes), n1(R.verificacoes / R.nDias), pct(R.verificacoes, R.obs)],
         ['Transferências recebidas', n0(somaO(T.transfRec)), n1(somaO(T.transfRec) / R.nDias), ''], ['Transferências efectuadas', n0(somaO(T.transfEf)), n1(somaO(T.transfEf) / R.nDias), ''], ['Sinistralidade', n0(somaO(T.sinis)), n1(somaO(T.sinis) / R.nDias), pct(somaO(T.sinis), R.obs)], ['Pequena cirurgia', n0(T.pequenaCirurgia), n1(num(T.pequenaCirurgia) / R.nDias), ''], ['Existência média no banco', n1(R.existMedia), '', '']], { w: 160 });
-      y = secPDF(doc, 1, 'TRIAGEM DE MANCHESTER POR ESPECIALIDADE', y + 8);
+      y = secPDF(doc, 1, 'OBSERVADOS POR TRIAGEM DE MANCHESTER (POR ESPECIALIDADE)', y + 8);
       y = tabPDF(doc, y, [''].concat(ESP_TRI.map(function (e) { return e[1]; })).concat(['Total', '%']), CORES.map(function (c) { return [c[1]].concat(ESP_TRI.map(function (e) { return n0(T.triagem[c[0]][e[0]]); })).concat([n0(totTriCor(T, c[0])), pct(totTriCor(T, c[0]), totTri(T))]); }), { foot: ['Total'].concat(ESP_TRI.map(function (e) { return n0(totTriEsp(T, e[0])); })).concat([n0(totTri(T)), '100%']) });
       doc.addPage();
       y = secPDF(doc, 2, 'INTERNAMENTOS, ÓBITOS E VERIFICAÇÕES POR ESPECIALIDADE', 14);
@@ -899,7 +1015,7 @@
       var vai = e.target.closest('[data-vai]'); if (vai) { irPara(vai.dataset.vai); return; }
       var ab = e.target.closest('[data-abrir]'); if (ab) { abrirDia(ab.dataset.abrir); irPara('registo'); return; }
       var pd = e.target.closest('[data-pdf]'); if (pd) { pdfDia(pd.dataset.pdf); return; }
-      var is = e.target.closest('[data-ir-sec]'); if (is) { var s = $('sec-' + is.dataset.irSec); if (s) window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' }); return; }
+      var is = e.target.closest('[data-ir-sec]'); if (is) { var sid = is.dataset.irSec, s = $('sec-' + sid); if (s) { if (dobradas[sid]) { var bd = s.querySelector('[data-dobrar]'); if (bd) bd.click(); } var rs = document.querySelector('.bu-resumo'); window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - (rs ? rs.offsetHeight + 12 : 90), behavior: 'smooth' }); } return; }
       var ma = e.target.closest('[data-med-ativo]'); if (ma) { var m = medicos(), id = ma.dataset.medAtivo; if (m[id]) { m[id].ativo = m[id].ativo === false; m[id].ts = Date.now(); gravarMedicos(m); enviarMedico(id); desenharMedicos(); if (cur) desenharRegisto(); } return; }
       if (e.target.closest('#bu-med-add')) { addMedico(); return; }
       var ha = e.target.closest('[data-hosp-add]'); if (ha) { addHospitalVista(ha.dataset.hospAdd); return; }
