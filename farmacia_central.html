@@ -3,7 +3,8 @@
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
-<script src="zelo_espera.js?v=19"></script>
+<script src="zelo_espera.js?v=21"></script>
+<script src="zelo_pbi.js?v=2"></script>
 <script defer src="zelo_cabecalho.js?v=4"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
@@ -1519,6 +1520,10 @@ function renderChart7(){
     var iso=isoLocal(d),e=0,s=0;
     state.movimentos.forEach(function(m){if(m.data===iso&&!m.ajuste){if(m.tipo==="entrada")e+=m.qtd;else s+=m.qtd;}});
     arr.push({lbl:pad2(d.getDate())+"/"+pad2(d.getMonth()+1),e:e,s:s});
+  }
+  if(window.ZeloPBI){
+    $("dChart").innerHTML=ZeloPBI.marca({type:'bar',data:{labels:arr.map(function(x){return x.lbl;}),datasets:[{label:'Entradas',data:arr.map(function(x){return x.e;}),backgroundColor:'#1AAB40',zeloManterCores:true},{label:'Saídas',data:arr.map(function(x){return x.s;}),backgroundColor:'#D64550',zeloManterCores:true}]},options:{plugins:{legend:{display:true}}}},200);
+    return;
   }
   var max=arr.reduce(function(a,x){return Math.max(a,x.e,x.s);},0)||1;
   var W=7*46+14,H=140,ch=H-24;

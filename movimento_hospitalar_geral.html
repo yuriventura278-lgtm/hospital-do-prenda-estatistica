@@ -3,7 +3,8 @@
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
-<script src="zelo_espera.js?v=19"></script>
+<script src="zelo_espera.js?v=21"></script>
+<script src="zelo_pbi.js?v=2"></script>
 <script defer src="zelo_cabecalho.js?v=4"></script>
 <script src="zelo_pdf.js"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
@@ -436,6 +437,14 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
 
   function graficoOcupacao(linhas){
     var l = linhas.filter(function(x){ return x.r.taxa != null; }).sort(function(a, b){ return b.r.taxa - a.r.taxa; });
+    if (window.ZeloPBI) {
+      // Power BI: barras horizontais com a cor do nível (verde < 85%, laranja 85–100%, vermelho > 100%) e linha dos 85%
+      var corT = function(t){ return t > 100 ? '#D64550' : t >= 85 ? '#E66C37' : '#1AAB40'; };
+      var linha85 = { id: 'mhg85', afterDatasetsDraw: function(ch){ var x = ch.scales.x.getPixelForValue(85), a = ch.chartArea, c = ch.ctx; c.save(); c.strokeStyle = '#E66C37'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x, a.top); c.lineTo(x, a.bottom); c.stroke(); c.restore(); } };
+      return '<div class="card"><div class="ch"><h2>Taxa de ocupação por serviço</h2><small>linha tracejada = 85%</small></div>' + (l.length ? ZeloPBI.marca({ type: 'bar', plugins: [linha85],
+        data: { labels: l.map(function(x){ return x.s.nome; }), datasets: [{ label: 'Taxa de ocupação (%)', data: l.map(function(x){ return Math.round(x.r.taxa * 10) / 10; }), backgroundColor: l.map(function(x){ return corT(x.r.taxa); }), zeloManterCores: true }] },
+        options: { indexAxis: 'y', scales: { x: { beginAtZero: true, suggestedMax: 110, ticks: { callback: function(v){ return v + '%'; } } } }, plugins: { tooltip: { callbacks: { label: function(c){ return 'Taxa de ocupação: ' + fmtPct(c.raw); } } } } } }, Math.max(120, l.length * 30 + 40)) : '<p style="color:#8B98AA;text-align:center;padding:30px 0">Sem dias-cama registados no período</p>') + '</div>';
+    }
     var alt = Math.max(1, l.length) * 30 + 30, w = 520;
     var svg = '<svg viewBox="0 0 ' + w + ' ' + alt + '" width="100%">';
     var x0 = 150, larg = w - x0 - 60;
@@ -450,6 +459,8 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
     return '<div class="card"><div class="ch"><h2>Taxa de ocupação por serviço</h2><small>linha tracejada = 85%</small></div><div class="evo">' + svg + '</svg></div></div>';
   }
   function barras(titulo, sub, cats, series, legenda){
+    if (window.ZeloPBI) return '<div class="card"><div class="ch"><h2>' + titulo + '</h2><small>' + sub + '</small></div>' +
+      ZeloPBI.marca({ type: 'bar', data: { labels: cats, datasets: series.map(function(s){ return { label: s.n, data: s.v }; }) }, options: { plugins: { legend: { display: true } } } }, 240) + '</div>';
     var w = 520, hgt = 200, x0 = 36, y0 = 170, max = 1;
     series.forEach(function(s){ s.v.forEach(function(v){ if (v > max) max = v; }); });
     var passo = (w - x0 - 10) / Math.max(1, cats.length), bl = Math.max(3, Math.min(18, passo / (series.length + 1)));

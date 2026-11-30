@@ -3,7 +3,8 @@
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
-<script src="zelo_espera.js?v=19"></script>
+<script src="zelo_espera.js?v=21"></script>
+<script src="zelo_pbi.js?v=2"></script>
 <script defer src="zelo_cabecalho.js?v=4"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
@@ -4344,6 +4345,17 @@ CE.Relatorio = (function(){
   }
 
   function drawPieChart(canvas, dados){
+    // Power BI: anel em Chart.js (mesmas cores da legenda ao lado)
+    if (window.ZeloPBI && canvas){
+      var pal = window.ZELO_CORES_GRAFICO || CE.CORES_GRAFICO;
+      canvas.width = 260; canvas.height = 260; canvas.style.width = '260px'; canvas.style.height = '260px';
+      ZeloPBI.comChart(function(){
+        if (canvas.__pbi) { try { canvas.__pbi.destroy(); } catch (e) {} }
+        canvas.__pbi = new Chart(canvas, { type: 'doughnut', data: { labels: dados.map(function(d){ return d.label; }), datasets: [{ data: dados.map(function(d){ return d.valor; }), backgroundColor: dados.map(function(d, i){ return pal[i % pal.length]; }), zeloManterCores: true }] },
+          options: { responsive: false, plugins: { legend: { display: false } } } });
+      });
+      return;
+    }
     var ctx = canvas.getContext && canvas.getContext('2d');
     if (!ctx) return;
     var size = 260;
@@ -4668,7 +4680,8 @@ CE.Relatorio = (function(){
       var total = r.graficoDados.reduce(function(a,d){ return a+d.valor; }, 0) || 1;
       document.getElementById('pie-legend').innerHTML = r.graficoDados.map(function(d,i){
         var pct = (d.valor/total*100).toFixed(1);
-        return '<div class="legend-row"><span class="legend-swatch" style="background:' + CE.CORES_GRAFICO[i % CE.CORES_GRAFICO.length] + ';"></span>' + d.label + ' — <b>' + pct + '%</b></div>';
+        var pal = (window.ZeloPBI && window.ZELO_CORES_GRAFICO) || CE.CORES_GRAFICO;
+        return '<div class="legend-row"><span class="legend-swatch" style="background:' + pal[i % pal.length] + ';"></span>' + d.label + ' — <b>' + pct + '%</b></div>';
       }).join('');
     }
   }

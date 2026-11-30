@@ -3,7 +3,8 @@
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
-<script src="zelo_espera.js?v=19"></script>
+<script src="zelo_espera.js?v=21"></script>
+<script src="zelo_pbi.js?v=2"></script>
 <script src="zelo_pdf.js"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
 <!-- Sem ZELO_MODULE/ZELO_ITEM (a pedido): o Dashboard deixou de ser
@@ -773,7 +774,13 @@ function _ceHTML(c){
   _ceGraficos[c.canvasId] = { tipo: tipo, labels: d.labels, valores: d.valores, cor: d.cor };
   const pdf = '<canvas class="ce-pdf" id="' + c.canvasId + '-pdf" width="860" height="480" aria-hidden="true"></canvas>';
   let corpo = '';
-  if (tipo === 'donut'){
+  // Power BI: anel e colunas em Chart.js (a versão para o PDF continua igual)
+  if (window.ZeloPBI && tipo === 'donut'){
+    const fz = _ceFatias(d.labels, d.valores);
+    corpo = fz.length ? ZeloPBI.marca({ type: 'doughnut', data: { labels: fz.map(function(x){ return x.label; }), datasets: [{ data: fz.map(function(x){ return x.valor; }) }] } }, 220) : '<p class="ce-vazio">Sem dados.</p>';
+  } else if (window.ZeloPBI && tipo === 'barras'){
+    corpo = ZeloPBI.marca({ type: 'bar', data: { labels: d.labels, datasets: [{ label: 'Total', data: d.valores }] } }, 200);
+  } else if (tipo === 'donut'){
     const fatias = _ceFatias(d.labels, d.valores);
     const total = d.valores.reduce(function(a, v){ return a + v; }, 0);
     const soma = fatias.reduce(function(a, x){ return a + x.valor; }, 0) || 1;
