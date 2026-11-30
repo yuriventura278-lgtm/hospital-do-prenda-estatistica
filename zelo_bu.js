@@ -976,21 +976,139 @@
   }
 
   // ═════════════ Início ═════════════
+  // ═════════════ Início: painel (estilo Power BI) ═════════════
+  var painelPer = '30d', graficos = [];
+  function comChart(fn) {
+    if (window.Chart) return fn();
+    var s = document.querySelector('script[data-bu-chart]');
+    if (!s) { s = document.createElement('script'); s.src = 'chart.umd.min.js'; s.dataset.buChart = '1'; document.head.appendChild(s); }
+    s.addEventListener('load', fn); s.addEventListener('error', function () { toast('Os gráficos não carregaram. Verifique a ligação.', 'erro'); });
+  }
+  function perPainel(tipo) {
+    var hoje = hojeISO(), m;
+    if (tipo === '7d') return { tipo: '7d', inicio: addDias(hoje, -6), fim: hoje, label: 'Últimos 7 dias' };
+    if (tipo === '30d') return { tipo: '30d', inicio: addDias(hoje, -29), fim: hoje, label: 'Últimos 30 dias' };
+    m = periodo(tipo, hoje); return m;
+  }
+  function perAnterior(per) {
+    if (per.tipo === '7d' || per.tipo === '30d') { var n = per.tipo === '7d' ? 7 : 30; return { tipo: per.tipo, inicio: addDias(per.inicio, -n), fim: addDias(per.inicio, -1), label: '' }; }
+    return periodo(per.tipo, addDias(per.inicio, -1));
+  }
+  function cor(v) { try { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#4A5A70'; } catch (e) { return '#4A5A70'; } }
   function desenharInicio() {
     var el = $('bu-inicio'); if (!el) return;
-    var hoje = hojeISO(), temHoje = !!lerRegisto(hoje), h = new Date().getHours();
-    var sd = h < 12 ? 'Bom dia' : h < 19 ? 'Boa tarde' : 'Boa noite';
-    var html = '<div class="bu-hero"><div><b>' + sd + '</b><span>' + (function (x) { return x.charAt(0).toUpperCase() + x.slice(1); })(new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</span></div><button type="button" class="bu-btn claro" data-abrir="' + hoje + '">' + (temHoje ? 'Abrir o registo de hoje' : 'Preencher o registo de hoje') + '</button></div>';
-    var mes = hoje.slice(0, 7), R = agregar(periodo('mes', hoje));
-    html += '<div class="bu-kpis">' + kpi(n0(R.obs), 'Observados este mês', '#0B5CAD', R.nDias ? 'média ' + n1(R.obs / R.nDias) + '/dia' : '') + kpi(n0(R.internados), 'Internados', '#7C3AED', pct(R.internados, R.obs)) + kpi(n0(R.obitos), 'Óbitos', '#DC2626', pct(R.obitos, R.obs)) + kpi(R.nDias + ' / ' + R.diasPeriodo, 'Dias preenchidos', '#16A34A', R.emFalta.length ? R.emFalta.length + ' em falta' : 'todos em dia') + '</div>';
-    html += graficoDias(R);
-    var maxB = R.bancos.length ? R.bancos[0].n : 1;
-    html += '<div class="bu-duas"><section class="bu-sec"><h3><i>★</i>Bancos por médico — ' + MESES[+mes.slice(5) - 1] + '</h3>' + (R.bancos.length ? R.bancos.slice(0, 10).map(function (b) { return barra(b.nome + ' · ' + b.esp, b.n, maxB, '#0E9F9A'); }).join('') : '<p class="bu-vazio">Ainda sem equipas registadas este mês.</p>') + '</section>';
-    var top = lista(R.T.diag).slice(0, 6), mx = top.length ? top[0].n : 1;
-    html += '<section class="bu-sec"><h3><i>7</i>Diagnósticos mais frequentes do mês</h3>' + (top.length ? top.map(function (x) { return barra(x.nome, x.n, mx, '#0B5CAD'); }).join('') : '<p class="bu-vazio">Ainda sem diagnósticos este mês.</p>') + '</section></div>';
-    if (R.emFalta.length) html += '<section class="bu-sec aviso"><h3>Dias sem registo este mês <small>clique para preencher</small></h3><p>' + R.emFalta.map(function (d) { return '<button type="button" class="bu-chip-d" data-abrir="' + d + '">' + fmtD(d) + '</button>'; }).join(' ') + '</p></section>';
-    html += '<p class="bu-nota">Os registos feitos na página anterior do Movimento do Banco de Urgência continuam guardados e disponíveis em <a href="banco_urgencia.html">Registos anteriores</a>.</p>';
+    var hoje = hojeISO(), temHoje = !!lerRegisto(hoje);
+    var per = perPainel(painelPer), R = agregar(per), R0 = agregar(perAnterior(per)), T = R.T;
+    var nd = R.nDias || 1, nd0 = R0.nDias || 0;
+    var PER = [['7d', '7 dias'], ['30d', '30 dias'], ['mes', 'Este mês'], ['trimestre', 'Trimestre'], ['ano', 'Este ano']];
+    var html = '<div class="pb-topo"><div><h2>Painel do Banco de Urgência</h2><span>' + esc(per.label.replace(/^[^—]+— /, '')) + ' · ' + R.nDias + ' dia(s) com registo' + (nd0 ? ' · comparado com o período anterior' : '') + '</span></div>' +
+      '<div class="pb-slicer" role="tablist" aria-label="Período do painel">' + PER.map(function (x) { return '<button type="button" data-painel="' + x[0] + '" class="' + (x[0] === painelPer ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<button type="button" class="bu-btn" data-abrir="' + hoje + '">' + (temHoje ? 'Abrir o registo de hoje' : 'Preencher o registo de hoje') + '</button></div>';
+    if (!R.nDias) {
+      el.innerHTML = html + '<section class="bu-sec pb-vazio"><b>Ainda sem registos neste período.</b><span>Escolha outro período acima ou preencha o registo de hoje.</span></section>' + notaAntiga();
+      return;
+    }
+    // séries diárias (ou mensais, no ano/trimestre)
+    var porMes = per.tipo === 'ano' || per.tipo === 'trimestre';
+    var grupos = {}, ordem = [];
+    R.regs.forEach(function (r) { var k = porMes ? r.data.slice(0, 7) : r.data; if (!grupos[k]) { grupos[k] = []; ordem.push(k); } grupos[k].push(r); });
+    var rot = ordem.map(function (k) { return porMes ? MESES[+k.slice(5) - 1].slice(0, 3) : k.slice(8) + '/' + k.slice(5, 7); });
+    var serie = function (f) { return ordem.map(function (k) { return grupos[k].reduce(function (a, r) { return a + f(r); }, 0); }); };
+    var fObs = function (r) { return totTri(r) || totMov(r, 'observados'); };
+    var KP = [
+      ['Atendimentos', fObs, '#0B5CAD', false], ['Internamentos', function (r) { return totInt(r, 'internados'); }, '#7C3AED', false],
+      ['Óbitos', function (r) { return totInt(r, 'obitos') || totMov(r, 'falecidos'); }, '#DC2626', true], ['Transf. recebidas', function (r) { return somaO(r.transfRec); }, '#0E9F9A', false],
+      ['Transf. efectuadas', function (r) { return somaO(r.transfEf); }, '#D97706', false], ['Sinistralidade', function (r) { return somaO(r.sinis); }, '#EA580C', true]];
+    html += '<div class="pb-kpis">' + KP.map(function (k, i) {
+      var tot = R.regs.reduce(function (a, r) { return a + k[1](r); }, 0), med = tot / nd;
+      var ant = nd0 ? R0.regs.reduce(function (a, r) { return a + k[1](r); }, 0) / nd0 : null, vr = variacao(med, ant, k[3]);
+      var taxa = i === 0 ? n1(med) + ' por dia' : pct(tot, R.obs) + ' dos atendimentos';
+      return '<div class="pb-kpi" style="--k:' + k[2] + '"><span>' + k[0] + '</span><b>' + n0(tot) + '</b><small>' + taxa + '</small><em class="bu-var ' + vr.c + '">' + (ant == null ? 'sem período anterior' : vr.t + ' vs anterior') + '</em><canvas id="pb-sp' + i + '" height="36"></canvas></div>';
+    }).join('') + '</div>';
+    var tile = function (id, tit, sub, cls, alt) { return '<section class="pb-tile ' + (cls || '') + '"><header><h3>' + tit + '</h3>' + (sub ? '<small>' + sub + '</small>' : '') + '</header><div class="pb-cv" style="height:' + (alt || 240) + 'px"><canvas id="' + id + '"></canvas></div></section>'; };
+    var nDiag = lista(T.diag).length, nOb = lista(T.diagObitos).length;
+    html += '<div class="pb-grid">' +
+      tile('pb-linha', 'Atendimentos, internamentos e óbitos', porMes ? 'por mês' : 'por dia', 'c8', 260) + tile('pb-tri', 'Observados por triagem de Manchester', n0(totTri(T)) + ' doentes', 'c4', 260) +
+      tile('pb-esp', 'Observados por especialidade', '', 'c4') + tile('pb-mort', 'Óbitos e mortalidade por especialidade', 'mortalidade geral ' + pct(R.obitos, R.obs), 'c4') + tile('pb-mov', 'Movimento: urgência médica × cirúrgica', '', 'c4') +
+      (nDiag ? tile('pb-diag', 'Diagnósticos mais frequentes', 'top 10 · observados', 'c6', 300) + tile('pb-pir', 'Pirâmide etária dos diagnósticos', 'homens × mulheres por faixa etária', 'c6', 300) : '') +
+      tile('pb-sin', 'Sinistralidade', n0(somaO(T.sinis)) + ' casos', 'c4') + tile('pb-hosp', 'Hospitais que mais transferem', 'transferências recebidas', 'c4') + tile('pb-med', 'Bancos por médico', '', 'c4') +
+      (nOb ? tile('pb-dob', 'Diagnósticos que mais matam', 'óbitos por diagnóstico · homens e mulheres', 'c12', 220) : '') + '</div>' + notaAntiga();
     el.innerHTML = html;
+    comChart(function () { if (vistaAtual === 'inicio') graficosPainel(R, KP, rot, serie, ordem, grupos); });
+  }
+  function notaAntiga() { return '<p class="bu-nota">Os registos feitos na página anterior do Movimento do Banco de Urgência continuam guardados e disponíveis em <a href="banco_urgencia.html">Registos anteriores</a>.</p>'; }
+  function graficosPainel(R, KP, rot, serie) {
+    graficos.forEach(function (g) { try { g.destroy(); } catch (e) {} }); graficos = [];
+    var C = window.Chart, T = R.T, tinta = cor('--ink2'), linha = cor('--line');
+    C.defaults.font.family = 'Inter, "Segoe UI", Roboto, Arial, sans-serif'; C.defaults.font.size = 11.5; C.defaults.color = tinta;
+    // cores com significado (triagem, género): fora do estilo automático dos gráficos do ZELO
+    var centro = { id: 'buCentro', afterDraw: function (ch) {
+      if (ch.config.type !== 'doughnut') return; var m = ch.getDatasetMeta(0); if (!m || !m.data.length) return;
+      var t = ch.data.datasets[0].data.reduce(function (a, v) { return a + (+v || 0); }, 0); if (ch.$semDados) t = 0;
+      var x = m.data[0].x, y = m.data[0].y, c = ch.ctx; c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = cor('--ink') || '#0F1B2D'; c.font = '800 24px "Plus Jakarta Sans", Inter, sans-serif'; c.fillText(t.toLocaleString('pt-PT'), x, y - 7);
+      c.fillStyle = cor('--ink3') || '#7A889C'; c.font = '600 11px Inter, sans-serif'; c.fillText('Total', x, y + 13); c.restore();
+    } };
+    var valores = { id: 'buValores', afterDatasetsDraw: function (ch) {
+      if (ch.config.type !== 'bar' || ch.data.datasets.length !== 1) return; var c = ch.ctx, h = ch.options.indexAxis === 'y';
+      c.save(); c.fillStyle = cor('--ink') || '#0F1B2D'; c.font = '700 11px Inter, sans-serif';
+      ch.getDatasetMeta(0).data.forEach(function (el, i) { var v = ch.data.datasets[0].data[i]; if (!v) return; if (h) { c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(v, el.x + 5, el.y); } else { c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText(v, el.x, el.y - 3); } });
+      c.restore();
+    } };
+    var novo = function (id, cfg) { var c = $(id); if (!c) return; cfg.zeloSemEstilo = true; cfg.plugins = [centro, valores]; var g = new C(c, cfg); if (id === 'pb-sin' && cfg.data.labels[0] === 'Sem casos') g.$semDados = true; graficos.push(g); };
+    var eixos = function (horiz, extra) { var g = { grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } }, n = { grid: { display: false }, border: { display: false } }; return Object.assign(horiz ? { x: g, y: n } : { x: n, y: g }, extra || {}); };
+    var base = { responsive: true, maintainAspectRatio: false, animation: { duration: 500 }, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0F1B2D', padding: 10, cornerRadius: 8 } } };
+    var opts = function (o) { return Object.assign({ layout: { padding: { right: 28, top: 14 } } }, base, o, { plugins: Object.assign({}, base.plugins, o && o.plugins) }); };
+    // mini-gráficos dos indicadores
+    KP.forEach(function (k, i) { novo('pb-sp' + i, { type: 'line', data: { labels: rot, datasets: [{ data: serie(k[1]), borderColor: k[2], backgroundColor: k[2] + '22', fill: true, tension: .35, pointRadius: 0, borderWidth: 2 }] }, options: opts({ scales: { x: { display: false }, y: { display: false, beginAtZero: true } }, plugins: { tooltip: { enabled: false } }, animation: false }) }); });
+    // linha temporal
+    novo('pb-linha', { type: 'line', data: { labels: rot, datasets: [
+      { label: 'Atendimentos', data: serie(KP[0][1]), borderColor: '#0B5CAD', backgroundColor: 'rgba(11,92,173,.12)', fill: true, tension: .35, pointRadius: 3, borderWidth: 2.5 },
+      { label: 'Internamentos', data: serie(KP[1][1]), borderColor: '#7C3AED', tension: .35, pointRadius: 2, borderWidth: 2 },
+      { label: 'Óbitos', data: serie(KP[2][1]), borderColor: '#DC2626', tension: .35, pointRadius: 2, borderWidth: 2 }] },
+      options: opts({ interaction: { mode: 'index', intersect: false }, scales: eixos(false, { y: { beginAtZero: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } } }), plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
+    // triagem
+    novo('pb-tri', { type: 'doughnut', data: { labels: CORES.map(function (c) { return c[1]; }), datasets: [{ data: CORES.map(function (c) { return totTriCor(T, c[0]); }), backgroundColor: CORES.map(function (c) { return c[2]; }), borderColor: cor('--sur') || '#fff', borderWidth: 2 }] },
+      options: opts({ cutout: '62%', plugins: { legend: { display: true, position: 'right', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
+    // especialidades
+    novo('pb-esp', { type: 'bar', data: { labels: ESP_TRI.map(function (e) { return e[1]; }), datasets: [{ data: ESP_TRI.map(function (e) { return totTriEsp(T, e[0]); }), backgroundColor: '#0B5CAD', borderRadius: 6, maxBarThickness: 22 }] }, options: opts({ indexAxis: 'y', scales: eixos(true) }) });
+    novo('pb-mort', { type: 'bar', data: { labels: ESP_INT.map(function (e) { return e[1]; }), datasets: [
+      { label: 'Óbitos', data: ESP_INT.map(function (e) { return num(T.intern.obitos[e[0]]); }), backgroundColor: '#DC2626', borderRadius: 6, maxBarThickness: 26, yAxisID: 'y' },
+      { type: 'line', label: 'Mortalidade (%)', data: ESP_INT.map(function (e) { var o = totTriEsp(T, e[0]); return o ? Math.round(num(T.intern.obitos[e[0]]) / o * 1000) / 10 : 0; }), borderColor: '#0F1B2D', pointBackgroundColor: '#0F1B2D', pointRadius: 3, borderWidth: 1.5, yAxisID: 'y2' }] },
+      options: opts({ scales: { x: { grid: { display: false }, border: { display: false }, ticks: { autoSkip: false, maxRotation: 40 } }, y: { beginAtZero: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } }, y2: { position: 'right', beginAtZero: true, grid: { display: false }, border: { display: false }, ticks: { callback: function (v) { return v + '%'; } } } }, plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
+    novo('pb-mov', { type: 'bar', data: { labels: MOV.map(function (m) { return m[1].replace('Transferidos para ', 'Transf. ').replace('Vindos de outros hospitais', 'Vindos de outros hosp.'); }), datasets: [
+      { label: 'Médica', data: MOV.map(function (m) { return num(T.mov[m[0]].medica); }), backgroundColor: '#0B5CAD', borderRadius: 4, maxBarThickness: 18 },
+      { label: 'Cirúrgica', data: MOV.map(function (m) { return num(T.mov[m[0]].cirurgica); }), backgroundColor: '#0E9F9A', borderRadius: 4, maxBarThickness: 18 }] },
+      options: opts({ indexAxis: 'y', scales: { x: { stacked: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } }, y: { stacked: true, grid: { display: false }, border: { display: false } } }, plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
+    // diagnósticos
+    var ld = lista(T.diag).slice(0, 10);
+    novo('pb-diag', { type: 'bar', data: { labels: ld.map(function (x) { return (x.cid ? x.cid + ' · ' : '') + (x.nome.length > 34 ? x.nome.slice(0, 33) + '…' : x.nome); }), datasets: [
+      { label: 'Homens', data: ld.map(function (x) { return sexoD(x, 'm'); }), backgroundColor: '#2563EB', borderRadius: 4, maxBarThickness: 20 },
+      { label: 'Mulheres', data: ld.map(function (x) { return sexoD(x, 'f'); }), backgroundColor: '#DB2777', borderRadius: 4, maxBarThickness: 20 },
+      { label: 'Sem género', data: ld.map(function (x) { return Math.max(0, x.n - sexoD(x, 'm') - sexoD(x, 'f')); }), backgroundColor: '#94A3B8', borderRadius: 4, maxBarThickness: 20 }] },
+      options: opts({ indexAxis: 'y', scales: { x: { stacked: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } }, y: { stacked: true, grid: { display: false }, border: { display: false } } }, plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
+    var todos = lista(T.diag);
+    var fxM = FX.map(function (f, i) { return -todos.reduce(function (a, x) { return a + num(x.g['m' + i]); }, 0); }), fxF = FX.map(function (f, i) { return todos.reduce(function (a, x) { return a + num(x.g['f' + i]); }, 0); });
+    novo('pb-pir', { type: 'bar', data: { labels: FX.slice().map(function (f) { return f + ' anos'; }), datasets: [
+      { label: 'Homens', data: fxM, backgroundColor: '#2563EB', borderRadius: 4, maxBarThickness: 30 }, { label: 'Mulheres', data: fxF, backgroundColor: '#DB2777', borderRadius: 4, maxBarThickness: 30 }] },
+      options: opts({ indexAxis: 'y', scales: { x: { stacked: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0, callback: function (v) { return Math.abs(v); } } }, y: { stacked: true, reverse: true, grid: { display: false }, border: { display: false } } },
+        plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + Math.abs(c.raw); } } } } }) });
+    // sinistralidade
+    var ls = SINIS.map(function (x) { return [x[1], num(T.sinis[x[0]])]; }).filter(function (x) { return x[1]; }).sort(function (a, b) { return b[1] - a[1]; });
+    var PAL = ['#EA580C', '#F59E0B', '#0B5CAD', '#0E9F9A', '#7C3AED', '#DB2777', '#64748B'];
+    var top6 = ls.slice(0, 6), outros = ls.slice(6).reduce(function (a, x) { return a + x[1]; }, 0); if (outros) top6.push(['Outros', outros]);
+    novo('pb-sin', { type: 'doughnut', data: { labels: top6.length ? top6.map(function (x) { return x[0]; }) : ['Sem casos'], datasets: [{ data: top6.length ? top6.map(function (x) { return x[1]; }) : [1], backgroundColor: top6.length ? PAL : ['#E2E8F0'], borderColor: cor('--sur') || '#fff', borderWidth: 2 }] },
+      options: opts({ cutout: '58%', plugins: { legend: { display: true, position: 'right', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } }, tooltip: { enabled: !!top6.length } } }) });
+    var lh = lista(T.transfRec).filter(function (x) { return x.n; }).slice(0, 8);
+    novo('pb-hosp', { type: 'bar', data: { labels: lh.map(function (x) { return x.nome.length > 26 ? x.nome.slice(0, 25) + '…' : x.nome; }), datasets: [{ data: lh.map(function (x) { return x.n; }), backgroundColor: '#0E9F9A', borderRadius: 6, maxBarThickness: 20 }] }, options: opts({ indexAxis: 'y', scales: eixos(true) }) });
+    var lb = R.bancos.slice(0, 10);
+    novo('pb-med', { type: 'bar', data: { labels: lb.map(function (b) { return b.nome; }), datasets: [{ data: lb.map(function (b) { return b.n; }), backgroundColor: '#0B5CAD', borderRadius: 6, maxBarThickness: 20 }] }, options: opts({ indexAxis: 'y', scales: eixos(true), plugins: { tooltip: { callbacks: { afterLabel: function (c) { return lb[c.dataIndex].esp; } } } } }) });
+    var lo = lista(T.diagObitos).slice(0, 10);
+    novo('pb-dob', { type: 'bar', data: { labels: lo.map(function (x) { return (x.cid ? x.cid + ' · ' : '') + x.nome; }), datasets: [
+      { label: 'Homens', data: lo.map(function (x) { return sexoD(x, 'm'); }), backgroundColor: '#2563EB', borderRadius: 4, maxBarThickness: 26 },
+      { label: 'Mulheres', data: lo.map(function (x) { return sexoD(x, 'f'); }), backgroundColor: '#DB2777', borderRadius: 4, maxBarThickness: 26 },
+      { label: 'Sem género', data: lo.map(function (x) { return Math.max(0, x.n - sexoD(x, 'm') - sexoD(x, 'f')); }), backgroundColor: '#94A3B8', borderRadius: 4, maxBarThickness: 26 }] },
+      options: opts({ scales: { x: { stacked: true, grid: { display: false }, border: { display: false } }, y: { stacked: true, beginAtZero: true, grid: { color: linha }, border: { display: false }, ticks: { precision: 0 } } }, plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } } }) });
   }
 
   // ═════════════ Navegação e arranque ═════════════
@@ -1010,8 +1128,10 @@
     return new Promise(function (res) { var t0 = Date.now(); (function v() { if (bloqueado()) return res(false); var vis = getComputedStyle(document.documentElement).visibility === 'visible'; if (vis && Date.now() - t0 > 300) return res(true); if (Date.now() - t0 > 30000) return res(!bloqueado()); setTimeout(v, 150); })(); });
   }
   function arrancar() {
+    try { var pg = localStorage.getItem('bu_painel'); if (/^(7d|30d|mes|trimestre|ano)$/.test(pg || '')) painelPer = pg; } catch (x) {}
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-vista]'); if (b) { e.preventDefault(); irPara(b.dataset.vista); return; }
+      var pp = e.target.closest('[data-painel]'); if (pp) { painelPer = pp.dataset.painel; try { localStorage.setItem('bu_painel', painelPer); } catch (x) {} desenharInicio(); return; }
       var vai = e.target.closest('[data-vai]'); if (vai) { irPara(vai.dataset.vai); return; }
       var ab = e.target.closest('[data-abrir]'); if (ab) { abrirDia(ab.dataset.abrir); irPara('registo'); return; }
       var pd = e.target.closest('[data-pdf]'); if (pd) { pdfDia(pd.dataset.pdf); return; }
