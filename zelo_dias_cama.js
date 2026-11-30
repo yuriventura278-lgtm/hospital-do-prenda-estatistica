@@ -408,6 +408,10 @@
 
   // Gráfico de linha (SVG simples, sem bibliotecas).
   function linhaSVG(pontos, rotulos) {
+    if (window.ZeloPBI) return ZeloPBI.marca({ type: 'line', plugins: [ZeloPBI.linhaRef(85, '#1AAB40', 'y', '85%')],
+      data: { labels: rotulos, datasets: [{ label: 'Taxa de ocupação (%)', data: pontos.map(function (v) { return v == null ? null : Math.round(v * 10) / 10; }), fill: true, spanGaps: false,
+        pointBackgroundColor: pontos.map(function (v) { return v > 100 ? '#D64550' : '#118DFF'; }) }] },
+      options: { scales: { y: { beginAtZero: true, suggestedMax: 110, ticks: { callback: function (v) { return v + '%'; } } } }, plugins: { tooltip: { callbacks: { label: function (c) { return 'Ocupação: ' + f1(c.raw) + '%'; } } } } } }, 240);
     var W = 760, H = 230, L = 40, R = 12, T = 12, B = 28, n = rotulos.length;
     var maxV = Math.max(120, Math.ceil(Math.max.apply(null, pontos.filter(function (p) { return p != null; }).concat([0])) / 10) * 10 + 10);
     function x(i) { return L + (n > 1 ? i * (W - L - R) / (n - 1) : (W - L - R) / 2); }
@@ -429,6 +433,12 @@
   }
   // Doentes internados por dia, com a lotação a tracejado (como no Movimento).
   function doentesSVG(pts, camas, L, rot) {
+    if (window.ZeloPBI) {
+      var dsD = [{ label: 'Dias de doente', data: pts, fill: true, spanGaps: false }];
+      if (camas.some(function (v) { return v != null; })) dsD.push({ label: 'Dias de cama', data: camas, spanGaps: false, pointRadius: 0 });
+      return ZeloPBI.marca({ type: 'line', plugins: L != null ? [ZeloPBI.linhaRef(L, '#D64550', 'y', 'lotação ' + L)] : [],
+        data: { labels: rot, datasets: dsD }, options: { scales: { y: { beginAtZero: true, suggestedMax: L ? L * 1.1 : undefined } }, plugins: { legend: { display: dsD.length > 1 } } } }, 240);
+    }
     var W = 520, H = 230, Lm = 34, R = 10, T = 16, B = 26, n = rot.length;
     var vals = pts.concat(camas).concat([L || 0]).filter(function (v) { return v != null; });
     var maxV = Math.max(4, Math.ceil(Math.max.apply(null, vals.concat([0])) * 1.12));
@@ -455,6 +465,10 @@
   }
   // Barras verticais simples (ocupação por semana / por mês).
   function barrasSVG(itens) {
+    if (window.ZeloPBI) return ZeloPBI.marca({ type: 'bar', plugins: [ZeloPBI.linhaRef(85, '#1AAB40', 'y', '85%')],
+      data: { labels: itens.map(function (it) { return it.r; }), datasets: [{ label: 'Ocupação (%)', data: itens.map(function (it) { return it.v == null ? null : Math.round(it.v * 10) / 10; }),
+        backgroundColor: itens.map(function (it) { return it.v == null ? '#C8C6C4' : corTaxa(it.v); }), zeloManterCores: true }] },
+      options: { scales: { y: { beginAtZero: true, suggestedMax: 110, ticks: { callback: function (v) { return v + '%'; } } } } } }, 240);
     var W = 520, H = 230, Lm = 34, R = 10, T = 16, B = 30, n = itens.length, maxV = 120;
     itens.forEach(function (it) { if (it.v != null) maxV = Math.max(maxV, Math.ceil(it.v / 10) * 10 + 10); });
     function y(v) { return T + (1 - v / maxV) * (H - T - B); }

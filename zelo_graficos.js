@@ -39,7 +39,11 @@
 
     sets.forEach(function (ds, i) {
       var t = ds.type || tipo;
-      if (ehCircular(t)) {
+      if (ds.zeloManterCores) {
+        // cores com significado (triagem, género…): ficam; só o resto do estilo muda
+        if (!ehCircular(t) && t !== 'line') { ds.borderRadius = 0; ds.borderWidth = 0; if (ds.maxBarThickness == null) ds.maxBarThickness = 42; }
+        else if (ehCircular(t)) { ds.borderColor = '#ffffff'; ds.borderWidth = 2; }
+      } else if (ehCircular(t)) {
         var n = (data.labels || ds.data || []).length;
         ds.backgroundColor = Array.from({ length: n }, function (_, k) { return CORES[k % CORES.length]; });
         ds.borderColor = '#ffffff';
@@ -174,6 +178,7 @@
     if (!Orig || Orig.__zelo || typeof Orig !== 'function') return Orig;
     try {
       Orig.defaults.font.family = FONTE;
+      Orig.defaults.locale = 'pt-PT';
       Orig.defaults.color = SUAVE;
       Orig.register(plugin);
     } catch (e) {}

@@ -623,6 +623,7 @@
   function kpi(v, rot, cor, sub) { return '<div class="bu-kpi" style="--cor:' + cor + '"><b>' + v + '</b><span>' + esc(rot) + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
   function graficoDias(R) {
     if (R.nDias < 2) return '';
+    if (window.ZeloPBI) return '<section class="bu-sec"><h3><i>~</i>Doentes observados por dia</h3>' + window.ZeloPBI.marca({ type: 'bar', data: { labels: R.regs.map(function (r) { return fmtD(r.data).slice(0, 5); }), datasets: [{ label: 'Doentes observados', data: R.regs.map(function (r) { return totTri(r) || totMov(r, 'observados'); }) }] } }, 220) + '</section>';
     var max = Math.max.apply(null, R.regs.map(function (r) { return totTri(r) || totMov(r, 'observados'); }).concat([1]));
     return '<section class="bu-sec"><h3><i>~</i>Doentes observados por dia</h3><div class="bu-colunas">' + R.regs.map(function (r) { var v = totTri(r) || totMov(r, 'observados'); return '<div title="' + fmtD(r.data) + ': ' + v + '"><b>' + v + '</b><i style="height:' + Math.round(v / max * 120) + 'px"></i><span>' + r.data.slice(8) + '</span></div>'; }).join('') + '</div></section>';
   }
