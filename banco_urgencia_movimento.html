@@ -296,6 +296,33 @@ body.bu-registo main{padding-bottom:96px}
 .bu-var{font-weight:700;color:var(--ink2)}
 .bu-var.mau{color:#B91C1C}.bu-var.bom{color:#15803D}
 .bu-rolar{max-height:340px;overflow:auto}
+/* ── Início: painel estilo Power BI ── */
+.pb-topo{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(120deg,#0B2E57 0%,#0B5CAD 60%,#0E9F9A 130%);color:#fff;border-radius:16px;padding:18px 22px;margin-bottom:14px;box-shadow:0 14px 30px -20px rgba(11,46,87,.8)}
+.pb-topo h2{margin:0;font:800 21px "Plus Jakarta Sans",Inter,sans-serif}
+.pb-topo span{font-size:12.5px;opacity:.85}
+.pb-topo .bu-btn{background:#fff;color:#0B4F94;border-color:#fff}
+.pb-slicer{display:flex;gap:3px;padding:4px;border-radius:12px;background:rgba(255,255,255,.14);margin-left:auto;flex-wrap:wrap}
+.pb-slicer button{height:32px;padding:0 13px;border:0;border-radius:9px;background:none;color:#fff;font:600 12.5px Inter,sans-serif;cursor:pointer;opacity:.85}
+.pb-slicer button:hover{opacity:1;background:rgba(255,255,255,.12)}
+.pb-slicer button.on{background:#fff;color:#0B4F94;opacity:1}
+.pb-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.pb-kpi{position:relative;background:var(--sur);border:1px solid var(--line);border-radius:14px;padding:12px 14px 8px;overflow:hidden;box-shadow:0 1px 2px rgba(15,27,45,.04)}
+.pb-kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--k)}
+.pb-kpi span{display:block;font-size:12px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em}
+.pb-kpi b{display:block;font:800 28px/1.15 "Plus Jakarta Sans",Inter,sans-serif;color:var(--ink);margin-top:4px}
+.pb-kpi small{display:block;font-size:12px;color:var(--ink2)}
+.pb-kpi em{display:block;font-style:normal;font-size:11.5px;margin-top:2px}
+.pb-kpi canvas{display:block;width:100% !important;height:36px !important;margin-top:6px}
+.pb-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.pb-tile{background:var(--sur);border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px;min-width:0;box-shadow:0 1px 2px rgba(15,27,45,.04)}
+.pb-tile header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.pb-tile h3{margin:0;font:700 14px "Plus Jakarta Sans",Inter,sans-serif;color:var(--ink)}
+.pb-tile small{font-size:12px;color:var(--ink3)}
+.pb-cv{position:relative}
+.pb-tile.c4{grid-column:span 4}.pb-tile.c6{grid-column:span 6}.pb-tile.c8{grid-column:span 8}.pb-tile.c12{grid-column:span 12}
+.pb-vazio{display:flex;flex-direction:column;gap:4px;align-items:center;padding:40px 20px;text-align:center;color:var(--ink2)}
+@media (max-width:1200px){.pb-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.pb-tile.c4{grid-column:span 6}.pb-tile.c8{grid-column:span 12}.pb-tile.c4:has(#pb-tri){grid-column:span 12}}
+@media (max-width:860px){.pb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pb-tile.c4,.pb-tile.c6,.pb-tile.c8{grid-column:span 12}.pb-slicer{margin-left:0}.pb-kpi b{font-size:22px}}
 .bu-r-tit{font:800 20px "Plus Jakarta Sans",Inter,sans-serif;margin:0 0 14px}
 .bu-r-tit small{font:500 13px Inter,sans-serif;color:var(--ink3);margin-left:8px}
 .bu-toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#0F1B2D;color:#fff;padding:11px 18px;border-radius:12px;font-weight:600;font-size:13.5px;transition:.25s;z-index:999;box-shadow:0 12px 30px rgba(0,0,0,.25)}
@@ -338,7 +365,6 @@ body.bu-registo main{padding-bottom:96px}
   </aside>
   <main>
     <section class="bu-vista" id="vista-inicio">
-      <div class="bu-tit"><div><h1>Movimento do Banco de Urgência</h1><p>Relatório diário do turno de 24 horas, relatório mensal e bancos por médico.</p></div></div>
       <div id="bu-inicio"></div>
     </section>
 
@@ -390,7 +416,7 @@ body.bu-registo main{padding-bottom:96px}
 <script src="zelo_cid_carregar.js?v=1"></script>
 <script src="zelo_cid_busca.js?v=3"></script>
 <script src="zelo_diag.js?v=1"></script>
-<script src="zelo_bu.js?v=6"></script>
+<script src="zelo_bu.js?v=9"></script>
 <script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-2.5.2.min.js" data-a="lib/jspdf-autotable-3.8.4.min.js"></script>
 <script src="zelo_servicos_menu.js?v=9"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
