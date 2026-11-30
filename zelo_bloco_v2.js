@@ -353,6 +353,52 @@
   html:not([data-zelo-theme="dark"]) .b3-btn{border-radius:10px}
   html:not([data-zelo-theme="dark"]) .b3-card{border-radius:14px;border-color:#E6EBF1}
 
+  /* ── Formulário de cirurgia (sugestão 2, centrada) ── */
+  .b3-ov{align-items:center !important;justify-content:center !important}
+  .b2-card.b2-form{max-width:720px !important;border-radius:20px !important;background:#F7F9FB}
+  @media (min-width:900px){#b2-form-corpo{display:block !important}}
+  .b2-card.b2-form .b2-ch{background:#fff !important;color:#0F1B2D !important;border-bottom:1px solid #E6EBF1}
+  .b2-card.b2-form .b2-ch small{color:#7A889C !important}
+  .b2-card.b2-form .b2-ch .i{background:#E8F1FB !important;color:#0B5CAD !important}
+  .b2-fecharf{background:#F1F4F8 !important;border:1px solid #E3E9F1 !important;color:#0F1B2D !important}
+  .b2-form .b2-sec{background:#fff;border:1px solid #E6EBF1;border-radius:14px;padding:14px 16px;margin:12px 0 0;box-shadow:0 1px 2px rgba(15,27,45,.04)}
+  .b2-form .b2-sh i{background:#E8F1FB !important;color:#0B5CAD !important}
+  .b2-esp-lab{font:700 .7rem Inter,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#7A889C;margin:8px 0 6px}
+  .b2-form .b2-esp.b2-esp-top{display:grid;grid-template-columns:repeat(2,1fr) !important;gap:8px}
+  .b2-form .b2-esp-top .b2-et{display:flex;align-items:center;gap:10px;padding:10px 12px !important;text-align:left;font-size:.95rem}
+  .b2-form .b2-esp-top .b2-et .ico{margin:0 !important;flex:none}
+  .b2-n{margin-left:auto;font:700 .72rem Inter,Arial;color:#0B5CAD;background:#E8F1FB;border-radius:999px;padding:1px 7px}
+  .b2-esp-out{display:flex;flex-wrap:wrap;gap:6px}
+  .b2-ec{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:999px;border:1px solid #D5DDE7;background:#fff;font:500 .86rem Inter,Arial,sans-serif;color:#0F1B2D;cursor:pointer}
+  .b2-ec i{width:8px;height:8px;border-radius:50%}
+  .b2-ec:hover{border-color:#0B5CAD}
+  .b2-ec.on{border:2px solid #0B5CAD;background:#E8F1FB;color:#0B4F94;font-weight:700}
+  .b2-form .b2-et.on{border-color:#0B5CAD !important;background:#E8F1FB !important;box-shadow:0 0 0 3px rgba(11,92,173,.15) !important}
+  .b2-form .b2-big{display:flex;gap:4px;padding:4px;border-radius:12px;background:#EEF2F7}
+  .b2-form .b2-bt{flex:1;flex-direction:row !important;gap:7px;justify-content:center;border:0 !important;background:transparent !important;box-shadow:none !important;border-radius:9px !important;min-height:40px;color:#4A5A70}
+  .b2-form .b2-bt small{font-size:.9rem !important}
+  .b2-form .b2-bt.on{background:#fff !important;box-shadow:0 1px 3px rgba(15,27,45,.14) !important;color:#0B5CAD}
+  .b2-form .b2-bt.u.on{color:#DC2626}
+  .b2-idw{display:flex;gap:6px;align-items:stretch}
+  .b2-idw .b2-inp{flex:1}
+  .b2-idb{width:42px;border-radius:12px;border:1px solid #D5DDE7;background:#fff;font:600 1.2rem Inter,Arial;color:#4A5A70;cursor:pointer}
+  .b2-idb:hover{border-color:#0B5CAD;color:#0B5CAD}
+  .b2-faixa{font:600 .76rem Inter,Arial;color:#0B5CAD;margin-top:5px;min-height:1em}
+  .b2-form .b2-an{display:flex !important;flex-wrap:wrap;gap:6px}
+  .b2-form .b2-at{display:inline-flex !important;align-items:center;gap:7px;padding:0 12px !important;min-height:36px;border-radius:999px !important;font-size:.86rem}
+  .b2-form .b2-at i{font-size:.68rem}
+  .b2-form .b2-at.on{border:2px solid #7C3AED !important;background:#F1EBFE !important;color:#5B21B6}
+  .b2-reslin{font:500 .82rem Inter,Arial,sans-serif;color:#4A5A70;margin:4px 0 8px;min-height:1em}
+  .b2-mant{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;background:#E8F1FB;color:#0B4F94;font:600 .76rem Inter,Arial;margin-right:6px}
+  .b2-form .b2-b.p{background:#0B5CAD !important;box-shadow:0 8px 18px -10px rgba(11,92,173,.7) !important}
+  .b2-form .b2-b.o{color:#0F1B2D !important;border-color:#D5DDE7 !important}
+  .b2-form .b2-rod{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:6px !important}
+  .b2-form .b2-rod .b2-req{display:flex !important;flex-wrap:wrap;align-items:center;gap:6px;width:100% !important;max-width:none !important}
+  .b2-form .b2-rod .b2-req>span{white-space:nowrap}
+  .b2-form .b2-rod .b2-reslin{margin:0}
+  .b2-form .b2-rod .b2-acts{display:grid !important;grid-template-columns:1fr 1.4fr;gap:10px;width:100% !important}
+  .b2-form [data-sexo]:focus{outline:none}
+
 `;
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -373,7 +419,9 @@
 
   // ── Estado do formulário ──
   var F = null, edit = null, filtro = 'todas', verTodasEsp = false, sepB = 'cir', buscaB = '';
+  var manterAviso = false;
   function novoF(manter) {
+    manterAviso = !!(manter && F && F.esp);
     F = { esp: manter ? F.esp : '', sexo: '', carac: manter ? F.carac : 'Urgente', idade: '', hora: '', diag: '', diags: [{ nome: '', cid: '' }], anest: {}, desfecho: '' };
   }
 
@@ -573,20 +621,33 @@
   }
 
   // ── Formulário ──
+  function faixaTxt(v) {
+    var n = parseInt(v, 10); if (isNaN(n)) return '';
+    return 'Faixa etária: ' + (n < 15 ? '0–14' : n < 25 ? '15–24' : n < 45 ? '25–44' : n < 65 ? '45–64' : '65+');
+  }
   function desenharForm() {
     var fm = $('b2-form-corpo'); if (!fm) return;
     var ft = $('b3-ftit'); if (ft) ft.textContent = edit ? 'Editar cirurgia' : 'Nova cirurgia';
-    var espHtml = Object.keys(ESP).map(function (k) {
+    var nomeE = function (k) { return k === 'Otorrinolaringologia' ? 'Otorrino' : k; };
+    var usoHoje = {}; try { lista().forEach(function (s) { if (s.esp) usoHoje[s.esp] = (usoHoje[s.esp] || 0) + 1; }); } catch (x) {}
+    var chaves = Object.keys(ESP);
+    var topo = chaves.slice().sort(function (a, b) { return (usoHoje[b] || 0) - (usoHoje[a] || 0) || chaves.indexOf(a) - chaves.indexOf(b); }).slice(0, 4);
+    if (F.esp && ESP[F.esp] && topo.indexOf(F.esp) < 0) topo[3] = F.esp;
+    var algumUso = Object.keys(usoHoje).length > 0;
+    var espHtml = '<div class="b2-esp-lab">' + (algumUso ? 'Mais usadas hoje' : 'Mais usadas') + '</div><div class="b2-esp b2-esp-top">' + topo.map(function (k) {
       var e = ESP[k];
-      return '<div class="b2-et' + (F.esp === k ? ' on' : '') + '" data-esp="' + esc(k) + '"><div class="ico" style="background:' + e[1] + ';color:' + e[2] + '">' + IC[e[0]] + '</div>' + esc(k === 'Otorrinolaringologia' ? 'Otorrino' : k) + '</div>';
-    }).join('');
+      return '<div class="b2-et' + (F.esp === k ? ' on' : '') + '" data-esp="' + esc(k) + '"><div class="ico" style="background:' + e[1] + ';color:' + e[2] + '">' + IC[e[0]] + '</div>' + esc(nomeE(k)) + (usoHoje[k] ? '<b class="b2-n">' + usoHoje[k] + '</b>' : '') + '</div>';
+    }).join('') + '</div><div class="b2-esp-lab">Outras</div><div class="b2-esp-out">' + chaves.filter(function (k) { return topo.indexOf(k) < 0; }).map(function (k) {
+      var e = ESP[k];
+      return '<span class="b2-ec' + (F.esp === k ? ' on' : '') + '" data-esp="' + esc(k) + '"><i style="background:' + e[2] + '"></i>' + esc(nomeE(k)) + '</span>';
+    }).join('') + '</div>';
     var sub = function (t) { return ' <span class="b2-sub">' + t + '</span>'; };
     fm.innerHTML = '<div class="b2-col">' + (edit ? '<div class="b2-edit">' + IC.alerta.replace('<svg ', '<svg width="16" height="16" ') + 'A editar a cirurgia das ' + esc(F.hora || '--:--') + '</div>' : '') +
-      '<section class="b2-sec"><div class="b2-sh"><i>1</i>Especialidade <em>*</em></div><div class="b2-lab b2-lh" data-l="esp"></div><div class="b2-esp">' + espHtml + '</div></section>' +
+      '<section class="b2-sec"><div class="b2-sh"><i>1</i>Especialidade <em>*</em></div><div class="b2-lab b2-lh" data-l="esp"></div>' + espHtml + '</section>' +
       '<section class="b2-sec"><div class="b2-sh"><i>2</i>Doente e cirurgia</div>' +
       '<div class="b2-pair"><div><div class="b2-lab" data-l="sexo">Género *</div><div class="b2-big"><div class="b2-bt m' + (F.sexo === 'M' ? ' on' : '') + '" data-sexo="M"><b>♂</b><small>Masculino</small></div><div class="b2-bt f' + (F.sexo === 'F' ? ' on' : '') + '" data-sexo="F"><b>♀</b><small>Feminino</small></div></div></div>' +
       '<div><div class="b2-lab">Caráter *</div><div class="b2-big"><div class="b2-bt u' + (F.carac === 'Urgente' ? ' on' : '') + '" data-carac="Urgente">' + IC.alerta + '<small>Urgente</small></div><div class="b2-bt e' + (F.carac === 'Eletiva' ? ' on' : '') + '" data-carac="Eletiva">' + IC.cal + '<small>Eletiva</small></div></div></div></div>' +
-      '<div class="b2-pair"><div><div class="b2-lab">Idade</div><div class="b2-inp"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" id="b2-idade" value="' + esc(F.idade) + '"><span>anos</span></div></div>' +
+      '<div class="b2-pair"><div><div class="b2-lab">Idade</div><div class="b2-idw"><button type="button" class="b2-idb" data-idade="-1" aria-label="Menos um ano">−</button><div class="b2-inp"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" id="b2-idade" value="' + esc(F.idade) + '"><span>anos</span></div><button type="button" class="b2-idb" data-idade="1" aria-label="Mais um ano">+</button></div><div class="b2-faixa" id="b2-faixa">' + faixaTxt(F.idade) + '</div></div>' +
       '<div><div class="b2-lab">Hora</div><div class="b2-inp"><input type="time" id="b2-hora" value="' + esc(F.hora) + '"><button type="button" class="b2-agora" id="b2-agora">AGORA</button></div></div></div></section>' +
       '</div><div class="b2-col">' +
       '<section class="b2-sec"><div class="b2-sh"><i>3</i>Diagnóstico' + sub('opcional') + '</div>' + diagHtml() + '</section>' +
@@ -596,7 +657,7 @@
       [['', IC.ok, 'Sem intercorr.'], ['uci', IC.uci, 'Transf. UCI'], ['sala', IC.sala, 'Transf. sala'], ['obito', '<span class="x">†</span>', 'Óbito']].map(function (d) {
         return '<div class="b2-dt' + (F.desfecho === d[0] ? ' on' : '') + (d[0] === 'obito' ? ' ob' : '') + '" data-ds="' + d[0] + '">' + d[1] + d[2] + '</div>';
       }).join('') + '</div></section></div>';
-    var rod = $('b2-form-rodape'); if (rod) rod.innerHTML = '<div class="b2-req" id="b2-req"></div>' +
+    var rod = $('b2-form-rodape'); if (rod) rod.innerHTML = '<div class="b2-req" id="b2-req"></div><div class="b2-reslin" id="b2-reslin"></div>' +
       (edit ? '<div class="b2-acts ed"><button type="button" class="b2-b o" id="b2-cancelar">Cancelar</button><button type="button" class="b2-b p" id="b2-guardar">✓ Atualizar cirurgia</button></div>'
             : '<div class="b2-acts"><button type="button" class="b2-b o" id="b2-outra">Guardar + outra</button><button type="button" class="b2-b p" id="b2-guardar">✓ Guardar cirurgia</button></div>');
     resumoForm();
@@ -609,8 +670,12 @@
     var temAn = Object.keys(F.anest).some(function (k) { return F.anest[k]; });
     var req = [['Especialidade', !!F.esp], ['Género', !!F.sexo], ['Anestesia', temAn]];
     var ok = req.filter(function (x) { return x[1]; }).length;
+    var fx = $('b2-faixa'); if (fx) fx.textContent = faixaTxt(idade);
+    var anTxt = ANEST.filter(function (a) { return F.anest[a[0]]; }).map(function (a) { return a[2]; }).join(', ');
+    var lin = [F.esp, F.sexo, idade ? idade + ' anos' : '', F.carac, anTxt, hora].filter(Boolean).join(' · ');
+    var rl = $('b2-reslin'); if (rl) rl.textContent = lin;
     var q = $('b2-req');
-    if (q) q.innerHTML = '<span class="b2-reqn' + (ok === req.length ? ' ok' : '') + '">' + (ok === req.length ? IC.ok + 'Pronto a guardar' : ok + '/' + req.length + ' obrigatórios') + '</span>' +
+    if (q) q.innerHTML = (manterAviso && F.esp ? '<span class="b2-mant">Mesma especialidade: <b>' + esc(F.esp) + '</b></span>' : '') + '<span class="b2-reqn' + (ok === req.length ? ' ok' : '') + '">' + (ok === req.length ? IC.ok + 'Pronto a guardar' : ok + '/' + req.length + ' obrigatórios') + '</span>' +
       req.map(function (x) { return '<span class="b2-reqc' + (x[1] ? ' ok' : '') + '">' + (x[1] ? '✓ ' : '') + x[0] + '</span>'; }).join('');
   }
   function lerCampos() {
@@ -655,6 +720,7 @@
       var horaTxt = nova.hora && nova.hora !== '—' ? 'das ' + nova.hora : 'de ' + nova.esp;
       novoF(outra); desenharForm();
       if (!outra) fecharFormMob();
+      else { var cb = document.querySelector('#b2-form .b2-cb'); if (cb) cb.scrollTop = 0; var g = document.querySelector('#b2-form [data-sexo]'); if (g && g.focus) { g.setAttribute('tabindex', '0'); g.focus(); } }
       aviso('Cirurgia ' + horaTxt + ' guardada', false, function () {
         var s = lista().filter(function (x) { return x.id === nova.id; })[0];
         if (s && typeof removeSurgery === 'function') { removeSurgery(s._src, s._idx); aviso('Registo desfeito'); desenhar(); }
@@ -797,7 +863,8 @@
       if (e.target.closest('#b2-fab')) { abrirFormMob(); return; }
       if ((t = e.target.closest('[data-f]'))) { filtro = t.dataset.f; desenhar(); return; }
       if ((t = e.target.closest('[data-sep]'))) { sepB = t.dataset.sep; desenhar(); return; }
-      if (e.target.closest('#b3-nova')) { if (edit) { edit = null; novoF(); desenharForm(); } abrirFormMob(); return; }
+      if (e.target.closest('#b3-nova')) { if (edit) { edit = null; novoF(); } manterAviso = false; desenharForm(); abrirFormMob(); return; }
+      if ((t = e.target.closest('[data-idade]'))) { lerCampos(); var v = parseInt(F.idade, 10); v = isNaN(v) ? (+t.dataset.idade > 0 ? 1 : 0) : Math.max(0, Math.min(120, v + (+t.dataset.idade))); F.idade = String(v); var ii = $('b2-idade'); if (ii) ii.value = F.idade; resumoForm(); return; }
       if (e.target.closest('#b3-susp')) { var nv = document.querySelector('.nav-item[data-section="suspensas"]'); if (nv) nv.click(); return; }
       if (e.target.closest('#b2-vertodas')) { verTodasEsp = !verTodasEsp; desenhar(); return; }
       if ((t = e.target.closest('[data-ed]'))) { var p = t.dataset.ed.split(':'); editar(p[0], +p[1]); return; }
