@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-AO" data-theme="light">
+<head>
+<script src="zelo_ls_seguro.js?v=4"></script>
+<script src="zelo_consumo.js"></script>
+<script src="zelo_espera.js?v=18"></script>
+<script defer src="zelo_cabecalho.js?v=4"></script>
+<script src="zelo_pdf.js"></script>
+<script>document.documentElement.style.visibility='hidden';</script>
+<script>window.ZELO_MODULE='movimento_mensal';</script>
+<script>window.ZELO_ITEM='banco_urgencia';</script>
+<script src="zelo_indexeddb.js"></script>
+<script src="zelo_armazem.js?v=1"></script>
+<script src="zelo_sync.js?v=5"></script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getDatabase, ref, set, get, update, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+  import { firebaseConfig } from './zelo_firebase_config.js';
+  try{
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    window.__fbSet = (path,val)=>set(ref(db,path),val);
+    window.__fbUpdate = (path,val)=>update(ref(db,path),val);
+    window.__fbGet = (path)=>get(ref(db,path)).then(snap=>snap.exists()?snap.val():null);
+    window.__fbListen = (path,cb)=>onValue(ref(db,path),snap=>cb(snap.exists()?snap.val():null));
+    window.__fbReady = true;
+  }catch(e){ window.__fbReady = false; }
+</script>
+<script type="module" src="zelo_pagegate.js"></script>
+<script src="zelo_pagegate_watchdog.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movimento do Banco de Urgência · Hospital do Prenda</title>
+<link rel="icon" type="image/png" href="icons/logo.png"/>
+<link rel="stylesheet" href="zelo_tokens.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--pri:#0B5CAD;--pri2:#0B4F94;--tint:#E8F1FB;--ink:#0F1B2D;--ink2:#4A5A70;--ink3:#7A889C;--line:#E6EBF1;--bg:#F7F9FB;--sur:#fff;--sur2:#F1F4F8;--ok:#16A34A;--warn:#D97706;--err:#DC2626}
+html[data-zelo-theme="dark"]{--pri:#5B9BE0;--pri2:#7DB1EA;--tint:#16263C;--ink:#E6ECF5;--ink2:#B4C0D0;--ink3:#8392A8;--line:#22304A;--bg:#0B1220;--sur:#111A2B;--sur2:#16213A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,"Segoe UI",Roboto,Arial,sans-serif}
+.bu-app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+/* barra lateral (como a Consulta Externa) */
+.bu-lado{background:var(--sur);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow:auto;padding:18px 0;display:flex;flex-direction:column}
+.bu-marca{display:flex;gap:10px;align-items:center;padding:0 18px 18px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.bu-marca img{width:38px;height:38px;border-radius:10px}
+.bu-marca b{display:block;font:800 15px "Plus Jakarta Sans",Inter,sans-serif}
+.bu-marca span{font-size:11.5px;color:var(--ink3)}
+.bu-lbl{font:700 10.5px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);padding:12px 22px 6px}
+.bu-lado .nav-item{display:flex;align-items:center;gap:10px;width:calc(100% - 20px);margin:2px 10px;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--ink2);font:600 13.5px Inter,sans-serif;cursor:pointer;text-align:left}
+.bu-lado .nav-item svg{width:18px;height:18px;flex:none}
+.bu-lado .nav-item:hover{background:var(--sur2);color:var(--ink)}
+.bu-lado .nav-item.on{background:var(--tint);color:var(--pri2);box-shadow:inset 3px 0 0 var(--pri);font-weight:700}
+.bu-lado .zmp-sec{order:5;margin-top:8px}
+.bu-lado .bu-rodape{order:9;margin-top:auto;padding:14px 22px 84px;font-size:12px;color:var(--ink3)}
+.bu-lado .bu-rodape a{color:var(--pri);font-weight:600}
+main{padding:26px 30px 60px;min-width:0}
+.bu-tit{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.bu-tit h1{margin:0;font:800 26px/1.2 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.01em}
+.bu-tit p{margin:4px 0 0;color:var(--ink3);font-size:13.5px}
+/* cartões e secções */
+.bu-sec{background:var(--sur);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:0 0 16px;box-shadow:0 1px 2px rgba(15,27,45,.04);min-width:0}
+.bu-sec h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;font:700 15.5px "Plus Jakarta Sans",Inter,sans-serif}
+.bu-sec h3 i{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border-radius:9px;background:var(--tint);color:var(--pri);font:800 13px Inter,sans-serif;font-style:normal}
+.bu-sec h3 small{font:500 12.5px Inter,sans-serif;color:var(--ink3);margin-left:auto}
+.bu-sec h4{margin:4px 0 8px;font:700 13px Inter,sans-serif;color:var(--ink2)}
+.bu-sec h4 small{color:var(--ink3);font-weight:600}
+.bu-sec.feita h3 i{background:#DCFCE7;color:#15803D}
+.bu-sec.aviso{border-color:#FCD9A8;background:#FFFBF3}
+html[data-zelo-theme="dark"] .bu-sec.aviso{background:#2A2010;border-color:#5C4318}
+.bu-duas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.bu-duas>.bu-sec{margin:0}
+.bu-duas+.bu-sec,.bu-duas+.bu-duas{margin-top:16px}
+.bu-wrap{overflow-x:auto}
+/* tabelas de preenchimento */
+.bu-tab{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.bu-tab th,.bu-tab td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.bu-tab thead th{font:700 11.5px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3);background:var(--sur2);border-bottom:0}
+.bu-tab thead th:first-child{border-radius:9px 0 0 9px}.bu-tab thead th:last-child{border-radius:0 9px 9px 0}
+.bu-tab tbody th{font-weight:600;color:var(--ink)}
+.bu-tab tfoot td{font-weight:800;border-bottom:0;background:var(--tint);color:var(--pri2)}
+.bu-tab tfoot td:first-child{border-radius:9px 0 0 9px}.bu-tab tfoot td:last-child{border-radius:0 9px 9px 0}
+.bu-tab td.n{width:40px;color:var(--ink3);font-weight:600}
+.bu-tab td.v,.bu-tab td.t{text-align:center;width:120px}
+.bu-tab td.t output,.bu-tab td.t{font-weight:800;color:var(--pri2)}
+.bu-grade td{text-align:center}
+.bu-grade thead th:not(:first-child){text-align:center}
+.bu-tab input[type=number]{width:100%;max-width:96px;height:38px;border:1px solid #D5DDE7;border-radius:10px;background:var(--sur);color:var(--ink);text-align:center;font:600 15px Inter,sans-serif;-moz-appearance:textfield}
+html[data-zelo-theme="dark"] .bu-tab input[type=number]{border-color:var(--line)}
+.bu-tab input::-webkit-outer-spin-button,.bu-tab input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.bu-tab input:focus,.bu-campo input:focus,.bu-campo select:focus,.bu-add input:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--tint)}
+.bu-tab input:not(:placeholder-shown){background:var(--tint);border-color:#B9D3F0}
+.bu-cor{white-space:nowrap}
+.bu-cor i{display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--c);margin-right:8px;vertical-align:-1px}
+.bu-x{border:0;background:none;color:var(--ink3);font-size:17px;cursor:pointer;padding:0 4px;line-height:1}
+.bu-x:hover{color:var(--err)}
+.bu-campo{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.bu-campo input,.bu-campo select{height:42px;border:1px solid #D5DDE7;border-radius:10px;padding:0 12px;font:500 14px Inter,sans-serif;background:var(--sur);color:var(--ink);max-width:100%}
+.bu-campo.largo input{max-width:460px}
+.bu-campo input[type=number]{width:140px;text-align:center;font-weight:700;font-size:16px}
+.bu-add{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.bu-add input{flex:1;min-width:180px;height:40px;border:1px solid #D5DDE7;border-radius:10px;padding:0 12px;font:500 14px Inter,sans-serif;background:var(--sur);color:var(--ink)}
+.bu-add input.bu-qt{flex:0 0 90px;min-width:0;text-align:center}
+.bu-tot-linha{margin:12px 0 0;font-weight:700;color:var(--pri2)}
+.bu-vazio{color:var(--ink3);margin:6px 0}
+.bu-nota{color:var(--ink3);font-size:12.5px;margin:10px 0 0}
+.bu-nota a{color:var(--pri);font-weight:600}
+/* botões */
+.bu-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 18px;border-radius:10px;border:1px solid var(--pri);background:var(--pri);color:#fff;font:700 13.5px Inter,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 6px 14px -8px rgba(11,92,173,.7)}
+.bu-btn:hover{background:var(--pri2)}
+.bu-btn.sec{background:var(--sur);color:var(--ink);border-color:#D5DDE7;box-shadow:none}
+.bu-btn.sec:hover{border-color:var(--pri);color:var(--pri)}
+.bu-btn.claro{background:#fff;color:var(--pri);border-color:#fff}
+.bu-btn.sm{height:32px;padding:0 12px;font-size:12.5px}
+.bu-btn.ico{width:40px;padding:0;font-size:20px}
+/* equipa */
+.bu-eq-grupo{display:grid;grid-template-columns:200px 1fr;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.bu-eq-grupo>b{font-size:13px;color:var(--ink2);padding-top:7px}
+.bu-eq-grupo>div{display:flex;flex-wrap:wrap;gap:6px}
+.bu-chip{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:999px;border:1px solid #D5DDE7;background:var(--sur);font:500 13.5px Inter,sans-serif;cursor:pointer;user-select:none}
+.bu-chip input{position:absolute;opacity:0;pointer-events:none}
+.bu-chip::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid #B8C4D3}
+.bu-chip.on{border:2px solid var(--pri);background:var(--tint);color:var(--pri2);font-weight:700}
+.bu-chip.on::before{border-color:var(--pri);background:var(--pri);box-shadow:inset 0 0 0 2px var(--sur)}
+.bu-chip:focus-within{box-shadow:0 0 0 3px var(--tint)}
+.bu-chip-d{height:30px;padding:0 10px;border-radius:8px;border:1px solid #F2C98A;background:#fff;color:#92400E;font:600 12.5px Inter,sans-serif;cursor:pointer;margin:2px}
+.bu-pill{display:inline-block;min-width:34px;padding:2px 10px;border-radius:999px;background:var(--tint);color:var(--pri2);font-weight:800}
+tr.inativo td{opacity:.55}
+td.acoes{text-align:right;white-space:nowrap}
+td.acoes .bu-btn{margin-left:6px}
+.bu-medform{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:12px;align-items:end}
+/* registo diário: barra do dia, secções à esquerda, barra fixa em baixo */
+.bu-barra-dia{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--sur);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px}
+.bu-barra-dia input[type=date]{height:40px;border:1px solid #D5DDE7;border-radius:10px;padding:0 10px;font:600 14px Inter,sans-serif;background:var(--sur);color:var(--ink)}
+.bu-barra-dia .dia{margin-left:6px}
+.bu-barra-dia .dia b{display:block;font:700 15px "Plus Jakarta Sans",Inter,sans-serif}
+.bu-barra-dia .dia span{font-size:12px;color:var(--ink3)}
+.bu-reg{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start}
+.bu-seccoes{position:sticky;top:16px;background:var(--sur);border:1px solid var(--line);border-radius:14px;padding:14px 10px;max-height:calc(100vh - 120px);overflow:auto}
+.bu-seccoes h4{margin:0 8px 10px;font:700 11px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.bu-prog{margin:0 8px 12px}
+.bu-prog>div:first-child{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2);margin-bottom:6px}
+.bu-prog .barra{height:6px;border-radius:9px;background:var(--sur2);overflow:hidden}
+.bu-prog .barra i{display:block;height:100%;background:var(--ok);border-radius:9px;transition:width .3s}
+.bu-seccoes button{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:8px;border-radius:9px;font:500 13px Inter,sans-serif;color:var(--ink2);cursor:pointer;text-align:left}
+.bu-seccoes button:hover{background:var(--sur2)}
+.bu-seccoes button i{width:16px;height:16px;border-radius:50%;border:2px solid #C5CFDC;flex:none}
+.bu-seccoes button.feita{color:var(--ink)}
+.bu-seccoes button.feita i{border-color:var(--ok);background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+#bu-avisos{background:var(--sur);border:1px solid #FCD9A8;border-left:4px solid var(--warn);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:13px}
+#bu-avisos[data-ok="1"]{border-color:#BBF7D0;border-left-color:var(--ok)}
+#bu-avisos[data-ok="1"] span{color:#15803D;font-weight:600}
+#bu-avisos ul{margin:6px 0 0;padding-left:18px}
+.bu-guardar-barra{position:fixed;left:248px;right:0;bottom:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 96px 10px 30px;display:none}
+html[data-zelo-theme="dark"] .bu-guardar-barra{background:rgba(17,26,43,.96)}
+body.bu-registo .bu-guardar-barra{display:block}
+body.bu-registo main{padding-bottom:96px}
+.bu-guardar-barra>div{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.bu-guardar-barra .info{margin-right:auto;display:flex;flex-direction:column;font-size:12.5px;color:var(--ink3)}
+#bu-estado{font-weight:700;font-size:13.5px}
+#bu-estado[data-tipo="ok"]{color:#15803D}
+#bu-estado[data-tipo="pend"]{color:var(--warn)}
+/* início e relatório */
+.bu-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-radius:16px;padding:22px 26px;margin-bottom:16px;color:#fff;background:linear-gradient(120deg,#0B5CAD 0%,#1673C7 55%,#0E9F9A 135%);box-shadow:0 14px 30px -18px rgba(11,92,173,.7)}
+.bu-hero b{display:block;font:800 22px "Plus Jakarta Sans",Inter,sans-serif}
+.bu-hero span{opacity:.88}
+.bu-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.bu-kpi{background:var(--sur);border:1px solid var(--line);border-radius:14px;padding:14px 16px;border-top:3px solid var(--cor)}
+.bu-kpi b{display:block;font:800 26px "Plus Jakarta Sans",Inter,sans-serif;color:var(--ink)}
+.bu-kpi span{display:block;font-weight:600;color:var(--ink2);font-size:13px}
+.bu-kpi small{display:block;color:var(--ink3);font-size:12px;margin-top:2px}
+.bu-barra{display:grid;grid-template-columns:minmax(120px,40%) 1fr auto auto;gap:10px;align-items:center;padding:5px 0;font-size:13px}
+.bu-barra span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}
+.bu-barra div{height:10px;border-radius:9px;background:var(--sur2);overflow:hidden}
+.bu-barra div i{display:block;height:100%;border-radius:9px}
+.bu-barra b{min-width:32px;text-align:right}
+.bu-barra em{font-style:normal;color:var(--ink3);font-size:12px;min-width:54px;text-align:right}
+.bu-colunas{display:flex;align-items:flex-end;justify-content:center;gap:6px;overflow-x:auto;padding-top:6px}
+.bu-colunas div{flex:1;min-width:22px;max-width:64px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bu-colunas i{display:block;width:70%;min-height:2px;background:linear-gradient(#1673C7,#0B5CAD);border-radius:6px 6px 2px 2px}
+.bu-colunas b{font-size:10.5px;color:var(--ink2)}
+.bu-colunas span{font-size:10.5px;color:var(--ink3)}
+.bu-filtros{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;background:var(--sur);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px}
+.bu-filtros label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--ink2)}
+.bu-filtros select,.bu-filtros input{height:40px;border:1px solid #D5DDE7;border-radius:10px;padding:0 10px;font:500 14px Inter,sans-serif;background:var(--sur);color:var(--ink)}
+.bu-r-tit{font:800 20px "Plus Jakarta Sans",Inter,sans-serif;margin:0 0 14px}
+.bu-r-tit small{font:500 13px Inter,sans-serif;color:var(--ink3);margin-left:8px}
+.bu-toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#0F1B2D;color:#fff;padding:11px 18px;border-radius:12px;font-weight:600;font-size:13.5px;transition:.25s;z-index:999;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.bu-toast.on{opacity:1;transform:translate(-50%,0)}
+.bu-toast.ok{background:#15803D}.bu-toast.erro{background:#B91C1C}
+/* telemóvel */
+@media (max-width:1200px){.bu-reg{grid-template-columns:minmax(0,1fr)}.bu-seccoes{position:static;max-height:none}.bu-seccoes button{display:none}}
+@media (max-width:1000px){.bu-duas{grid-template-columns:minmax(0,1fr)}.bu-medform{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){
+  .bu-app{display:block}
+  .bu-lado{position:sticky;top:0;z-index:40;height:auto;flex-direction:row;align-items:center;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line)}
+  .bu-marca,.bu-lbl,.bu-lado .bu-rodape{display:none}
+  .bu-lado .zmp-sec{margin:0 0 0 4px}.bu-lado .zmp-sec .zmp-lista{display:flex}
+  .bu-lado nav{display:flex;gap:4px;overflow-x:auto}
+  .bu-lado .nav-item{width:auto;margin:0;white-space:nowrap;padding:8px 12px}
+  .bu-lado .nav-item svg{display:none}
+  main{padding:18px 16px 60px}
+  .bu-guardar-barra{left:0;padding:10px 76px 10px 16px}
+  .bu-guardar-barra .info{display:none}
+  .bu-eq-grupo{grid-template-columns:minmax(0,1fr)}
+  .bu-barra{grid-template-columns:minmax(90px,38%) 1fr auto}
+  .bu-barra em{display:none}
+}
+@media print{.bu-lado,.bu-guardar-barra,.bu-seccoes,.bu-filtros{display:none!important}.bu-app{display:block}}
+</style>
+</head>
+<body>
+<div class="bu-app">
+  <aside class="bu-lado">
+    <div class="bu-marca"><img src="icons/logo.png" alt=""><div><b>Banco de Urgência</b><span>Movimento diário · 24 h</span></div></div>
+    <div class="bu-lbl nav-section-lbl">Movimento</div>
+    <nav aria-label="Secções do Banco de Urgência">
+      <button type="button" class="nav-item on" data-vista="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+      <button type="button" class="nav-item" data-vista="registo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Registo diário</button>
+      <button type="button" class="nav-item" data-vista="medicos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>Médicos de banco</button>
+      <button type="button" class="nav-item" data-vista="historico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Histórico</button>
+      <button type="button" class="nav-item" data-vista="relatorio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Relatório mensal</button>
+    </nav>
+    <div class="bu-rodape">Registos da página anterior:<br><a href="banco_urgencia.html">Registos anteriores</a></div>
+  </aside>
+  <main>
+    <section class="bu-vista" id="vista-inicio">
+      <div class="bu-tit"><div><h1>Movimento do Banco de Urgência</h1><p>Relatório diário do turno de 24 horas, relatório mensal e bancos por médico.</p></div></div>
+      <div id="bu-inicio"></div>
+    </section>
+
+    <section class="bu-vista" id="vista-registo" hidden>
+      <div class="bu-barra-dia">
+        <button type="button" class="bu-btn sec ico" id="bu-ant" aria-label="Dia anterior">‹</button>
+        <input type="date" id="bu-data" aria-label="Data do registo">
+        <button type="button" class="bu-btn sec ico" id="bu-seg" aria-label="Dia seguinte">›</button>
+        <div class="dia"><b id="bu-dia-longo"></b><span>Turno de 24 horas</span></div>
+      </div>
+      <div class="bu-reg">
+        <aside class="bu-seccoes" id="bu-seccoes" aria-label="Secções do relatório"></aside>
+        <div><div id="bu-avisos"></div><div id="bu-form"></div></div>
+      </div>
+    </section>
+
+    <section class="bu-vista" id="vista-medicos" hidden>
+      <div class="bu-tit"><div><h1>Médicos de banco</h1><p>Cadastre os médicos por especialidade. Em cada dia, marque no registo quem fez o banco.</p></div></div>
+      <div id="bu-medicos"></div>
+    </section>
+
+    <section class="bu-vista" id="vista-historico" hidden>
+      <div class="bu-tit"><div><h1>Histórico</h1><p>Todos os dias guardados — abra para ver ou corrigir, ou descarregue o PDF.</p></div></div>
+      <section class="bu-sec"><div id="bu-hist"></div></section>
+    </section>
+
+    <section class="bu-vista" id="vista-relatorio" hidden>
+      <div class="bu-tit"><div><h1>Relatório</h1><p>Totais do período, gráficos e bancos feitos por cada médico.</p></div></div>
+      <div class="bu-filtros">
+        <label>Período<select id="bu-r-tipo"><option value="dia">Diário</option><option value="semana">Semanal</option><option value="mes" selected>Mensal</option><option value="trimestre">Trimestral</option><option value="semestre">Semestral</option><option value="ano">Anual</option></select></label>
+        <label>Data de referência<input type="date" id="bu-r-ref"></label>
+        <button type="button" class="bu-btn" id="bu-r-pdf">Relatório em PDF</button>
+      </div>
+      <div id="bu-relatorio"></div>
+    </section>
+  </main>
+</div>
+<div class="bu-guardar-barra"><div>
+  <div class="info"><span id="bu-estado">—</span><span id="bu-autor"></span></div>
+  <button type="button" class="bu-btn sec" id="bu-pdf-dia">Relatório do dia em PDF</button>
+  <button type="button" class="bu-btn" id="bu-guardar">Guardar</button>
+</div></div>
+<div class="bu-toast" id="bu-toast" role="status" aria-live="polite"></div>
+
+<script src="zelo_cid_carregar.js?v=1"></script>
+<script src="zelo_cid_busca.js?v=3"></script>
+<script src="zelo_diag.js?v=1"></script>
+<script src="zelo_bu.js?v=1"></script>
+<script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-2.5.2.min.js" data-a="lib/jspdf-autotable-3.8.4.min.js"></script>
+<script src="zelo_servicos_menu.js?v=9"></script>
+<script src="zelo_menu_flutuante.js?v=3"></script>
+<script src="zelo_theme.js"></script>
+<script src="zelo_assistente.js?v=16"></script>
+</body>
+</html>

@@ -65,7 +65,7 @@ const SERVICOS_MENU = [
     ] },
   { nome: 'Banco de Urgência', categoria: 'urgencia', icon: 'shield', cor: '#059669',
     procedimentos: [{ label: 'Procedimentos de Enfermagem', file: 'procedimentos_enfermagem_banco_urgencia.html', modulo: 'procedimentos_enfermagem', item: 'banco_urgencia' }],
-    movimento: [{ label: 'Movimento do Banco de Urgência', file: 'banco_urgencia.html', modulo: 'movimento_mensal', item: 'banco_urgencia' }] },
+    movimento: [{ label: 'Movimento do Banco de Urgência', file: 'banco_urgencia_movimento.html', modulo: 'movimento_mensal', item: 'banco_urgencia' }] },
   { nome: 'Bloco Operatório', categoria: 'bloco_operatorio', icon: 'scissors', cor: '#B91C1C',
     relatorios: [
       // oculto a pedido: { label: 'Relatório Diário', file: 'Bloco_Operatorio.html', modulo: 'servicos', item: 'bloco_operatorio' } — sistema antigo do "banco", descomentar para restaurar
