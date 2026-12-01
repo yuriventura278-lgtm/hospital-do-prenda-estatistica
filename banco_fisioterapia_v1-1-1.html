@@ -3,7 +3,7 @@
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
-<script src="zelo_espera.js?v=23"></script>
+<script src="zelo_espera.js?v=24"></script>
 <script defer src="zelo_cabecalho.js?v=5"></script>
 <script src="zelo_pdf.js"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
@@ -1439,8 +1439,20 @@ window.ZBK_getBackupJSON = function (cadencia, fimISO) {
   }
 </script>
 <script>
+// O dia aberto no ecrã chegou agora doutro computador: mostra-o, se a pessoa
+// ainda não escreveu nada nele (nunca substitui o que está a ser preenchido).
+function _fisioMostrarDiaRecebido(){
+  try{
+    var el=document.getElementById('data'), d=el&&el.value; if(!d||typeof idbLoadDia!=='function') return;
+    var escrito=[].some.call(document.querySelectorAll('input[type=number],textarea'),function(i){ return i.offsetParent&&!i.readOnly&&i.value!==''&&i.value!=='0'; });
+    if(escrito) return;
+    idbLoadDia(d).then(function(s){ if(!s||document.getElementById('data').value!==d) return; applySnapshot(s); currentLoadedDate=d; }).catch(function(){});
+  }catch(e){}
+}
+</script>
+<script>
 // Dias gravados noutros computadores também ficam neste aparelho (histórico e relatórios completos).
-window.addEventListener('load', function () { if (window.ZeloSyncBanco) ZeloSyncBanco.sincronizarDias({ caminho: 'registos/fisioterapia', prefixo: 'fisio_v1_', prefixoSavedAt: 'fisio_v1_savedAt_', temLocal: function (d) { return !!localStorage.getItem('fisio_v1_savedAt_' + d); }, gravar: function (d, snap) { idbSaveDia(d, snap); }, apagar: function (d) { idbDeleteDia(d); }, depois: function () { if (typeof _fisioRefreshCache === 'function') _fisioRefreshCache(); } }); });
+window.addEventListener('load', function () { if (window.ZeloSyncBanco) ZeloSyncBanco.sincronizarDias({ caminho: 'registos/fisioterapia', prefixo: 'fisio_v1_', prefixoSavedAt: 'fisio_v1_savedAt_', temLocal: function (d) { return !!localStorage.getItem('fisio_v1_savedAt_' + d); }, gravar: function (d, snap) { idbSaveDia(d, snap); }, apagar: function (d) { idbDeleteDia(d); }, depois: function () { if (typeof _fisioRefreshCache === 'function') _fisioRefreshCache(); _fisioMostrarDiaRecebido(); } }); });
 </script>
 </body>
 </html>

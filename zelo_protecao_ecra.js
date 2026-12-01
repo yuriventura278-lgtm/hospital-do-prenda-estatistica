@@ -1,5 +1,5 @@
 // ── ZELO — Ecrã de espera (inatividade) ──
-// Se ninguém mexer no sistema durante 5 minutos (ou 10, 15, 20, 25 — cada
+// Se ninguém mexer no sistema durante 1 hora (ou 5, 10, 15, 20, 25 minutos — cada
 // computador escolhe no próprio ecrã de espera), aparece um ecrã de espera:
 // a fotografia do ecrã de entrada ao fundo e, ao centro, o logótipo do ZELO a
 // montar-se peça a peça, como um puzzle. No fim de cada montagem aparece o
@@ -12,12 +12,14 @@
   if (window.__zeloProtecaoEcra || window.self !== window.top) return;
   window.__zeloProtecaoEcra = true;
 
-  var OPCOES = [5, 10, 15, 20, 25];
-  var LS = 'zeloEsperaMin';
+  // 1 hora por omissão (pedido do hospital); chave nova para todos passarem a 1 h.
+  var OPCOES = [5, 10, 15, 20, 25, 60];
+  var PADRAO = 60;
+  var LS = 'zeloEsperaMin2';
   var N = 4;               // puzzle 4 × 4 = 16 peças
   var ultimo = Date.now(), aberto = null, ciclo = null, relogio = null, aSair = false;
 
-  function minutos() { var v = 5; try { v = parseInt(localStorage.getItem(LS), 10); } catch (e) {} return OPCOES.indexOf(v) >= 0 ? v : 5; }
+  function minutos() { var v = PADRAO; try { v = parseInt(localStorage.getItem(LS), 10); } catch (e) {} return OPCOES.indexOf(v) >= 0 ? v : PADRAO; }
   function logado() { try { return !!sessionStorage.getItem('zeloNome'); } catch (e) { return false; } }
   function ocupado() {
     // Não interrompe: ecrã de entrada, vídeo de instruções ou voz do assistente a falar.
@@ -75,7 +77,7 @@
     var el = document.createElement('div'); el.id = 'zpe'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Ecrã de espera');
     el.innerHTML = '<div class="zpe-bg"></div><div class="zpe-veu"></div>' +
       '<div class="zpe-min" title="Tempo sem atividade até aparecer o ecrã de espera neste computador"><span>Ecrã de espera após</span>' +
-      OPCOES.map(function (m) { return '<button type="button" data-min="' + m + '">' + m + ' min</button>'; }).join('') + '</div>' +
+      OPCOES.map(function (m) { return '<button type="button" data-min="' + m + '">' + (m === 60 ? '1 h' : m + ' min') + '</button>'; }).join('') + '</div>' +
       '<div class="zpe-cont"><div class="zpe-puz"><div class="zpe-halo"></div></div><div class="zpe-serv"></div><div class="zpe-linha"></div>' +
       '<div class="zpe-hora"></div><div class="zpe-data"></div></div>' +
       '<div class="zpe-dica">Mova o rato, toque no ecrã ou carregue numa tecla para continuar</div>';

@@ -38,11 +38,11 @@
   }
   // Ecrã de espera por inatividade (logótipo em puzzle) em todas as páginas.
   if (!document.querySelector('script[src*="zelo_protecao_ecra.js"]')) {
-    var pe = document.createElement('script'); pe.src = url('zelo_protecao_ecra.js?v=6'); pe.defer = true;
+    var pe = document.createElement('script'); pe.src = url('zelo_protecao_ecra.js?v=7'); pe.defer = true;
     (document.head || document.documentElement).appendChild(pe);
   }
   if (!document.querySelector('script[src*="zelo_ultima_alteracao.js"]')) {
-    var ua = document.createElement('script'); ua.src = url('zelo_ultima_alteracao.js?v=5'); ua.defer = true;
+    var ua = document.createElement('script'); ua.src = url('zelo_ultima_alteracao.js?v=6'); ua.defer = true;
     (document.head || document.documentElement).appendChild(ua);
   }
   // Funcionar sem internet: o service worker (sw.js) guarda as páginas, os

@@ -4,7 +4,7 @@
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
 <script>window.ZELO_ESPERA_MODO='entrada';</script>
-<script src="zelo_espera.js?v=23"></script>
+<script src="zelo_espera.js?v=24"></script>
 <script defer src="zelo_cabecalho.js?v=5"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1"/>
@@ -1590,10 +1590,41 @@ window.__zeloEscapeHtml = escapeHtml;
   // verificação real: mostra o formulário apenas como reserva visual
   // enquanto continua à escuta -- se a sessão responder a seguir com um
   // utilizador válido, entra-se automaticamente sem repetir o login.
-  var verificacaoInicialTimeout = setTimeout(function(){
-    if(verificacaoInicialFeita) return;
+  var formularioJaMostrado = false;
+  function mostrarFormularioReserva(){
+    if(verificacaoInicialFeita || formularioJaMostrado) return;
+    formularioJaMostrado = true;
     showAuthForm();
-  }, 8000);
+  }
+  var verificacaoInicialTimeout = setTimeout(mostrarFormularioReserva, 8000);
+  // Sem esperas: se este computador não tem sessão guardada, o formulário
+  // aparece logo; se tem, espera no máximo 1,5 s (normalmente entra-se
+  // direto no painel). A verificação continua a correr em ambos os casos.
+  (function(){
+    var feito = false;
+    function fim(tem){ if(feito) return; feito = true; if(tem) setTimeout(mostrarFormularioReserva, 1500); else mostrarFormularioReserva(); }
+    try{ if(sessionStorage.getItem('zeloNome')) return fim(true); }catch(e){}
+    try{
+      var st = [localStorage, sessionStorage];
+      for(var s = 0; s < st.length; s++) for(var i = 0; i < st[s].length; i++) if(/^firebase:authUser/.test(st[s].key(i))) return fim(true);
+    }catch(e){}
+    try{
+      if(!window.indexedDB) return fim(false);
+      var rq = indexedDB.open('firebaseLocalStorageDb');
+      rq.onupgradeneeded = function(){ try{ rq.transaction.abort(); }catch(e){} fim(false); }; // não existe: não a cria
+      rq.onerror = function(){ fim(false); };
+      rq.onsuccess = function(){
+        var db = rq.result;
+        try{
+          if(!db.objectStoreNames.contains('firebaseLocalStorage')){ db.close(); return fim(false); }
+          var g = db.transaction('firebaseLocalStorage', 'readonly').objectStore('firebaseLocalStorage').getAll();
+          g.onsuccess = function(){ var ok = (g.result || []).some(function(r){ return /authUser/.test((r && r.fbase_key) || ''); }); db.close(); fim(ok); };
+          g.onerror = function(){ db.close(); fim(true); };
+        }catch(e){ try{ db.close(); }catch(x){} fim(true); }
+      };
+      setTimeout(function(){ fim(true); }, 600); // a base não respondeu: trata como «talvez»
+    }catch(e){ fim(false); }
+  })();
 
   // ── 2. Enquanto o utilizador escreve: nada disto corre — sem novas verificações,
   //       sem bloquear campos. Só o clique em "Entrar" (abaixo) reactiva o sistema. ──
