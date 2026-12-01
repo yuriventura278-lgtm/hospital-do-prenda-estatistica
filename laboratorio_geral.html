@@ -592,7 +592,7 @@ html:not([data-zelo-theme="dark"]) .save-bar{height:60px;background:rgba(255,255
         <div>
           <span class="pg-badge badge-day">Diário</span>
           <h2>Registo Diário de Exames</h2>
-          <p>B. Urgência + Internamento &middot; Hematologia &middot; Imunologia &middot; Bioquímica &middot; Urinologia</p>
+          <p>B. Urgência + Internamento &middot; Bioquímica &middot; Hematologia &middot; Serologia &middot; Imunologia &middot; Parasitologia</p>
         </div>
       </div>
       <div class="reg-actions">
@@ -605,10 +605,11 @@ html:not([data-zelo-theme="dark"]) .save-bar{height:60px;background:rgba(255,255
         <div class="kpi cd"><div class="kpi-label">B. Urgência</div><div class="kpi-val" id="kpi-bu">0</div></div>
         <div class="kpi cb"><div class="kpi-label">Internamento</div><div class="kpi-val" id="kpi-int">0</div></div>
         <div class="kpi cw"><div class="kpi-label">Positivos</div><div class="kpi-val" id="kpi-pos">0</div></div>
-        <div class="kpi"><div class="kpi-label">Hematologia</div><div class="kpi-val" id="kpi-hematologia">0</div></div>
-        <div class="kpi"><div class="kpi-label">Parasitologia</div><div class="kpi-val" id="kpi-parasitologia">0</div></div>
-        <div class="kpi"><div class="kpi-label">Imunologia</div><div class="kpi-val" id="kpi-imunologia">0</div></div>
         <div class="kpi"><div class="kpi-label">Bioquímica</div><div class="kpi-val" id="kpi-bioquimica">0</div></div>
+        <div class="kpi"><div class="kpi-label">Hematologia</div><div class="kpi-val" id="kpi-hematologia">0</div></div>
+        <div class="kpi"><div class="kpi-label">Serologia</div><div class="kpi-val" id="kpi-serologia">0</div></div>
+        <div class="kpi"><div class="kpi-label">Imunologia</div><div class="kpi-val" id="kpi-imunologia">0</div></div>
+        <div class="kpi"><div class="kpi-label">Parasitologia</div><div class="kpi-val" id="kpi-parasitologia">0</div></div>
         <div class="kpi"><div class="kpi-label">Outros</div><div class="kpi-val" id="kpi-outros">0</div></div>
       </div>
       <!-- Técnicos -->
@@ -661,10 +662,11 @@ html:not([data-zelo-theme="dark"]) .save-bar{height:60px;background:rgba(255,255
         <!-- Adicionar exame -->
         <div class="add-exam-bar" style="margin-top:10px;">
           <select id="add-exam-section">
-            <option value="hematologia">Hematologia</option>
-            <option value="parasitologia">Parasitologia</option>
-            <option value="imunologia">Imunologia</option>
             <option value="bioquimica">Bioquímica</option>
+            <option value="hematologia">Hematologia</option>
+            <option value="serologia">Serologia</option>
+            <option value="imunologia">Imunologia</option>
+            <option value="parasitologia">Parasitologia</option>
             <option value="outros">Outros Exames</option>
           </select>
           <input type="text" id="add-exam-name" placeholder="Nome do exame a adicionar…">
@@ -1092,32 +1094,35 @@ function renderIcons(root){
 
 // ─── EXAM DEFINITIONS (matching the PDF) ───
 let EXAM_SECTIONS = [
-  {
-    id: 'hematologia', label: 'Hematologia',
-    exames: ['Hemograma','Tempo Coagulação','Tempo Hemorragia',
-             'Pesquisa de Plasmódio','Ag Malária','VS']
-  },
-  {
-    id: 'parasitologia', label: 'Parasitologia',
-    exames: ['Urina II']
-  },
-  {
-    id: 'imunologia', label: 'Imunologia',
-    exames: ['HIV 1/2','Chikungunya','Dengue','Ag HBS','Ac HVB','Ac HCV',
-             'TASO (título antiestreptolisina)','Factor Reumatóide','PCR','Widal','VDRL']
-  },
+  // Ordem e categorias pedidas pelo serviço: Bioquímica, Hematologia, Serologia,
+  // Imunologia, Parasitologia (+ Outros). Os valores guardam-se pelo nome do
+  // exame — mudar um exame de categoria não altera nenhum número guardado.
   {
     id: 'bioquimica', label: 'Bioquímica',
     exames: ['Ureia','Creatinina','TGO','TGP','Glicemia','Triglicérido',
              'Albumina','Gama GT','Bilirrubina Total','Bilirrubina Direta',
-             'Colesterol','Colesterol HDL','Colesterol LDL','Ácido Úrico']
+             'Colesterol','Colesterol HDL','Colesterol LDL','Ácido Úrico',
+             'Proteínas Totais','Amilase','Lipidograma','Albumina LCR']
+  },
+  {
+    id: 'hematologia', label: 'Hematologia',
+    exames: ['Hemograma','Hemoglobina','VS','Tempo Coagulação','Tempo Hemorragia','Coagulograma']
+  },
+  {
+    id: 'serologia', label: 'Serologia',
+    exames: ['HIV 1/2','Ag HBS','Ac HVB','Ac HCV','VDRL','Widal','Chikungunya','Dengue','P. Leptospirose']
+  },
+  {
+    id: 'imunologia', label: 'Imunologia',
+    exames: ['TASO (título antiestreptolisina)','Factor Reumatóide','PCR']
+  },
+  {
+    id: 'parasitologia', label: 'Parasitologia',
+    exames: ['Pesquisa de Plasmódio','Ag Malária','Urina II']
   },
   {
     id: 'outros', label: 'Outros Exames',
-    exames: ['Hemoglobina','Coagulograma','P. Leptospirose','Lipidograma',
-             'Albumina LCR','Proteínas Totais','Amilase',
-             'Exame Citológico do LCR','Exame Citológico Líquido Pleural',
-             'Urinologia (EAS)']
+    exames: ['Urinologia (EAS)','Exame Citológico do LCR','Exame Citológico Líquido Pleural']
   }
 ];
 
@@ -2856,18 +2861,7 @@ function removeTech() { if(numTechs>1){ collectFromDOM(); numTechs--; cd.techs=c
 
 // ─── MONTHLY REPORT ───
 // PDF-matching exam list (exact names from the document)
-const MRPT_SECTIONS = [
-  { id:'hematologia', label:'HEMATOLOGIA',
-    exames:['Hemograma','Tempo Coagulação','Tempo Hemorragia','Pesquisa de Plasmódio','Ag Malária','VS'] },
-  { id:'parasitologia', label:'PARASITOLOGIA',
-    exames:['Urina II'] },
-  { id:'imunologia', label:'IMUNOLOGIA',
-    exames:['HIV 1/2','Chikungunya','Dengue','Ag HBS','Ac HVB','Ac HCV','TASO (título antiestreptolisina)','Factor Reumatóide','PCR','Widal','VDRL'] },
-  { id:'bioquimica', label:'BIOQUÍMICA',
-    exames:['Ureia','Creatinina','TGO','TGP','Glicemia','Triglicérido','Albumina','Gama GT','Bilirrubina Total','Bilirrubina Direta','Colesterol','Colesterol HDL','Colesterol LDL','Ácido Úrico'] },
-  { id:'outros', label:'OUTROS EXAMES',
-    exames:['Hemoglobina','Coagulograma','P. Leptospirose','Lipidograma','Albumina LCR','Proteínas Totais','Amilase','Exame Citológico do LCR','Exame Citológico Líquido Pleural','Urinologia (EAS)'] }
-];
+const MRPT_SECTIONS = EXAM_SECTIONS.map(s => ({ id: s.id, label: s.label.toUpperCase(), exames: s.exames.slice() }));
 const MRPT_ALL = MRPT_SECTIONS.flatMap(s=>s.exames);
 
 // ── Nada fica escondido no relatório ──
@@ -4221,6 +4215,7 @@ if (typeof ZeloAutoBackup !== 'undefined') {
   var IC = { total: ['#0B5CAD', '#E8F1FB', '<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>'], bu: ['#DC2626', '#FDECEC', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'],
     int: ['#0B5CAD', '#E8F1FB', '<path d="M2 18V7"/><path d="M2 14h20v4"/><path d="M22 14v-3a3 3 0 0 0-3-3h-8v6"/><circle cx="6.5" cy="10.5" r="2"/>'], pos: ['#D97706', '#FEF3E2', '<path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17v.5"/>'],
     hematologia: ['#DB2777', '#FDEBF4', '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11Z"/>'], parasitologia: ['#7C3AED', '#F1EBFE', '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/>'],
+    serologia: ['#D97706', '#FEF3E2', '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3"/>'],
     imunologia: ['#0E9F9A', '#E6F6F5', '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/>'], bioquimica: ['#2563EB', '#EAF1FE', '<path d="M9 3h6M10 3v15a2 2 0 0 0 4 0V3"/><path d="M10 12h4"/>'], outros: ['#64748B', '#EEF2F6', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'] };
   document.querySelectorAll('#kpi-grid-diario .kpi').forEach(function (k) {
     var v = k.querySelector('.kpi-val'); if (!v || k.querySelector('.kpi-ic')) return;
