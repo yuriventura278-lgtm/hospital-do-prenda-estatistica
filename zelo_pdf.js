@@ -19,6 +19,11 @@
   var NAVY='#1F2F45', NAVY3='#2B415E', CYAN='#22D3EE', AZUL='#3E5C87', CINZA='#475569',
       LINHA='#CBD5E1', PRETO='#0F172A', FUNDO='#F1F5F9', TOTAL_BG='#E0F2FE';
   var SERVICO = 'Serviço de Admissão e Arquivo Médico Estatístico';
+  // Modelo do PDF do Movimento do Banco de Urgência (a pedido: todo o sistema
+  // com este modelo): moldura no cabeçalho, secções com o número num círculo,
+  // tabelas em grelha preta e branca, caixas de indicadores com contorno e
+  // rodapé «Hospital do Prenda · Serviço de Estatística · Página X de Y».
+  var BU_TXT = [20, 20, 20], BU_LINHA = [60, 60, 60], BU_CAB = [240, 240, 240], BU_TOT = [232, 232, 232];
   var FIM_Y = 276;          // limite do conteúdo (antes do rodapé), em A4 retrato
   var TOPO_CONTINUACAO = 16; // início do conteúdo nas páginas seguintes
 
@@ -66,63 +71,48 @@
   // mais linhas — nada é cortado.
   function cabecalho(d, titulo, sub){
     acompanhar(d);
-    var g = dims(d), W = g.W, M = g.M, passos = 36;
-    var x = M + 24, dirW = 16, larg = W - M - x - dirW;
-    // Título: letra 16 (desce até 12); partes finais " · " passam para baixo.
+    var g = dims(d), W = g.W, M = g.M, x0 = M, w = W - 2 * M;
+    d.__zTitulo = limpar(titulo);
+    var esqW = 64, xT = x0 + esqW + 4, larg = w - esqW - 8, cx = xT + larg / 2;
     d.setFont('helvetica', 'bold');
-    var tituloTxt = limpar(titulo), tamTitulo = 16;
-    d.setFontSize(tamTitulo);
-    while (tamTitulo > 12 && d.getTextWidth(tituloTxt) > larg){ tamTitulo -= 0.5; d.setFontSize(tamTitulo); }
-    var resto = [];
-    while (d.getTextWidth(tituloTxt) > larg && tituloTxt.lastIndexOf(' · ') > 0){
-      var p = tituloTxt.lastIndexOf(' · ');
-      resto.unshift(tituloTxt.slice(p + 3)); tituloTxt = tituloTxt.slice(0, p);
-    }
-    while (tamTitulo > 10 && d.getTextWidth(tituloTxt) > larg){ tamTitulo -= 0.5; d.setFontSize(tamTitulo); }
+    var tituloTxt = limpar(titulo), tam = 14; d.setFontSize(tam);
+    while (tam > 10 && d.getTextWidth(tituloTxt) > larg){ tam -= 0.5; d.setFontSize(tam); }
     var linhasTit = d.splitTextToSize(tituloTxt, larg);
-    // Linha de baixo: Hospital do Prenda · detalhe (todas as linhas precisas).
-    var detalhe = resto.concat(sub ? [limpar(sub)] : []).join(' · ');
-    var subTxt = 'Hospital do Prenda' + (detalhe ? ' · ' + detalhe : '');
-    d.setFont('helvetica', 'normal'); d.setFontSize(10);
-    var linhasSub = d.splitTextToSize(subTxt, larg);
-    var altTit = linhasTit.length * tamTitulo * 0.42, altSub = linhasSub.length * 4.3;
-    var H = Math.max(24, 6.5 + altTit + 1.5 + altSub + 5);
-    for (var i = 0; i < passos; i++){
-      var t = i / (passos - 1);
-      d.setFillColor(Math.round(0x11 + (0x3E - 0x11) * t), Math.round(0x1C + (0x5C - 0x1C) * t), Math.round(0x2B + (0x87 - 0x2B) * t));
-      d.rect(W * i / passos, 0, W / passos + 0.4, H, 'F');
-    }
-    d.setFillColor(CYAN); d.rect(0, H, W, 1.2, 'F');
-    // Logótipo num quadrado branco, centrado na faixa.
-    var ly = (H - 17) / 2;
-    d.setFillColor('#FFFFFF'); d.roundedRect(M, ly, 17, 17, 2.5, 2.5, 'F');
-    try{ d.addImage(LOGO, 'JPEG', M + 1.2, ly + 1.2, 14.6, 14.6); }catch(e){}
-    var y = (H - (altTit + 1.5 + altSub)) / 2 + tamTitulo * 0.33;
-    d.setTextColor('#FFFFFF'); d.setFont('helvetica', 'bold'); d.setFontSize(tamTitulo);
-    linhasTit.forEach(function(l){ d.text(l, x, y); y += tamTitulo * 0.42; });
-    y += 1.5 - tamTitulo * 0.42 + 4.3;
-    d.setTextColor('#BFF3FF'); d.setFont('helvetica', 'normal'); d.setFontSize(10);
-    linhasSub.forEach(function(l){ d.text(l, x, y); y += 4.3; });
-    d.setFont('helvetica', 'bold'); d.setFontSize(8.5); d.setTextColor('#BFF3FF');
-    d.text('ZELO', W - M, H / 2 + 1.2, { align: 'right', charSpace: 1.2 });
+    d.setFont('helvetica', 'normal'); d.setFontSize(8.5);
+    var linhasSub = sub ? d.splitTextToSize(limpar(sub), larg) : [];
+    var H = Math.max(19, 6 + linhasTit.length * tam * 0.42 + linhasSub.length * 3.8 + 3);
+    var y0 = 8;
+    d.setDrawColor(BU_LINHA[0], BU_LINHA[1], BU_LINHA[2]); d.setLineWidth(0.35); d.roundedRect(x0, y0, w, H, 3, 3);
+    var ym = y0 + H / 2;
+    d.setTextColor(BU_TXT[0], BU_TXT[1], BU_TXT[2]);
+    d.setFont('helvetica', 'normal'); d.setFontSize(6.5); d.text('REPÚBLICA DE ANGOLA · MINISTÉRIO DA SAÚDE', x0 + 4, ym - 4.2);
+    d.setFont('helvetica', 'bold'); d.setFontSize(11); d.text('HOSPITAL DO PRENDA', x0 + 4, ym + 1.3);
+    d.setFont('helvetica', 'normal'); d.setFontSize(6.5); d.text('Serviço de Estatística', x0 + 4, ym + 5.2);
+    d.setLineWidth(0.3); d.line(x0 + esqW, y0 + 3, x0 + esqW, y0 + H - 3);
+    var y = y0 + (H - (linhasTit.length * tam * 0.42 + linhasSub.length * 3.8)) / 2 + tam * 0.34;
+    d.setFont('helvetica', 'bold'); d.setFontSize(tam);
+    linhasTit.forEach(function(l){ d.text(l, cx, y, { align: 'center' }); y += tam * 0.42; });
+    d.setFont('helvetica', 'normal'); d.setFontSize(8.5); y += 0.6;
+    linhasSub.forEach(function(l){ d.text(l, cx, y, { align: 'center' }); y += 3.8; });
     d.setTextColor(PRETO); d.setFont('helvetica', 'normal'); d.setCharSpace && d.setCharSpace(0);
-    return H + 1.2 + 8;
+    return y0 + H + 8;
   }
   function rodape(d, autorTxt){
     if (autorTxt === undefined) autorTxt = autorAtual();
-    var n = d.getNumberOfPages();
+    var n = d.getNumberOfPages(), tit = d.__zTitulo || '';
     for (var i = 1; i <= n; i++){
       d.setPage(i);
       var g = dims(d), W = g.W, H = g.H, M = g.M;
-      d.setFillColor(NAVY3); d.rect(0, H - 15, W, 0.8, 'F');
-      d.setFont('helvetica', 'bold'); d.setFontSize(9); d.setTextColor(NAVY3);
-      d.text(SERVICO, M, H - 9.5);
-      d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(CINZA);
-      d.text('Hospital do Prenda · Gerado em ' + new Date().toLocaleString('pt-PT'), M, H - 5);
-      if (autorTxt) d.text(limpar(autorTxt), W - M, H - 5, { align: 'right' });
-      d.setFont('helvetica', 'bold'); d.setFontSize(9); d.setTextColor(NAVY3);
-      d.text('Pág. ' + i + '/' + n, W - M, H - 9.5, { align: 'right' });
+      d.setDrawColor(BU_LINHA[0], BU_LINHA[1], BU_LINHA[2]); d.setLineWidth(0.25); d.line(M, H - 12, W - M, H - 12);
+      d.setFont('helvetica', 'bold'); d.setFontSize(7); d.setTextColor(BU_TXT[0], BU_TXT[1], BU_TXT[2]);
+      d.text('Hospital do Prenda · Serviço de Estatística', M, H - 8.2);
+      if (tit) d.text(d.splitTextToSize(tit, (W - 2 * M) / 2.4)[0], W / 2, H - 8.2, { align: 'center' });
+      d.text('Página ' + i + ' de ' + n, W - M, H - 8.2, { align: 'right' });
+      d.setFont('helvetica', 'normal'); d.setFontSize(6.5); d.setTextColor(90);
+      d.text(SERVICO + ' · gerado em ' + new Date().toLocaleString('pt-PT'), M, H - 4.6);
+      if (autorTxt) d.text(limpar(autorTxt), W - M, H - 4.6, { align: 'right' });
     }
+    d.setTextColor(PRETO);
   }
   // Rodapé baixo para folhas de posição fixa (acompanha o cabeçalho compacto).
   function rodapeCompacto(d, autorTxt){
@@ -131,24 +121,29 @@
     for (var i = 1; i <= n; i++){
       d.setPage(i);
       var g = dims(d), W = g.W, H = g.H, M = g.M;
-      d.setFillColor(NAVY3); d.rect(0, H - 7, W, 0.5, 'F');
-      d.setFont('helvetica', 'normal'); d.setFontSize(7); d.setTextColor(CINZA);
-      d.text(SERVICO + ' · Hospital do Prenda · Gerado em ' + new Date().toLocaleString('pt-PT') + (autorTxt ? ' · ' + limpar(autorTxt) : ''), M, H - 3);
-      d.setFont('helvetica', 'bold'); d.setTextColor(NAVY3);
-      d.text('Pág. ' + i + '/' + n, W - M, H - 3, { align: 'right' });
+      d.setDrawColor(BU_LINHA[0], BU_LINHA[1], BU_LINHA[2]); d.setLineWidth(0.2); d.line(M, H - 6.5, W - M, H - 6.5);
+      d.setFont('helvetica', 'normal'); d.setFontSize(6.5); d.setTextColor(60);
+      d.text('Hospital do Prenda · Serviço de Estatística · gerado em ' + new Date().toLocaleString('pt-PT') + (autorTxt ? ' · ' + limpar(autorTxt) : ''), M, H - 3);
+      d.setFont('helvetica', 'bold'); d.setTextColor(BU_TXT[0], BU_TXT[1], BU_TXT[2]);
+      d.text('Página ' + i + ' de ' + n, W - M, H - 3, { align: 'right' });
     }
+    d.setTextColor(PRETO);
   }
   function quebra(d, y, alt){ var g = dims(d); if (y + (alt || 10) > g.FIM){ d.addPage(); return TOPO_CONTINUACAO; } return y; }
   function secao(d, y, txt){
     if (d.__zeMexeu) d.__zeMexeu(txt);
     var g = dims(d);
     y = quebra(d, y, 36); // o título nunca fica sozinho no fundo da página (fica com o início do conteúdo)
-    d.setFillColor(NAVY3); d.roundedRect(g.M, y, g.CW, 9, 1.8, 1.8, 'F');
-    d.setFillColor(CYAN); d.rect(g.M, y, 1.6, 9, 'F');
-    d.setTextColor('#FFFFFF'); d.setFont('helvetica', 'bold'); d.setFontSize(12);
-    d.text(limpar(txt), g.M + 5, y + 6.2);
+    var t = limpar(txt), m = t.match(/^\s*([0-9]+(?:\.[0-9]+)?|[A-Z])[.)]?\s+(.+)$/), num = m ? m[1] : '', tit = (m ? m[2] : t).toUpperCase();
+    var cy = y + 4.2, xt = g.M;
+    d.setDrawColor(BU_LINHA[0], BU_LINHA[1], BU_LINHA[2]); d.setLineWidth(0.3);
+    if (num){ var r = num.length > 2 ? 3.4 : 2.8; d.circle(g.M + r, cy, r); d.setFont('helvetica', 'bold'); d.setFontSize(num.length > 2 ? 6 : 7.5); d.setTextColor(BU_TXT[0], BU_TXT[1], BU_TXT[2]); d.text(num, g.M + r, cy + 1, { align: 'center' }); xt = g.M + 2 * r + 3; }
+    d.setFont('helvetica', 'bold'); d.setFontSize(10.5); d.setTextColor(BU_TXT[0], BU_TXT[1], BU_TXT[2]);
+    var linhas = d.splitTextToSize(tit, g.W - g.M - xt); d.text(linhas, xt, cy + 1.5);
+    var fim = cy + 3.4 + (linhas.length - 1) * 4.4;
+    d.setLineWidth(0.25); d.line(xt, fim, g.M + g.CW, fim);
     d.setTextColor(PRETO); d.setFont('helvetica', 'normal');
-    return y + 13;
+    return fim + 4.5;
   }
   function indicadores(d, y, pares){
     var g = dims(d), col = g.CW / pares.length;
@@ -158,11 +153,11 @@
     var alt = 15 + (linhasRot - 1) * 3.8;
     y = quebra(d, y, alt + 3);
     pares.forEach(function(p, i){
-      d.setFillColor(FUNDO); d.setDrawColor(LINHA);
-      d.roundedRect(g.M + col * i + (i ? 1 : 0), y, col - (i < pares.length - 1 ? 1 : 0), alt, 1.8, 1.8, 'FD');
-      d.setTextColor(CINZA); d.setFontSize(9); d.setFont('helvetica', 'bold');
+      d.setFillColor('#FFFFFF'); d.setDrawColor(BU_LINHA[0], BU_LINHA[1], BU_LINHA[2]); d.setLineWidth(0.3);
+      d.roundedRect(g.M + col * i + (i ? 1.2 : 0), y, col - (i < pares.length - 1 ? 1.2 : 0), alt, 2.4, 2.4, 'FD');
+      d.setTextColor(70); d.setFontSize(8); d.setFont('helvetica', 'bold');
       d.text(rot[i], g.M + col * i + 3.5, y + 5.2);
-      d.setTextColor(NAVY); d.setFontSize(14);
+      d.setTextColor(BU_TXT[0], BU_TXT[1], BU_TXT[2]); d.setFontSize(14);
       d.text(limpar(p[1]), g.M + col * i + 3.5, y + alt - 3);
     });
     d.setTextColor(PRETO); d.setFont('helvetica', 'normal');
@@ -173,8 +168,8 @@
     d.setFontSize(11.5); d.setFont('helvetica', 'bold');
     var partes = cols.map(function(c, i){ return d.splitTextToSize(limpar(c), larg[i] - 3.4); });
     var h = Math.max.apply(null, partes.map(function(p){ return p.length; })) * 4.6 + 4;
-    d.setFillColor(NAVY); d.roundedRect(g.M, y, g.CW, h, 1.4, 1.4, 'F');
-    d.setTextColor('#FFFFFF');
+    d.setFillColor(BU_CAB[0], BU_CAB[1], BU_CAB[2]); d.setDrawColor(BU_LINHA[0], BU_LINHA[1], BU_LINHA[2]); d.setLineWidth(0.25); d.rect(g.M, y, g.CW, h, 'FD');
+    d.setTextColor(BU_TXT[0], BU_TXT[1], BU_TXT[2]);
     partes.forEach(function(p, i){ d.text(p, x + 2.2, y + 5.8); x += larg[i]; });
     return y + h;
   }
@@ -217,11 +212,11 @@
       var h = Math.max.apply(null, partes.map(function(p){ return p.length; })) * lh + 3.2;
       if (y + h > g.FIM){ d.addPage(); y = TOPO_CONTINUACAO; y = cabTabela(d, y, cols, L); d.setFont('helvetica', 'normal'); d.setFontSize(tam); }
       var total = /^TOTAL/i.test(String(ln[0]));
-      if (total){ d.setFillColor(TOTAL_BG); d.rect(g.M, y, g.CW, h, 'F'); d.setFont('helvetica', 'bold'); }
-      else if (ri % 2 === 0){ d.setFillColor(FUNDO); d.rect(g.M, y, g.CW, h, 'F'); }
+      if (total){ d.setFillColor(BU_TOT[0], BU_TOT[1], BU_TOT[2]); d.rect(g.M, y, g.CW, h, 'F'); d.setFont('helvetica', 'bold'); }
       d.setTextColor(PRETO);
       var x = g.M; partes.forEach(function(p, i){ d.text(p, x + 2.2, y + lh + 1); x += L[i]; });
-      d.setDrawColor(LINHA); d.setLineWidth(0.2); d.line(g.M, y + h, g.M + g.CW, y + h);
+      d.setDrawColor(BU_LINHA[0], BU_LINHA[1], BU_LINHA[2]); d.setLineWidth(0.2); d.rect(g.M, y, g.CW, h);
+      var xl = g.M; L.slice(0, -1).forEach(function(w){ xl += w; d.line(xl, y, xl, y + h); });
       y += h;
     });
     d.setFont('helvetica', 'normal');
@@ -232,7 +227,7 @@
     var g = dims(d);
     y = quebra(d, y, 16);
     if (String(rotulo || '').trim()){
-      d.setTextColor(NAVY3); d.setFontSize(11); d.setFont('helvetica', 'bold');
+      d.setTextColor(BU_TXT[0], BU_TXT[1], BU_TXT[2]); d.setFontSize(10); d.setFont('helvetica', 'bold');
       d.text(limpar(rotulo).toUpperCase(), g.M, y); y += 5.5;
     }
     d.setTextColor(PRETO); d.setFontSize(12); d.setFont('helvetica', 'normal');
@@ -246,14 +241,14 @@
     var base = {
       theme: 'grid',
       margin: { left: g.M, right: g.M, top: TOPO_CONTINUACAO, bottom: 21 },
-      styles: { font: 'helvetica', fontSize: 11.5, cellPadding: 2, textColor: PRETO, lineColor: LINHA, lineWidth: 0.2, overflow: 'linebreak', valign: 'middle' },
-      headStyles: { fillColor: NAVY, textColor: '#FFFFFF', fontStyle: 'bold', fontSize: 11.5, halign: 'left' },
-      footStyles: { fillColor: TOTAL_BG, textColor: PRETO, fontStyle: 'bold' },
-      alternateRowStyles: { fillColor: FUNDO },
+      styles: { font: 'helvetica', fontSize: 11.5, cellPadding: 2, textColor: BU_TXT, lineColor: BU_LINHA, lineWidth: 0.2, overflow: 'linebreak', valign: 'middle' },
+      headStyles: { fillColor: BU_CAB, textColor: BU_TXT, fontStyle: 'bold', fontSize: 11.5, halign: 'left' },
+      footStyles: { fillColor: BU_TOT, textColor: BU_TXT, fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [255, 255, 255] },
       didParseCell: function(data){
         if (typeof data.cell.text === 'object' && data.cell.text.map) data.cell.text = data.cell.text.map(limpar);
         if (data.section === 'body' && /^TOTAL/i.test(String((data.row.raw && (data.row.raw[0] && data.row.raw[0].content != null ? data.row.raw[0].content : data.row.raw[0])) || ''))){
-          data.cell.styles.fillColor = TOTAL_BG; data.cell.styles.fontStyle = 'bold';
+          data.cell.styles.fillColor = BU_TOT; data.cell.styles.fontStyle = 'bold';
         }
       }
     };
@@ -282,26 +277,23 @@
   // supervisão numa só página horizontal) — mesmo aspeto, menos altura.
   function cabecalhoCompacto(d, titulo, sub){
     acompanhar(d);
-    var g = dims(d), W = g.W, M = g.M, passos = 36;
-    for (var i = 0; i < passos; i++){
-      var t = i / (passos - 1);
-      d.setFillColor(Math.round(0x11 + (0x3E - 0x11) * t), Math.round(0x1C + (0x5C - 0x1C) * t), Math.round(0x2B + (0x87 - 0x2B) * t));
-      d.rect(W * i / passos, 0, W / passos + 0.4, 15, 'F');
-    }
-    d.setFillColor(CYAN); d.rect(0, 15, W, 0.8, 'F');
-    try{ d.addImage(LOGO, 'JPEG', M, 2, 11, 11); }catch(e){}
-    d.setTextColor('#FFFFFF'); d.setFont('helvetica', 'bold'); d.setFontSize(11);
-    d.text('HOSPITAL DO PRENDA · ' + limpar(titulo), M + 14, 7);
-    d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor('#BFF3FF');
-    d.text(SERVICO + (sub ? ' · ' + limpar(sub) : ''), M + 14, 12);
+    var g = dims(d), W = g.W, M = g.M;
+    d.__zTitulo = limpar(titulo);
+    d.setDrawColor(BU_LINHA[0], BU_LINHA[1], BU_LINHA[2]); d.setLineWidth(0.3); d.roundedRect(M, 3, W - 2 * M, 12, 2.2, 2.2);
+    d.setTextColor(BU_TXT[0], BU_TXT[1], BU_TXT[2]);
+    d.setFont('helvetica', 'bold'); d.setFontSize(8.5); d.text('HOSPITAL DO PRENDA', M + 3, 8);
+    d.setFont('helvetica', 'normal'); d.setFontSize(6); d.text('Serviço de Estatística', M + 3, 12);
+    d.line(M + 42, 5, M + 42, 13);
+    d.setFont('helvetica', 'bold'); d.setFontSize(10.5); d.text(limpar(titulo), (M + 44 + W - M) / 2, 8.2, { align: 'center' });
+    if (sub){ d.setFont('helvetica', 'normal'); d.setFontSize(7.5); d.text(limpar(sub), (M + 44 + W - M) / 2, 12.3, { align: 'center' }); }
     d.setTextColor(PRETO);
     return 19;
   }
   // Faixa de título de secção do modelo (substitui barras coloridas antigas).
   function barra(d, x, y, w, h){
-    d.setFillColor(NAVY3); d.roundedRect(x, y, w, h, 1.6, 1.6, 'F');
-    d.setFillColor(CYAN); d.rect(x, y, 1.4, h, 'F');
-    d.setFillColor(NAVY3);
+    // Modelo do Banco de Urgência: faixa neutra escura (o texto por cima continua branco).
+    d.setFillColor(45, 45, 45); d.roundedRect(x, y, w, h, 1.4, 1.4, 'F');
+    d.setFillColor(45, 45, 45);
   }
   // Aplica o estilo do modelo a TODAS as tabelas (jsPDF-AutoTable) deste
   // documento, mantendo as larguras/alinhamentos/cores de significado de
@@ -323,10 +315,12 @@
       var denso = tamPedido < 7;
       // tamanhoExato: a tabela precisa daquele tamanho para caber numa só folha.
       var tam = opts.tamanhoExato ? tamPedido : denso ? tamPedido + 0.5 : Math.max(tamPedido, 11.5);
-      o.styles = juntar(opts.styles, { font: 'helvetica', fontSize: tam, textColor: PRETO, lineColor: LINHA, lineWidth: 0.2 });
+      o.styles = juntar(opts.styles, { font: 'helvetica', fontSize: tam, textColor: BU_TXT, lineColor: BU_LINHA, lineWidth: 0.2 });
       if (!opts.styles || opts.styles.cellPadding == null) o.styles.cellPadding = 2;
-      o.headStyles = juntar(opts.headStyles, { fillColor: NAVY, textColor: '#FFFFFF', fontStyle: 'bold', fontSize: tam });
-      o.alternateRowStyles = juntar(opts.alternateRowStyles, { fillColor: FUNDO });
+      o.headStyles = juntar(opts.headStyles, { fillColor: BU_CAB, textColor: BU_TXT, fontStyle: 'bold', fontSize: tam });
+      o.alternateRowStyles = juntar(opts.alternateRowStyles, { fillColor: [255, 255, 255] });
+      o.footStyles = juntar(opts.footStyles, { fillColor: BU_TOT, textColor: BU_TXT, fontStyle: 'bold' });
+      if (!opts.theme) o.theme = 'grid';
       // Uma linha nunca fica partida entre duas páginas.
       if (o.rowPageBreak == null) o.rowPageBreak = 'avoid';
       var mg = opts.margin || {};
@@ -439,7 +433,7 @@
         var raw = data.row && data.row.raw, c0 = raw && (Array.isArray(raw) ? raw[0] : raw[Object.keys(raw)[0]]);
         if (c0 && typeof c0 === 'object' && c0.content != null) c0 = c0.content;
         if (data.section === 'body' && /^\s*TOTAL/i.test(String(c0 == null ? '' : c0))){
-          data.cell.styles.fillColor = TOTAL_BG; data.cell.styles.fontStyle = 'bold'; data.cell.styles.textColor = PRETO;
+          data.cell.styles.fillColor = BU_TOT; data.cell.styles.fontStyle = 'bold'; data.cell.styles.textColor = BU_TXT;
         }
       };
       if (o.startY != null && o.startY + 22 > dims(d).FIM){ d.addPage(); o.startY = TOPO_CONTINUACAO; }

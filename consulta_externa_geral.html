@@ -14,7 +14,7 @@
 <script src="zelo_indexeddb.js"></script>
 <script src="zelo_armazem.js?v=1"></script>
 <script src="zelo_sync.js?v=6"></script>
-<script src="zelo_pdf.js"></script>
+<script src="zelo_pdf.js?v=2"></script>
 <script src="zelo_auto_backup.js"></script>
 <script>zeloRequestPersistentStorage();</script>
 <!-- Sincronização entre dispositivos (Firebase Realtime Database) -->
@@ -4617,11 +4617,11 @@ CE.Relatorio = (function(){
   /* Faixa do título de um bloco no PDF (especialidade ou médico). */
   function faixaTituloPDF(pdf, y, titulo, sub){
     var d = pdf.d, M = pdf.M, CW = pdf.CW;
-    d.setFillColor(11, 23, 48); d.roundedRect(M, y, CW, sub ? 14 : 10, 2, 2, 'F');
-    d.setFillColor(34, 211, 238); d.rect(M, y, 1.8, sub ? 14 : 10, 'F');
-    d.setTextColor(255, 255, 255); d.setFont('helvetica', 'bold'); d.setFontSize(12);
-    d.text(String(titulo), M + 5, y + 6.6);
-    if (sub){ d.setFont('helvetica', 'normal'); d.setFontSize(8.6); d.setTextColor(199, 210, 232); d.text(String(sub), M + 5, y + 11.4); }
+    // Modelo do Banco de Urgência: caixa com contorno, texto escuro.
+    d.setFillColor(240, 240, 240); d.setDrawColor(60, 60, 60); d.setLineWidth(0.3); d.roundedRect(M, y, CW, sub ? 14 : 10, 2, 2, 'FD');
+    d.setTextColor(20, 20, 20); d.setFont('helvetica', 'bold'); d.setFontSize(12);
+    d.text(String(titulo), M + 4, y + 6.6);
+    if (sub){ d.setFont('helvetica', 'normal'); d.setFontSize(8.6); d.setTextColor(70, 70, 70); d.text(String(sub), M + 4, y + 11.4); }
     d.setTextColor(30, 41, 59); d.setFont('helvetica', 'normal');
     return y + (sub ? 18 : 14);
   }
@@ -4823,12 +4823,14 @@ CE.Relatorio = (function(){
       corta: function(t, w){ t = String(t == null ? '' : t); if (d.getTextWidth(t) <= w) return t; while (t.length > 1 && d.getTextWidth(t + '…') > w) t = t.slice(0, -1); return t + '…'; },
       novaPagina: function(){ d.addPage(); return TOPO; },
       garantir: function(y, alt){ return y + alt > FIM ? T.novaPagina() : y; },
+      // Modelo do Banco de Urgência: número num círculo, título em maiúsculas, linha por baixo.
       seccao: function(y, num, t){
         y = T.garantir(y, 30);
-        d.setFillColor(PDFC.nv); d.roundedRect(M, y, CW, 10, 2, 2, 'F');
-        d.setFillColor('#22D3EE'); d.rect(M, y, 1.8, 10, 'F');
-        d.setFont('helvetica','bold'); d.setFontSize(12.5); d.setTextColor('#FFFFFF'); d.text(num + '. ' + t, M + 5, y + 6.8);
-        return y + 15;
+        d.setDrawColor(60, 60, 60); d.setLineWidth(0.3); d.circle(M + 2.8, y + 4.2, 2.8);
+        d.setFont('helvetica','bold'); d.setFontSize(7.5); d.setTextColor(20, 20, 20); d.text(String(num), M + 2.8, y + 5.2, { align:'center' });
+        d.setFontSize(11); d.text(String(t).toUpperCase(), M + 9, y + 5.7);
+        d.setLineWidth(0.25); d.line(M + 9, y + 7.6, M + CW, y + 7.6);
+        return y + 13;
       },
       titulo: function(y, t, nota){
         y = T.garantir(y, 18);
@@ -4838,8 +4840,8 @@ CE.Relatorio = (function(){
         return y + 7;
       },
       cartao: function(x, y, w, h, valor, rotulo, cor, tam){
-        d.setFillColor(PDFC.fundo); d.setDrawColor(PDFC.linha); d.setLineWidth(0.3); d.roundedRect(x, y, w, h, 2.2, 2.2, 'FD');
-        d.setFillColor(cor); d.roundedRect(x, y, w, 1.6, 0.8, 0.8, 'F'); d.rect(x, y + 0.8, w, 0.8, 'F');
+        // Modelo do Banco de Urgência: caixa branca com contorno (sem faixa de cor).
+        d.setFillColor('#FFFFFF'); d.setDrawColor(60, 60, 60); d.setLineWidth(0.3); d.roundedRect(x, y, w, h, 2.4, 2.4, 'FD');
         d.setFont('helvetica','bold'); d.setFontSize(tam || 18); d.setTextColor(PDFC.tx); d.text(T.corta(valor, w - 6), x + 4, y + h * 0.58);
         d.setFont('helvetica','normal'); d.setFontSize(7.8); d.setTextColor(PDFC.mut); d.text(T.corta(rotulo, w - 6), x + 4, y + h - 3.4);
       },
@@ -4923,7 +4925,7 @@ CE.Relatorio = (function(){
         [g.modaPorMedico.valores.length ? g.modaPorMedico.valores.join(' e ') : '—', 'Moda por médico', PDFC.am], [n0(g.totalDoentes), 'Doentes atendidos', PDFC.cy]], 17, 15);
       // tabela-resumo dos médicos
       var cols = [['Nº', 8], ['Médico', 50], ['Agend.', 16], ['Realiz.', 16], ['% esp.', 16], ['Dif. média', 19], ['Masc.', 14], ['Fem.', 14], ['Faixa predom.', CW - 153]];
-      function cab(){ d.setFillColor(PDFC.nv); d.roundedRect(M, y, CW, 6.6, 1.4, 1.4, 'F'); var x = M + 2.5; d.setFont('helvetica','bold'); d.setFontSize(7.8); d.setTextColor('#FFFFFF'); cols.forEach(function(c){ d.text(c[0], x, y + 4.5); x += c[1]; }); y += 8; }
+      function cab(){ d.setFillColor(240, 240, 240); d.setDrawColor(60, 60, 60); d.setLineWidth(0.25); d.rect(M, y, CW, 6.6, 'FD'); var x = M + 2.5; d.setFont('helvetica','bold'); d.setFontSize(7.8); d.setTextColor(20, 20, 20); cols.forEach(function(c){ d.text(c[0], x, y + 4.5); x += c[1]; }); y += 8; }
       y = T.garantir(y, 20); cab();
       g.medicos.forEach(function(m, i){
         if (y + 6 > T.FIM){ y = T.novaPagina(); cab(); }
@@ -4947,9 +4949,9 @@ CE.Relatorio = (function(){
         var altEsq = 12 + 22 + 3 + 16 + 5 + 4.2 + m.faixas.length * 4.6;
         var alt = Math.max(altEsq, 12 + 20 + 5 + Math.max(1, nDiag) * 5) + 6;
         if (y + Math.min(alt, 130) > T.FIM) y = T.novaPagina();
-        d.setFillColor(PDFC.nv); d.roundedRect(M, y, CW, 9, 1.8, 1.8, 'F');
-        d.setFont('helvetica','bold'); d.setFontSize(11); d.setTextColor('#FFFFFF'); d.text(corta((i + 1) + '. ' + m.nome, CW - 78), M + 4, y + 6.2);
-        d.setFont('helvetica','normal'); d.setFontSize(8.4); d.setTextColor('#BFF3FF');
+        d.setFillColor(240, 240, 240); d.setDrawColor(60, 60, 60); d.setLineWidth(0.3); d.roundedRect(M, y, CW, 9, 1.8, 1.8, 'FD');
+        d.setFont('helvetica','bold'); d.setFontSize(11); d.setTextColor(20, 20, 20); d.text(corta((i + 1) + '. ' + m.nome, CW - 78), M + 4, y + 6.2);
+        d.setFont('helvetica','normal'); d.setFontSize(8.4); d.setTextColor(70, 70, 70);
         d.text(g.especialidade + ' · ' + m.dias + ' dia(s) · ' + posicaoTxt(m) + (m.partilhado ? '' : ' (' + difTxt(m) + ')'), M + CW - 4, y + 6.2, { align:'right' });
         y += 12;
         y = T.linhaCartoes(y, [[n0(m.agendadas), 'Agendadas', PDFC.bl], [n0(m.realizadas), 'Realizadas', PDFC.gr], [pct1(m.pctEspecialidade), 'Da especialidade', PDFC.gr], [n0(m.ausentes), 'Ausentes', PDFC.rd],
