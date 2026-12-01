@@ -15,7 +15,7 @@
       // { nome: 'Medicina Interna', file: 'banco_medicina_interna_v2-2-1-2-1.html' },  // apagada — dias em arquivo_registos_antigos.html
       // { nome: 'Nefrologia', file: 'Banco_Nefrologia_v2-1.html' },  // apagada — dias em arquivo_registos_antigos.html
       // { nome: 'UCI / Cuidados Intermédios', file: 'banco_uci_v1-3-1-1.html' },  // apagada — dias em arquivo_registos_antigos.html
-      { nome: 'Fisioterapia', file: 'banco_fisioterapia_v1-1-1.html' },
+      { nome: 'Fisioterapia', file: 'fisioterapia.html' },
     ]},
     { label: 'Diagnóstico & Laboratório', itens: [
       // { nome: 'Laboratório Clínico', file: 'Laboratório_Clínico.html' },  // apagada — dias em arquivo_registos_antigos.html

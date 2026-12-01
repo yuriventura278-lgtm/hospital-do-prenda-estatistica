@@ -306,11 +306,11 @@ html:not([data-zelo-theme="dark"]) .svc-section.svc-wip{border-color:#D5DDE7;bac
   <div id="secoes"></div>
 </main>
 
-<script src="zelo_service_nav.js"></script>
+<script src="zelo_service_nav.js?v=2"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
 <script src="zelo_theme.js"></script>
 <script>/* O assistente já está na página inicial; dentro do painel não fazia nada. */
-if (window.self === window.top) document.write('<script src="zelo_assistente.js?v=17"><\/script>');</script>
+if (window.self === window.top) document.write('<script src="zelo_assistente.js?v=18"><\/script>');</script>
 <script>
 'use strict';
 
@@ -612,7 +612,7 @@ const SECOES_TODAS = [
   { id:'hemo',  eyebrow:'Hemoterapia',      cor:'#A6467A', titulo:'Hemoterapia', modulo:'sistemas_independentes', item:'hemoterapia' },
   { id:'farm',  eyebrow:'Farmácia',         cor:'#6B7A3F', titulo:'Farmácia', modulo:'sistemas_independentes', item:'farmacia_central' },
   // Restantes serviços com registo diário (leitura genérica: dias com registo)
-  { id:'fisio', eyebrow:'Reabilitação',     cor:'#0F766E', titulo:'Fisioterapia', modulo:'servicos', item:'fisioterapia', atividade:{ path:'registos/fisioterapia' } },
+  { id:'fisio', eyebrow:'Reabilitação',     cor:'#0F766E', titulo:'Fisioterapia', modulo:'servicos', item:'fisioterapia', atividade:{ path:'registos/fisioterapia_movimento' } },
   { id:'oft',   eyebrow:'Especialidade',    cor:'#B91C1C', titulo:'Oftalmologia', modulo:'servicos', item:'oftalmologia', atividade:{ path:'registos/oftalmologia' } },
   { id:'otor',  eyebrow:'Especialidade',    cor:'#C2410C', titulo:'Otorrinolaringologia', modulo:'servicos', item:'otorrinolaringologia', atividade:{ path:'registos/otorrinolaringologia' } },
   { id:'psico', eyebrow:'Saúde Mental',     cor:'#7C3AED', titulo:'Psicologia Clínica', modulo:'sistemas_independentes', item:'psicologia_atendimento', atividade:{ path:'registos_sistemas_locais/psicologia_atendimento/atendimentos', porRegistos:true } },

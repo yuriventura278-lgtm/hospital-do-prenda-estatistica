@@ -116,7 +116,7 @@ const SERVICOS_MENU = [
       { label: 'Testagem de VIH', file: 'registo_vih_hemoterapia.html', modulo: 'sistemas_independentes', item: 'registo_vih_hemoterapia' },
     ] },
   { nome: 'Fisioterapia', categoria: 'fisioterapia', icon: 'users', cor: '#059669',
-    relatorios: [{ label: 'Relatório Diário', file: 'banco_fisioterapia_v1-1-1.html', modulo: 'servicos', item: 'fisioterapia' }] },
+    relatorios: [{ label: 'Movimento Diário', file: 'fisioterapia.html', modulo: 'servicos', item: 'fisioterapia' }] },
   { nome: 'Psicologia Clínica', categoria: 'psicologia_clinica', icon: 'head', cor: '#059669',
     relatorios: [
       // oculto a pedido: { label: 'Relatório Diário', file: 'psicologia_clinica_hp-1-3-1.html', modulo: 'servicos', item: 'psicologia_clinica' } — sistema antigo do "banco", página apagada — os dias gravados estão em arquivo_registos_antigos.html

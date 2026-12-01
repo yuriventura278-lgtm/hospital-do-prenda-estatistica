@@ -665,7 +665,7 @@ const CATS = [
       // {file:'banco_medicina_interna_v2-2-1-2-1.html', name:'Medicina Interna', sub:'Registo de turno · internamento', icon:'heartbeat'},  // apagada — dias em arquivo_registos_antigos.html
       // {file:'Banco_Nefrologia_v2-1.html', name:'Nefrologia', sub:'Hemodiálise · registo de turno', icon:'droplet'},  // apagada — dias em arquivo_registos_antigos.html
       // {file:'banco_uci_v1-3-1-1.html', name:'UCI', sub:'Unidade de Cuidados Intensivos', icon:'activity'},  // apagada — dias em arquivo_registos_antigos.html
-      {file:'banco_fisioterapia_v1-1-1.html', name:'Fisioterapia', sub:'Registo de turno', icon:'users'},
+      {file:'fisioterapia.html', name:'Fisioterapia', sub:'Movimento diário', icon:'users'},
     ]
   },
   {
@@ -717,6 +717,7 @@ const FILE_TO_ITEM = {
   'banco_medicina_interna_v2-2-1-2-1.html': 'medicina_interna',
   'Banco_Nefrologia_v2-1.html': 'nefrologia',
   'banco_uci_v1-3-1-1.html': 'uci_cuidados_intermedios',
+  'fisioterapia.html': 'fisioterapia',
   'banco_fisioterapia_v1-1-1.html': 'fisioterapia',
   'Laboratório_Clínico.html': 'laboratorio_clinico',
   'Imagiologia.html': 'imagiologia',
@@ -781,10 +782,10 @@ window.render = render;
 render();
 </script>
 
-<script src="zelo_servicos_menu.js?v=9"></script>
+<script src="zelo_servicos_menu.js?v=10"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
 <script src="zelo_theme.js"></script>
-<script src="zelo_assistente.js?v=17"></script>
+<script src="zelo_assistente.js?v=18"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

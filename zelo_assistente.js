@@ -1318,7 +1318,7 @@
     'sistemas_independentes|consulta_externa_geral': { fbPathBase: 'registos_sistemas_locais/consulta_externa', servicoLabel: 'Consulta Externa', itemPlural: 'registos' },
     'sistemas_independentes|laboratorio_geral': { fbPathBase: 'registos_sistemas_locais/laboratorio', servicoLabel: 'Laboratório', itemPlural: 'registos' },
     'sistemas_independentes|imagiologia_radiologia_geral': { fbPathBase: 'registos_sistemas_locais/imagiologia', servicoLabel: 'Imagiologia', itemPlural: 'registos' },
-    'servicos|fisioterapia': { fbPathBase: 'registos/fisioterapia', servicoLabel: 'Fisioterapia', itemPlural: 'registos' }
+    'servicos|fisioterapia': { fbPathBase: 'registos/fisioterapia_movimento', servicoLabel: 'Fisioterapia', itemPlural: 'registos' }
   };
   // Nome do serviço de uma página de Movimento Hospitalar (lido do menu).
   function labelMovimento(item){
