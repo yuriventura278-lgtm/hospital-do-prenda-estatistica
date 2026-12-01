@@ -407,10 +407,19 @@
   var NOVA = { '#3e5c87': '#0B5CAD', '#2b415e': '#0A4E93', '#1f2f45': '#0A3F78', '#e9eef4': '#E8F1FB', '#5d7fad': '#1673C7', '#8fa9d1': '#5E9BDB' };
   function cores() {
     var r = document.documentElement;
-    VARS.forEach(function (v) { if (r.getAttribute('data-zc-cor' + v) != null) { r.style.removeProperty(v); r.removeAttribute('data-zc-cor' + v); } });
-    if (escuro()) return;
-    var cs = getComputedStyle(r);
+    // Tema escuro: repõe as cores originais.
+    if (escuro()) {
+      VARS.forEach(function (v) { if (r.getAttribute('data-zc-cor' + v) != null) { r.style.removeProperty(v); r.removeAttribute('data-zc-cor' + v); } });
+      return;
+    }
+    // Tema claro: só troca as cores que ainda não foram trocadas. (Antes apagava
+    // e voltava a pôr todas a cada chamada, o que obrigava o navegador a
+    // recalcular os estilos da página inteira — cerca de 1 s num telemóvel
+    // fraco nas páginas grandes. O resultado visual é o mesmo.)
+    var cs = null;
     VARS.forEach(function (v) {
+      if (r.getAttribute('data-zc-cor' + v) != null) return;
+      if (!cs) cs = getComputedStyle(r);
       var val = (cs.getPropertyValue(v) || '').trim().toLowerCase();
       if (NOVA[val]) { r.style.setProperty(v, NOVA[val]); r.setAttribute('data-zc-cor' + v, ''); }
     });
