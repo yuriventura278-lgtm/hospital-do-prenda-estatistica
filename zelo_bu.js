@@ -119,6 +119,8 @@
   function vazioV(v) { return v == null || v === ''; }
   function temTri(r) { return CORES.some(function (c) { return ESP_TRI.some(function (e) { return !vazioV(r.triagem[c[0]][e[0]]); }); }); }
   function temOb(r) { return ESP_INT.some(function (e) { return !vazioV(r.intern.obitos[e[0]]); }); }
+  function temInt(r) { return ESP_INT.some(function (e) { return !vazioV(r.intern.internados[e[0]]); }); }
+  function intGrupo(r, clin) { return ESP_INT.reduce(function (a, e) { return a + (eClinica(e[0]) === clin ? num(r.intern.internados[e[0]]) : 0); }, 0); }
   function triGrupo(r, clin) { return ESP_TRI.reduce(function (a, e) { return a + (eClinica(e[0]) === clin ? totTriEsp(r, e[0]) : 0); }, 0); }
   function obGrupo(r, clin) { return ESP_INT.reduce(function (a, e) { return a + (eClinica(e[0]) === clin ? num(r.intern.obitos[e[0]]) : 0); }, 0); }
   function movAuto(r) {
@@ -126,14 +128,16 @@
     var a = {};
     if (temTri(r)) { r.mov.observados.medica = triGrupo(r, true); r.mov.observados.cirurgica = triGrupo(r, false); a.observados = 1; }
     if (temOb(r)) { r.mov.falecidos.medica = obGrupo(r, true); r.mov.falecidos.cirurgica = obGrupo(r, false); a.falecidos = 1; }
+    if (temInt(r)) { r.mov.transfInt.medica = intGrupo(r, true); r.mov.transfInt.cirurgica = intGrupo(r, false); a.transfInt = 1; }
     return a;
   }
+  var ORIGEM_MOV = { observados: 'Preenchido automaticamente a partir dos observados por triagem de Manchester', transfInt: 'Preenchido automaticamente a partir dos internados por especialidade', falecidos: 'Preenchido automaticamente a partir dos óbitos por especialidade' };
   function movAutoEcra(raiz) {
     var a = movAuto(cur);
-    ['observados', 'falecidos'].forEach(function (m) {
+    ['observados', 'transfInt', 'falecidos'].forEach(function (m) {
       ['medica', 'cirurgica'].forEach(function (g) {
         var el = raiz.querySelector('input[data-p="mov.' + m + '.' + g + '"]'); if (!el) return;
-        if (a[m]) { el.value = cur.mov[m][g] == null ? '' : cur.mov[m][g]; el.readOnly = true; el.classList.add('bu-auto'); el.title = m === 'observados' ? 'Preenchido automaticamente a partir dos observados por triagem de Manchester' : 'Preenchido automaticamente a partir dos óbitos por especialidade'; }
+        if (a[m]) { el.value = cur.mov[m][g] == null ? '' : cur.mov[m][g]; el.readOnly = true; el.classList.add('bu-auto'); el.title = ORIGEM_MOV[m]; }
         else { el.readOnly = false; el.classList.remove('bu-auto'); el.removeAttribute('title'); }
       });
     });
@@ -350,10 +354,10 @@
     var t4a = '<table class="bu-tab bu-grade"><thead><tr><th>N.º</th><th>Especialidade</th><th>Menor de 15 anos</th><th>15 anos e mais</th><th>Total</th></tr></thead><tbody>' +
       ESP_IDADE.map(function (e, i) { return '<tr><td class="n">' + (i + 1) + '</td><th>' + e[1] + '</th><td>' + inp('idade.' + e[0] + '.menor', r.idade[e[0]].menor) + '</td><td>' + inp('idade.' + e[0] + '.maior', r.idade[e[0]].maior) + '</td><td class="t">' + tot('id-' + e[0], num(r.idade[e[0]].menor) + num(r.idade[e[0]].maior)) + '</td></tr>'; }).join('') +
       '</tbody><tfoot><tr><td colspan="2">Total geral</td><td class="t">' + tot('id-menor', totIdade(r, 'menor')) + '</td><td class="t">' + tot('id-maior', totIdade(r, 'maior')) + '</td><td class="t">' + tot('id-tot', totIdade(r, 'menor') + totIdade(r, 'maior')) + '</td></tr></tfoot></table>';
-    var au = movAuto(r), ro = function (m) { return au[m] ? ' readonly class="bu-auto" title="' + (m === 'observados' ? 'Preenchido automaticamente a partir dos observados por triagem de Manchester' : 'Preenchido automaticamente a partir dos óbitos por especialidade') + '"' : ''; };
+    var au = movAuto(r), ro = function (m) { return au[m] ? ' readonly class="bu-auto" title="' + ORIGEM_MOV[m] + '"' : ''; };
     var t4b = '<table class="bu-tab bu-grade"><thead><tr><th>N.º</th><th>Movimento</th><th>Urgência médica (clínica)</th><th>Urgência cirúrgica</th><th>Total</th></tr></thead><tbody>' +
       MOV.map(function (m, i) { return '<tr><td class="n">' + (i + 1) + '</td><th>' + m[1] + '</th><td>' + inp('mov.' + m[0] + '.medica', r.mov[m[0]].medica, ro(m[0])) + '</td><td>' + inp('mov.' + m[0] + '.cirurgica', r.mov[m[0]].cirurgica, ro(m[0])) + '</td><td class="t">' + tot('mov-' + m[0], totMov(r, m[0])) + '</td></tr>'; }).join('') + '</tbody></table>';
-    h += cartao(4, 'idade', 'Doentes atendidos por especialidade e faixa etária · Movimento do banco de urgência', '<div class="bu-duas"><div class="bu-wrap">' + t4a + '</div><div class="bu-wrap">' + t4b + '<p class="bu-nota">Doentes observados e falecidos preenchem-se sozinhos a partir da triagem de Manchester e dos óbitos por especialidade: <b>clínica</b> = Medicina; <b>cirúrgica</b> = Cirurgia, Maxilo-facial, Neurocirurgia, Oftalmologia e Ortotraumatologia.</p></div></div>');
+    h += cartao(4, 'idade', 'Doentes atendidos por especialidade e faixa etária · Movimento do banco de urgência', '<div class="bu-duas"><div class="bu-wrap">' + t4a + '</div><div class="bu-wrap">' + t4b + '<p class="bu-nota">Doentes observados, transferidos para internamento e falecidos preenchem-se sozinhos a partir da triagem de Manchester e dos internados e óbitos por especialidade: <b>clínica</b> = Medicina; <b>cirúrgica</b> = Cirurgia, Maxilo-facial, Neurocirurgia, Oftalmologia e Ortotraumatologia.</p></div></div>');
     // 5 Sinistralidade
     h += cartao(5, 'sinis', 'Doentes atendidos por sinistralidade', '<div class="bu-mos">' + SINIS.map(function (s) {
       return '<div class="bu-ti' + (num(r.sinis[s[0]]) > 0 ? ' on' : '') + '" id="ti-' + s[0] + '">' + svg(IC_SIN[s[0]], 'bu-tic') + '<span>' + s[1] + '</span><div class="bu-st"><button type="button" data-passo="sinis.' + s[0] + '" data-d="-1" aria-label="Menos">−</button>' + inp('sinis.' + s[0], r.sinis[s[0]], ' aria-label="' + s[1] + '"') + '<button type="button" data-passo="sinis.' + s[0] + '" data-d="1" aria-label="Mais">+</button></div></div>';
@@ -459,7 +463,7 @@
           if (pp[2] === 'g') { ob.g = ob.g || {}; ob.g[pp[3]] = v; ob.n = temG(ob.g) ? somaG(ob.g) : null; } else ob.n = v;
         }
         else definir(p, v);
-        if (/^(triagem\.|intern\.obitos\.)/.test(p)) movAutoEcra(raiz);
+        if (/^(triagem\.|intern\.(obitos|internados)\.)/.test(p)) movAutoEcra(raiz);
         atualizarTotais(); mudou();
         var un = el.closest('.bu-un'); if (un) un.classList.toggle('on', num(el.value) > 0);
       } else if (el.dataset.filtro) { filtrar(el.dataset.filtro); }
