@@ -312,8 +312,8 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
   var msg=document.getElementById('splash-msg');
   var showMsg=true;
   try{ showMsg=!localStorage.getItem('hp_welcome_seen_'+new Date().toISOString().slice(0,10)); }catch(e){}
-  if(showMsg){ if(msg)msg.style.display='block'; }
-  else{ closeSplash(); }
+  /* Boas-vindas «Começar» retirada: a página abre logo, sem clique. */
+  var s0=document.getElementById('splash'); if(s0&&s0.parentNode)s0.parentNode.removeChild(s0);
 })();
 function closeSplash(){
   try{ localStorage.setItem('hp_welcome_seen_'+new Date().toISOString().slice(0,10),'1'); }catch(e){}
