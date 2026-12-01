@@ -291,7 +291,25 @@
   // Movimentos de somatório (só leitura) e as suas partes (preenchidas à mão ou
   // pelo Controlo de Pacientes de cada uma, se o administrador ligar o automático).
   var SOMA = { medicina_interna: ['medicina_homem', 'medicina_mulher'], uci: ['uci_intensivo', 'uci_intermedio'] };
-  window.ZeloMovAuto = { SOMA: SOMA, PREDEF: PREDEF, ligadoDe: ligadoDe, baselinesJuntas: baselinesJuntas, existenciaDe: existenciaDe, indicadores: indicadores, INDICADORES: INDICADORES, fmtInd: fmtInd, MAPA: MAPA, FONTES: FONTES, FUSAO: FUSAO, PARTES: PARTES, CAP_INICIAL: CAP_INICIAL, fontes: fontes, somarMeses: somarMeses, temValores: temValores,
+  // Dias do mês ANTES do 1.º movimento (entrada ou saída) registado no Controlo
+  // de Pacientes: o Controlo de Pacientes ainda não era usado nesses dias, por
+  // isso valem os números escritos à mão no Movimento (cópia __manual) — antes
+  // eram substituídos por zeros e pareciam ter desaparecido. Dias sem número
+  // escrito à mão ficam com o cálculo.
+  var EVENTOS = ['diretos', 'transferidos_adm', 'altas', 'menos_48', 'mais_48', 'transferidos_sai'];
+  function inicioCP(r) { for (var i = 0; i < r.ate; i++) { for (var j = 0; j < EVENTOS.length; j++) if (r.campos[EVENTOS[j]][i] > 0) return i; } return r.ate; }
+  function misturarManual(r, manual) {
+    if (typeof manual === 'string') { try { manual = JSON.parse(manual); } catch (e) { manual = null; } }
+    if (!r || !manual || typeof manual !== 'object') return r;
+    var ini = inicioCP(r); r.manualAte = ini;
+    for (var i = 0; i < ini; i++) CAMPOS.forEach(function (k) {
+      var l = manual[k], v = l && l[i];
+      if (v === null || v === undefined || v === '') return;
+      var n = parseInt(v, 10); if (!isNaN(n)) r.campos[k][i] = n;
+    });
+    return r;
+  }
+  window.ZeloMovAuto = { misturarManual: misturarManual, SOMA: SOMA, PREDEF: PREDEF, ligadoDe: ligadoDe, baselinesJuntas: baselinesJuntas, existenciaDe: existenciaDe, indicadores: indicadores, INDICADORES: INDICADORES, fmtInd: fmtInd, MAPA: MAPA, FONTES: FONTES, FUSAO: FUSAO, PARTES: PARTES, CAP_INICIAL: CAP_INICIAL, fontes: fontes, somarMeses: somarMeses, temValores: temValores,
     CAMPOS: CAMPOS, doServico: doServico, calcular: calcular, meses: meses, mesesExt: mesesExt, ativoNoMes: ativoNoMes, lerPacientes: lerPacientes, pacientesVivos: pacientesVivos, lerExternos: lerExternos };
 
   // ─────────────── Na página de Movimento de um serviço ───────────────
@@ -361,6 +379,7 @@
         var tem = CAMPOS.some(function (k) { return (data[m][k] || []).some(function (v) { return v !== null && v !== undefined && v !== ''; }); });
         if (tem) { var copia = {}; CAMPOS.forEach(function (k) { copia[k] = (data[m][k] || []).slice(); }); data.__manual[m] = JSON.stringify(copia); mudou = true; }
       }
+      if (data.__manual[m]) misturarManual(r, data.__manual[m]);
       CAMPOS.forEach(function (k) {
         for (var i = 0; i < r.ate; i++) {
           var novo = r.campos[k][i], velho = data[m][k][i];
