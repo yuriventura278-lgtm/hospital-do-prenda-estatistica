@@ -160,6 +160,7 @@
   .ver-reg h4{margin:10px 0 4px;font-size:.9rem}
   .ver-reg table{font-size:.82rem}
 </style>
+<script src="zelo_diag.js?v=2"></script>
 </head>
 <body>
 <div class="topo">
@@ -366,7 +367,8 @@
       Object.keys(r.listas || {}).forEach(function (k) {
         (r.listas[k] || []).forEach(function (row) {
           var d = (row.diag || '').trim(); if (!d) return;
-          var key = d.toLowerCase(); m[key] = m[key] || { t: d, n: 0 }; m[key].n += k === 'diagnosticos' ? (Number(row.casos) || 1) : 1;
+          if (window.ZeloDiag) d = window.ZeloDiag.normalizar(d) || d;
+          var key = window.ZeloDiag ? window.ZeloDiag.chaveTexto(d) : d.toLowerCase(); m[key] = m[key] || { t: d, n: 0 }; m[key].n += k === 'diagnosticos' ? (Number(row.casos) || 1) : 1;
         });
       });
     });
@@ -456,7 +458,7 @@
         gradesServico(sv, x.S, x.lista).forEach(function (g) { h += '<h3>' + esc(g.titulo) + '</h3>' + (g.linhas.length ? tabela(g.cab, g.linhas, g.total) : '<p class="vazio">Sem dados.</p>'); });
       }
       if (pf.m + pf.f + pf.men15 + pf.mai15) h += '<h3>Doentes registados nas listas</h3>' + tabela(['Sexo / idade', 'N.º'], [['Masculino', pf.m], ['Feminino', pf.f], ['Menos de 15 anos', pf.men15], ['15 anos ou mais', pf.mai15]]);
-      if (dg.length) h += '<h3>Diagnósticos mais frequentes</h3>' + tabela(['Diagnóstico', 'Casos'], dg.slice(0, 15).map(function (d) { return [d.t, d.n]; }));
+      if (dg.length) h += '<h3>Diagnósticos mais frequentes</h3>' + tabela(['Diagnóstico', 'Casos'], dg.map(function (d) { return [d.t, d.n]; }));
       h += '</div></details>';
     });
     h += '</div>';
@@ -617,7 +619,7 @@
       tab(['Indicador', 'Total'], detalheServico(sv, x.S).map(function (l) { return l.__sec ? negrito([l[0], l[1]]) : [l[0].trim(), l[1]]; }), { columnStyles: { 0: { halign: 'left', cellWidth: 150 }, 1: { halign: 'center' } } });
       gradesServico(sv, x.S, x.lista).forEach(function (g) { if (g.linhas.length) { y = Z.txt(y, g.titulo, ' '); tab(g.cab, g.linhas.concat([negrito(g.total)])); } });
       var dg = diagnosticos(x.lista);
-      if (dg.length) tab(['Diagnósticos mais frequentes', 'Casos'], dg.slice(0, 10).map(function (q) { return [q.t, q.n]; }), { columnStyles: { 0: { halign: 'left', cellWidth: 150 }, 1: { halign: 'center' } } });
+      if (dg.length) tab(['Diagnósticos mais frequentes', 'Casos'], dg.map(function (q) { return [q.t, q.n]; }), { columnStyles: { 0: { halign: 'left', cellWidth: 150 }, 1: { halign: 'center' } } });
       // No relatório diário, as listas de doentes completas (como na ficha em papel)
       if (P.tipo === 'diario') x.lista.forEach(function (r) {
         sv.secoes.filter(function (s2) { return s2.lista; }).forEach(function (s2) {
