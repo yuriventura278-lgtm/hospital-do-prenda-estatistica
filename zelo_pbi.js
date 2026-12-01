@@ -18,8 +18,15 @@
     if (window.Chart) return fn();
     var s = document.querySelector('script[data-zelo-pbi-chart]') || document.querySelector('script[src*="chart.umd"],script[src*="chart.js@"]');
     if (!s) { s = document.createElement('script'); s.src = src; s.setAttribute('data-zelo-pbi-chart', '1'); document.head.appendChild(s); }
-    var t0 = Date.now();
-    (function esperar() { if (window.Chart) return fn(); if (Date.now() - t0 > 20000) return; setTimeout(esperar, 80); })();
+    // Se o Chart.js da internet (CDN) falhar ou demorar (rede lenta / sem
+    // rede), usa a cópia local guardada pela aplicação (funciona offline).
+    var t0 = Date.now(), local = false;
+    function usarLocal() {
+      if (local || window.Chart) return; local = true;
+      var l = document.createElement('script'); l.src = src; l.setAttribute('data-zelo-pbi-chart', 'local'); document.head.appendChild(l);
+    }
+    if (s.src && s.src.indexOf(location.origin) !== 0) s.addEventListener('error', usarLocal);
+    (function esperar() { if (window.Chart) return fn(); var t = Date.now() - t0; if (t > 2500) usarLocal(); if (t > 20000) return; setTimeout(esperar, 80); })();
   }
   function num(t) {
     var s = String(t == null ? '' : t).replace(/[\s ]/g, '').replace(/[^\d,.\-]/g, '');
