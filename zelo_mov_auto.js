@@ -379,7 +379,8 @@
         var tem = CAMPOS.some(function (k) { return (data[m][k] || []).some(function (v) { return v !== null && v !== undefined && v !== ''; }); });
         if (tem) { var copia = {}; CAMPOS.forEach(function (k) { copia[k] = (data[m][k] || []).slice(); }); data.__manual[m] = JSON.stringify(copia); mudou = true; }
       }
-      if (data.__manual[m]) misturarManual(r, data.__manual[m]);
+      // (Regra «dias antes do 1.º registo = números à mão» retirada a pedido: os
+      // números voltam a ser os calculados, como estavam. A cópia __manual fica guardada.)
       CAMPOS.forEach(function (k) {
         for (var i = 0; i < r.ate; i++) {
           var novo = r.campos[k][i], velho = data[m][k][i];
