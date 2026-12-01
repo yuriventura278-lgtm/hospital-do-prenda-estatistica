@@ -434,6 +434,8 @@
     Promise.all([esperarFb(), acessoConfirmado()]).then(function (r) {
       var ok = r[0] && r[1];
       if (!ok || typeof window.__fbListen !== 'function' || d !== dataAtual) return;
+      // Só uma escuta de cada vez (duas aberturas seguidas não podem deixar duas activas).
+      if (cancelarEscuta) { try { cancelarEscuta(); } catch (e) {} cancelarEscuta = null; }
       cancelarEscuta = window.__fbListen(FB + '/' + d, function (remoto) {
         if (!remoto || d !== dataAtual) return;
         if (Number(remoto.savedAt) === ultimoEnvio[d]) return;

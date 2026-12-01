@@ -35,8 +35,11 @@
   function esperarFb(fn) { var t0 = Date.now(); (function v() { if (fbPronto()) return fn(); if (Date.now() - t0 > 30000) return; setTimeout(v, 300); })(); }
 
   // Junta os bloqueios do servidor aos deste computador (e envia os que só existem aqui).
+  var ultimoPuxar = {};
   function puxar(d) {
     if (!DIA.test(d || '')) return;
+    if (ultimoPuxar[d] && Date.now() - ultimoPuxar[d] < 3000) return; // o mesmo dia acabou de ser pedido
+    ultimoPuxar[d] = Date.now();
     esperarFb(function () {
       window.__fbGet(BASE + d).then(function (rem) {
         rem = rem && typeof rem === 'object' ? rem : {};
