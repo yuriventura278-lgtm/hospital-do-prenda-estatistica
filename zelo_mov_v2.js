@@ -267,8 +267,11 @@
   // Texto do 1.º dia do mês sobre a existência anterior: escreve-se uma só
   // vez (início do histórico); depois é sempre automática.
   function notaBase(m) {
-    if (isBaselineCell(0, m)) return '· 1º dia: escreva quantos doentes estavam internados (existência anterior) — só esta vez; nos meses seguintes é automática';
-    return '· Existência anterior automática (ficam existindo do fim do mês anterior)';
+    // Em todos os meses a existência anterior (1.º dia) pode ser corrigida à mão.
+    var man = typeof baselineDoMes === 'function' ? baselineDoMes(m) : null, tr = typeof existenciaTransportada === 'function' ? existenciaTransportada(m) : null;
+    if (man !== null && tr !== null) return '· Existência anterior escrita à mão neste mês (' + man + '; do mês anterior viriam ' + tr + ') — apague ou escreva ' + tr + ' para voltar ao automático';
+    if (tr === null) return '· 1º dia: escreva quantos doentes estavam internados (existência anterior)';
+    return '· Existência anterior automática (ficam existindo do fim do mês anterior) — pode corrigir à mão';
   }
   function formDia() {
     var m = currentMonth, d = dia, p = m.split('-'), au = autoMes();
