@@ -126,6 +126,31 @@ html[data-zelo-theme="dark"] .bu-tab input[type=number]{border-color:var(--line)
 .bu-chip.on{border:2px solid var(--pri);background:var(--tint);color:var(--pri2);font-weight:700}
 .bu-chip.on::before{border-color:var(--pri);background:var(--pri);box-shadow:inset 0 0 0 2px var(--sur)}
 .bu-chip:focus-within{box-shadow:0 0 0 3px var(--tint)}
+.bu-grade input.bu-auto{background:var(--sur2);color:var(--pri2);font-weight:700;cursor:default}
+.bu-grade input.bu-auto:focus{box-shadow:none}
+.bu-eq-sel{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.bu-eq-semnada{font-size:13px;color:var(--ink3)}
+.bu-eq-esc{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border-radius:999px;border:2px solid var(--pri);background:var(--tint);color:var(--pri2);font-size:13px}
+.bu-eq-esc button{width:24px;height:24px;border:0;border-radius:50%;background:transparent;color:var(--pri2);font:700 16px/1 Inter,sans-serif;cursor:pointer}
+.bu-eq-esc button:hover{background:var(--sur)}
+.bu-eq-busca{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--sur);max-width:520px}
+.bu-eq-busca svg{width:17px;height:17px;color:var(--ink3);flex-shrink:0}
+.bu-eq-busca input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:500 14px Inter,sans-serif}
+.bu-eq-busca:focus-within{border-color:var(--pri);box-shadow:0 0 0 3px var(--tint)}
+.bu-eq-lista{margin-top:8px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--sur);max-width:520px}
+.bu-medlin{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13.5px}
+.bu-medlin:last-of-type{border-bottom:0}
+.bu-medlin input{position:absolute;opacity:0;pointer-events:none}
+.bu-medlin i{width:16px;height:16px;border-radius:4px;border:2px solid #B8C4D3}
+.bu-medlin b{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bu-medlin span{font-size:12px;color:var(--ink3);text-align:right}
+.bu-medlin:hover{background:var(--sur2)}
+.bu-medlin.on{background:var(--tint)}
+.bu-medlin.on i{border-color:var(--pri);background:var(--pri);box-shadow:inset 0 0 0 2px var(--sur)}
+.bu-medlin.on b{color:var(--pri2)}
+.bu-medlin:focus-within{box-shadow:inset 0 0 0 2px var(--pri)}
+.bu-medlin[hidden]{display:none}
+.bu-eq-lista .bu-vazio{margin:0;padding:12px}
 .bu-chip-d{height:30px;padding:0 10px;border-radius:8px;border:1px solid #F2C98A;background:#fff;color:#92400E;font:600 12.5px Inter,sans-serif;cursor:pointer;margin:2px}
 .bu-pill{display:inline-block;min-width:34px;padding:2px 10px;border-radius:999px;background:var(--tint);color:var(--pri2);font-weight:800}
 tr.inativo td{opacity:.55}
@@ -417,8 +442,8 @@ body.bu-registo main{padding-bottom:96px}
 
 <script src="zelo_cid_carregar.js?v=1"></script>
 <script src="zelo_cid_busca.js?v=3"></script>
-<script src="zelo_diag.js?v=1"></script>
-<script src="zelo_bu.js?v=13"></script>
+<script src="zelo_diag.js?v=2"></script>
+<script src="zelo_bu.js?v=17"></script>
 <script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-2.5.2.min.js" data-a="lib/jspdf-autotable-3.8.4.min.js"></script>
 <script src="zelo_servicos_menu.js?v=9"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
