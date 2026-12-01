@@ -566,6 +566,7 @@ details.rep-block summary{cursor:pointer;font-weight:700;color:var(--navy3);padd
 .main-content > .view,.main-content > .app-footer{max-width:none !important;width:100%;box-sizing:border-box;}
 </style>
 <script src="zelo_cid_carregar.js?v=1"></script>
+<script src="zelo_diag_pesquisa.js?v=1"></script>
 <script src="zelo_diag.js?v=2"></script>
 <style id="zelo-sem-setas">/* ZELO: nenhuma caixa de preenchimento com setas (em todo o sistema) */
 input[type=number]{-moz-appearance:textfield !important;appearance:textfield !important}
@@ -4410,6 +4411,16 @@ CE.Relatorio = (function(){
       pctCumprimento: pctCumprimento, totalDoentesRegistados: totalDoentesGeral,
       patologiasGeral: agregarMapasNormalizados(tallysPorSessao, function(x){ return x.t.diagnosticos; }),
       estudoDiag: estudoDiagCE(tallysPorSessao),
+      diagItens: (function(){
+        var it = [];
+        tallysPorSessao.forEach(function(x){
+          var dm = x.t.diagnosticos || {}, gf = x.t.diagGF || {}, d = x.sessao.data || null, esp = x.sessao.especialidade || null;
+          var gfN = {};
+          Object.keys(gf).forEach(function(k){ var nome = CE.nomeDiag(k) || k; Object.keys(gf[k]).forEach(function(c){ var v = Number(gf[k][c]) || 0; if (!v) return; it.push({ nome: nome, n: v, sexo: c.charAt(0), faixa: c.slice(2), data: d, grupo: esp }); gfN[nome] = (gfN[nome] || 0) + v; }); });
+          Object.keys(dm).forEach(function(k){ var nome = CE.nomeDiag(k) || k, resto = (Number(dm[k]) || 0) - (gfN[nome] || 0); if (resto > 0) it.push({ nome: nome, n: resto, sexo: null, faixa: null, data: d, grupo: esp }); });
+        });
+        return it;
+      })(),
       proveniencia: agregarMapasNormalizados(tallysPorSessao, function(x){ return x.t.proveniencia; }),
       genero: [['Masculino', totalM], ['Feminino', totalF]],
       faixaEtaria: faixasFixas,
@@ -4753,6 +4764,7 @@ CE.Relatorio = (function(){
     html += tableWrap('<tr><th>Descrição</th><th>Nº</th></tr>' + CE.MATERIAIS_ITENS.map(function(item){ return '<tr><td>'+item+'</td><td>'+(r.materiaisTotais[item]||0)+'</td></tr>'; }).join(''));
     html += secClose();
 
+    html += secOpen('Pesquisar uma doença no período — casos, frequência, género e idade') + '<div id="ce-diag-pesq"></div>' + secClose();
     html += CE.htmlEstudoDiag(r.estudoDiag, 'Todos os diagnósticos — por género e faixa etária', secOpen, secClose, tableWrap);
     var espKeys = Object.keys(r.porEspecialidade);
     if (espKeys.length){
@@ -4768,6 +4780,13 @@ CE.Relatorio = (function(){
     }
 
     out.innerHTML = html;
+    if (window.ZeloDiagPesquisa){
+      var _dias = Math.max(1, Math.round((new Date(r.periodo.fim) - new Date(r.periodo.inicio)) / 864e5) + 1);
+      window.ZeloDiagPesquisa.montar(document.getElementById('ce-diag-pesq'), function(){
+        return { itens: r.diagItens || [], faixas: CE.FAIXAS_ORDEM, periodo: String(r.periodo.label || '').replace(/^[^—]+— /, '') || (r.periodo.inicio + ' a ' + r.periodo.fim), dias: _dias,
+          notaSemGF: 'Registos anteriores à pergunta do género e faixa etária no diagnóstico.' };
+      });
+    }
 
     if (r.graficoDados.length){
       var canvas = document.getElementById('pie-canvas');

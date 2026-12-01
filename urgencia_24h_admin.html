@@ -161,6 +161,7 @@
   .ver-reg table{font-size:.82rem}
 </style>
 <script src="zelo_diag.js?v=2"></script>
+<script src="zelo_diag_pesquisa.js?v=1"></script>
 </head>
 <body>
 <div class="topo">
@@ -449,6 +450,7 @@
     if (ev && ev.length) h += '<div class="card"><h2>' + (P.tipo === 'mensal' ? 'Por dia' : 'Por mês') + '</h2>' +
       tabela([P.tipo === 'mensal' ? 'Dia' : 'Mês', 'Registos', 'Observados', 'Internados', 'Transf. efect.', 'Óbitos banco', 'Óbitos intern.'],
         ev.map(function (x) { return [x.rot, x.S.n, v(x.C, 'observados'), v(x.C, 'internados'), v(x.C, 'transf_efetuadas'), v(x.C, 'obitos_banco'), v(x.C, 'obitos_internamento')]; })) + '</div>';
+    h += '<div class="card"><h2>Pesquisar uma doença no período</h2><div id="urg-diag-pesq"></div></div>';
     h += '<div class="card"><h2>Detalhe por serviço</h2>';
     A.forEach(function (x) {
       var sv = PORID[x.id], dg = diagnosticos(x.lista), pf = perfilListas(x.lista);
@@ -468,6 +470,16 @@
     h += '<div class="card"><h2>Observações e ocorrências</h2>' + (obs.length ? obs.map(function (r) { return '<div class="sug"><small>' + fmtD(r.data) + ' · ' + esc(nomeSv(r.servico, r)) + ' · ' + esc(r.preenchidoPor || '') + '</small>' + esc([r.textos && r.textos.ocorrencias, r.observacoes].filter(Boolean).join(' — ')) + '</div>'; }).join('') : '<p class="vazio">Sem observações.</p>') + '</div>';
     if (falta.length && P.tipo !== 'diario') h += '<div class="card"><h2>Dias sem registo</h2>' + tabela(['Serviço', 'Dias em falta', 'Quais'], falta.map(function (f) { return [f.nome, f.dias.length, f.dias.length > 12 ? f.dias.length + ' dias' : f.dias.map(fmtD).join(', ')]; })) + '</div>';
     $('resumo').innerHTML = h;
+    if (window.ZeloDiagPesquisa) window.ZeloDiagPesquisa.montar($('urg-diag-pesq'), function () {
+      var it = [], FX = ['0–14', '15–24', '25–44', '45–64', '65+'];
+      var fxDe = function (i) { if (i === undefined || i === '' || isNaN(+i)) return null; i = +i; return i <= 14 ? FX[0] : i <= 24 ? FX[1] : i <= 44 ? FX[2] : i <= 64 ? FX[3] : FX[4]; };
+      lista.forEach(function (r) { Object.keys(r.listas || {}).forEach(function (k) { (r.listas[k] || []).forEach(function (row) {
+        var d = (row.diag || '').trim(); if (!d) return;
+        it.push({ nome: d, n: k === 'diagnosticos' ? (Number(row.casos) || 1) : 1, sexo: row.genero === 'm' ? 'M' : row.genero === 'f' ? 'F' : null, faixa: fxDe(row.idade), data: r.data, grupo: nomeSv(r.servico, r) });
+      }); }); });
+      var dias = {}; lista.forEach(function (r) { dias[r.data] = 1; });
+      return { itens: it, faixas: FX, periodo: P.rot, dias: Object.keys(dias).length };
+    });
     if (window.Chart && $('graf')) {
       if (grafico) grafico.destroy();
       grafico = new Chart($('graf'), { type: 'bar',

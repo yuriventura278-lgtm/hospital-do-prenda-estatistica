@@ -685,6 +685,16 @@
     if (R.ocorrencias.length) h += '<section class="dnh-sec"><h3>Ocorrências / constrangimentos</h3><ul class="dnh-oco">' + R.ocorrencias.map(function (o) { return '<li><b>' + fmtD(o[0]) + '</b> — ' + esc(o[1]) + '</li>'; }).join('') + '</ul></section>';
     h += '<p class="dnh-rodape-txt">' + SERVICO + ' · Hospital do Prenda</p>';
     out.innerHTML = h;
+    // Pesquisa de uma doença (o boletim regista só o n.º de casos — sem género nem idade).
+    var pq = document.createElement('section'); pq.className = 'dnh-sec'; pq.innerHTML = '<h3>Pesquisar uma doença no período <small>casos e frequência das patologias do boletim</small></h3><div id="dnh-diag-pesq"></div>';
+    var antes = Array.prototype.filter.call(out.querySelectorAll('.dnh-sec h3'), function (x) { return /Patologias mais frequentes/.test(x.textContent); })[0];
+    var alvoSec = antes ? antes.closest('.dnh-duas') || antes.closest('.dnh-sec') : null;
+    if (alvoSec && alvoSec.parentNode) alvoSec.parentNode.insertBefore(pq, alvoSec); else out.appendChild(pq);
+    if (window.ZeloDiagPesquisa) window.ZeloDiagPesquisa.montar(document.getElementById('dnh-diag-pesq'), function () {
+      var it = [];
+      R.regs.forEach(function (r) { listaPatologias(r).forEach(function (p) { it.push({ nome: nomeDiag(p.nome), n: num(p.n), sexo: null, faixa: null, data: r.data }); }); });
+      return { itens: it, faixas: [], periodo: R.periodo.label.replace(/^[^—]+— /, ''), dias: R.nDias, notaSemGF: 'O modelo do boletim (DNH) regista só o n.º de casos de cada patologia.' };
+    });
   }
 
   // ═════════════════════════════════════════════════════════════
