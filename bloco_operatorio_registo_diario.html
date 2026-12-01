@@ -1209,7 +1209,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
     <div class="nav-item" data-section="anestesia"><span class="nav-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span>Anestesias</div>
     <div class="sidebar-divider"></div>
     <div class="sidebar-section-label">Outros</div>
-    <div class="nav-item" data-section="suspensas"><span class="nav-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="10" y1="15" x2="10" y2="9"/><line x1="14" y1="15" x2="14" y2="9"/></svg></span>Suspensas</div>
+    <div class="nav-item" data-section="suspensas"><span class="nav-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg></span>Cirurgias canceladas</div>
     <div class="nav-item" data-section="obtidos"><span class="nav-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.73z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>Obtidos</div>
     <div class="sidebar-divider"></div>
     <div class="sidebar-section-label">Análise</div>
@@ -1416,39 +1416,14 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
     <div class="anest-grid" id="anest-elet-grid"></div>
   </div>
 
-  <!-- ══ SUSPENSAS ══ -->
+  <!-- ══ CIRURGIAS CANCELADAS (substitui «Suspensas»; mesma lista do dia) ══ -->
   <div class="section" id="suspensas">
     <div class="section-header">
-      <span class="section-badge badge-suspended"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><circle cx="12" cy="12" r="10"/><line x1="10" y1="15" x2="10" y2="9"/><line x1="14" y1="15" x2="14" y2="9"/></svg>Suspensas</span>
-      <h2 class="section-title">Cirurgias Suspensas</h2>
+      <span class="section-badge badge-suspended"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg></span>
+      <h2 class="section-title">Cirurgias canceladas</h2>
     </div>
-    <div class="card suspended">
-      <div class="card-title">Registo de Cirurgias Suspensas</div>
-      <div class="suspensas-form">
-        <div class="form-group">
-          <label>Especialidade</label>
-          <select id="sus-esp">
-            <option value="">Selecionar</option>
-            <option>Cirurgia Geral</option><option>Ortopedia</option>
-            <option>Maxilo Facial</option><option>Urologia</option><option>Proctologia</option>
-            <option>Neurocirurgia</option><option>Otorrinolaringologia</option>
-            <option>Anestesiologia</option><option>Angeologia</option><option>Oftalmologia</option><option>Medicina Interna</option><option>Nefrologia</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Motivo / Descrição</label>
-          <textarea id="sus-motivo" rows="2" placeholder="Descreva o motivo da suspensão..."></textarea>
-        </div>
-        <button class="btn-add-sus" onclick="addSuspensa()">Registar</button>
-      </div>
-      <div class="surgeries-table-wrap">
-        <table>
-          <thead><tr><th>#</th><th>Especialidade</th><th>Motivo</th><th></th></tr></thead>
-          <tbody id="sus-tbody"></tbody>
-          <tfoot><tr class="total-row"><td colspan="2">Total de Suspensas</td><td colspan="2" id="sus-total">0</td></tr></tfoot>
-        </table>
-      </div>
-    </div>
+    <div id="cc-raiz"></div>
+  </div>
   </div>
 
   <!-- ══ OBTIDOS ══ -->
@@ -1514,7 +1489,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
         <div class="resumo-kpi"><label>Total de Cirurgias</label><div class="kpi-val kpi-total" id="res-total">0</div></div>
         <div class="resumo-kpi"><label>♂ Total Homens</label><div class="kpi-val" style="color:var(--accent2);" id="res-homens">0</div></div>
         <div class="resumo-kpi"><label>♀ Total Mulheres</label><div class="kpi-val kpi-urg" id="res-mulheres">0</div></div>
-        <div class="resumo-kpi"><label>Cirurgias Suspensas</label><div class="kpi-val kpi-sus" id="res-sus">0</div></div>
+        <div class="resumo-kpi"><label>Cirurgias Canceladas</label><div class="kpi-val kpi-sus" id="res-sus">0</div></div>
         <div class="resumo-kpi"><label>Falecidos</label><div class="kpi-val kpi-dec" id="res-dec">0</div></div>
         <div class="resumo-kpi"><label>Transferidos (Sala)</label><div class="kpi-val" style="color:var(--transfer);" id="res-sala">0</div></div>
         <div class="resumo-kpi"><label>Transferidos (UCI)</label><div class="kpi-val" style="color:#fbbf24;" id="res-uci">0</div></div>
@@ -1546,7 +1521,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
 
     <!-- Suspensas por especialidade -->
     <div class="card resumo">
-      <div class="card-title">Cirurgias Suspensas por Especialidade</div>
+      <div class="card-title">Cirurgias Canceladas por Especialidade</div>
       <div class="resumo-grid" id="res-sus-specs-grid"></div>
     </div>
 
@@ -1771,7 +1746,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
           <div class="pdf-kpi urgent"><span class="pk-label"><svg width="7" height="7" viewBox="0 0 8 8" style="display:inline-block;vertical-align:middle;margin-right:4px;flex-shrink:0;"><circle cx="4" cy="4" r="4" fill="#e0394f"/></svg>Urgentes</span><span class="pk-val" id="pdf-urg">0</span></div>
           <div class="pdf-kpi elet"><span class="pk-label"><svg width="7" height="7" viewBox="0 0 8 8" style="display:inline-block;vertical-align:middle;margin-right:4px;flex-shrink:0;"><circle cx="4" cy="4" r="4" fill="#0d8fa8"/></svg>Eletivas</span><span class="pk-val" id="pdf-elet">0</span></div>
           <div class="pdf-kpi"><span class="pk-label">📊 Total</span><span class="pk-val" id="pdf-total">0</span></div>
-          <div class="pdf-kpi sus"><span class="pk-label">🟠 Suspensas</span><span class="pk-val" id="pdf-sus">0</span></div>
+          <div class="pdf-kpi sus"><span class="pk-label">Canceladas</span><span class="pk-val" id="pdf-sus">0</span></div>
           <div class="pdf-kpi male"><span class="pk-label">♂ Homens</span><span class="pk-val" id="pdf-hom">0</span></div>
           <div class="pdf-kpi female"><span class="pk-label">♀ Mulheres</span><span class="pk-val" id="pdf-mul">0</span></div>
           <div class="pdf-kpi dec"><span class="pk-label">💀 Falecidos</span><span class="pk-val" id="pdf-dec">0</span></div>
@@ -3059,7 +3034,9 @@ function removeSuspensa(i) {
 }
 
 function renderSuspensas() {
+  if (window.ZeloCanc) { window.ZeloCanc.render(); return; }
   const tbody = document.getElementById('sus-tbody');
+  if (!tbody) return;
   tbody.innerHTML = '';
   suspList.forEach((s, i) => {
     const tr = document.createElement('tr');
@@ -3214,7 +3191,7 @@ function updateResumo() {
     // Total
     const totDiv = document.createElement('div');
     totDiv.className = 'resumo-kpi';
-    totDiv.innerHTML = `<label>TOTAL SUSPENSAS</label><div class="kpi-val" style="color:var(--suspended);">${suspList.length}</div>`;
+    totDiv.innerHTML = `<label>TOTAL CANCELADAS</label><div class="kpi-val" style="color:var(--suspended);">${suspList.length}</div>`;
     susSGrid.appendChild(totDiv);
   }
 
@@ -3291,7 +3268,8 @@ function persist(date) {
   const data = {
     urgSpecs: {}, eletSpecs: {},
     urgAnest: {}, eletAnest: {},
-    surgeries, suspList, obtList, globalOb, savedDayOb
+    surgeries, suspList, obtList, globalOb, savedDayOb,
+    cancDia: Object.assign({}, window.cancDia || {})   // cirurgias canceladas: programadas, responsável, observações
   };
   SPECIALTIES.forEach(sp => {
     data.urgSpecs[specKey(sp)]  = document.getElementById(`urg-spec-${specKey(sp)}`).value;
@@ -3322,6 +3300,7 @@ function clearDayState() {
   surgeries.elet.length = 0;
   suspList.length = 0;
   obtList.length = 0;
+  window.cancDia = {};
   savedDayOb = 0;
   _tombstonesLocais = {};
   // Reset specialty inputs
@@ -3396,6 +3375,7 @@ function _popularFormularioDoDia(data) {
   surgeries.urg  = data.surgeries?.urg  || [];
   surgeries.elet = data.surgeries?.elet || [];
   suspList.length = 0; (data.suspList || []).forEach(s => suspList.push(s));
+  window.cancDia = Object.assign({}, data.cancDia || {});
   obtList.length  = 0; (data.obtList  || []).forEach(o => obtList.push(o));
   globalOb = data.globalOb || 0;
   savedDayOb = data.savedDayOb || 0;
@@ -3684,7 +3664,8 @@ function _mesclarDadosBloco(local, remoto){
   const eletSpecs = ZeloMerge.mesclarChaveValor(local.eletSpecs, remoto.eletSpecs, localTs, remotoTs, 'eletSpecs', remotoMaisRecente);
   const urgAnest = ZeloMerge.mesclarChaveValor(local.urgAnest, remoto.urgAnest, localTs, remotoTs, 'urgAnest', remotoMaisRecente);
   const eletAnest = ZeloMerge.mesclarChaveValor(local.eletAnest, remoto.eletAnest, localTs, remotoTs, 'eletAnest', remotoMaisRecente);
-  Object.assign(camposTsMesclados, urgSpecs.camposTs, eletSpecs.camposTs, urgAnest.camposTs, eletAnest.camposTs);
+  const cancDiaM = ZeloMerge.mesclarChaveValor(local.cancDia, remoto.cancDia, localTs, remotoTs, 'cancDia', remotoMaisRecente);
+  Object.assign(camposTsMesclados, urgSpecs.camposTs, eletSpecs.camposTs, urgAnest.camposTs, eletAnest.camposTs, cancDiaM.camposTs);
 
   const globalObR = ZeloMerge.resolverCampo(local.globalOb, remoto.globalOb, localTs['globalOb'], remotoTs['globalOb'], remotoMaisRecente);
   if(globalObR.ts !== undefined) camposTsMesclados['globalOb'] = globalObR.ts;
@@ -3705,6 +3686,7 @@ function _mesclarDadosBloco(local, remoto){
     surgeries: { urg: surgUrg.lista, elet: surgElet.lista },
     suspList: susp.lista,
     obtList: obt.lista,
+    cancDia: cancDiaM.valor || {},
     globalOb: globalObR.valor || 0,
     savedDayOb: savedDayObR.valor || 0,
     camposTs: camposTsMesclados,
@@ -3720,7 +3702,7 @@ function _mesclarDadosBloco(local, remoto){
 // aqui — ver _gerarIdRegisto/mesclarListaPorId).
 function _construirCamposTsBloco(prevCamposTs, prevData, novoData, ts){
   const out = Object.assign({}, prevCamposTs||{});
-  ['urgSpecs','eletSpecs','urgAnest','eletAnest'].forEach(function(campo){
+  ['urgSpecs','eletSpecs','urgAnest','eletAnest','cancDia'].forEach(function(campo){
     const novo = novoData[campo]||{};
     const antigo = (prevData && prevData[campo])||{};
     const chaves = new Set([...Object.keys(novo), ...Object.keys(antigo)]);
@@ -3907,7 +3889,7 @@ function exportPDF() {
 
   // 1. Resumo geral
   yy = Z.secao(doc, yy, (++sec) + '. Resumo Geral do Dia');
-  yy = Z.indicadores(doc, yy, [['Urgentes', urgCount], ['Eletivas', eletCount], ['Total', total], ['Suspensas', susCount], ['Homens', hom]]);
+  yy = Z.indicadores(doc, yy, [['Urgentes', urgCount], ['Eletivas', eletCount], ['Total', total], ['Canceladas', susCount], ['Homens', hom]]);
   yy = Z.indicadores(doc, yy, [['Mulheres', mul], ['Falecidos', dec], ['Sala', sala], ['UCI', uci]]);
   yy += 2;
 
@@ -3979,16 +3961,17 @@ function exportPDF() {
   }
 
   // 5. Cirurgias suspensas / canceladas
-  yy = Z.secao(doc, yy, (++sec) + '. Cirurgias Suspensas / Canceladas (' + susCount + ')');
+  yy = Z.secao(doc, yy, (++sec) + '. Cirurgias Canceladas (' + susCount + ')');
   if (susCount > 0) {
     yy = Z.autoTable(doc, {
       startY: yy,
-      head: [['#', 'Especialidade', 'Motivo da Suspensão']],
-      body: suspList.map((s, i) => [i + 1, s.esp || '—', s.mot || '—']),
+      head: [['#', 'Paciente', 'NUPE', 'Idade', 'Sexo', 'Especialidade', 'Cirurgia', 'Tipo', 'Motivo']],
+      body: suspList.map((s, i) => [i + 1, s.nome || '—', s.nupe || '—', (s.idade == null || s.idade === '') ? '—' : s.idade, s.sexo || '—', s.esp || '—', s.cir || '—', s.tipo === 'urg' ? 'Urgente' : s.tipo === 'elet' ? 'Electiva' : '—', s.mot || '—']),
       columnStyles: { 0: { halign: 'center' } },
+      styles: { fontSize: 7.5 },
     });
   } else {
-    yy = Z.texto(doc, yy + 2, '', 'Sem cirurgias suspensas ou canceladas neste dia.');
+    yy = Z.texto(doc, yy + 2, '', 'Sem cirurgias canceladas neste dia.');
   }
 
   Z.rodape(doc);
@@ -4211,7 +4194,7 @@ function renderStats(allData, period) {
         <label>♀ Mulheres</label><div class="sk-val" style="color:var(--urgent)">${totMul}</div>
       </div>
       <div class="stats-kpi" style="border-color:rgba(251,146,60,0.25);">
-        <label>Suspensas</label><div class="sk-val" style="color:var(--suspended)">${totSus}</div>
+        <label>Canceladas</label><div class="sk-val" style="color:var(--suspended)">${totSus}</div>
       </div>
       <div class="stats-kpi" style="border-color:rgba(239,68,68,0.25);">
         <label>Falecidos</label><div class="sk-val" style="color:var(--deceased)">${totDec}</div>
@@ -4430,7 +4413,7 @@ function initStatsCharts(groups, specRows, anestRows, totals) {
     window.__zeloBOCharts.ocorr = new Chart(ocorrCanvas.getContext('2d'), {
       type: 'bar',
       data: {
-        labels: ['Suspensas', 'Falecidos', 'Transf. Sala', 'Transf. UCI'],
+        labels: ['Canceladas', 'Falecidos', 'Transf. Sala', 'Transf. UCI'],
         datasets: [{
           data: [totals.totSus, totals.totDec, totals.totSala, totals.totUci],
           backgroundColor: ['#d97f1a', '#d6364a', '#f59e0b', '#fbbf24'],
@@ -4492,7 +4475,7 @@ function openResumoModal() {
     {label:'Cirurgias Urgentes', val:surgeries.urg.length, color:'var(--urgent)'},
     {label:'Cirurgias Eletivas', val:surgeries.elet.length, color:'var(--elective)'},
     {label:'Total Cirurgias', val:total, color:'var(--accent)'},
-    {label:'Suspensas', val:suspList.length, color:'var(--suspended)'},
+    {label:'Canceladas', val:suspList.length, color:'var(--suspended)'},
     {label:'♂ Homens', val:hom, color:'var(--accent2)'},
     {label:'♀ Mulheres', val:mul, color:'var(--urgent)'},
     {label:'Falecidos', val:dec, color:'var(--deceased)'},
@@ -4694,7 +4677,7 @@ function _buildDaySummaryText() {
   lines.push(`Cirurgias Urgentes : ${surgeries.urg.length}`);
   lines.push(`Cirurgias Eletivas : ${surgeries.elet.length}`);
   lines.push(`Total Cirurgias    : ${total}`);
-  lines.push(`Cirurgias Suspensas: ${suspList.length}`);
+  lines.push(`Cirurgias Canceladas: ${suspList.length}`);
   lines.push('');
   lines.push(`Homens   : ${hom}`);
   lines.push(`Mulheres : ${mul}`);
@@ -4902,7 +4885,7 @@ function _renderHistReport(containerId, dates, title, filterType) {
       <label>♀ Mulheres</label><div class="sk-val" style="color:var(--urgent)">${agg.totMul}</div>
     </div>
     <div class="stats-kpi" style="border-color:rgba(251,146,60,0.25);">
-      <label>Suspensas</label><div class="sk-val" style="color:var(--suspended)">${agg.totSus}</div>
+      <label>Canceladas</label><div class="sk-val" style="color:var(--suspended)">${agg.totSus}</div>
     </div>
     <div class="stats-kpi" style="border-color:rgba(239,68,68,0.25);">
       <label>Falecidos</label><div class="sk-val" style="color:var(--deceased)">${agg.totDec}</div>
@@ -5191,7 +5174,7 @@ function _buildAndPrintPeriodPDF(dates, title, filterType) {
 
   // ── Totais gerais ──
   yy = Z.secao(doc, yy, (++sec) + '. Resumo do Período');
-  yy = Z.indicadores(doc, yy, [['Total', agg.total], ['Urgentes', agg.totUrg], ['Eletivas', agg.totElet], ['Média/Dia', avgDia], ['Suspensas', agg.totSus]]);
+  yy = Z.indicadores(doc, yy, [['Total', agg.total], ['Urgentes', agg.totUrg], ['Eletivas', agg.totElet], ['Média/Dia', avgDia], ['Canceladas', agg.totSus]]);
   yy = Z.indicadores(doc, yy, [['Homens', agg.totHom], ['Mulheres', agg.totMul], ['Falecidos', agg.totDec], ['Transf. Sala', agg.totSala], ['Transf. UCI', agg.totUci]]);
   yy += 2;
 
@@ -5278,16 +5261,17 @@ function _buildAndPrintPeriodPDF(dates, title, filterType) {
 
   // ── Cirurgias Suspensas / Canceladas no período ──
   const nSus = (agg.susList || []).length;
-  yy = Z.secao(doc, yy, (++sec) + '. Cirurgias Suspensas / Canceladas (' + nSus + ')');
+  yy = Z.secao(doc, yy, (++sec) + '. Cirurgias Canceladas (' + nSus + ')');
   if (nSus > 0) {
     yy = Z.autoTable(doc, {
       startY: yy,
-      head: [['#', 'Data', 'Especialidade', 'Motivo da Suspensão']],
-      body: agg.susList.map((s, i) => [i + 1, _fmtDateStr(s._data), s.esp || '—', s.mot || '—']),
+      head: [['#', 'Data', 'Paciente', 'Idade', 'Sexo', 'Especialidade', 'Tipo', 'Motivo']],
+      body: agg.susList.map((s, i) => [i + 1, _fmtDateStr(s._data), s.nome || '—', (s.idade == null || s.idade === '') ? '—' : s.idade, s.sexo || '—', s.esp || '—', s.tipo === 'urg' ? 'Urgente' : s.tipo === 'elet' ? 'Electiva' : '—', s.mot || '—']),
+      styles: { fontSize: 7.5 },
       columnStyles: { 0: { halign: 'center' }, 1: { halign: 'center' } },
     });
   } else {
-    yy = Z.texto(doc, yy + 2, '', 'Sem cirurgias suspensas ou canceladas neste período.');
+    yy = Z.texto(doc, yy + 2, '', 'Sem cirurgias canceladas neste período.');
   }
 
   // Estudo por especialidade, diagnóstico, faixa etária e género (zelo_bloco_estudo.js).
@@ -5448,13 +5432,14 @@ function exportDiarioPDF() {
 </script>
 
 <script src="zelo_servicos_menu.js?v=9"></script>
-<script src="zelo_bloco_layout.js"></script>
+<script src="zelo_bloco_layout.js?v=2"></script>
 <script src="zelo_cid.js?v=1"></script>
 <script src="zelo_cid_carregar.js?v=1"></script>
 <script src="zelo_cid_busca.js?v=3"></script>
 <script src="zelo_diag.js?v=2"></script>
 <script src="zelo_bloco_estudo.js?v=1"></script>
-<script src="zelo_bloco_v2.js?v=15"></script>
+<script src="zelo_bloco_v2.js?v=16"></script>
+<script src="zelo_bloco_canceladas.js?v=1"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
 <script src="zelo_theme.js"></script>
 <script src="zelo_assistente.js?v=17"></script>
