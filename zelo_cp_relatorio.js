@@ -510,6 +510,13 @@
   function itensObitos(a) { return a.obitos.map(function (p) { return p.diagnosticoFinal ? { nome: p.diagnosticoFinal, cid: p.cidFinal, p: p } : { nome: p.diagnostico, cid: p.cid, p: p }; }); }
   // Saídas (altas / transferências): os diagnósticos do internamento; óbitos: o diagnóstico final.
   function itensSaidas(l) { return [].concat.apply([], l.map(function (p) { return p.tipoSaida === 'Óbito' ? itensObitos({ obitos: [p] }) : diagnosticos(p).map(function (x) { return { nome: x.nome, cid: x.cid, p: p }; }); })); }
+  // Pesquisa de uma doença (zelo_diag_pesquisa.js, carregado quando é preciso).
+  function comPesquisaDiag(fn) {
+    if (window.ZeloDiagPesquisa) return fn();
+    var sc = document.querySelector('script[data-zdp]');
+    if (!sc) { sc = document.createElement('script'); sc.src = 'zelo_diag_pesquisa.js?v=1'; sc.setAttribute('data-zdp', '1'); document.head.appendChild(sc); }
+    sc.addEventListener('load', function () { try { fn(); } catch (e) { console.warn(e); } });
+  }
   // ── Estudo dos diagnósticos: entradas, saídas (altas, transferências), óbitos ──
   var abaEstudo = 'ent';
   function gruposEstudo(a) {
@@ -671,6 +678,7 @@
       sec(1, 'Resumo por género', gen, { nota: 'Mulheres e homens' }) +
       sec('▮', 'Entradas por faixa etária e género', a.entradas.length ? graficoFaixa(a.faixaEntradas) : '<div class="vazio">Sem entradas neste período.</div>', { nota: a.entradas.length + ' entrada(s)' }) +
       sec(2, 'Diagnósticos das entradas — por frequência', tabelaDiag(a.diagEntradas), { largo: true, nota: a.entradas.length + ' entrada(s) · ' + a.nDiagEntradas + ' diagnóstico(s), incluindo os secundários' }) +
+      sec('<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>', 'Pesquisar uma doença no período — casos, frequência, género e idade', '<div id="cpDiagPesq"></div>', { largo: true, nota: 'entradas, saídas e óbitos' }) +
       sec('Σ', 'Estudo dos diagnósticos — entradas, saídas e óbitos', estudoDiagHTML(a), { largo: true, nota: 'nº de casos por género e faixa etária (M = masculino · F = feminino)' }) +
       sec(3, 'Óbitos por diagnóstico — por frequência', tabelaDiag(dObitos), { largo: true, vermelho: true, nota: a.obitos.length + ' óbito(s)' }) +
       sec(4, 'Entradas por faixa etária e género', tabelaFaixa(a.faixaEntradas)) +
@@ -678,6 +686,16 @@
       sec(6, 'Saídas por faixa etária e tipo', tabSf) +
       sec(7, 'Saídas por tipo', tipos) +
       sec(8, 'Proveniência das entradas', prov);
+    comPesquisaDiag(function () {
+      window.ZeloDiagPesquisa.montar(document.getElementById('cpDiagPesq'), function () {
+        var a2 = periodo(); if (!a2) return {};
+        var it = [];
+        var junta = function (lst, grupo, campoData) { lst.forEach(function (x) { var p = x.p || {}; it.push({ nome: x.nome, cid: x.cid, sexo: genero(p), faixa: faixa(p.idade) || null, data: String(p[campoData] || '').slice(0, 10) || null, grupo: grupo }); }); };
+        junta(itensEntradas(a2), 'Entradas', 'dataEntrada'); junta(itensSaidas(a2.altas), 'Altas', 'dataSaida'); junta(itensSaidas(a2.transf), 'Transferências', 'dataSaida'); junta(itensObitos(a2), 'Óbitos', 'dataSaida');
+        var dias = Math.max(1, Math.round((new Date(a2.r.end) - new Date(a2.r.start)) / 864e5) + 1);
+        return { itens: it, faixas: FAIXAS, periodo: a2.r.display || (a2.r.start + ' a ' + a2.r.end), dias: dias, grupos: ['Entradas', 'Altas', 'Transferências', 'Óbitos'] };
+      });
+    });
   }
 
   // ── PDF (estrutura da Consulta Externa) ──

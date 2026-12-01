@@ -1052,8 +1052,23 @@
     var tl = function (o, cor, tit, n) { var l = lista(o).filter(function (x) { return x.n; }), mx = l.length ? l[0].n : 1; return '<section class="bu-sec"><h3><i>' + n + '</i>' + tit + '</h3>' + (l.length ? l.map(function (x) { return barra(x.nome, x.n, mx, cor); }).join('') : '<p class="bu-vazio">Sem registos.</p>') + '</section>'; };
     h += '<div class="bu-duas">' + tl(T.transfRec, '#0E9F9A', 'Transferências recebidas por unidade', 6) + '<div>' + tl(T.transfEf, '#D97706', 'Transferências efectuadas por unidade', 6) + tl(T.transfEsp, '#7C3AED', 'Transferências por especialidade', 6) + '</div></div>';
     // Diagnósticos
+    h += '<section class="bu-sec"><h3><i>' + svg(IC.busca) + '</i>Pesquisar uma doença no período <small>casos, frequência, género e idade — observados e óbitos</small></h3><div id="bu-diag-pesq"></div></section>';
     h += relDiag(T.diag, '20 principais diagnósticos dos observados', 20, '#0B5CAD', 7, 'Casos') + relDiag(T.diagObitos, '10 principais diagnósticos dos óbitos', 10, '#DC2626', 8, 'Óbitos');
     out.innerHTML = h;
+    if (window.ZeloDiagPesquisa) window.ZeloDiagPesquisa.montar($('bu-diag-pesq'), function () {
+      var it = [];
+      R.regs.forEach(function (r) {
+        [['diag', 'Observados'], ['diagObitos', 'Óbitos']].forEach(function (cg) {
+          Object.keys(r[cg[0]] || {}).forEach(function (k) {
+            var x = r[cg[0]][k]; if (!x || !x.nome) return;
+            var base = { nome: nomeDiag(x.nome), cid: x.cid || '', data: r.data, grupo: cg[1] }, comG = 0;
+            if (temG(x.g)) GCOL.forEach(function (c) { var v = num(x.g[c]); if (v) { comG += v; it.push(Object.assign({ n: v, sexo: c.charAt(0) === 'm' ? 'M' : 'F', faixa: FX[+c.slice(1)] + ' anos' }, base)); } });
+            var resto = totD(x) - comG; if (resto > 0) it.push(Object.assign({ n: resto, sexo: null, faixa: null }, base));
+          });
+        });
+      });
+      return { itens: it, faixas: FX.map(function (f) { return f + ' anos'; }), periodo: per.label.replace(/^[^—]+— /, ''), dias: R.nDias, grupos: ['Observados', 'Óbitos'] };
+    });
   }
 
   // ═════════════ PDF ═════════════

@@ -377,6 +377,8 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
     <div class="sb"><span class="pill" id="r-range">—</span> <span class="hint" style="display:inline;">Os relatórios usam o mesmo período do Dashboard.</span></div>
   </div>
 
+  <div class="sl">Pesquisar uma doença no período</div>
+  <div class="chart-card" style="margin-bottom:14px;"><div class="cc-head"><h3>Casos, frequência, género e idade de um diagnóstico</h3></div><div id="psi-diag-pesq"></div></div>
   <div class="sl">Diagnóstico × Género × Faixa etária</div>
   <div class="chart-card" style="margin-bottom:14px;"><div class="cc-head"><h3>Diagnóstico por género e faixa etária</h3><div class="cc-actions"><button onclick="dlTablePDF('t-dgf','Diagnóstico por género e faixa etária')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>PDF</button></div></div><div class="tbl-wrap" style="padding:0;"><div id="t-dgf"></div></div></div>
 
@@ -853,6 +855,8 @@ function renderTendencia(){
 // ═══════════════════════════════════════════════════════════════════
 function renderRelatorios(){
   const{list,r}=currentFiltered();
+  if(window.ZeloDiagPesquisa){const ini=r.start,fim=r.end,dias=Math.max(1,Math.round((fim-ini)/864e5)+1);
+    window.ZeloDiagPesquisa.montar(document.getElementById('psi-diag-pesq'),()=>{const c=currentFiltered();return{itens:c.list.map(a=>({nome:a.diag,sexo:a.sexo,faixa:a.idade===''||a.idade==null?null:faixaDe(a.idade),data:a.data,grupo:null})),faixas:FAIXAS,periodo:c.r.label,dias:dias};});}
   $('r-range').textContent=r.label+' · '+list.length+' atendimento(s)';
   // Todos os diagnósticos, do mais frequente para o menos frequente (sem repetidos: nd()).
   const contaD={};list.forEach(a=>{contaD[a.diag]=(contaD[a.diag]||0)+1;});
@@ -1144,6 +1148,7 @@ function seedDemo(){
   }
 </script>
 <script src="zelo_cid_carregar.js?v=1"></script>
+<script src="zelo_diag_pesquisa.js?v=1"></script>
 <script src="zelo_diag.js?v=2"></script>
 </body>
 </html>
