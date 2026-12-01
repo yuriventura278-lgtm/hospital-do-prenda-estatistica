@@ -11,7 +11,7 @@
 <script type="module" src="zelo_pagegate.js"></script>
 <script src="zelo_pagegate_watchdog.js"></script>
 <script src="zelo_indexeddb.js"></script>
-<script src="zelo_sync.js?v=5"></script>
+<script src="zelo_sync.js?v=6"></script>
 <script src="zelo_pdf.js"></script>
 <script src="zelo_feriados.js"></script>
 <script src="zelo_auto_backup.js"></script>
@@ -19,7 +19,7 @@
 <!-- Sincronização entre dispositivos (Firebase Realtime Database) -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-  import { getDatabase, ref, set, update, get, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+  import { getDatabase, ref, set, update, get, onValue, query, orderByKey, startAt, endAt } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
   import { firebaseConfig } from './zelo_firebase_config.js';
   try{
     const app = initializeApp(firebaseConfig);
@@ -27,6 +27,7 @@
     window.__fbSet = (path,val)=>set(ref(db,path),val);
     window.__fbUpdate = (path,val)=>update(ref(db,path),val);
     window.__fbGet = (path)=>get(ref(db,path)).then(snap=>snap.exists()?snap.val():null);
+    window.__fbGetRange = (path,de,ate)=>get(query(ref(db,path), orderByKey(), startAt(de), endAt(ate))).then(snap=>snap.exists()?snap.val():null);
     window.__fbListen = (path,cb)=>onValue(ref(db,path), snap=>cb(snap.exists()?snap.val():null));
     window.__fbReady = true;
   }catch(e){
@@ -1037,7 +1038,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
 if(!window.ZELO_PROC_MODELO){document.write('<p style="padding:20px;font:600 15px Arial;color:#991B1B">Não foi possível carregar a página. Verifique a internet e recarregue.</p>');return;}
 var o=[];window.ZELO_PROC_MODELO.split('\n').forEach(function(l){var m=/^@@S(\d+)@@$/.exec(l);if(m)Array.prototype.push.apply(o,S[+m[1]]);else o.push(l);});var c=o.join('\n');
 var e=document.createElement('script');e.text=c;(document.currentScript&&document.currentScript.parentNode||document.head).appendChild(e);})();</script>
-<script src="zelo_proc_historico.js?v=1"></script>
+<script src="zelo_proc_historico.js?v=2"></script>
 <script src="zelo_proc_bloqueio.js?v=2"></script>
 <script>
 function _zeloAtualizarBackupTrigger(){

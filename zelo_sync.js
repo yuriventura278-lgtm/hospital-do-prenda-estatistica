@@ -262,19 +262,53 @@
   window.zeloLerHistorico = async function (caminho) {
     var agora = Date.now();
     if (_ultimaLeitura[caminho] && agora - _ultimaLeitura[caminho].ts < 10 * 60 * 1000) return _ultimaLeitura[caminho].v;
+    if (_emCursoLeitura[caminho]) return _emCursoLeitura[caminho]; // o mesmo histórico já vem a caminho
+    var p = _lerHistorico(caminho, agora);
+    _emCursoLeitura[caminho] = p;
+    p.then(function () { delete _emCursoLeitura[caminho]; }, function () { delete _emCursoLeitura[caminho]; });
+    return p;
+  };
+  // Desde que dia veio a última leitura de cada caminho ('' = veio tudo). Quem
+  // compara «o que há aqui» com «o que veio do servidor» (para reenviar dias
+  // que só existem neste computador) só deve comparar a partir deste dia.
+  window.zeloLerHistorico.desde = {};
+  var _emCursoLeitura = {}, _emCursoCompleto = {};
+  // Relatórios: garantem que este computador tem TODOS os dias. Se a última
+  // leitura completa deste caminho tem mais de 24 h, lê tudo agora (em segundo
+  // plano) e devolve os dados; senão devolve null (já está tudo aqui).
+  window.zeloLerHistorico.completo = function (caminho) {
+    var chave = 'zeloLeituraTotal_' + caminho, total = 0;
+    try { total = Number(localStorage.getItem(chave)) || 0; } catch (e) {}
+    if (total && Date.now() - total < 86400000) return Promise.resolve(null);
+    if (_emCursoCompleto[caminho]) return _emCursoCompleto[caminho];
+    if (typeof window.__fbGet !== 'function') return Promise.resolve(null);
+    var p = comLimite(window.__fbGet(caminho), 30000).then(function (v) {
+      var agora = Date.now();
+      try { localStorage.setItem(chave, String(agora)); } catch (e) {}
+      window.zeloLerHistorico.desde[caminho] = '';
+      _ultimaLeitura[caminho] = { ts: agora, v: v };
+      return v || {};
+    });
+    _emCursoCompleto[caminho] = p;
+    p.then(function () { delete _emCursoCompleto[caminho]; }, function () { delete _emCursoCompleto[caminho]; });
+    return p;
+  };
+  async function _lerHistorico(caminho, agora) {
     var chave = 'zeloLeituraTotal_' + caminho, total = 0;
     try { total = Number(localStorage.getItem(chave)) || 0; } catch (e) {}
     var v;
     if (total && agora - total < 30 * 86400000 && typeof window.__fbGetRange === 'function') {
       var desde = new Date(agora - 60 * 86400000).toISOString().slice(0, 10);
       v = await comLimite(window.__fbGetRange(caminho, desde, '9999'), 20000);
+      window.zeloLerHistorico.desde[caminho] = desde;
     } else {
       v = await comLimite(window.__fbGet(caminho), 30000);
       try { localStorage.setItem(chave, String(agora)); } catch (e) {}
+      window.zeloLerHistorico.desde[caminho] = '';
     }
     _ultimaLeitura[caminho] = { ts: agora, v: v };
     return v;
-  };
+  }
   window.zeloQueueUpdate = zeloQueueUpdate;
   window.zeloPendingCount = zeloPendingCount;
   // Escritas ainda em fila (gravadas sem internet) cujo caminho começa por

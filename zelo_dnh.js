@@ -444,15 +444,18 @@
     });
   }
   // Ao abrir: todos os dias gravados noutros computadores juntam-se aos daqui.
-  function puxarTodos() {
+  function puxarTodos(lerForcado) {
     return esperarFb().then(function (ok) {
       if (!ok) return 0;
-      var ler = typeof window.zeloLerHistorico === 'function' ? window.zeloLerHistorico(FB) : window.__fbGet(FB);
+      var ler = lerForcado ? lerForcado() : typeof window.zeloLerHistorico === 'function' ? window.zeloLerHistorico(FB) : window.__fbGet(FB);
       return Promise.resolve(ler).then(function (todos) {
+        if (lerForcado && !todos) return 0;
         var n = 0;
         Object.keys(todos || {}).forEach(function (d) { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && aplicarRemoto(d, todos[d])) n++; });
         // Dias só deste computador (ex.: gravados sem internet) seguem para o servidor.
-        datasGuardadas().forEach(function (d) { if (!todos || !todos[d]) { var r = lerRegisto(d); if (r) enviar(d, r); } });
+        // (Só a partir do dia lido: dias mais antigos não vieram na leitura parcial — não quer dizer que faltem no servidor.)
+        var desde = (window.zeloLerHistorico && window.zeloLerHistorico.desde && window.zeloLerHistorico.desde[FB]) || '';
+        datasGuardadas().forEach(function (d) { if (d >= desde && (!todos || !todos[d])) { var r = lerRegisto(d); if (r) enviar(d, r); } });
         if (n && typeof window.dnhAposGravar === 'function') window.dnhAposGravar();
         return n;
       });
@@ -599,7 +602,20 @@
   function barra(rot, v, max, cor, extra) { return '<div class="dnh-barra"><span>' + esc(rot) + '</span><div><i style="width:' + (max ? Math.max(1, Math.round(v / max * 100)) : 0) + '%;background:' + (cor || 'var(--azul)') + '"></i></div><b>' + n0(v) + '</b>' + (extra ? '<em>' + extra + '</em>' : '') + '</div>'; }
   function kpi(v, rot, cor) { return '<div class="dnh-kpi" style="--cor:' + (cor || 'var(--azul)') + '"><b>' + v + '</b><span>' + esc(rot) + '</span></div>'; }
   var ultimoRelatorio = null;
+  // Relatório pedido: garante uma vez que este computador tem todos os dias (nenhum fica de fora).
+  var completoPedido = false;
+  function garantirCompleto() {
+    if (completoPedido || !(window.zeloLerHistorico && window.zeloLerHistorico.completo)) return;
+    completoPedido = true;
+    acessoConfirmado().then(function (ok) {
+      if (!ok) return;
+      puxarTodos(function () { return window.zeloLerHistorico.completo(FB); }).then(function (n) {
+        var out = $('dnh-relatorio'); if (n && out && out.innerHTML.trim()) desenharRelatorio();
+      });
+    });
+  }
   function desenharRelatorio() {
+    garantirCompleto();
     var tipo = $('dnh-r-tipo').value, ref = $('dnh-r-ref').value || hojeISO();
     var R = agregar(periodo(tipo, ref)); ultimoRelatorio = R;
     var out = $('dnh-relatorio'), T = R.T;

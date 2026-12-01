@@ -520,13 +520,24 @@
     });
   }
   // Ao abrir: todos os dias e médicos gravados noutros computadores juntam-se aos daqui.
-  function puxarTodos() {
+  function puxarTodos(lerForcado) {
     return esperarFb().then(function (ok) {
       if (!ok) return 0;
-      return Promise.all([window.__fbGet(FB), window.__fbGet(FB_MED), window.__fbGet(FB_UN)]).then(function (res) {
-        var todos = res[0] || {}, n = 0;
+      if (lerForcado) return Promise.resolve(lerForcado()).then(function (todos) {
+        if (!todos) return 0;
+        var n = 0;
         Object.keys(todos).forEach(function (d) { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && aplicarRemoto(d, todos[d])) n++; });
         datasGuardadas().forEach(function (d) { if (!todos[d]) { var r = lerRegisto(d); if (r) enviar(d, r); } });
+        if (n) aposGravar();
+        return n;
+      });
+      // Dias: só o que falta (zeloLerHistorico: a 1.ª vez tudo; depois os últimos 60 dias; uma vez por mês tudo).
+      var lerDias = typeof window.zeloLerHistorico === 'function' ? window.zeloLerHistorico(FB) : window.__fbGet(FB);
+      return Promise.all([lerDias, window.__fbGet(FB_MED), window.__fbGet(FB_UN)]).then(function (res) {
+        var todos = res[0] || {}, n = 0;
+        var desde = (window.zeloLerHistorico && window.zeloLerHistorico.desde && window.zeloLerHistorico.desde[FB]) || '';
+        Object.keys(todos).forEach(function (d) { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && aplicarRemoto(d, todos[d])) n++; });
+        datasGuardadas().forEach(function (d) { if (d >= desde && !todos[d]) { var r = lerRegisto(d); if (r) enviar(d, r); } });
         enviarLater = []; var nm = aplicarMedicosRemotos(res[1]); enviarLater.forEach(enviarMedico); nm += aplicarHospitaisRemotos(res[2]);
         if (nm && dataAtual && !sujo) desenharRegisto();
         if (n || nm) aposGravar();
@@ -810,8 +821,21 @@
     });
   }
   var ultimoR = null;
+  // Relatório pedido: garante uma vez que este computador tem todos os dias (nenhum fica de fora).
+  var completoPedido = false;
+  function garantirCompleto() {
+    if (completoPedido || !(window.zeloLerHistorico && window.zeloLerHistorico.completo)) return;
+    completoPedido = true;
+    acessoConfirmado().then(function (ok) {
+      if (!ok) return;
+      puxarTodos(function () { return window.zeloLerHistorico.completo(FB); }).then(function (n) {
+        var out = $('bu-relatorio'); if (n && out && out.innerHTML.trim()) desenharRelatorio();
+      });
+    });
+  }
   function desenharRelatorio() {
     var out = $('bu-relatorio'); if (!out) return;
+    garantirCompleto();
     var per = periodo($('bu-r-tipo').value, $('bu-r-ref').value || hojeISO()), R = agregar(per); ultimoR = R;
     if (!R.nDias) { out.innerHTML = '<p class="bu-vazio">Sem registos em ' + esc(per.label.replace(/^[^—]+— /, '')) + '.</p>'; return; }
     var T = R.T, h = '<h2 class="bu-r-tit">' + esc(per.label) + ' <small>' + R.nDias + ' de ' + R.diasPeriodo + ' dia(s) preenchidos</small></h2>';
