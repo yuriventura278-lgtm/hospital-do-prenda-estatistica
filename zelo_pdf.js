@@ -455,11 +455,151 @@
         }
       };
       if (o.startY != null && o.startY + 22 > dims(d).FIM){ d.addPage(); o.startY = TOPO_CONTINUACAO; }
-      return original.call(d, o);
+      var res = original.call(d, o);
+      // Depois de cada tabela com números: um gráfico colorido (estilo Power BI).
+      if (opts.zeloGrafico !== false && !d.__zeloSemGraficos){
+        try {
+          var yG = graficoDaTabela(d, (d.lastAutoTable && d.lastAutoTable.finalY) || o.startY || 30, opts.head || [], opts.body || [], o.margin);
+          if (yG && d.lastAutoTable) d.lastAutoTable.finalY = yG;
+        } catch (eG){ if (window.console) console.warn('ZELO gráfico da tabela', eG); }
+      }
+      return res;
     };
     caixasBU(d);
     return d;
   }
+  // ── Gráfico automático depois de cada tabela (vetorial, cores Power BI) ──
+  // Lê os mesmos números da tabela: 1.ª coluna de texto = rótulos; colunas
+  // numéricas = séries. O tipo de gráfico muda de tabela para tabela.
+  // Fica de fora: tabelas sem números, listas de doentes (1.ª coluna é um
+  // número), grelhas muito largas (mais de 8 colunas de números), tabelas
+  // com menos de 2 linhas com valores e tabelas só com zeros.
+  var PBI = [[17, 141, 255], [230, 108, 55], [26, 171, 64], [224, 68, 167], [116, 78, 194], [217, 179, 0], [18, 35, 158], [214, 69, 80], [25, 114, 120], [107, 0, 123], [15, 163, 177], [242, 140, 40]];
+  function txtC(c){ return limpar(String(c && typeof c === 'object' && c.content != null ? c.content : (c == null ? '' : c))).replace(/\s+/g, ' ').trim(); }
+  function numC(t){
+    t = String(t || '').trim(); if (!t) return null;
+    var pc = /%$/.test(t); t = t.replace(/%$/, '').trim();
+    if (!/^-?\d{1,3}(?:[ . ]\d{3})*(?:,\d+)?$|^-?\d+(?:[.,]\d+)?$/.test(t)) return null;
+    if (/,/.test(t)) t = t.replace(/[ . ]/g, '').replace(',', '.'); else if (/^\d{1,3}([ . ]\d{3})+$/.test(t)) t = t.replace(/[ . ]/g, '');
+    var n = parseFloat(t); return isNaN(n) ? null : { v: n, pc: pc };
+  }
+  function graficoDaTabela(d, y, head, body, margem){
+    if (!Array.isArray(body) || body.length < 2) return null;
+    var cab = (head && head.length) ? head[head.length - 1] : null;
+    var linhas = body.filter(Array.isArray).map(function(l){ return l.map(txtC); });
+    var nC = 0; linhas.forEach(function(l){ nC = Math.max(nC, l.length); });
+    if (nC < 2 || nC > 12) return null;
+    var nomes = []; for (var c = 0; c < nC; c++) nomes.push(cab && cab[c] != null ? txtC(cab[c]) : '');
+    if (nomes.some(function(n){ return /^(campo|informa[cç][aã]o|como se calcula)$/i.test(n); })) return null;
+    // linhas de dados: fora TOTAL / Subtotal / títulos de secção
+    var dados = linhas.filter(function(l){ return l[0] && !/^(total|subtotal|soma)\b/i.test(l[0]) && l.slice(1).some(function(x){ return x !== ''; }); });
+    if (dados.length < 2) return null;
+    var tipoCol = [];
+    for (c = 0; c < nC; c++){
+      var vals = dados.map(function(l){ return l[c] || ''; }).filter(Boolean), nums = vals.map(numC).filter(Boolean);
+      tipoCol.push(vals.length && nums.length / vals.length >= 0.8 ? (nums.every(function(x){ return x.pc; }) ? 'pc' : nums.some(function(x){ return x.pc; }) ? 'misto' : 'n') : 't');
+    }
+    if (tipoCol[0] !== 't') return null;
+    var series = [];
+    for (c = 1; c < nC; c++) if ((tipoCol[c] === 'n' || tipoCol[c] === 'pc') && !/^(n\.?\s?º|#|idade|cid|ano|c[oó]digo)$/i.test(nomes[c])) series.push(c);
+    if (!series.length || series.length > 8) return null;
+    var contagens = series.filter(function(c){ return tipoCol[c] === 'n'; });
+    if (contagens.length) series = contagens;                       // contagens antes das percentagens
+    if (series.length > 1){ var semTot = series.filter(function(c){ return !/total/i.test(nomes[c]); }); if (semTot.length) series = semTot; }
+    series = series.slice(0, 4);
+    var itens = dados.map(function(l){ return { rot: l[0], v: series.map(function(c){ var x = numC(l[c]); return x ? x.v : 0; }) }; })
+      .filter(function(it){ return it.v.some(function(v){ return v !== 0; }); });
+    if (itens.length < 2) return null;
+    var soma = function(it){ return it.v.reduce(function(a, b){ return a + b; }, 0); };
+    if (itens.length > 15){ var top15 = itens.slice().sort(function(a, b){ return soma(b) - soma(a); }).slice(0, 15); itens = itens.filter(function(it){ return top15.indexOf(it) !== -1; }); }
+    var n = (d.__zGrafN = (d.__zGrafN || 0) + 1), tipo;
+    var neg = itens.some(function(it){ return it.v.some(function(v){ return v < 0; }); });
+    if (series.length === 1){
+      var t3 = ['barras', 'horizontal', 'rosca'][(n - 1) % 3];
+      if (t3 === 'rosca' && (itens.length > 8 || neg || tipoCol[series[0]] === 'pc')) t3 = 'horizontal';
+      if (t3 === 'barras' && itens.length > 12) t3 = 'horizontal';
+      tipo = t3;
+    } else tipo = (neg || n % 2) ? 'agrupadas' : 'empilhadas';
+    if (tipo === 'agrupadas' && itens.length * series.length > 36) tipo = 'empilhadas';
+    var g = dims(d), mg = margem || {}, x0 = mg.left != null ? mg.left : g.M, W = g.W - x0 - (mg.right != null ? mg.right : g.M);
+    var alt = tipo === 'horizontal' || (tipo === 'empilhadas' && itens.length > 10) ? Math.min(95, itens.length * 6.2 + 20) : tipo === 'rosca' ? 52 : 62;
+    y += 3;
+    if (y + alt > g.FIM){ d.addPage(); y = TOPO_CONTINUACAO; }
+    var titulo = series.length === 1 ? (nomes[series[0]] || 'Valores') + ' por ' + (nomes[0] || 'item').toLowerCase() : series.map(function(c){ return nomes[c]; }).join(' · ') + ' por ' + (nomes[0] || 'item').toLowerCase();
+    d.setDrawColor(210, 210, 210); d.setLineWidth(0.2); (Object.getPrototypeOf(d).roundedRect || d.roundedRect).call(d, x0, y, W, alt, 1.5, 1.5, 'S');
+    d.setFont('helvetica', 'bold'); d.setFontSize(8); d.setTextColor(40, 40, 40);
+    d.text(d.splitTextToSize('Gráfico — ' + titulo, W - 6)[0], x0 + 3, y + 5);
+    var cor = function(i){ return PBI[i % PBI.length]; };
+    var fmt = function(v){ var r = Math.round(v * 10) / 10; return (Math.abs(r - Math.round(r)) < 1e-9 ? String(Math.round(r)) : String(r).replace('.', ',')) + (tipoCol[series[0]] === 'pc' ? '%' : ''); };
+    var corta = function(t, w, tam){ d.setFontSize(tam); t = String(t); if (d.getTextWidth(t) <= w) return t; while (t.length > 1 && d.getTextWidth(t + '…') > w) t = t.slice(0, -1); return t + '…'; };
+    // legenda (várias séries)
+    var topo = y + 8;
+    if (series.length > 1 || tipo === 'rosca'){
+      var lx = x0 + 3; d.setFont('helvetica', 'normal'); d.setFontSize(7);
+      var leg = tipo === 'rosca' ? [] : series.map(function(c, i){ return [nomes[c], cor(i)]; });
+      leg.forEach(function(l){ d.setFillColor(l[1][0], l[1][1], l[1][2]); d.rect(lx, topo - 2.2, 2.6, 2.6, 'F'); d.setTextColor(60, 60, 60); d.text(l[0], lx + 3.6, topo); lx += d.getTextWidth(l[0]) + 9; });
+      if (leg.length) topo += 3;
+    }
+    d.setFont('helvetica', 'normal');
+    if (tipo === 'rosca'){
+      var tot = itens.reduce(function(a, it){ return a + it.v[0]; }, 0) || 1, cx = x0 + 32, cy = y + alt / 2 + 3, R = Math.min(20, alt / 2 - 6), r = R * 0.58, ang = -Math.PI / 2;
+      itens.forEach(function(it, i){
+        var a2 = ang + it.v[0] / tot * Math.PI * 2, pts = [], k, passos = Math.max(2, Math.ceil((a2 - ang) / 0.08));
+        for (k = 0; k <= passos; k++){ var a = ang + (a2 - ang) * k / passos; pts.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); }
+        for (k = passos; k >= 0; k--){ var b = ang + (a2 - ang) * k / passos; pts.push([cx + r * Math.cos(b), cy + r * Math.sin(b)]); }
+        var segs = []; for (k = 1; k < pts.length; k++) segs.push([pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]]);
+        var cc = cor(i); d.setFillColor(cc[0], cc[1], cc[2]); d.setDrawColor(255, 255, 255); d.setLineWidth(0.3);
+        d.lines(segs, pts[0][0], pts[0][1], [1, 1], 'FD', true);
+        ang = a2;
+      });
+      d.setFont('helvetica', 'bold'); d.setFontSize(11); d.setTextColor(20, 20, 20); d.text(fmt(tot), cx, cy + 1.5, { align: 'center' });
+      d.setFont('helvetica', 'normal'); d.setFontSize(6.5); d.setTextColor(110, 110, 110); d.text('Total', cx, cy + 5, { align: 'center' });
+      var ly = y + 12, lxx = x0 + 64;
+      itens.forEach(function(it, i){
+        var cc = cor(i); d.setFillColor(cc[0], cc[1], cc[2]); d.rect(lxx, ly - 2.4, 3, 3, 'F');
+        d.setTextColor(40, 40, 40); d.setFontSize(7.5);
+        d.text(corta(it.rot, W - 64 - 40, 7.5), lxx + 4.5, ly);
+        d.setFont('helvetica', 'bold'); d.text(fmt(it.v[0]) + '  (' + (it.v[0] / tot * 100).toFixed(1).replace('.', ',') + '%)', x0 + W - 4, ly, { align: 'right' }); d.setFont('helvetica', 'normal');
+        ly += 5;
+      });
+    } else if (tipo === 'horizontal' || (tipo === 'empilhadas' && itens.length > 10)){
+      var larRot = Math.min(60, W * 0.32), bx = x0 + 3 + larRot + 2, bw = W - larRot - 20, linha = (alt - (topo - y) - 4) / itens.length;
+      var maxH = Math.max.apply(null, itens.map(function(it){ return tipo === 'empilhadas' ? soma(it) : it.v[0]; }).concat([1]));
+      itens.forEach(function(it, i){
+        var yy = topo + i * linha + 1, h = Math.max(1.6, linha * 0.62);
+        d.setTextColor(60, 60, 60); d.text(corta(it.rot, larRot, 7), x0 + 3, yy + h * 0.75);
+        var xx = bx;
+        (tipo === 'empilhadas' ? it.v : [it.v[0]]).forEach(function(v, s){
+          var w = Math.max(0, v) / maxH * bw, cc = tipo === 'empilhadas' ? cor(s) : cor(i);
+          if (w > 0){ d.setFillColor(cc[0], cc[1], cc[2]); d.rect(xx, yy, w, h, 'F'); }
+          xx += w;
+        });
+        d.setFontSize(7); d.setTextColor(30, 30, 30); d.text(fmt(tipo === 'empilhadas' ? soma(it) : it.v[0]), xx + 1.5, yy + h * 0.75);
+      });
+    } else {
+      var esq = x0 + 12, base = y + alt - 13, area = base - topo - 4, larg = W - 16, maxV = Math.max.apply(null, itens.map(function(it){ return tipo === 'empilhadas' ? soma(it) : Math.max.apply(null, it.v); }).concat([1]));
+      d.setDrawColor(225, 225, 225); d.setLineWidth(0.15); d.setFontSize(6); d.setTextColor(130, 130, 130);
+      [0, 0.5, 1].forEach(function(f){ var yy = base - area * f; d.line(esq, yy, esq + larg, yy); d.text(fmt(maxV * f).replace('%', ''), esq - 1.5, yy + 1, { align: 'right' }); });
+      var slot = larg / itens.length, ns = tipo === 'agrupadas' ? series.length : 1, bwid = Math.min(14, slot * 0.7) / ns;
+      itens.forEach(function(it, i){
+        var cxs = esq + slot * i + slot / 2, xx = cxs - bwid * ns / 2, acum = 0;
+        it.v.forEach(function(v, s){
+          var h = Math.max(0, v) / maxV * area, cc = series.length === 1 ? cor(i) : cor(s);
+          if (h > 0){ d.setFillColor(cc[0], cc[1], cc[2]); d.rect(tipo === 'agrupadas' ? xx + s * bwid : xx, base - (tipo === 'empilhadas' ? acum : 0) - h, bwid - (tipo === 'agrupadas' ? 0.3 : 0), h, 'F'); }
+          if (tipo === 'agrupadas' && v){ d.setFontSize(series.length > 2 ? 5 : 6); d.setTextColor(40, 40, 40); d.text(fmt(v), xx + s * bwid + bwid / 2, base - h - 0.8, { align: 'center' }); }
+          acum += h;
+        });
+        if (tipo !== 'agrupadas'){ d.setFontSize(6.5); d.setTextColor(40, 40, 40); d.text(fmt(tipo === 'empilhadas' ? soma(it) : it.v[0]), cxs, base - acum - 0.8, { align: 'center' }); }
+        d.setFontSize(6); d.setTextColor(70, 70, 70);
+        var rr2 = d.splitTextToSize(String(it.rot), Math.max(8, slot - 1)).slice(0, 2);
+        if (rr2.length === 2 && d.splitTextToSize(String(it.rot), Math.max(8, slot - 1)).length > 2) rr2[1] = corta(rr2[1] + '…', slot - 1, 6);
+        d.text(rr2, cxs, base + 3, { align: 'center' });
+      });
+    }
+    d.setTextColor(0, 0, 0); d.setFont('helvetica', 'normal'); d.setDrawColor(0, 0, 0);
+    return y + alt + 4;
+  }
+
   // ── Cores → modelo do BU (fora das tabelas) ──
   function corRGB(c){
     if (c == null || c === false) return null;
