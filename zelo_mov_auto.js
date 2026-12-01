@@ -287,7 +287,11 @@
   // Preenchimento automático: por omissão DESLIGADO (o Movimento é escrito à
   // mão); só fica ligado num serviço quando o administrador o ativa
   // (__autoLigado = true). __autoDesligado === false = ativado com a versão antiga.
-  function ligadoDe(lig, desl) { return lig === true || desl === false; }
+  // Decisão do hospital: o preenchimento automático está DESLIGADO em todos os
+  // serviços — o Movimento é escrito à mão (os números escritos à mão foram
+  // repostos; ver restaurarManual). Para voltar a permitir, pôr false.
+  var AUTO_DESLIGADO_TODOS = true;
+  function ligadoDe(lig, desl) { if (AUTO_DESLIGADO_TODOS) return false; return lig === true || desl === false; }
   // Movimentos de somatório (só leitura) e as suas partes (preenchidas à mão ou
   // pelo Controlo de Pacientes de cada uma, se o administrador ligar o automático).
   var SOMA = { medicina_interna: ['medicina_homem', 'medicina_mulher'], uci: ['uci_intensivo', 'uci_intermedio'] };
@@ -437,6 +441,7 @@
       ? '<span style="font-size:1.1rem">⟳</span><span style="flex:1 1 300px;min-width:0">' + (noMes ? '<b>Preenchido automaticamente</b> a partir do Controlo de Pacientes (entradas, saídas, óbitos, dias-doente e dias de cama = camas × dias). Para corrigir um número, corrija o registo do doente no Controlo de Pacientes.' : '<b>Preenchimento automático ligado.</b> Este mês ainda não tem doentes no Controlo de Pacientes; os números aparecem sozinhos quando forem registados.') + '</span>' +
         '<button type="button" id="mva-off" style="margin-left:auto;flex-shrink:0;border:1px solid #A7F3D0;background:#fff;color:#065F46;border-radius:9px;padding:6px 10px;font:700 .78rem Inter,Arial,sans-serif;cursor:pointer">Desligar automático (preencher à mão)</button>'
       : '<span><b>Preenchimento manual</b> neste serviço — os números do Movimento são escritos à mão. Pode ativar o preenchimento automático a partir do Controlo de Pacientes. (Só administradores veem esta faixa.)</span><button type="button" id="mva-on" style="margin-left:auto;border:1px solid #CBD5E1;background:#fff;color:#1E3A5F;border-radius:9px;padding:6px 10px;font:700 .78rem Inter,Arial,sans-serif;cursor:pointer">Ativar preenchimento automático</button>';
+    if (AUTO_DESLIGADO_TODOS) { el.innerHTML = '<span><b>Preenchimento manual</b> — por decisão do hospital, o Movimento é escrito à mão em todos os serviços (o preenchimento automático a partir do Controlo de Pacientes está desligado). Só administradores veem esta faixa.</span>'; return; }
     var off = document.getElementById('mva-off'), onb = document.getElementById('mva-on');
     if (off) off.onclick = function () { if (!eAdmin()) return; if (!confirm('Desligar o preenchimento automático neste serviço? Os números ficam como estão e passam a ser escritos à mão.')) return; data.__autoLigado = false; data.__autoDesligado = true; auto = {}; persistData(); renderTable(); updateStats(); faixa(); };
     if (onb) onb.onclick = function () { if (!eAdmin()) return; if (!confirm('Ativar o preenchimento automático neste serviço? O Movimento passa a ser calculado a partir do Controlo de Pacientes (os números escritos à mão são guardados numa cópia antes de serem substituídos).')) return; data.__autoLigado = true; data.__autoDesligado = false; persistData(); aplicar(); faixa(); };
@@ -527,6 +532,40 @@
     try { persistData(); } finally { aplicando = false; }
     try { renderTable(); updateStats(); } catch (e) {}
   }
+  // Automático desligado em todos os serviços: os números escritos à mão
+  // (cópia __manual, guardada quando o automático os substituiu) voltam a
+  // aparecer. Uma vez por mês; antes guarda os números que lá estavam
+  // (__autoAntesReposto) — nada se apaga. Dias sem número escrito à mão ficam
+  // com o valor que tinham (não ficam vazios). Campos limpos a pedido do
+  // serviço (ZELO_MOV_LIMPEZA) não voltam.
+  function restaurarManual() {
+    if (!AUTO_DESLIGADO_TODOS || !data || !data.__manual) return;
+    var feito = data.__manualReposto || {}, mudou = false;
+    var limpos = (window.ZELO_MOV_LIMPEZA && window.ZELO_MOV_LIMPEZA.campos) || [];
+    Object.keys(data.__manual).forEach(function (m) {
+      if (!/^\d{4}-\d{2}$/.test(m) || feito[m]) return;
+      var man; try { man = JSON.parse(data.__manual[m]); } catch (e) { return; }
+      if (!man || typeof man !== 'object') return;
+      loadMonth(m);
+      var antes = {}; CAMPOS.forEach(function (k) { antes[k] = (data[m][k] || []).slice(); });
+      data.__autoAntesReposto = data.__autoAntesReposto || {};
+      if (!data.__autoAntesReposto[m]) data.__autoAntesReposto[m] = JSON.stringify(antes);
+      CAMPOS.forEach(function (k) {
+        if (limpos.indexOf(k) >= 0) return;
+        var l = man[k] || [];
+        for (var i = 0; i < l.length && i < data[m][k].length; i++) {
+          var v = l[i]; if (v === null || v === undefined || v === '') continue;
+          if (String(data[m][k][i]) !== String(v)) data[m][k][i] = v;
+        }
+      });
+      feito[m] = Date.now(); mudou = true;
+    });
+    if (!mudou) return;
+    data.__manualReposto = feito;
+    aplicando = true;
+    try { persistData(); } finally { aplicando = false; }
+    try { renderTable(); updateStats(); } catch (e) {}
+  }
   var tLer = null;
   function ler() {
     var it = item(); if (!MAPA[it]) return;
@@ -556,7 +595,7 @@
   var t = 0, iv = setInterval(function () {
     t++;
     if (window.__fbReady && typeof window.__fbGet === 'function' && typeof data !== 'undefined' && typeof currentMonth !== 'undefined' && currentMonth && envolver()) {
-      clearInterval(iv); fundir().then(predefinir, predefinir).then(ler, ler);
+      clearInterval(iv); fundir().then(predefinir, predefinir).then(function () { try { restaurarManual(); } catch (e) {} }).then(ler, ler);
     } else if (t > 160) clearInterval(iv);
   }, 250);
 })();
