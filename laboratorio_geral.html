@@ -23,7 +23,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
 <script src="zelo_pagegate_watchdog.js"></script>
 <script src="zelo_indexeddb.js"></script>
 <script src="zelo_sync.js?v=6"></script>
-<script src="zelo_pdf.js?v=2"></script>
+<script src="zelo_pdf.js?v=3"></script>
 <script src="zelo_lab_origem.js?v=1" defer></script>
 <script src="zelo_auto_backup.js"></script>
 <script src="zelo_merge.js"></script>
@@ -2705,11 +2705,11 @@ function exportDailyPDF() {
 
   // ── Técnicos (caixa de informação) ──
   const techsList = (cd.techs||[]).filter(t=>t && t.trim()).join(', ');
-  doc.setFillColor(238,244,255);
-  doc.setDrawColor(210,225,245); doc.setLineWidth(.25);
+  doc.setFillColor(255,255,255);
+  doc.setDrawColor(60,60,60); doc.setLineWidth(.25);
   const chefeTxt = (cd.chefeEquipa||'').trim();
   doc.roundedRect(ML, cy-4.5, CW, 14, 1.5, 1.5, 'FD');
-  doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(62,92,135);
+  doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(20,20,20);
   doc.text('Chefe de equipa:', ML+3, cy+1);
   doc.text('Técnicos de serviço:', ML+3, cy+6);
   doc.setFont('helvetica','normal'); doc.setTextColor(13,27,46);
@@ -2801,8 +2801,7 @@ function exportDailyPDF() {
   // ── Tabela de positivos ──
   if(posList.length){
     if(cy > PH-60){ doc.addPage(); cy=16; }
-    doc.setFillColor(190,30,30);
-    doc.rect(ML, cy, CW, 8, 'F');
+    ZeloPDF.barra(doc, ML, cy, CW, 8);
     doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(255);
     doc.text(safe('EXAMES POSITIVOS'), ML+3, cy+5.5);
     cy+=8;
@@ -3289,7 +3288,7 @@ function exportMonthlyPDF(_pronto) {
   // ── Tabela de Exames Positivos ──
   if(MRPT_POS_LIST.length){
     if(cy > PH-60){ doc.addPage(); cy=16; }
-    doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(190,30,30);
+    doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(20,20,20);
     doc.text(safe('EXAMES POSITIVOS'), ML, cy);
     doc.setTextColor(0); cy+=4;
 
@@ -3336,7 +3335,7 @@ function exportMonthlyPDF(_pronto) {
     });
     rowsD.push([{content:safe('TOTAL ('+nCom+' dias)'), styles:{fontStyle:'bold'}}, {content:dBu,styles:{fontStyle:'bold'}}, {content:dInt,styles:{fontStyle:'bold'}}, {content:dBu+dInt,styles:{fontStyle:'bold'}}, {content:dPos,styles:{fontStyle:'bold'}}, '']);
     doc.addPage(); cy = 18;
-    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(30,58,95);
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(20,20,20);
     doc.text(safe('REGISTO DIA A DIA - ')+safe(mLabel.toUpperCase()), ML, cy); doc.setTextColor(0);
     doc.autoTable({
       head:[[safe('DIA'),safe('B. URGENCIA'),safe('INTERNAMENTO'),safe('TOTAL'),safe('POSITIVOS'),safe('EQUIPA')]],
