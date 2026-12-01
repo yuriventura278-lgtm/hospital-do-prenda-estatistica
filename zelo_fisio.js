@@ -20,9 +20,34 @@
   var EXT = [['ambulatorio', 'Ambulatório'], ['consultas', 'Consultas']];
   var FX = ['0–14', '15–24', '25–44', '45–64', '65+'];
   var GCOL = []; FX.forEach(function (f, i) { GCOL.push('m' + i, 'f' + i); });
-  var DIAG_SUG = ['Lombalgia', 'Cervicalgia', 'Gonartrose', 'Coxartrose', 'Hemiparesia (sequela de AVC)', 'Paralisia facial periférica', 'Fractura do fémur (reabilitação)', 'Fractura do rádio (reabilitação)',
-    'Entorse do tornozelo', 'Tendinite', 'Bursite do ombro', 'Capsulite adesiva', 'Paraplegia', 'Tetraplegia', 'Traumatismo crânio-encefálico (reabilitação)', 'Paralisia cerebral',
-    'Pé boto', 'Torcicolo congénito', 'Atraso do desenvolvimento psicomotor', 'Doença pulmonar obstrutiva crónica', 'Pneumonia (fisioterapia respiratória)', 'Amputação (reabilitação)', 'Polineuropatia', 'Escoliose'];
+  // Catálogo de diagnósticos da Fisioterapia (com CID-10), por área. Pode-se
+  // escrever qualquer outro diagnóstico (ou pesquisar no CID-10 completo): os
+  // que forem registados passam a aparecer nas sugestões.
+  var DIAG_CAT = [
+    ['Coluna e tronco', [['Lombalgia', 'M54.5'], ['Lombociatalgia', 'M54.4'], ['Ciática', 'M54.3'], ['Cervicalgia', 'M54.2'], ['Dorsalgia', 'M54.6'], ['Hérnia discal lombar', 'M51.1'], ['Hérnia discal cervical', 'M50.1'],
+      ['Espondilartrose', 'M47.9'], ['Espondilolistese', 'M43.1'], ['Escoliose', 'M41.9'], ['Cifose', 'M40.2'], ['Estenose do canal vertebral', 'M48.0'], ['Torcicolo', 'M43.6'], ['Fractura vertebral (reabilitação)', 'T08']]],
+    ['Membro superior', [['Síndrome do conflito subacromial', 'M75.4'], ['Tendinite da coifa dos rotadores', 'M75.1'], ['Capsulite adesiva (ombro congelado)', 'M75.0'], ['Bursite do ombro', 'M75.5'], ['Luxação do ombro (reabilitação)', 'S43.0'],
+      ['Epicondilite lateral', 'M77.1'], ['Epicondilite medial', 'M77.0'], ['Síndrome do túnel cárpico', 'G56.0'], ['Tenossinovite de De Quervain', 'M65.4'], ['Dedo em gatilho', 'M65.3'], ['Fractura do úmero (reabilitação)', 'S42.3'],
+      ['Fractura do rádio (reabilitação)', 'S52.5'], ['Fractura do punho (reabilitação)', 'S62.8'], ['Rigidez articular do cotovelo', 'M24.6']]],
+    ['Membro inferior', [['Gonartrose', 'M17.9'], ['Coxartrose', 'M16.9'], ['Condromalácia rotuliana', 'M22.4'], ['Lesão do ligamento cruzado anterior', 'S83.5'], ['Lesão do menisco', 'S83.2'], ['Entorse do joelho', 'S83.6'],
+      ['Entorse do tornozelo', 'S93.4'], ['Tendinite de Aquiles', 'M76.6'], ['Fascite plantar', 'M72.2'], ['Bursite trocantérica', 'M70.6'], ['Fractura do fémur (reabilitação)', 'S72.9'], ['Fractura do colo do fémur (reabilitação)', 'S72.0'],
+      ['Fractura da tíbia (reabilitação)', 'S82.2'], ['Fractura do tornozelo (reabilitação)', 'S82.8'], ['Prótese total da anca (reabilitação)', 'Z96.6'], ['Prótese total do joelho (reabilitação)', 'Z96.6'], ['Amputação do membro inferior (reabilitação)', 'Z89.6'], ['Pé plano', 'M21.4']]],
+    ['Reumatologia e dor', [['Artrite reumatoide', 'M06.9'], ['Osteoartrose generalizada', 'M15.9'], ['Gota', 'M10.9'], ['Espondilite anquilosante', 'M45'], ['Fibromialgia', 'M79.7'], ['Osteoporose', 'M81.9'], ['Tendinite', 'M77.9'],
+      ['Mialgia', 'M79.1'], ['Contractura muscular', 'M62.4'], ['Rigidez articular', 'M25.6'], ['Atrofia muscular por desuso', 'M62.5']]],
+    ['Neurologia', [['Hemiparesia (sequela de AVC)', 'I69.4'], ['Hemiplegia', 'G81.9'], ['Paraplegia', 'G82.2'], ['Tetraplegia', 'G82.5'], ['Traumatismo crânio-encefálico (reabilitação)', 'S06.9'], ['Lesão medular (reabilitação)', 'T09.3'],
+      ['Paralisia facial periférica (paralisia de Bell)', 'G51.0'], ['Doença de Parkinson', 'G20'], ['Esclerose múltipla', 'G35'], ['Polineuropatia', 'G62.9'], ['Neuropatia diabética', 'E14.4'], ['Síndrome de Guillain-Barré', 'G61.0'],
+      ['Lesão do plexo braquial', 'G54.0'], ['Lesão de nervo periférico', 'T14.4'], ['Ataxia', 'R27.0'], ['Distúrbio do equilíbrio / vertigem', 'R42'], ['Mielopatia', 'G95.9']]],
+    ['Pediatria e desenvolvimento', [['Paralisia cerebral', 'G80.9'], ['Atraso do desenvolvimento psicomotor', 'F88'], ['Pé boto (pé torto congénito)', 'Q66.0'], ['Torcicolo congénito', 'Q68.0'], ['Paralisia braquial obstétrica', 'P14.3'],
+      ['Displasia da anca', 'Q65.8'], ['Síndrome de Down (estimulação)', 'Q90.9'], ['Hipotonia', 'P94.2'], ['Espinha bífida', 'Q05.9'], ['Perturbação do espectro do autismo (motricidade)', 'F84.0']]],
+    ['Respiratória e cardiovascular', [['Pneumonia (fisioterapia respiratória)', 'J18.9'], ['Doença pulmonar obstrutiva crónica (DPOC)', 'J44.9'], ['Asma', 'J45.9'], ['Bronquiolite', 'J21.9'], ['Bronquiectasias', 'J47'],
+      ['Derrame pleural (reabilitação)', 'J90'], ['Tuberculose pulmonar (sequelas)', 'B90.9'], ['COVID-19 (sequelas / reabilitação)', 'U09.9'], ['Pós-operatório torácico / abdominal', 'Z48.8'], ['Insuficiência cardíaca (reabilitação)', 'I50.9'],
+      ['Linfedema', 'I89.0'], ['Insuficiência venosa crónica', 'I87.2'], ['Doente crítico / imobilizado (UCI)', 'Z74.0']]],
+    ['Outros', [['Queimadura (reabilitação)', 'T30.0'], ['Cicatriz retráctil', 'L90.5'], ['Incontinência urinária', 'R32'], ['Disfunção do pavimento pélvico', 'N81.9'], ['Pós-parto (reabilitação)', 'Z39.2'], ['Disfunção temporomandibular', 'K07.6'],
+      ['Fractura da mandíbula (reabilitação)', 'S02.6'], ['Obesidade (exercício terapêutico)', 'E66.9'], ['Idoso com risco de queda', 'R29.6']]]
+  ];
+  var DIAG_SUG = [], DIAG_CID = {};
+  DIAG_CAT.forEach(function (g) { g[1].forEach(function (d) { DIAG_SUG.push(d[0]); DIAG_CID[d[0].toLowerCase()] = d[1]; }); });
+  function cidDoCatalogo(nome) { return DIAG_CID[String(nome || '').toLowerCase()] || ''; }
   var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
   var $ = function (id) { return document.getElementById(id); };
@@ -123,7 +148,12 @@
     var tab = l.length ? '<div class="fs-wrap"><table class="fs-t fs-diag"><thead><tr><th rowspan="2">N.º</th><th rowspan="2">Diagnóstico</th><th rowspan="2">CID</th>' + FX.map(function (f) { return '<th colspan="2">' + f + ' anos</th>'; }).join('') + '<th rowspan="2">Total</th><th rowspan="2"></th></tr><tr>' + FX.map(function () { return '<th>M</th><th>F</th>'; }).join('') + '</tr></thead><tbody>' +
       l.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td class="nm"><b>' + esc(x.nome) + '</b></td><td><input type="text" class="fs-cid" data-cid="' + x.k + '" value="' + esc(x.cid) + '" placeholder="CID"></td>' + GCOL.map(function (c) { return '<td>' + inp('diag.' + x.k + '.g.' + c, x.g[c] == null ? '' : x.g[c]) + '</td>'; }).join('') + '<td class="t"><output id="fs-dt-' + x.k + '">' + x.n + '</output></td><td><button type="button" class="fs-x" data-rem="' + x.k + '" aria-label="Remover" title="Remover">' + svg('<path d="M18 6 6 18M6 6l12 12"/>') + '</button></td></tr>'; }).join('') +
       '</tbody><tfoot><tr><td colspan="3">Total</td>' + GCOL.map(function (c) { return '<td class="t" id="fs-dc-' + c + '">' + l.reduce(function (a, x) { return a + num(x.g[c]); }, 0) + '</td>'; }).join('') + '<td class="t" id="fs-dtot">' + l.reduce(function (a, x) { return a + x.n; }, 0) + '</td><td></td></tr></tfoot></table></div>' : '<p class="fs-vazio">Ainda sem diagnósticos neste dia.</p>';
-    return tab + '<div class="fs-add"><input type="text" id="fs-dn" list="fs-dl" placeholder="Diagnóstico — escreva ou escolha…" autocomplete="off" data-cid-busca="nome"><datalist id="fs-dl">' + DIAG_SUG.map(function (d) { return '<option value="' + esc(d) + '">'; }).join('') + '</datalist>' +
+    // Sugestões: o catálogo da Fisioterapia + todos os diagnósticos já registados (também os escritos à mão).
+    var usados = {}; datasGuardadas().forEach(function (d) { var r = lerRegisto(d); Object.keys((r && r.snapshot && r.snapshot.diag) || {}).forEach(function (k) { var x = r.snapshot.diag[k]; if (x && x.nome) usados[x.nome] = x.cid || usados[x.nome] || ''; }); });
+    var extra = Object.keys(usados).filter(function (n) { return DIAG_SUG.indexOf(n) < 0; }).sort(function (a2, b2) { return a2.localeCompare(b2, 'pt'); });
+    return tab + '<div class="fs-add"><input type="text" id="fs-dn" list="fs-dl" placeholder="Diagnóstico — escreva, escolha ou pesquise no CID-10…" autocomplete="off" data-cid-busca="nome"><datalist id="fs-dl">' +
+      DIAG_CAT.map(function (g) { return g[1].map(function (d) { return '<option value="' + esc(d[0]) + '">' + esc(g[0]) + ' · ' + d[1] + '</option>'; }).join(''); }).join('') +
+      extra.map(function (n) { return '<option value="' + esc(n) + '">Registado antes' + (usados[n] ? ' · ' + esc(usados[n]) : '') + '</option>'; }).join('') + '</datalist>' +
       '<input type="text" id="fs-dc" placeholder="CID (opcional)" autocomplete="off" data-cid-busca="codigo">' +
       '<select id="fs-dsx" aria-label="Género"><option value="m"' + (selDiag.sx === 'm' ? ' selected' : '') + '>Masculino</option><option value="f"' + (selDiag.sx === 'f' ? ' selected' : '') + '>Feminino</option></select>' +
       '<select id="fs-dfx" aria-label="Faixa etária">' + FX.map(function (f, i) { return '<option value="' + i + '"' + (selDiag.fx === String(i) ? ' selected' : '') + '>' + f + ' anos</option>'; }).join('') + '</select>' +
@@ -136,11 +166,12 @@
     if (!nome) { toast('Escreva o diagnóstico.', 'erro'); ni.focus(); return; }
     if (!q) { toast('Escreva o n.º de casos.', 'erro'); $('fs-dq').focus(); return; }
     selDiag = { sx: sx, fx: fx };
-    var k = chaveNome(nome), o = cur.diag[k] = cur.diag[k] || { nome: nome, cid: '', g: {} };
+    if (!cid) cid = cidDoCatalogo(nome) || cidDoCatalogo((ni.value || '').trim());
+    var k = chaveNome(nome), novoDiag = !cur.diag[k] && DIAG_SUG.indexOf(nome) < 0, o = cur.diag[k] = cur.diag[k] || { nome: nome, cid: '', g: {} };
     o.g = o.g || {}; if (cid && !o.cid) o.cid = cid;
     o.g[sx + fx] = num(o.g[sx + fx]) + q;
     desenharRegisto(); mudou();
-    toast('✓ ' + nome + ': +' + q + ' (' + (sx === 'm' ? 'M' : 'F') + ', ' + FX[+fx] + ' anos)', 'ok');
+    toast('✓ ' + nome + ': +' + q + ' (' + (sx === 'm' ? 'M' : 'F') + ', ' + FX[+fx] + ' anos)' + (novoDiag ? ' — diagnóstico novo, fica nas sugestões' : ''), 'ok');
     var n2 = $('fs-dn'); if (n2) n2.focus();
   }
   function atualizarTotais() {
