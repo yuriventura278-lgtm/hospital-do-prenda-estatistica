@@ -854,15 +854,17 @@ function renderTendencia(){
 function renderRelatorios(){
   const{list,r}=currentFiltered();
   $('r-range').textContent=r.label+' · '+list.length+' atendimento(s)';
-  const diags=[...new Set(list.map(a=>a.diag))].sort();
+  // Todos os diagnósticos, do mais frequente para o menos frequente (sem repetidos: nd()).
+  const contaD={};list.forEach(a=>{contaD[a.diag]=(contaD[a.diag]||0)+1;});
+  const diags=Object.keys(contaD).sort((a,b)=>contaD[b]-contaD[a]||String(a).localeCompare(String(b),'pt'));
   const provs=[...new Set(list.map(a=>a.prov))].sort();
 
-  // Diagnóstico × Género × Faixa
-  let h='<table class="dt"><thead><tr><th>Diagnóstico</th><th>M</th><th>F</th>'+FAIXAS.map(f=>'<th>'+f+'</th>').join('')+'<th>Total</th></tr></thead><tbody>';
-  diags.forEach(d=>{const sub=list.filter(a=>a.diag===d);
-    h+='<tr><td>'+esc(d)+'</td><td>'+sub.filter(a=>a.sexo==='M').length+'</td><td>'+sub.filter(a=>a.sexo==='F').length+'</td>'+
-       FAIXAS.map(f=>'<td>'+sub.filter(a=>faixaDe(a.idade)===f).length+'</td>').join('')+'<td><strong>'+sub.length+'</strong></td></tr>';});
-  h+=totalRow(list,FAIXAS)+'</tbody></table>';
+  // Diagnóstico × Género × Faixa (em cada faixa: total e M/F)
+  let h='<table class="dt"><thead><tr><th>N.º</th><th>Diagnóstico</th><th>M</th><th>F</th>'+FAIXAS.map(f=>'<th>'+f+'</th>').join('')+'<th>Total</th><th>%</th></tr></thead><tbody>';
+  diags.forEach((d,i)=>{const sub=list.filter(a=>a.diag===d);
+    h+='<tr><td>'+(i+1)+'</td><td>'+esc(d)+'</td><td>'+sub.filter(a=>a.sexo==='M').length+'</td><td>'+sub.filter(a=>a.sexo==='F').length+'</td>'+
+       FAIXAS.map(f=>{const sf=sub.filter(a=>faixaDe(a.idade)===f),m=sf.filter(a=>a.sexo==='M').length,fe=sf.filter(a=>a.sexo==='F').length;return '<td>'+sf.length+(sf.length?'<br><small style="color:#64748B">'+m+'M · '+fe+'F</small>':'')+'</td>';}).join('')+'<td><strong>'+sub.length+'</strong></td><td>'+(list.length?(sub.length/list.length*100).toFixed(1).replace('.',','):'0,0')+'%</td></tr>';});
+  h+=totalRow(list,FAIXAS).replace(/^(<tr[^>]*>)/,'$1<td></td>').replace(/<\/tr>\s*$/,'<td>100%</td></tr>')+'</tbody></table>';
   $('t-dgf').innerHTML=diags.length?h:emptyTbl();
 
   // Proveniência × Diagnóstico

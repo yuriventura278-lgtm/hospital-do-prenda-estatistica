@@ -661,7 +661,7 @@
     var maxT = Math.max.apply(null, SEC.triagem.campos.map(function (c) { return T.triagem[c[0]]; }).concat([1]));
     h += '<div class="dnh-duas"><section class="dnh-sec"><h3>Triagem de Manchester <small>' + n0(R.triados) + ' triados</small></h3>' + SEC.triagem.campos.map(function (c) { return barra(c[1], T.triagem[c[0]], maxT, TRIAGEM_COR[c[0]], pct(T.triagem[c[0]], R.triados)); }).join('') + '</section>';
     var maxP = R.patologias.length ? R.patologias[0].n : 1, totP = R.patologias.reduce(function (a, p) { return a + p.n; }, 0);
-    h += '<section class="dnh-sec"><h3>Patologias mais frequentes <small>' + n0(totP) + ' casos</small></h3>' + (R.patologias.length ? R.patologias.slice(0, 12).map(function (p) { return barra(p.nome, p.n, maxP, '#7C3AED', pct(p.n, totP)); }).join('') : '<p class="dnh-vazio">Sem patologias registadas.</p>') + '</section></div>';
+    h += '<section class="dnh-sec"><h3>Patologias mais frequentes <small>' + n0(totP) + ' casos</small></h3>' + (R.patologias.length ? R.patologias.map(function (p) { return barra(p.nome, p.n, maxP, '#7C3AED', pct(p.n, totP)); }).join('') : '<p class="dnh-vazio">Sem patologias registadas.</p>') + '</section></div>';
     // Lab + imag
     var maxL = Math.max.apply(null, SEC.lab.campos.map(function (c) { return T.lab[c[0]]; }).concat([1])), maxI = Math.max.apply(null, SEC.img.campos.map(function (c) { return T.img[c[0]]; }).concat([1]));
     h += '<div class="dnh-duas"><section class="dnh-sec"><h3>Laboratório de urgência <small>' + n0(R.exLab) + ' exames · ' + n1(R.media(R.exLab)) + '/dia</small></h3>' + SEC.lab.campos.map(function (c) { return barra(c[1], T.lab[c[0]], maxL, '#0EA5E9', pct(T.lab[c[0]], R.exLab)); }).join('') + '</section>' +
