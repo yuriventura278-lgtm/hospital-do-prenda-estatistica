@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-AO" data-theme="light">
+<head>
+<script src="zelo_ls_seguro.js?v=4"></script>
+<script src="zelo_consumo.js"></script>
+<script src="zelo_espera.js?v=22"></script>
+<script defer src="zelo_cabecalho.js?v=4"></script>
+<script>document.documentElement.style.visibility='hidden';</script>
+<script>window.ZELO_MODULE='servicos';</script>
+<script type="module">
+  // Só leitura: esta página nunca grava nem apaga nada na Firebase.
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+  import { firebaseConfig } from './zelo_firebase_config.js';
+  try{
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    window.__fbGet = (path)=>get(ref(db,path)).then(snap=>snap.exists()?snap.val():null);
+    window.__fbUrl = firebaseConfig.databaseURL || '';
+    window.__fbReady = true;
+  }catch(e){ window.__fbReady = false; }
+  window.dispatchEvent(new Event('arq-fb-pronto'));
+</script>
+<script type="module" src="zelo_pagegate.js"></script>
+<script src="zelo_pagegate_watchdog.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arquivo dos registos antigos · Hospital do Prenda</title>
+<link rel="icon" type="image/png" href="icons/logo.png"/>
+<link rel="stylesheet" href="zelo_tokens.css">
+<style>
+:root{
+  --bg:var(--zelo-bg,#F5F6F8);--surface:var(--zelo-surface,#FFFFFF);--surface2:var(--zelo-surface-2,#ECF0F3);
+  --border:var(--zelo-line,#E3E6EA);--text:var(--zelo-ink,#16232E);--muted:var(--zelo-ink-soft,#55636F);
+  --azul:#0B5CAD;--azul-claro:#E7F0FA;--ok:#047857;--aviso:#B45309;--r:10px;
+}
+[data-theme="dark"]{--bg:#0F1720;--surface:#16212C;--surface2:#1D2A36;--border:#2A3947;--text:#E6EDF3;--muted:#9AAAB8;--azul:#6EA1FF;--azul-claro:#1B2B44}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font-family:Inter,'Plus Jakarta Sans',system-ui,sans-serif;font-size:14px;line-height:1.45}
+.arq-topo{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border)}
+.arq-topo-in{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.arq-marca{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
+.arq-marca img{width:34px;height:34px;border-radius:8px;flex-shrink:0}
+.arq-marca b{display:block;font-size:17px}
+.arq-marca span{display:block;font-size:12px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--azul);background:var(--azul);color:#fff;font:inherit;font-weight:600;padding:7px 13px;border-radius:8px;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn.sec{background:var(--surface);color:var(--azul)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn svg{width:15px;height:15px}
+main{max-width:1280px;margin:0 auto;padding:16px 16px 60px}
+.aviso{background:var(--azul-claro);border:1px solid color-mix(in srgb,var(--azul) 30%,transparent);color:var(--text);border-radius:var(--r);padding:10px 14px;margin-bottom:14px;font-size:13px;display:flex;gap:10px;align-items:flex-start}
+.aviso svg{flex-shrink:0;width:18px;height:18px;color:var(--azul);margin-top:1px}
+.grelha{display:grid;grid-template-columns:260px 220px minmax(0,1fr);gap:14px;align-items:start}
+.caixa{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);min-width:0}
+.caixa h2{margin:0;padding:11px 14px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)}
+.lista{list-style:none;margin:0;padding:6px;max-height:70vh;overflow:auto}
+.lista button{width:100%;text-align:left;border:0;background:transparent;color:var(--text);font:inherit;padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.lista button:hover{background:var(--surface2)}
+.lista button.on{background:var(--azul-claro);color:var(--azul);font-weight:600}
+.lista small{color:var(--muted);font-size:11.5px;font-weight:500}
+.mes{padding:8px 10px 3px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.vazio{padding:16px 14px;color:var(--muted);font-size:13px}
+.etq{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--surface2);color:var(--muted);white-space:nowrap}
+.etq.loc{background:#FEF3C7;color:#92400E}
+[data-theme="dark"] .etq.loc{background:#3B2F12;color:#FCD34D}
+.det{padding:14px 16px}
+.det-cab{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.det-cab h3{margin:0;font-size:17px;margin-right:auto}
+.meta{color:var(--muted);font-size:12.5px;margin:-4px 0 12px}
+.fontes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fontes button{border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:12.5px;padding:5px 10px;border-radius:999px;cursor:pointer}
+.fontes button.on{border-color:var(--azul);color:var(--azul);background:var(--azul-claro);font-weight:600}
+.bloco{border:1px solid var(--border);border-radius:8px;margin:0 0 12px;overflow:hidden}
+.bloco > b{display:block;padding:8px 12px;background:var(--surface2);font-size:13px}
+.bloco .in{padding:10px 12px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 16px}
+.kv div{min-width:0}
+.kv span{display:block;font-size:11.5px;color:var(--muted)}
+.kv strong{font-weight:600;word-break:break-word}
+.tab-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-size:11.5px;color:var(--muted);font-weight:600;background:var(--surface2);white-space:nowrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips span{background:var(--surface2);border-radius:6px;padding:2px 8px;font-size:12.5px}
+.estado{color:var(--muted);font-size:13px;padding:14px}
+.erro{color:#B91C1C}
+.voltar-mov{display:none}
+@media (max-width:980px){
+  .grelha{grid-template-columns:1fr}
+  .lista{max-height:none}
+  .col-srv .lista{display:flex;flex-wrap:wrap;gap:4px}
+  .col-srv .lista li{flex:1 1 150px}
+  .col-dias .lista{max-height:46vh}
+}
+@media print{
+  .arq-topo,.aviso,.col-srv,.col-dias,.det-cab .btn,.fontes,.zr-rodape,#zelo-menu-flutuante{display:none !important}
+  .grelha{display:block}
+  body{background:#fff;color:#000}
+  .caixa{border:0}
+}
+</style>
+</head>
+<body>
+<header class="arq-topo"><div class="arq-topo-in">
+  <div class="arq-marca"><img src="icons/logo.png" alt="ZELO"><div><b>Arquivo dos registos antigos</b><span>Hospital do Prenda · só consulta</span></div></div>
+  <a class="btn sec" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</a>
+</div></header>
+<main>
+  <div class="aviso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+    <div>Aqui ficam todos os dias gravados nas páginas antigas dos bancos (Cirurgia Geral, UCI, Consulta Externa antiga e outros). Nada foi apagado. Esta página só mostra: não altera nem apaga nenhum registo.</div></div>
+  <div class="grelha">
+    <section class="caixa col-srv"><h2>Serviço</h2><ul class="lista" id="arq-srv"></ul></section>
+    <section class="caixa col-dias"><h2 id="arq-dias-tit">Dias gravados</h2><div id="arq-dias"><div class="vazio">Escolha um serviço.</div></div></section>
+    <section class="caixa" id="arq-det"><div class="vazio">Escolha um serviço e um dia para ver o que foi gravado.</div></section>
+  </div>
+</main>
+<script>
+(function(){
+  'use strict';
+  // Serviço → caminho na Firebase (o mesmo que a página antiga usava) e prefixos das cópias deste computador.
+  var SRV = [
+    { id:'cirurgia_geral', nome:'Banco de Cirurgia Geral', path:'registos/cirurgia_geral', loc:['cg_v1','__dd_cg_'] },
+    { id:'maxilo_facial', nome:'Banco de Maxilo-Facial', path:'registos/cirurgia_maxilo_facial', loc:['mxf_v1','__dd_mxf_'] },
+    { id:'neurocirurgia', nome:'Banco de Neurocirurgia', path:'registos/neurocirurgia', loc:['nc_v1','__dd_nc_'] },
+    { id:'ortopedia', nome:'Banco de Ortopedia', path:'registos/ortopedia', loc:['ort_v6','__dd_ort_'] },
+    { id:'oftalmologia', nome:'Banco de Oftalmologia', path:'registos/oftalmologia', loc:['oft_v1','__dd_oft_'] },
+    { id:'otorrinolaringologia', nome:'Banco de Otorrinolaringologia', path:'registos/otorrinolaringologia', loc:['orl_v1','__dd_orl_'] },
+    { id:'medicina_interna', nome:'Banco de Medicina Interna', path:'registos/medicina_interna', loc:['med_int_v1','__dd_medint_'] },
+    { id:'nefrologia', nome:'Banco de Nefrologia', path:'registos/nefrologia', loc:['nefro_v1_','__dd_nefro_'] },
+    { id:'uci_cuidados_intermedios', nome:'UCI', path:'registos/uci', loc:['uci_v1','__dd_uci_'] },
+    { id:'bloco_operatorio', nome:'Bloco Operatório', path:'registos/bloco_operatorio', loc:['bloco_bu_v2'] },
+    { id:'consulta_externa', nome:'Consulta Externa (antiga)', path:'registos/consulta_externa', loc:['ce_v2','__dd_ce_'] },
+    { id:'imagiologia', nome:'Imagiologia (antiga)', path:'registos/imagiologia', loc:['img_v3','__dd_img_'] },
+    { id:'laboratorio_clinico', nome:'Laboratório Clínico (antigo)', path:'registos/laboratorio_clinico', loc:['lab_banco_v1','__dd_lab_'] },
+    { id:'fisioterapia', nome:'Banco de Fisioterapia', path:'registos/fisioterapia', loc:['fisio_v1_','__dd_fisio_'] },
+    { id:'psicologia_clinica', nome:'Psicologia Clínica (antiga)', path:'registos/psicologia_clinica', loc:['psico_draft_','psico_hist_','__dd_psico_'] }
+  ];
+  var ROTULOS = { obitData:'Óbitos', verfData:'Verificações de óbito', opData:'Operações', transfR:'Transferências recebidas', transfE:'Transferências efectuadas',
+    intData:'Internamentos', trintData:'Transferências internas', diagData:'Diagnósticos', procV:'Procedimentos', sinV:'Sinistralidade', procOutros:'Outros procedimentos',
+    sinOutros:'Outra sinistralidade', altasOutros:'Outras altas', medicos:'Médicos', equipa:'Equipa', obs:'Observações', notas:'Notas', data:'Data', turno:'Turno',
+    t:'Tipo', v:'Valor', nome:'Nome', idade:'Idade', sexo:'Sexo', genero:'Género', diag:'Diagnóstico', diagnostico:'Diagnóstico', proveniencia:'Proveniência', destino:'Destino',
+    hora:'Hora', obsTxt:'Observações', total:'Total', criadoPor:'Gravado por', dataFim:'Data de fim', pacTotal:'Pacientes observados', genM:'Masculino',
+    genF:'Feminino', idMen:'Menores de idade', idMai:'Maiores de idade', provTot:'Proveniência (total)', provDet:'Proveniência (detalhe)', altasV:'Altas',
+    altasObs:'Observações das altas', sinObs:'Observações da sinistralidade', obsTurno:'Observações do turno', cirMaior:'Cirurgia maior', cirMenor:'Cirurgia menor',
+    eq1:'Equipa de serviço', eq2:'Equipa que entra', esp:'Especialistas', int:'Internos', est:'Estagiários', vol:'Voluntários', selClass:'Classificação',
+    intAltManual:'Internamentos / altas (manual)', entrados:'Entrados', obitos:'Óbitos', atendidos:'Atendidos' };
+  var META = { camposTs:1, deletados:1, historico:1, savedAt:1, criadoPor:1, _ts:1, updatedAt:1, __v:1 };
+  var ESC = function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); };
+  var RE_DATA = /(\d{4}-\d{2}-\d{2})/;
+  var MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  var cache = {}; // id → { dias:{data:{fb:bool, loc:[...]}}, fb:{data:valor} }
+  var atual = { srv:null, dia:null, fonte:'fb' };
+  var $ = function(id){ return document.getElementById(id); };
+
+  function rotulo(k){
+    if (ROTULOS[k]) return ROTULOS[k];
+    var s = String(k).replace(/_/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').trim();
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function dataPt(d){ var p = d.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function horaPt(iso){ try{ var d = new Date(iso); if (isNaN(d)) return ''; return d.toLocaleString('pt-PT',{dateStyle:'short',timeStyle:'short'}); }catch(e){ return ''; } }
+  function vazio(v){ return v==null || v==='' || (Array.isArray(v) && !v.length) || (typeof v==='object' && !Array.isArray(v) && !Object.keys(v).length); }
+  function curto(v){
+    if (v==null) return '';
+    if (typeof v==='boolean') return v ? 'Sim' : 'Não';
+    if (typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return dataPt(v);
+    if (typeof v!=='object') return String(v);
+    if (Array.isArray(v)) return v.map(curto).filter(Boolean).join(', ');
+    return Object.keys(v).filter(function(k){ return !META[k] && !vazio(v[k]); }).map(function(k){ return rotulo(k) + ': ' + curto(v[k]); }).join(' · ');
+  }
+
+  // ── Permissões: só os serviços a que a pessoa tem acesso ──
+  function temAcesso(s){
+    try{
+      if (!window.ZeloAuth) return true;
+      var role = sessionStorage.getItem('zeloRole') || 'funcionario';
+      var perms = JSON.parse(sessionStorage.getItem('zeloPermissoes') || '{}');
+      return window.ZeloAuth.hasModuleAccess(role, perms, 'servicos', s.id);
+    }catch(e){ return true; }
+  }
+
+  // ── Cópias guardadas neste computador (só leitura) ──
+  function chavesLocais(){
+    var ks = [];
+    try{ ks = Object.keys(localStorage); }catch(e){}
+    try{ (JSON.parse(localStorage.getItem('zelo_lsseg_fora') || '[]') || []).forEach(function(k){ if (ks.indexOf(k) < 0) ks.push(k); }); }catch(e){}
+    return ks;
+  }
+  function locaisDoServico(s){
+    var out = {}; // data → [{chave, valor, tipo}]
+    function junta(d, chave, valor, tipo){ if (!d) return; (out[d] = out[d] || []).push({ chave:chave, valor:valor, tipo:tipo }); }
+    chavesLocais().forEach(function(k){
+      if (!s.loc.some(function(p){ return k.indexOf(p) === 0; })) return;
+      if (/_last$|_savedAt_/.test(k)) return;
+      var txt; try{ txt = localStorage.getItem(k); }catch(e){ return; }
+      if (!txt) return;
+      var v; try{ v = JSON.parse(txt); }catch(e){ return; }
+      var tipo = /^__dd_|draft/.test(k) ? 'Rascunho' : 'Cópia';
+      var m = k.match(RE_DATA);
+      if (m) { junta(m[1], k, v, tipo); return; }
+      if (Array.isArray(v)) {
+        v.forEach(function(e){ if (e && typeof e==='object') { var d = e.data || e.date || e.dia || (e.snapshot && (e.snapshot.data || e.snapshot.date)); var mm = String(d||'').match(RE_DATA); if (mm) junta(mm[1], k, e, tipo); } });
+      } else if (v && typeof v==='object') {
+        var dk = Object.keys(v).filter(function(x){ return RE_DATA.test(x) && /^\d{4}-\d{2}-\d{2}$/.test(x); });
+        if (dk.length) dk.forEach(function(x){ junta(x, k, v[x], tipo); });
+        else { var d2 = String(v.data || v.date || v.dia || '').match(RE_DATA); if (d2) junta(d2[1], k, v, tipo); }
+      }
+    });
+    return out;
+  }
+
+  // ── Firebase: lista os dias sem descarregar tudo (rede lenta) ──
+  function esperarFb(){
+    return new Promise(function(res){
+      if (window.__fbReady !== undefined) return res();
+      window.addEventListener('arq-fb-pronto', function(){ res(); }, { once:true });
+      setTimeout(res, 8000);
+    });
+  }
+  function listarDiasFb(s){
+    var tentaRest = function(){
+      try{
+        var u = window.ZeloAuth && window.ZeloAuth.auth && window.ZeloAuth.auth.currentUser;
+        if (!u || !window.__fbUrl || !window.fetch) return Promise.reject();
+        return u.getIdToken().then(function(tk){
+          return fetch(window.__fbUrl.replace(/\/$/,'') + '/' + s.path + '.json?shallow=true&auth=' + encodeURIComponent(tk));
+        }).then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+          .then(function(j){ return { dias:Object.keys(j || {}), dados:null }; });
+      }catch(e){ return Promise.reject(e); }
+    };
+    return tentaRest().catch(function(){
+      if (!window.__fbGet) return { dias:[], dados:null, semRede:true };
+      return window.__fbGet(s.path).then(function(v){ return { dias:Object.keys(v || {}), dados:v || {} }; });
+    });
+  }
+
+  function desenharServicos(){
+    var ul = $('arq-srv');
+    ul.innerHTML = SRV.filter(temAcesso).map(function(s){
+      return '<li><button type="button" data-id="' + s.id + '">' + ESC(s.nome) + '</button></li>';
+    }).join('') || '<li class="vazio">Sem acesso a nenhum destes serviços.</li>';
+    ul.onclick = function(e){ var b = e.target.closest('button[data-id]'); if (b) abrirServico(b.getAttribute('data-id')); };
+  }
+
+  function abrirServico(id){
+    var s = SRV.filter(function(x){ return x.id === id; })[0]; if (!s) return;
+    atual.srv = s; atual.dia = null;
+    [].forEach.call(document.querySelectorAll('#arq-srv button'), function(b){ b.classList.toggle('on', b.getAttribute('data-id') === id); });
+    $('arq-dias-tit').textContent = 'Dias gravados — ' + s.nome;
+    $('arq-det').innerHTML = '<div class="vazio">Escolha um dia.</div>';
+    var c = cache[id];
+    if (c) { desenharDias(); return; }
+    $('arq-dias').innerHTML = '<div class="estado">A carregar os dias…</div>';
+    c = cache[id] = { dias:{}, fb:{}, loc:locaisDoServico(s) };
+    Object.keys(c.loc).forEach(function(d){ c.dias[d] = c.dias[d] || {}; c.dias[d].loc = true; });
+    desenharDias(true);
+    esperarFb().then(function(){ return listarDiasFb(s); }).then(function(r){
+      r.dias.forEach(function(d){ if (/^\d{4}-\d{2}-\d{2}$/.test(d)) { c.dias[d] = c.dias[d] || {}; c.dias[d].fb = true; } });
+      if (r.dados) c.fb = r.dados;
+      c.semRede = !!r.semRede;
+      if (atual.srv === s) desenharDias();
+    }).catch(function(e){
+      c.erro = true; if (atual.srv === s) desenharDias();
+    });
+  }
+
+  function desenharDias(aCarregar){
+    var c = cache[atual.srv.id];
+    var dias = Object.keys(c.dias).sort().reverse();
+    var h = '';
+    if (c.erro) h += '<div class="estado erro">Sem ligação ao servidor. Mostram-se só as cópias deste computador. <button class="btn sec" type="button" id="arq-tentar">Tentar de novo</button></div>';
+    if (!dias.length) h += aCarregar ? '<div class="estado">A carregar os dias…</div>' : '<div class="vazio">Não há dias gravados neste serviço.</div>';
+    var mesAnt = '';
+    h += '<ul class="lista">';
+    dias.forEach(function(d){
+      var mes = d.slice(0,7);
+      if (mes !== mesAnt) { mesAnt = mes; h += '<li class="mes">' + MESES[+d.slice(5,7)-1] + ' ' + d.slice(0,4) + '</li>'; }
+      var x = c.dias[d];
+      h += '<li><button type="button" data-dia="' + d + '"' + (atual.dia === d ? ' class="on"' : '') + '>' + dataPt(d) + (x.fb ? '' : ' <span class="etq loc" title="Só neste computador">Só aqui</span>') + '</button></li>';
+    });
+    h += '</ul>';
+    if (aCarregar && dias.length) h = '<div class="estado">A carregar os dias do servidor…</div>' + h;
+    var box = $('arq-dias'); box.innerHTML = h;
+    box.onclick = function(e){
+      var b = e.target.closest('button[data-dia]'); if (b) { abrirDia(b.getAttribute('data-dia')); return; }
+      if (e.target.id === 'arq-tentar') { delete cache[atual.srv.id]; abrirServico(atual.srv.id); }
+    };
+  }
+
+  function abrirDia(d){
+    atual.dia = d;
+    [].forEach.call(document.querySelectorAll('#arq-dias button[data-dia]'), function(b){ b.classList.toggle('on', b.getAttribute('data-dia') === d); });
+    var s = atual.srv, c = cache[s.id], x = c.dias[d];
+    atual.fonte = x.fb ? 'fb' : 'loc0';
+    var det = $('arq-det');
+    if (x.fb && c.fb[d] === undefined) {
+      det.innerHTML = '<div class="estado">A abrir o dia ' + dataPt(d) + '…</div>';
+      window.__fbGet(s.path + '/' + d).then(function(v){ c.fb[d] = v; if (atual.dia === d && atual.srv === s) desenharDia(); })
+        .catch(function(){ if (atual.dia === d) det.innerHTML = '<div class="estado erro">Não foi possível abrir este dia (sem ligação). <button class="btn sec" type="button" onclick="this.closest(\'#arq-det\').dispatchEvent(new Event(\'tentar\'))">Tentar de novo</button></div>'; });
+      det.addEventListener('tentar', function(){ abrirDia(d); }, { once:true });
+      return;
+    }
+    desenharDia();
+    if (window.innerWidth <= 980) det.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+
+  function valorAtual(){
+    var c = cache[atual.srv.id], d = atual.dia, x = c.dias[d];
+    if (atual.fonte === 'fb') return c.fb[d];
+    var i = +atual.fonte.slice(3); return (c.loc[d] || [])[i] && c.loc[d][i].valor;
+  }
+
+  function desenharDia(){
+    var s = atual.srv, c = cache[s.id], d = atual.dia, x = c.dias[d];
+    var fontes = [];
+    if (x.fb) fontes.push({ k:'fb', t:'Servidor' });
+    (c.loc[d] || []).forEach(function(l, i){ fontes.push({ k:'loc' + i, t:l.tipo + ' deste computador' }); });
+    var v = valorAtual();
+    var snap = v && typeof v === 'object' && v.snapshot && typeof v.snapshot === 'object' ? v.snapshot : v;
+    var meta = [];
+    if (v && v.savedAt) meta.push('Gravado em ' + horaPt(v.savedAt));
+    if (v && v.criadoPor && (v.criadoPor.nome || v.criadoPor.email)) meta.push('por ' + ESC(v.criadoPor.nome || v.criadoPor.email));
+    var h = '<div class="det"><div class="det-cab"><h3>' + ESC(s.nome) + ' · ' + dataPt(d) + '</h3>' +
+      '<button class="btn sec" type="button" id="arq-imp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><path d="M6 14h12v7H6z"/></svg>Imprimir / PDF</button>' +
+      '<button class="btn sec" type="button" id="arq-json"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg>Descarregar</button></div>';
+    if (meta.length) h += '<p class="meta">' + meta.join(' ') + '</p>';
+    if (fontes.length > 1) h += '<div class="fontes">' + fontes.map(function(f){ return '<button type="button" data-f="' + f.k + '"' + (f.k === atual.fonte ? ' class="on"' : '') + '>' + ESC(f.t) + '</button>'; }).join('') + '</div>';
+    h += vazio(snap) ? '<div class="vazio">Este dia não tem dados preenchidos.</div>' : desenharObj(snap, 0);
+    h += '</div>';
+    var det = $('arq-det'); det.innerHTML = h;
+    det.onclick = function(e){
+      var f = e.target.closest('button[data-f]'); if (f) { atual.fonte = f.getAttribute('data-f'); desenharDia(); return; }
+      if (e.target.closest('#arq-imp')) window.print();
+      if (e.target.closest('#arq-json')) descarregar(s, d, valorAtual());
+    };
+  }
+
+  function desenharObj(o, nivel){
+    if (o == null || typeof o !== 'object') return '<div class="kv"><div><strong>' + ESC(curto(o)) + '</strong></div></div>';
+    var esc = [], blocos = [];
+    Object.keys(o).forEach(function(k){
+      if (META[k] || vazio(o[k])) return;
+      var v = o[k];
+      if (typeof v !== 'object') esc.push('<div><span>' + ESC(rotulo(k)) + '</span><strong>' + ESC(curto(v)) + '</strong></div>');
+      else blocos.push('<div class="bloco"><b>' + ESC(rotulo(k)) + '</b><div class="in">' + desenharValor(v, nivel + 1) + '</div></div>');
+    });
+    return (esc.length ? '<div class="bloco"><b>' + (nivel ? 'Dados' : 'Dados gerais') + '</b><div class="in"><div class="kv">' + esc.join('') + '</div></div></div>' : '') + blocos.join('');
+  }
+  function desenharValor(v, nivel){
+    if (Array.isArray(v)) {
+      var itens = v.filter(function(x){ return !vazio(x); });
+      if (itens.every(function(x){ return typeof x !== 'object'; })) return '<div class="chips">' + itens.map(function(x){ return '<span>' + ESC(curto(x)) + '</span>'; }).join('') + '</div>';
+      var cols = [];
+      itens.forEach(function(x){ if (x && typeof x === 'object') Object.keys(x).forEach(function(k){ if (!META[k] && k !== 'id' && cols.indexOf(k) < 0 && !vazio(x[k])) cols.push(k); }); });
+      if (!cols.length) return '<div class="vazio">Sem dados.</div>';
+      return '<div class="tab-wrap"><table><thead><tr><th>#</th>' + cols.map(function(k){ return '<th>' + ESC(rotulo(k)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        itens.map(function(x, i){ return '<tr><td>' + (i + 1) + '</td>' + cols.map(function(k){ return '<td>' + ESC(curto(x && x[k])) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+    }
+    // Objeto cujos valores são todos simples → tabela de 2 colunas; senão, secções.
+    var ks = Object.keys(v).filter(function(k){ return !META[k] && !vazio(v[k]); });
+    if (nivel > 3 || ks.every(function(k){ return typeof v[k] !== 'object'; }))
+      return '<div class="kv">' + ks.map(function(k){ return '<div><span>' + ESC(rotulo(k)) + '</span><strong>' + ESC(curto(v[k])) + '</strong></div>'; }).join('') + '</div>';
+    return desenharObj(v, nivel);
+  }
+
+  function descarregar(s, d, v){
+    try{
+      var blob = new Blob([JSON.stringify({ servico:s.nome, caminho:s.path, dia:d, dados:v }, null, 2)], { type:'application/json' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'arquivo_' + s.id + '_' + d + '.json';
+      document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }catch(e){ alert('Não foi possível descarregar.'); }
+  }
+
+  function iniciar(){
+    desenharServicos();
+    var q = new URLSearchParams(location.search).get('servico');
+    if (q) abrirServico(q);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+  // As permissões chegam depois do login: redesenha a lista de serviços quando a página fica visível.
+  var obs = new MutationObserver(function(){ if (document.documentElement.style.visibility !== 'hidden') { obs.disconnect(); var id = atual.srv && atual.srv.id; desenharServicos(); if (id) [].forEach.call(document.querySelectorAll('#arq-srv button'), function(b){ b.classList.toggle('on', b.getAttribute('data-id') === id); }); } });
+  obs.observe(document.documentElement, { attributes:true, attributeFilter:['style'] });
+})();
+</script>
+<script src="zelo_servicos_menu.js?v=9"></script>
+<script src="zelo_menu_flutuante.js?v=3"></script>
+<script src="zelo_theme.js"></script>
+</body>
+</html>
