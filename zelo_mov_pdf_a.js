@@ -56,13 +56,13 @@
     LINHAS.forEach(function (L) {
       var v = [], soma = 0, conta = 0;
       for (var d = 0; d < 31; d++) {
-        if (d >= n || d >= vis) { v.push(null); continue; }
-        var x = valor(L[0], m, d); v.push(x);
+        if (d >= n) { v.push(null); continue; }
+        var x = valor(L[0], m, d); if (x == null) x = 0; v.push(x);
         if (x != null) { soma += x; conta++; }
       }
       var tot;
-      if (L[0] === 'existencia') tot = vis ? getExistencia(0, m) : null;
-      else if (L[0] === 'existindo') tot = vis ? getExistindo(vis - 1, m) : null;
+      if (L[0] === 'existencia') tot = getExistencia(0, m);
+      else if (L[0] === 'existindo') tot = getExistindo(n - 1, m);
       else if (L[0] === 'camas') tot = conta ? Math.round(soma / conta * 10) / 10 : null;
       else tot = soma;
       linhas[L[0]] = { v: v, t: tot };
@@ -150,7 +150,7 @@
     var months = getPeriodMonths(), mensal = months.length === 1, R = mensal ? mes(months[0]) : null;
     var k = '';
     if (R) k = '<div class="mpa-k">' + indicadoresLista(R).map(function (x, i) { return '<div style="--c:' + CORES_K[i % CORES_K.length] + '"><b>' + x[0] + '</b><span>' + x[1] + '</span><small>' + x[2] + '</small></div>'; }).join('') + '</div>';
-    el.innerHTML = '<div class="mpa-h"><i>PBI</i>Painel Power BI<small>' + (mensal ? nomeMes(months[0]) : (typeof getPeriodLabel === 'function' ? getPeriodLabel() : '')) + '</small></div>' + k +
+    el.innerHTML = '<div class="mpa-h"><i>▮</i>Gráficos<small>' + (mensal ? nomeMes(months[0]) : (typeof getPeriodLabel === 'function' ? getPeriodLabel() : '')) + '</small></div>' + k +
       '<div class="mpa-g">' + cfgs(months).map(function (g) { return '<figure class="' + (g.largo ? 'largo' : '') + '"><figcaption>' + g.t + '</figcaption>' + window.ZeloPBI.marca(g.cfg, g.largo ? 250 : 240) + '</figure>'; }).join('') + '</div>';
   }
   var tPainel = null;
@@ -175,7 +175,7 @@
     var body = LINHAS.map(function (L) {
       var r = R.L[L[0]], rot = (L[2] === 2 ? '      ' : L[2] === 1 ? '   ' : '') + L[1];
       var tot = r.t == null ? '' : (L[0] === 'camas' ? String(r.t).replace('.', ',') : String(r.t));
-      return [rot].concat(r.v.map(function (v, d) { return d >= R.n ? '' : (v == null ? '' : (v === 0 && L[2] > 0 ? '' : String(v))); })).concat([tot]);
+      return [rot].concat(r.v.map(function (v, d) { return d >= R.n ? '' : String(v == null ? 0 : v); })).concat([tot]);
     });
     var colW = (CW - 33 - 13) / 31, cs = { 0: { cellWidth: 33, halign: 'left' } };
     for (var c = 1; c <= 31; c++) cs[c] = { cellWidth: colW, halign: 'center' };
@@ -196,7 +196,7 @@
       }
     });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(80, 80, 80);
-    var nota = 'Ficam existindo = existência anterior + admitidos - saídos. Total de «Existência anterior» = a do dia 1; total de «Ficam existindo» = a do último dia registado; total de «N.º de camas reais» = média do mês (dias-cama do dia ou, se vazio, as camas do serviço).' + (R.n < 31 ? ' Os dias ' + (R.n + 1) + (R.n < 30 ? '–31' : '') + ' não existem neste mês.' : '') + (R.vis < R.n ? ' Dias ' + (R.vis + 1) + '–' + R.n + ' ainda sem registo.' : '');
+    var nota = 'Ficam existindo = existência anterior + admitidos - saídos. Total de «Existência anterior» = a do dia 1; total de «Ficam existindo» = a do último dia do mês; total de «N.º de camas reais» = média do mês (dias-cama do dia ou, se vazio, as camas do serviço).' + (R.n < 31 ? ' Os dias ' + (R.n + 1) + (R.n < 30 ? '–31' : '') + ' não existem neste mês.' : '') + (R.nPre < R.n ? ' Dias sem registo aparecem com 0.' : '');
     doc.text(doc.splitTextToSize(nota, CW), M, y - 1.5); doc.setTextColor(0, 0, 0);
     y += 6;
     y = ZeloPDF.secao(doc, y, '2. Indicadores hospitalares do mês');
@@ -207,7 +207,7 @@
     var G = (imgs || []).filter(function (g) { return g.img; });
     if (G.length) {
       doc.addPage(); y = 26;
-      y = ZeloPDF.secao(doc, y, '3. Painel Power BI');
+      y = ZeloPDF.secao(doc, y, '3. Gráficos do mês');
       var gap = 5, meio = (CW - gap) / 2, col = 0, alt = 0, H = doc.internal.pageSize.getHeight();
       G.forEach(function (g) {
         var w = g.largo ? CW : meio, h = w * g.img.h / g.img.w;

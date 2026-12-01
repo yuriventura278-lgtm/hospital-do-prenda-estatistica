@@ -688,7 +688,7 @@
     };
     alvo.innerHTML =
       sec('Σ', 'Indicadores hospitalares', tabInd, { largo: true, nota: I.D + ' dia(s) · ' + (I.camas ? I.camas + ' camas' : 'camas por indicar') }) +
-      sec('▮', 'Painel Power BI', painelHTML(a, LP), { largo: true, nota: 'gráficos do período' }) +
+      sec('▮', 'Gráficos do período', painelHTML(a, LP), { largo: true, nota: 'entradas, saídas, diagnósticos e proveniência' }) +
       sec(1, 'Resumo por género', gen, { nota: 'Mulheres e homens' }) +
       sec('▮', 'Entradas por faixa etária e género', a.entradas.length ? graficoFaixa(a.faixaEntradas) : '<div class="vazio">Sem entradas neste período.</div>', { nota: a.entradas.length + ' entrada(s)' }) +
       sec(2, 'Diagnósticos das entradas — por frequência', tabelaDiag(a.diagEntradas), { largo: true, nota: a.entradas.length + ' entrada(s) · ' + a.nDiagEntradas + ' diagnóstico(s), incluindo os secundários' }) +
@@ -898,7 +898,7 @@
       y = pdf.tabela(y, ['Indicador', 'Valor', 'Como se calcula'], [62, 34, CW - 96], I.linhas.map(function (l) { return [l[0], l[1], l[2]]; }));
     })();
     var Gimg = (G || []).filter(function (g) { return g.img && !/^Internados há/.test(g.t); });
-    if (Gimg.length) { y = pdf.secT(y, '1.1 Painel Power BI'); y = graficosPDF(pdf, y, Gimg); }
+    if (Gimg.length) { y = pdf.secT(y, '1.1 Gráficos do período'); y = graficosPDF(pdf, y, Gimg); }
     var tabDF = function (y, linhas) {
       if (!linhas.length) return y;
       var fx = FAIXAS, cols = ['Diagnóstico', 'Nº', 'M', 'F'].concat(fx.map(function (f) { return f.replace(' anos', '').replace(' ou mais', '+'); })).concat(['Predom.']);
