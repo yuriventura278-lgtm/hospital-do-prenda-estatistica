@@ -23,7 +23,7 @@
   }
   // Gráficos SVG/HTML do sistema também em Chart.js (estilo Power BI)
   if (!window.ZeloPBI && !document.querySelector('script[src*="zelo_pbi.js"]')) {
-    var pb = document.createElement('script'); pb.src = url('zelo_pbi.js?v=2'); pb.defer = true; document.head.appendChild(pb);
+    var pb = document.createElement('script'); pb.src = url('zelo_pbi.js?v=3'); pb.defer = true; document.head.appendChild(pb);
   }
   // Histórico de registos (quem registou/editou o quê): carregado já, antes
   // das leituras da página, para saber o "antes" de cada alteração.
@@ -38,11 +38,11 @@
   }
   // Ecrã de espera por inatividade (logótipo em puzzle) em todas as páginas.
   if (!document.querySelector('script[src*="zelo_protecao_ecra.js"]')) {
-    var pe = document.createElement('script'); pe.src = url('zelo_protecao_ecra.js?v=6'); pe.defer = true;
+    var pe = document.createElement('script'); pe.src = url('zelo_protecao_ecra.js?v=7'); pe.defer = true;
     (document.head || document.documentElement).appendChild(pe);
   }
   if (!document.querySelector('script[src*="zelo_ultima_alteracao.js"]')) {
-    var ua = document.createElement('script'); ua.src = url('zelo_ultima_alteracao.js?v=5'); ua.defer = true;
+    var ua = document.createElement('script'); ua.src = url('zelo_ultima_alteracao.js?v=6'); ua.defer = true;
     (document.head || document.documentElement).appendChild(ua);
   }
   // Funcionar sem internet: o service worker (sw.js) guarda as páginas, os
@@ -486,9 +486,18 @@
     camada.appendChild(caixa);
     raiz().appendChild(camada);
     var TOTAL = opcoes.segundos || 30, s = TOTAL;
-    function mostrar() { anel.texto(s + ' s'); anel.valor(100 * s / TOTAL); }
+    // Só recarrega sozinha quando isso ajuda (ex.: um ficheiro da página falhou
+    // de facto). Se a página está apenas lenta, recarregar recomeçava tudo do
+    // zero e a página ficava a «atualizar sozinha» sem nunca abrir: continua a
+    // carregar e abre sozinha quando a ligação responder.
+    function pode() { return typeof opcoes.podeRecarregar !== 'function' || !!opcoes.podeRecarregar(); }
+    var detLento = det.textContent;
+    function mostrar() {
+      if (!pode()) { anel.texto('…'); anel.valor(100); det.textContent = 'A página está a demorar a abrir (ligação lenta). Continua a carregar e abre sozinha assim que a ligação responder — não é preciso fazer nada.'; return; }
+      det.textContent = detLento; anel.texto(s + ' s'); anel.valor(100 * s / TOTAL);
+    }
     mostrar();
-    var iv = setInterval(function () { s--; if (s <= 0) { clearInterval(iv); location.reload(); return; } mostrar(); }, 1000);
+    var iv = setInterval(function () { if (!pode()) { s = TOTAL; mostrar(); return; } s--; if (s <= 0) { clearInterval(iv); location.reload(); return; } mostrar(); }, 1000);
     b1.addEventListener('click', function () { clearInterval(iv); anel.texto('…'); location.reload(); });
     caixaLenta = { fechar: function () { clearInterval(iv); caixaLenta = null; sair(camada); }, camada: camada };
     return caixaLenta;

@@ -1916,9 +1916,18 @@
     [2500, 5000, 10000, 20000, 40000, 60000].forEach(function (ms) { setTimeout(tentarDiaEspecial, ms); });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', iniciar);
-  } else {
-    iniciar();
+  // Arranca só depois de a página estar carregada e o navegador livre (no
+  // máximo 2 s depois), para não atrasar a abertura. As funções de voz
+  // (zeloFalar…) já estão disponíveis desde o início; o painel e as saudações
+  // chegam logo a seguir. Se alguém pedir o assistente antes disso, arranca já.
+  var _iniciado = false;
+  function iniciarJa() { if (_iniciado || !document.body) return; _iniciado = true; iniciar(); }
+  var _abrirProvisorio = function () { iniciarJa(); if (window.zeloAbrirAssistente !== _abrirProvisorio) window.zeloAbrirAssistente(); };
+  window.zeloAbrirAssistente = _abrirProvisorio;
+  function arrancar() {
+    if (window.requestIdleCallback) window.requestIdleCallback(iniciarJa, { timeout: 2000 });
+    else setTimeout(iniciarJa, 300);
   }
+  if (document.readyState === 'complete') arrancar();
+  else window.addEventListener('load', arrancar);
 })();

@@ -134,7 +134,19 @@
   css.textContent = '.zelo-pbi-fonte{display:none !important}.zelo-pbi canvas{display:block}' +
     '@media print{.zelo-pbi canvas{max-width:100% !important}}';
   (document.head || document.documentElement).appendChild(css);
-  function ligar() { passar(); new MutationObserver(pedir).observe(document.body, { childList: true, subtree: true }); }
+  // Só volta a percorrer a página quando entra uma lista de barras ou um gráfico
+  // marcado, ou quando sai um gráfico (para o libertar). Antes percorria a
+  // página inteira a cada alteração — pesado nas páginas grandes ao abrir.
+  var SEL = TIPOS.map(function (t) { return t.linha; }).concat(['[data-zelo-pbi]']).join(',');
+  function relevante(regs) {
+    for (var i = 0; i < regs.length; i++) {
+      var a = regs[i].addedNodes, r = regs[i].removedNodes, j, n;
+      for (j = 0; j < a.length; j++) { n = a[j]; if (n.nodeType === 1 && (n.matches(SEL) || n.querySelector(SEL))) return true; }
+      if (graficos.length) for (j = 0; j < r.length; j++) { n = r[j]; if (n.nodeType === 1 && (n.matches('canvas,.zelo-pbi') || n.querySelector('canvas'))) return true; }
+    }
+    return false;
+  }
+  function ligar() { passar(); new MutationObserver(function (regs) { try { if (relevante(regs)) pedir(); } catch (e) { pedir(); } }).observe(document.body, { childList: true, subtree: true }); }
   if (document.body) ligar(); else document.addEventListener('DOMContentLoaded', ligar);
 
   // linha de referência (ex.: 85% de ocupação, lotação)

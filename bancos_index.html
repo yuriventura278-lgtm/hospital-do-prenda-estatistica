@@ -3,8 +3,8 @@
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
-<script src="zelo_espera.js?v=22"></script>
-<script defer src="zelo_cabecalho.js?v=4"></script>
+<script src="zelo_espera.js?v=25"></script>
+<script defer src="zelo_cabecalho.js?v=5"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1"/>
 <title>ZELO · Relatório Diário · Hospital do Prenda</title>
@@ -649,22 +649,22 @@ const CATS = [
     id:'cirurgicas', label:'Especialidades Cirúrgicas', color:'#DC2626',
     items:[
       // ocultos a pedido (sistema antigo do "banco", descomentar para restaurar):
-      // {file:'Cirurgia_Geral.html', name:'Cirurgia Geral', sub:'Registo de turno · internamento', icon:'stretcher'},
-      // {file:'Ortopedia.html', name:'Ortopedia', sub:'Registo de turno · internamento', icon:'bone'},
-      // {file:'Neurocirurgia.html', name:'Neurocirurgia', sub:'Registo de turno · internamento', icon:'brain'},
-      // {file:'Cirurgia_Maxilo_Facial.html', name:'Maxilo Facial', sub:'Registo de turno · internamento', icon:'jaw'},
+      // {file:'Cirurgia_Geral.html', name:'Cirurgia Geral', sub:'Registo de turno · internamento', icon:'stretcher'},  // apagada — dias em arquivo_registos_antigos.html
+      // {file:'Ortopedia.html', name:'Ortopedia', sub:'Registo de turno · internamento', icon:'bone'},  // apagada — dias em arquivo_registos_antigos.html
+      // {file:'Neurocirurgia.html', name:'Neurocirurgia', sub:'Registo de turno · internamento', icon:'brain'},  // apagada — dias em arquivo_registos_antigos.html
+      // {file:'Cirurgia_Maxilo_Facial.html', name:'Maxilo Facial', sub:'Registo de turno · internamento', icon:'jaw'},  // apagada — dias em arquivo_registos_antigos.html
       {file:'Oftalmologia.html', name:'Oftalmologia', sub:'Registo de turno · internamento', icon:'eye'},
       {file:'Otorrinolaringologia.html', name:'Otorrinolaringologia', sub:'Registo de turno · internamento', icon:'ear'},
-      // {file:'Bloco_Operatorio.html', name:'Bloco Operatório', sub:'Anestesia e Reanimação', icon:'scissors'},
+      // {file:'Bloco_Operatorio.html', name:'Bloco Operatório', sub:'Anestesia e Reanimação', icon:'scissors'},  // apagada — dias em arquivo_registos_antigos.html
     ]
   },
   {
     id:'internamento', label:'Internamento & Cuidados', color:'#7C3AED',
     items:[
       // ocultos a pedido (sistema antigo do "banco", descomentar para restaurar):
-      // {file:'banco_medicina_interna_v2-2-1-2-1.html', name:'Medicina Interna', sub:'Registo de turno · internamento', icon:'heartbeat'},
-      // {file:'Banco_Nefrologia_v2-1.html', name:'Nefrologia', sub:'Hemodiálise · registo de turno', icon:'droplet'},
-      // {file:'banco_uci_v1-3-1-1.html', name:'UCI', sub:'Unidade de Cuidados Intensivos', icon:'activity'},
+      // {file:'banco_medicina_interna_v2-2-1-2-1.html', name:'Medicina Interna', sub:'Registo de turno · internamento', icon:'heartbeat'},  // apagada — dias em arquivo_registos_antigos.html
+      // {file:'Banco_Nefrologia_v2-1.html', name:'Nefrologia', sub:'Hemodiálise · registo de turno', icon:'droplet'},  // apagada — dias em arquivo_registos_antigos.html
+      // {file:'banco_uci_v1-3-1-1.html', name:'UCI', sub:'Unidade de Cuidados Intensivos', icon:'activity'},  // apagada — dias em arquivo_registos_antigos.html
       {file:'banco_fisioterapia_v1-1-1.html', name:'Fisioterapia', sub:'Registo de turno', icon:'users'},
     ]
   },
@@ -672,8 +672,8 @@ const CATS = [
     id:'diagnostico', label:'Diagnóstico & Laboratório', color:'#0EA5E9',
     items:[
       // ocultos a pedido (sistema antigo do "banco", descomentar para restaurar):
-      // {file:'Laboratório_Clínico.html', name:'Laboratório Clínico', sub:'Exames laboratoriais diários', icon:'flask'},
-      // {file:'Imagiologia.html', name:'Imagiologia', sub:'Exames por modalidade', icon:'scan'},
+      // {file:'Laboratório_Clínico.html', name:'Laboratório Clínico', sub:'Exames laboratoriais diários', icon:'flask'},  // apagada — dias em arquivo_registos_antigos.html
+      // {file:'Imagiologia.html', name:'Imagiologia', sub:'Exames por modalidade', icon:'scan'},  // apagada — dias em arquivo_registos_antigos.html
       // {file:'Hemoterapia.html', name:'Hemoterapia', sub:'Registo de turno', icon:'droplet', wip:true},
     ]
   },
@@ -681,8 +681,14 @@ const CATS = [
     id:'ambulatorio', label:'Ambulatório & Saúde Mental', color:'#059669',
     items:[
       // ocultos a pedido (sistema antigo do "banco", descomentar para restaurar):
-      // {file:'Consulta_Externa-2.html', name:'Consulta Externa', sub:'Registo diário de consultas', icon:'door'},
-      // {file:'psicologia_clinica_hp-1-3-1.html', name:'Psicologia Clínica', sub:'Registo de pacientes', icon:'head'},
+      // {file:'Consulta_Externa-2.html', name:'Consulta Externa', sub:'Registo diário de consultas', icon:'door'},  // apagada — dias em arquivo_registos_antigos.html
+      // {file:'psicologia_clinica_hp-1-3-1.html', name:'Psicologia Clínica', sub:'Registo de pacientes', icon:'head'},  // apagada — dias em arquivo_registos_antigos.html
+    ]
+  },
+  {
+    id:'arquivo', label:'Arquivo', color:'#0B5CAD',
+    items:[
+      {file:'arquivo_registos_antigos.html', name:'Arquivo dos registos antigos', sub:'Dias gravados nas páginas antigas · só consulta', icon:'clipboard'},
     ]
   },
   {
@@ -778,7 +784,7 @@ render();
 <script src="zelo_servicos_menu.js?v=9"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
 <script src="zelo_theme.js"></script>
-<script src="zelo_assistente.js?v=16"></script>
+<script src="zelo_assistente.js?v=17"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

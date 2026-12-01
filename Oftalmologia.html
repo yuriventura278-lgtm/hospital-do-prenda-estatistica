@@ -3,8 +3,8 @@
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
-<script src="zelo_espera.js?v=22"></script>
-<script defer src="zelo_cabecalho.js?v=4"></script>
+<script src="zelo_espera.js?v=25"></script>
+<script defer src="zelo_cabecalho.js?v=5"></script>
 <script src="zelo_pdf.js"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
 <script>window.ZELO_MODULE='servicos';</script>
@@ -12,7 +12,7 @@
 <script type="module" src="zelo_pagegate.js"></script>
 <script src="zelo_pagegate_watchdog.js"></script>
 <script src="zelo_indexeddb.js"></script>
-<script src="zelo_sync.js?v=5"></script>
+<script src="zelo_sync.js?v=6"></script>
 <script src="zelo_sync_banco.js?v=1"></script>
 <script src="zelo_auto_backup.js"></script>
 <script>zeloRequestPersistentStorage();</script>
@@ -316,8 +316,8 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
   var msg=document.getElementById('splash-msg');
   var showMsg=true;
   try{ showMsg=!localStorage.getItem('hp_welcome_seen_'+new Date().toISOString().slice(0,10)); }catch(e){}
-  if(showMsg){ if(msg)msg.style.display='block'; }
-  else{ closeSplash(); }
+  /* Boas-vindas «Começar» retirada: a página abre logo, sem clique. */
+  var s0=document.getElementById('splash'); if(s0&&s0.parentNode)s0.parentNode.removeChild(s0);
 })();
 function closeSplash(){
   try{ localStorage.setItem('hp_welcome_seen_'+new Date().toISOString().slice(0,10),'1'); }catch(e){}
@@ -3482,7 +3482,7 @@ if (typeof ZeloAutoBackup !== 'undefined') ZeloAutoBackup.iniciar('oftalmologia'
 <script src="zelo_servicos_menu.js?v=9"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
 <script src="zelo_theme.js"></script>
-<script src="zelo_assistente.js?v=16"></script>
+<script src="zelo_assistente.js?v=17"></script>
 <script src="zelo_save_feedback.js"></script>
 <script>
   if ('serviceWorker' in navigator) {

@@ -16,7 +16,7 @@
   var PAGINAS = /^([a-z_]+_movimento|banco_urgencia|controlo_pacientes_[a-z_]+|reprografia|psicologia_atendimento|bloco_operatorio_ficha_operatoria|secretaria_geral|controlo_faltas_gepedema)\.html$/;
   // Páginas que já têm a sua própria etiqueta (por dia): quando ela fica
   // vazia (dia sem autor guardado), mostra a última alteração da página.
-  var REUTILIZAR = /^(imagiologia_radiologia_geral|laboratorio_geral|hemoterapia|consulta_externa_geral|farmacia_central)\.html$/;
+  var REUTILIZAR = /^(imagiologia_radiologia_geral|laboratorio_geral|hemoterapia|consulta_externa_geral|farmacia_central|Oftalmologia|Otorrinolaringologia|banco_fisioterapia_v1-1-1|registo_vih_hemoterapia|registo_vih_laboratorio|bloco_operatorio_registo_diario)\.html$/;
   var reutilizar = REUTILIZAR.test(ficheiro);
   // Procedimentos de Enfermagem (cada serviço): a etiqueta passa a mostrar só
   // quem alterou por último ESTA página (este serviço) — antes mostrava o
@@ -48,8 +48,30 @@
     var p = String(n || '').trim().split(/\s+/);
     return p.length > 1 ? p[0] + ' ' + p[p.length - 1] : (p[0] || '');
   }
+  // «Última alteração» = a pessoa ALTEROU dados e gravou. Não conta: mudar de
+  // dia/mês, pesquisar, filtrar, abrir relatórios, «Editar», nem «Guardar»
+  // sem ter mudado nada. Só eventos reais da pessoa (isTrusted) contam.
+  var edicaoTs = 0, ultimoRegisto = 0;
+  var NAV_CAMPO = /^(regdate|data|data-fim|datafim|bu-data|dnh-data|data-registo|rs-data|rm-mes|hist-mes|dash-mes)$|(^|[-_])(pesq|pesquisa|busca|search|filtro|filter|r-ref|r-tipo|ref|periodo|month|mes|ano|year|spec|semana)([-_]|$)/i;
+  var NAV_BOTAO = /guardar|gravar|salvar|anterior|seguinte|pr[oó]xim|hoje|ontem|\bver\b|abrir|pdf|imprim|relat|hist[oó]rico|tema|in[ií]cio|menu|fechar|cancelar|voltar|pesquis|filtr|export|excel|whatsapp|e-?mail|visualiz|descarreg|backup|sair|mostrar|esconder|atualiz|sincron|editar|copiar|ajuda|corrigir|‹|›|←|→|«|»/i;
+  var FORA = '.zc-cab,header,nav,#zas-panel,#zas-btn,#zmf-panel,#zmf-btn,[data-vista],[data-per],.bu-lado,.dnh-nav,#last-saved-status';
+  function campoDeDados(c) {
+    if (!c || !/^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName)) return false;
+    if (/^(date|month|week|search|button|submit)$/i.test(c.type || '')) return false;
+    if (NAV_CAMPO.test(c.id || '') || NAV_CAMPO.test(c.name || '')) return false;
+    return !(c.closest && c.closest(FORA));
+  }
+  function aoEditar(e) { if (e.isTrusted && campoDeDados(e.target)) edicaoTs = Date.now(); }
+  document.addEventListener('input', aoEditar, true);
+  document.addEventListener('change', aoEditar, true);
+  document.addEventListener('click', function (e) {
+    if (!e.isTrusted || !e.target.closest) return;
+    var b = e.target.closest('button,[role=button]'); if (!b || b.closest(FORA)) return;
+    var txt = (b.textContent || '') + ' ' + (b.title || '') + ' ' + (b.getAttribute('aria-label') || '');
+    if (!NAV_BOTAO.test(txt)) edicaoTs = Date.now();   // +/−, eliminar, dar saída, adicionar…
+  }, true);
   function gesto() {
-    return !window.ZeloEspera || !window.ZeloEspera.gestoRecente || window.ZeloEspera.gestoRecente(proc ? 120000 : 15000);
+    return edicaoTs > ultimoRegisto && Date.now() - edicaoTs < 30 * 60000;
   }
 
   var el, nomeEl, horaEl, atual = null;
@@ -59,15 +81,14 @@
     if (d.toDateString() === h.toDateString()) return hh;
     return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + hh;
   }
-  function mostrar(info) {
+  function mostrar(info, forcar) {
     if (!info || !info.ts || !el) return;
     // Procedimentos: só vale o registo novo (v2), feito por uma alteração
     // real NESTA página; registos antigos podiam trazer o autor doutra.
     if (proc && info.v !== 2) return;
-    if (atual && atual.ts >= info.ts && el.dataset.zeloUlt === '1') return;
-    atual = info;
-    // Etiqueta da própria página já preenchida por ela: não mexe.
-    if (reutilizar && !proc && el.style.display !== 'none' && el.dataset.zeloUlt !== '1') return;
+    if (!forcar && atual && atual.ts >= info.ts && el.dataset.zeloUlt === '1') return;
+    if (!atual || info.ts >= atual.ts) atual = info;
+    info = atual;
     el.dataset.zeloUlt = '1';
     nomeEl.textContent = info.nome || '—';
     var dataEl = document.getElementById('last-saved-date');
@@ -103,10 +124,17 @@
     if (existente && reutilizar) {
       el = existente; nomeEl = document.getElementById('last-saved-name'); horaEl = document.getElementById('last-saved-time');
       if (!nomeEl || !horaEl) { el = null; return false; }
-      // A página volta a mostrar a sua própria informação: deixa de ser nossa.
+      // A etiqueta mostra a última alteração feita NESTA página — já não muda
+      // para o autor de cada dia quando se navega entre dias.
+      if (el.dataset.zeloUlt !== '1') el.style.display = 'none';
+      try { window._mostrarHoraGuardado = function () { if (atual) mostrar(atual, true); else el.style.display = 'none'; }; } catch (e) {}
+      // Páginas cuja função própria não se pode substituir (ex.: Consulta Externa): repõe a informação certa.
       if (window.MutationObserver) new MutationObserver(function () {
-        if (el.style.display === 'none' && atual) { el.dataset.zeloUlt = ''; var a = atual; atual = null; setTimeout(function () { mostrar(a); }, 50); }
-      }).observe(el, { attributes: true, attributeFilter: ['style'] });
+        var n = document.getElementById('last-saved-name'), h = document.getElementById('last-saved-time');
+        if (n && n !== nomeEl) nomeEl = n; if (h && h !== horaEl) horaEl = h;
+        if (atual) { if (el.style.display === 'none' || nomeEl.textContent !== (atual.nome || '—') || el.dataset.zeloUlt !== '1') mostrar(atual, true); }
+        else if (el.style.display !== 'none') el.style.display = 'none';
+      }).observe(el, { attributes: true, attributeFilter: ['style'], childList: true, subtree: true, characterData: true });
       try { mostrar(JSON.parse(localStorage.getItem(LS) || 'null')); } catch (e) {}
       return true;
     }
@@ -138,6 +166,7 @@
   var tRegisto = null, escrever = null;
   function registar() {
     if (!gesto()) return;
+    ultimoRegisto = Date.now();
     var info = { nome: doisNomes(sessionStorage.getItem('zeloNome') || '') || 'Utilizador', ts: Date.now() };
     if (proc) { info.v = 2; try { if (typeof currentLoadedDate !== 'undefined' && currentLoadedDate) info.dia = currentLoadedDate; } catch (e) {} }
     mostrar(info);

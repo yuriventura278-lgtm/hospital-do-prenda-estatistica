@@ -73,12 +73,15 @@
   function item() { var t = pagina(); return t === 'cp' ? itemCP() : t === 'mov' ? itemMov() : ''; }
 
   // ── Estado do fecho (cache curta) ──
-  var cache = {};
+  var cache = {}, emCurso = {};
   function lerFecho(it, m, forcar) {
     var k = it + '/' + m;
     if (!forcar && cache[k] && Date.now() - cache[k].ts < 5 * 60000) return Promise.resolve(cache[k].v);
     if (!pronto()) return Promise.resolve(cache[k] ? cache[k].v : null);
-    return window.__fbGet(BASE + 'fecho_mes/' + k).then(function (v) { cache[k] = { ts: Date.now(), v: v || null }; return v || null; }, function () { return cache[k] ? cache[k].v : null; });
+    if (emCurso[k]) return emCurso[k]; // o mesmo pedido já vai a caminho: reaproveita a resposta
+    emCurso[k] = window.__fbGet(BASE + 'fecho_mes/' + k).then(function (v) { cache[k] = { ts: Date.now(), v: v || null }; return v || null; }, function () { return cache[k] ? cache[k].v : null; });
+    emCurso[k].then(function () { delete emCurso[k]; });
+    return emCurso[k];
   }
   // Fechado = há cópia entregue, ou o prazo já passou (mesmo que ainda ninguém tenha aberto o ZELO para fechar).
   function fechadoSync(it, m) { var c = cache[it + '/' + m]; return !!(c && c.v) || agoraLocal() > prazo(m); }

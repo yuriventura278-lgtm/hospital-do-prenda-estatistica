@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Página não encontrada · ZELO</title>
+<link rel="icon" type="image/png" href="icons/logo.png"/>
+<script>
+// Páginas antigas dos bancos que foram apagadas: os dias gravados estão no Arquivo.
+(function(){
+  var MAPA = {
+    'cirurgia_geral.html':'cirurgia_geral', 'cirurgia_maxilo_facial.html':'maxilo_facial', 'neurocirurgia.html':'neurocirurgia',
+    'ortopedia.html':'ortopedia', 'banco_medicina_interna_v2-2-1-2-1.html':'medicina_interna', 'banco_nefrologia_v2-1.html':'nefrologia',
+    'banco_uci_v1-3-1-1.html':'uci_cuidados_intermedios', 'bloco_operatorio.html':'bloco_operatorio', 'consulta_externa-2.html':'consulta_externa',
+    'imagiologia.html':'imagiologia', 'laboratório_clínico.html':'laboratorio_clinico', 'psicologia_clinica_hp-1-3-1.html':'psicologia_clinica'
+  };
+  var f = '';
+  try{ f = decodeURIComponent(location.pathname.split('/').pop() || '').toLowerCase(); }catch(e){}
+  if (MAPA[f]) {
+    var base = location.pathname.replace(/[^/]*$/, '');
+    location.replace(base + 'arquivo_registos_antigos.html?servico=' + MAPA[f]);
+  }
+})();
+</script>
+<style>
+:root{--bg:#F5F6F8;--surface:#fff;--text:#16232E;--muted:#55636F;--azul:#0B5CAD}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1720;--surface:#16212C;--text:#E6EDF3;--muted:#9AAAB8;--azul:#6EA1FF}}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;padding:16px;box-sizing:border-box}
+.c{background:var(--surface);border-radius:12px;padding:28px 24px;max-width:420px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.08)}
+h1{font-size:18px;margin:12px 0 6px}
+p{color:var(--muted);font-size:14px;margin:0 0 18px}
+a{display:inline-block;background:var(--azul);color:#fff;text-decoration:none;font-weight:600;padding:9px 16px;border-radius:8px;margin:4px}
+a.sec{background:transparent;color:var(--azul);border:1px solid var(--azul)}
+img{width:48px;height:48px;border-radius:10px}
+</style>
+</head>
+<body>
+<div class="c">
+  <img src="icons/logo.png" alt="ZELO">
+  <h1>Página não encontrada</h1>
+  <p>Esta página não existe ou foi retirada. Os dias gravados nas páginas antigas dos bancos estão no Arquivo.</p>
+  <a href="index.html">Início</a><a class="sec" href="arquivo_registos_antigos.html">Arquivo dos registos antigos</a>
+</div>
+</body>
+</html>
