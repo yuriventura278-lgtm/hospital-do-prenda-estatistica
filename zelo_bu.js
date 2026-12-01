@@ -278,14 +278,28 @@
         '<input type="number" min="1" inputmode="numeric" class="bu-qt2" placeholder="N.º de casos" data-addn="' + chave + '"><button type="button" class="bu-btn" data-add="' + chave + '">+ Adicionar</button></div>' +
         '<p class="bu-nota">Escolha o diagnóstico, o género, a faixa etária e o n.º de casos, e carregue em Enter. Se o diagnóstico já estiver na lista, os casos somam-se. Também pode corrigir os números diretamente na tabela.' + (l.length >= max ? ' (O modelo pede os ' + max + ' principais.)' : '') + '</p>' : '');
   }
+  function semAcento(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function selecionadosHTML(eq) {
+    var m = medicos(), ids = Object.keys(eq || {}).filter(function (k) { return eq[k] && m[k]; });
+    if (!ids.length) return '<span class="bu-eq-semnada">Nenhum médico escolhido para este dia.</span>';
+    return ids.map(function (id) { return '<span class="bu-eq-esc"><b>' + esc(m[id].nome) + '</b> · ' + esc(m[id].esp || 'Outra') + '<button type="button" data-eqrem="' + id + '" title="Retirar do dia" aria-label="Retirar ' + esc(m[id].nome) + '">×</button></span>'; }).join('');
+  }
   function desenharRegisto() {
     var r = cur, h = '';
     // Equipa de banco do dia
     var meds = listaMedicos(true), eq = r.equipa || {};
     var porEsp = {}; meds.forEach(function (m) { (porEsp[m.esp || 'Outra'] = porEsp[m.esp || 'Outra'] || []).push(m); });
-    h += cartao(svg(IC.equipa), 'equipa', 'Equipa de banco do dia', meds.length ? Object.keys(porEsp).map(function (e) {
-      return '<div class="bu-eq-grupo"><b>' + esc(e) + '</b><div>' + porEsp[e].map(function (m) { return '<label class="bu-chip' + (eq[m.id] ? ' on' : '') + '"><input type="checkbox" data-eq="' + m.id + '"' + (eq[m.id] ? ' checked' : '') + '>' + esc(m.nome) + '</label>'; }).join('') + '</div></div>';
-    }).join('') + '<p class="bu-nota">' + Object.keys(eq).filter(function (k) { return eq[k]; }).length + ' médico(s) de banco neste dia.</p>' : '<p class="bu-vazio">Ainda não há médicos cadastrados. <button type="button" class="bu-btn sec" data-vai="medicos">Cadastrar médicos</button></p>', 'marque quem fez o banco neste dia');
+    // Campo de pesquisa + lista de todos os médicos cadastrados (com a especialidade).
+    var ordem = meds.slice().sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'pt'); });
+    h += cartao(svg(IC.equipa), 'equipa', 'Equipa de banco do dia', meds.length ?
+      '<div class="bu-eq-sel" id="bu-eq-sel">' + selecionadosHTML(eq) + '</div>' +
+      '<label class="bu-eq-busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
+        '<input type="search" id="bu-eq-q" autocomplete="off" placeholder="Pesquisar médico — nome ou especialidade" aria-label="Pesquisar médico de banco"></label>' +
+      '<div class="bu-eq-lista" id="bu-eq-lista">' + ordem.map(function (m) {
+        return '<label class="bu-medlin' + (eq[m.id] ? ' on' : '') + '" data-busca="' + esc(semAcento(m.nome + ' ' + (m.esp || ''))) + '"><input type="checkbox" data-eq="' + m.id + '"' + (eq[m.id] ? ' checked' : '') + '><i></i><b>' + esc(m.nome) + '</b><span>' + esc(m.esp || 'Outra') + '</span></label>';
+      }).join('') + '<p class="bu-vazio" id="bu-eq-nada" hidden>Nenhum médico encontrado.</p></div>' +
+      '<p class="bu-nota">' + Object.keys(eq).filter(function (k) { return eq[k]; }).length + ' médico(s) de banco neste dia.</p>'
+      : '<p class="bu-vazio">Ainda não há médicos cadastrados. <button type="button" class="bu-btn sec" data-vai="medicos">Cadastrar médicos</button></p>', 'pesquise e marque quem fez o banco neste dia');
     // 1 Triagem
     var t1 = '<div class="bu-wrap"><table class="bu-tab bu-grade"><thead><tr><th></th>' + ESP_TRI.map(function (e) { return '<th>' + e[1] + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody>' +
       CORES.map(function (c) { return '<tr class="bu-lcor" style="--c:' + c[2] + '"><th class="bu-cor"><i></i>' + c[1] + '</th>' + ESP_TRI.map(function (e) { return '<td>' + inp('triagem.' + c[0] + '.' + e[0], r.triagem[c[0]][e[0]]) + '</td>'; }).join('') + '<td class="t">' + tot('tri-c-' + c[0], totTriCor(r, c[0])) + '</td></tr>'; }).join('') +
@@ -399,6 +413,12 @@
     var raiz = $('bu-form');
     raiz.addEventListener('input', function (e) {
       var el = e.target;
+      if (el.id === 'bu-eq-q') {   // pesquisa de médicos: só filtra a lista (não altera o registo)
+        var q = semAcento(el.value).trim(), n = 0;
+        Array.prototype.forEach.call(raiz.querySelectorAll('#bu-eq-lista .bu-medlin'), function (l) { var ok = !q || q.split(/\s+/).every(function (p) { return l.dataset.busca.indexOf(p) >= 0; }); l.hidden = !ok; if (ok) n++; });
+        var nd = raiz.querySelector('#bu-eq-nada'); if (nd) nd.hidden = n > 0;
+        return;
+      }
       if (el.dataset.p) {
         var p = el.dataset.p, v = el.value === '' ? null : num(el.value);
         if (/^(transfRec|transfEf|transfEsp|diag|diagObitos)\./.test(p)) {
@@ -417,9 +437,11 @@
       var el = e.target;
       if (el.dataset.socasos) { filtrar(el.dataset.socasos); return; }
       if (el.dataset.addsx || el.dataset.addfx) { var cc = el.dataset.addsx || el.dataset.addfx, sl = sel(cc); selDiag[cc] = { sx: el.dataset.addsx ? el.value : sl.sx, fx: el.dataset.addfx ? el.value : sl.fx }; return; }
-      if (el.dataset.eq) { cur.equipa = cur.equipa || {}; cur.equipa[el.dataset.eq] = el.checked ? true : null; el.closest('.bu-chip').classList.toggle('on', el.checked); var nt = raiz.querySelector('#sec-equipa .bu-nota'); if (nt) nt.textContent = Object.keys(cur.equipa).filter(function (k) { return cur.equipa[k]; }).length + ' médico(s) de banco neste dia.'; progresso(); mudou(); }
+      if (el.dataset.eq) { cur.equipa = cur.equipa || {}; cur.equipa[el.dataset.eq] = el.checked ? true : null; var ch = el.closest('.bu-chip,.bu-medlin'); if (ch) ch.classList.toggle('on', el.checked); var se = raiz.querySelector('#bu-eq-sel'); if (se) se.innerHTML = selecionadosHTML(cur.equipa); var nt = raiz.querySelector('#sec-equipa .bu-nota'); if (nt) nt.textContent = Object.keys(cur.equipa).filter(function (k) { return cur.equipa[k]; }).length + ' médico(s) de banco neste dia.'; progresso(); mudou(); }
     });
     raiz.addEventListener('click', function (e) {
+      var rm = e.target.closest('[data-eqrem]');
+      if (rm) { var cx = raiz.querySelector('input[data-eq="' + rm.dataset.eqrem + '"]'); if (cx) { cx.checked = false; cx.dispatchEvent(new Event('change', { bubbles: true })); } return; }
       var ps = e.target.closest('[data-passo]'); if (ps) { var ip = raiz.querySelector('input[data-p="' + ps.dataset.passo + '"]'); if (ip) { ip.value = Math.max(0, num(ip.value) + (+ps.dataset.d)) || ''; if (ip.value === '0') ip.value = ''; ip.dispatchEvent(new Event('input', { bubbles: true })); } return; }
       var db = e.target.closest('[data-dobrar]'); if (db) { var id = db.dataset.dobrar, sc = $('sec-' + id); dobradas[id] = !dobradas[id]; if (sc) sc.classList.toggle('dobrada', !!dobradas[id]); db.title = dobradas[id] ? 'Abrir' : 'Recolher'; db.setAttribute('aria-expanded', dobradas[id] ? 'false' : 'true'); return; }
       var sh = e.target.closest('.bu-sh'); if (sh && !e.target.closest('button,input,a')) { var b2 = sh.querySelector('[data-dobrar]'); if (b2 && dobradas[b2.dataset.dobrar]) b2.click(); return; }
