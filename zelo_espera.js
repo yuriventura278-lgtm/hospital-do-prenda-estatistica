@@ -23,7 +23,7 @@
   }
   // Gráficos SVG/HTML do sistema também em Chart.js (estilo Power BI)
   if (!window.ZeloPBI && !document.querySelector('script[src*="zelo_pbi.js"]')) {
-    var pb = document.createElement('script'); pb.src = url('zelo_pbi.js?v=3'); pb.defer = true; document.head.appendChild(pb);
+    var pb = document.createElement('script'); pb.src = url('zelo_pbi.js?v=4'); pb.defer = true; document.head.appendChild(pb);
   }
   // Histórico de registos (quem registou/editou o quê): carregado já, antes
   // das leituras da página, para saber o "antes" de cada alteração.

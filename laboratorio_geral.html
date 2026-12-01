@@ -13,8 +13,8 @@ function num(e){return e&&e.tagName==='INPUT'&&e.type==='number';}
 document.addEventListener('wheel',function(e){var t=e.target;if(num(t)&&document.activeElement===t)t.blur();},{passive:true});
 document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&!e.defaultPrevented)e.preventDefault();});})();</script>
 
-<script src="zelo_espera.js?v=25"></script>
-<script src="zelo_pbi.js?v=3"></script>
+<script src="zelo_espera.js?v=26"></script>
+<script src="zelo_pbi.js?v=4"></script>
 <script defer src="zelo_cabecalho.js?v=5"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
@@ -24,6 +24,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
 <script src="zelo_indexeddb.js"></script>
 <script src="zelo_sync.js?v=6"></script>
 <script src="zelo_pdf.js?v=2"></script>
+<script src="zelo_lab_origem.js?v=1" defer></script>
 <script src="zelo_auto_backup.js"></script>
 <script src="zelo_merge.js"></script>
 <!-- Sincronização entre dispositivos (Firebase Realtime Database) -->
@@ -265,6 +266,8 @@ html[data-zelo-theme="dark"] .card.tech-destaque{background:#111A2E;}
 .mrd-cab{padding:12px 16px;border-bottom:1px solid var(--border);font-family:var(--font-head);font-weight:800;font-size:.9rem;color:var(--text);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;}
 .mrd-cab small{font-family:var(--font-body);font-weight:600;font-size:.72rem;color:var(--muted);}
 .mrd{width:100%;border-collapse:collapse;font-size:.84rem;}
+.app-shell>.main-content{min-width:0;}
+#mrpt-dias{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
 .mrd th{font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:center;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap;}
 .mrd th:first-child,.mrd td:first-child{text-align:left;}
 .mrd td{padding:7px 10px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap;}
@@ -2999,6 +3002,13 @@ function buildMonthlyForm() {
   }
 
   cont.innerHTML = html;
+  labOrigemMensal();
+}
+// Cada exame por origem (Urgência / Internamento) no mapa mensal — atualiza ao editar.
+let _labOrigemT = null;
+function labOrigemMensal(){
+  clearTimeout(_labOrigemT);
+  _labOrigemT = setTimeout(()=>{ try{ if(window.ZeloLabOrigem){ const m=document.getElementById('mrpt-month')?.value||''; ZeloLabOrigem.mostrar(document.getElementById('mrpt-content'), mrptData, m ? fmtMonth(m) : ''); } }catch(e){ console.warn(e); } }, 250);
 }
 
 function mrptPosUpdate(name, col, val) {
@@ -3042,6 +3052,7 @@ function mrptRecalc() {
   setTxt('mrg-bu', gBu);
   setTxt('mrg-int', gInt);
   setTxt('mrg-tot', gBu+gInt);
+  labOrigemMensal();
 }
 
 // ─── GUARDAR / CARREGAR RELATÓRIO MENSAL (persistência por mês) ───
@@ -3168,7 +3179,8 @@ async function autoFillMonthly() {
 }
 
 // ─── EXPORT MONTHLY PDF ───
-function exportMonthlyPDF() {
+function exportMonthlyPDF(_pronto) {
+  if(!_pronto && window.ZeloLabOrigem){ ZeloLabOrigem.prepararPDF(mrptData, ()=>exportMonthlyPDF(true)); return; }
   const m = document.getElementById('mrpt-month').value;
   if(!m){ showToast('warning', 'Seleccione primeiro o mês do relatório'); return; }
   if(!window.jspdf?.jsPDF){ showToast('warning', 'O gerador de PDF não está pronto — reinicie a aplicação e tente novamente'); return; }
@@ -3310,6 +3322,9 @@ function exportMonthlyPDF() {
 
     cy = doc.lastAutoTable.finalY + 12;
   }
+
+  // ── Cada exame por origem: Banco de Urgência e Internamento ──
+  try{ if(window.ZeloLabOrigem) cy = ZeloLabOrigem.pdf(doc, cy, mrptData); }catch(e){ console.warn(e); }
 
   // ── Registo dia a dia (todos os dias do mês) ──
   {
@@ -3555,6 +3570,7 @@ function loadPeriodReport(type){
     const cont = document.getElementById(contentId);
     cont.innerHTML = incompleteBanner(restam) + cont.innerHTML;
   }
+  try{ if(window.ZeloLabOrigem && daysWithData>0) ZeloLabOrigem.mostrar(document.getElementById(contentId), agg, periodLabel(type)); }catch(e){ console.warn(e); }
   const nota = (restam !== null && restam >= 0)
     ? (' · Atenção: período em curso, ' + (restam===0 ? 'termina hoje' : 'faltam '+restam+' dia'+(restam>1?'s':'')) + ' — dados incompletos')
     : '';
@@ -3607,7 +3623,12 @@ function zeloNarrarRelatorioMensal(){
   window.zeloFalar(partes.join(' '));
 }
 
-function exportPeriodPDF(type){
+function exportPeriodPDF(type, _pronto){
+  if(!_pronto && window.ZeloLabOrigem){
+    let a0 = null;
+    try{ a0 = type==='semanal' ? (weekRangeInMonth() ? aggregateDaysExplicit(daysForWeek()).agg : null) : aggregateMonths(monthsForPeriod(type)).agg; }catch(e){}
+    if(a0){ ZeloLabOrigem.prepararPDF(a0, ()=>exportPeriodPDF(type, true)); return; }
+  }
   if(!window.jspdf?.jsPDF){ showToast('warning', 'O gerador de PDF não está pronto — reinicie a aplicação e tente novamente'); return; }
   const { jsPDF } = window.jspdf;
   let agg;
@@ -3670,6 +3691,7 @@ function exportPeriodPDF(type){
   });
 
   cy = doc.lastAutoTable.finalY;
+  try{ if(window.ZeloLabOrigem) cy = ZeloLabOrigem.pdf(doc, cy, agg); }catch(e){ console.warn(e); }
 
   cy = pdfDrawSignature(doc, cy);
   pdfDrawFooter(doc, _documentoExportadoPorTxtAtual());

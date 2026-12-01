@@ -158,5 +158,34 @@
       c.stroke(); if (rotulo) { c.setLineDash([]); c.fillStyle = cor || '#E66C37'; c.font = "600 10.5px 'Segoe UI', Inter, sans-serif"; c.textAlign = 'right'; c.fillText(rotulo, (eixo || 'y') === 'y' ? a.right : p - 4, (eixo || 'y') === 'y' ? p - 4 : a.top + 10); }
       c.restore(); } };
   }
-  window.ZeloPBI = { linhaRef: linhaRef, marca: marca, montar: montarMarcados, comChart: comChart, converter: passar };
+  // Desenha gráficos fora do ecrã e devolve imagens JPEG leves (para os PDF).
+  // cfgs: lista de configurações Chart.js; w/h em px. Nunca falha: se o
+  // Chart.js não carregar, devolve null para cada gráfico.
+  function imagens(cfgs, w, h) {
+    return new Promise(function (ok) {
+      var feito = false, t = setTimeout(function () { if (!feito) { feito = true; ok(cfgs.map(function () { return null; })); } }, 8000);
+      comChart(function () {
+        if (feito) return;
+        var caixa = document.createElement('div');
+        caixa.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + (w || 900) + 'px;pointer-events:none';
+        document.body.appendChild(caixa);
+        var out = cfgs.map(function (cfg) {
+          if (!cfg) return null;
+          try {
+            var cv = document.createElement('canvas'); cv.width = (cfg.__w || w || 900); cv.height = (cfg.__h || h || 380);
+            cv.style.width = cv.width + 'px'; cv.style.height = cv.height + 'px'; caixa.appendChild(cv);
+            cfg.options = cfg.options || {}; cfg.options.animation = false; cfg.options.responsive = false; cfg.options.devicePixelRatio = 1.5;
+            cfg.plugins = (cfg.plugins || []).concat([{ id: 'zeloFundoBranco', beforeDraw: function (ch) { var c = ch.ctx; c.save(); c.globalCompositeOperation = 'destination-over'; c.fillStyle = '#fff'; c.fillRect(0, 0, ch.width, ch.height); c.restore(); } }]);
+            var ch = new window.Chart(cv, cfg); var url = ch.toBase64Image('image/jpeg', 0.88); ch.destroy();
+            return { url: url, w: cv.width, h: cv.height };
+          } catch (e) { console.warn('ZELO: imagem do gráfico', e); return null; }
+        });
+        try { document.body.removeChild(caixa); } catch (e) {}
+        feito = true; clearTimeout(t); ok(out);
+      });
+    });
+  }
+  // Paleta viva do Power BI (para gráficos coloridos).
+  var CORES = ['#118DFF', '#E66C37', '#1AAB40', '#E044A7', '#744EC2', '#D9B300', '#12239E', '#D64550', '#197278', '#6B007B', '#0FA3B1', '#F28C28'];
+  window.ZeloPBI = { linhaRef: linhaRef, marca: marca, montar: montarMarcados, comChart: comChart, converter: passar, imagens: imagens, CORES: CORES };
 })();
