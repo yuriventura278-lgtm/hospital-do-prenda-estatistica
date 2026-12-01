@@ -680,6 +680,17 @@
     var T = vazio(per.inicio);
     function somaEm(alvo, fonte) { Object.keys(fonte).forEach(function (k) { var v = fonte[k]; if (v && typeof v === 'object') { if ('nome' in v) { var eD = alvo === T.diag || alvo === T.diagObitos, kk = eD ? chaveNome(nomeDiag(v.nome)) : k; alvo[kk] = alvo[kk] || { nome: eD ? nomeDiag(v.nome) : v.nome, n: 0, g: {}, cid: '', sem: 0 }; var a = alvo[kk]; a.n += totD(v); if (v.cid && !a.cid) a.cid = v.cid; if (!a.cid) a.cid = cidDe(a.nome); if (temG(v.g)) GCOL.forEach(function (c) { a.g[c] = num(a.g[c]) + num(v.g[c]); }); else a.sem += num(v.n); } else { alvo[k] = alvo[k] || {}; somaEm(alvo[k], v); } } else if (k !== 'data' && typeof v !== 'string') alvo[k] = num(alvo[k]) + num(v); }); }
     regs.forEach(function (r) { ['triagem', 'intern', 'idade', 'mov', 'sinis', 'transfRec', 'transfEf', 'transfEsp', 'diag', 'diagObitos'].forEach(function (s) { somaEm(T[s], r[s]); }); T.pequenaCirurgia = num(T.pequenaCirurgia) + num(r.pequenaCirurgia); });
+    // Mesmo código CID com nomes diferentes → uma só linha (fica o nome com mais casos).
+    ['diag', 'diagObitos'].forEach(function (s) {
+      var porCid = {};
+      Object.keys(T[s]).forEach(function (k) { var x = T[s][k]; if (!x || !x.cid) return; var c = String(x.cid).toUpperCase(); (porCid[c] = porCid[c] || []).push(k); });
+      Object.keys(porCid).forEach(function (c) {
+        var ks = porCid[c]; if (ks.length < 2) return;
+        ks.sort(function (a, b) { return T[s][b].n - T[s][a].n; });
+        var alvo = T[s][ks[0]];
+        ks.slice(1).forEach(function (k) { var x = T[s][k]; alvo.n += x.n; alvo.sem = num(alvo.sem) + num(x.sem); GCOL.forEach(function (g) { if (x.g && x.g[g] != null) alvo.g[g] = num(alvo.g[g]) + num(x.g[g]); }); delete T[s][k]; });
+      });
+    });
     var fimEf = per.fim < hojeISO() ? per.fim : hojeISO(), emFalta = [];
     for (var dx = per.inicio; dx <= fimEf; dx = addDias(dx, 1)) if (dias.indexOf(dx) < 0) emFalta.push(dx);
     var cont = bancosPorMedico(per.inicio, per.fim), meds = medicos();
