@@ -14,11 +14,11 @@
 // • Nunca guarda pedidos de autenticação nem da base de dados do Firebase —
 //   os dados vivem no aparelho (localStorage/IndexedDB) e a fila de
 //   sincronização (zelo_sync.js) envia-os quando a rede voltar.
-const VERSAO = 'v103';
+const VERSAO = 'v104';
 // Nome fixo a partir de agora: com os scripts versionados (?v=…) e as páginas
 // revalidadas em fundo, não é preciso apagar a cache inteira a cada versão
 // (isso obrigava a descarregar tudo de novo numa rede lenta).
-const SHELL_CACHE = 'zelo-shell-v115';
+const SHELL_CACHE = 'zelo-shell-v116';
 const SDK_CACHE = 'zelo-sdk-v3';
 const NETWORK_TIMEOUT_MS = 3000;
 const NAV_TIMEOUT_MS = 2500;
