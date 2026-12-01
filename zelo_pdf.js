@@ -291,9 +291,14 @@
   }
   // Faixa de título de secção do modelo (substitui barras coloridas antigas).
   function barra(d, x, y, w, h){
-    // Modelo do Banco de Urgência: faixa neutra escura (o texto por cima continua branco).
-    d.setFillColor(45, 45, 45); d.roundedRect(x, y, w, h, 1.4, 1.4, 'F');
-    d.setFillColor(45, 45, 45);
+    // Modelo do Banco de Urgência: faixa cinzento-clara com contorno; o
+    // título (escrito a branco pelas páginas) passa a escuro.
+    caixasBU(d);
+    d.setFillColor(BU_CAB[0], BU_CAB[1], BU_CAB[2]); d.setDrawColor(BU_LINHA[0], BU_LINHA[1], BU_LINHA[2]); d.setLineWidth(0.3);
+    var rr = Object.getPrototypeOf(d).roundedRect || d.roundedRect;
+    rr.call(d, x, y, w, h, 1.4, 1.4, 'FD');
+    if (d.__zeloZonaBU) d.__zeloZonaBU({ x: x, y: y, w: w, h: h });
+    d.setFillColor(BU_CAB[0], BU_CAB[1], BU_CAB[2]);
   }
   // Aplica o estilo do modelo a TODAS as tabelas (jsPDF-AutoTable) deste
   // documento, mantendo as larguras/alinhamentos/cores de significado de
@@ -430,6 +435,19 @@
           while (fs > 7 && palavras.some(function(pw){ return d.getTextWidth(pw) > largura - pad; })){ fs -= 0.5; d.setFontSize(fs); }
           data.cell.styles.fontSize = fs;
         }
+        // Modelo do BU: células pintadas com cores (secções, subtotais,
+        // positivos…) passam a cinzento; o texto fica escuro. O valor e o
+        // negrito mantêm-se — só a cor muda.
+        if (data.section === 'body' || data.section === 'foot'){
+          var st = data.cell.styles, fc = corRGB(st.fillColor);
+          if (fc && !neutra(fc)){
+            var forte = luzRGB(fc) < 0.62;
+            st.fillColor = forte ? BU_CAB : (st.fontStyle === 'bold' ? BU_TOT : [255, 255, 255]);
+            if (forte) st.fontStyle = 'bold';
+          }
+          var tcor = corRGB(st.textColor);
+          if (tcor && (!neutra(tcor) || luzRGB(tcor) > 0.7)) st.textColor = BU_TXT;
+        }
         var raw = data.row && data.row.raw, c0 = raw && (Array.isArray(raw) ? raw[0] : raw[Object.keys(raw)[0]]);
         if (c0 && typeof c0 === 'object' && c0.content != null) c0 = c0.content;
         if (data.section === 'body' && /^\s*TOTAL/i.test(String(c0 == null ? '' : c0))){
@@ -439,7 +457,52 @@
       if (o.startY != null && o.startY + 22 > dims(d).FIM){ d.addPage(); o.startY = TOPO_CONTINUACAO; }
       return original.call(d, o);
     };
+    caixasBU(d);
     return d;
+  }
+  // ── Cores → modelo do BU (fora das tabelas) ──
+  function corRGB(c){
+    if (c == null || c === false) return null;
+    if (Array.isArray(c)) return c.length >= 3 ? [+c[0], +c[1], +c[2]] : null;
+    if (typeof c === 'number') return [c, c, c];
+    var h = String(c).trim();
+    if (/^#/.test(h)){ h = h.slice(1); if (h.length === 3) h = h.replace(/(.)/g, '$1$1'); var n = parseInt(h, 16); return isNaN(n) ? null : [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+    var m = h.match(/^rgba?\(([^)]+)\)/); if (m){ var p = m[1].split(',').map(Number); return [p[0], p[1], p[2]]; }
+    return null;
+  }
+  function luzRGB(c){ return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; }
+  function neutra(c){ return Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) < 14; }
+  // Caixas de totais escuras/coloridas (desenhadas pelas páginas) → caixa
+  // branca com contorno escuro; o texto claro escrito por cima passa a
+  // escuro. Faixas de secção (barra) → cinzento claro com contorno e título
+  // escuro. Os gráficos (barras finas) não são tocados.
+  function caixasBU(d){
+    if (d.__zeloCaixasBU) return; d.__zeloCaixasBU = true;
+    var zonas = [], rr = d.roundedRect, tx = d.text;
+    function pag(){ try { return d.internal.getCurrentPageInfo().pageNumber; } catch (e) { return 0; } }
+    function zonaDe(x, y){ for (var i = zonas.length - 1; i >= 0; i--){ var z = zonas[i]; if (z.p === pag() && x >= z.x - 0.5 && x <= z.x + z.w + 0.5 && y >= z.y - 0.5 && y <= z.y + z.h + 1) return z; } return null; }
+    d.__zeloZonaBU = function(z){ z.p = pag(); zonas.push(z); };
+    d.roundedRect = function(x, y, w, h, rx, ry, estilo){
+      var fc = corRGB(d.getFillColor());
+      if (estilo === 'F' && fc && h >= 10 && h <= 24 && w >= 18 && (luzRGB(fc) < 0.75 || !neutra(fc))){
+        d.setFillColor(255, 255, 255); d.setDrawColor(BU_LINHA[0], BU_LINHA[1], BU_LINHA[2]); d.setLineWidth(0.3);
+        rr.call(d, x, y, w, h, 1.8, 1.8, 'FD');
+        zonas.push({ x: x, y: y, w: w, h: h, p: pag() });
+        d.setFillColor(fc[0], fc[1], fc[2]);
+        return d;
+      }
+      return rr.apply(d, arguments);
+    };
+    d.text = function(t, x, y){
+      if (typeof x === 'number' && typeof y === 'number' && zonaDe(x, y)){
+        var c = corRGB(d.getTextColor());
+        if (c && (luzRGB(c) > 0.62 || !neutra(c))){
+          d.setTextColor(BU_TXT[0], BU_TXT[1], BU_TXT[2]);
+          var r = tx.apply(d, arguments); d.setTextColor(c[0], c[1], c[2]); return r;
+        }
+      }
+      return tx.apply(d, arguments);
+    };
   }
   function novo(opts){
     var J = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;

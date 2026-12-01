@@ -8,7 +8,8 @@
 //   • tabelas: cabeçalho azul, linhas alternadas suaves, zeros em cinzento,
 //     linhas TOTAL em azul-claro;
 //   • rodapé leve com «Página X de Y».
-// Aplica-se só nas páginas de procedimentos (carregado só nelas).
+// Aplica-se só nas páginas de procedimentos (carregado só nelas) e só quando
+// pedido (ZELO_PROC_PDF_ESTILO); por omissão vale o modelo do BU.
 (function () {
   'use strict';
   if (window.__zeloProcPdf) return;
@@ -198,5 +199,8 @@
     Z.cabecalho = cabecalho; Z.cabecalhoCompacto = cabecalhoCompacto; Z.rodape = rodape; Z.rodapeCompacto = rodapeCompacto;
     Z.padronizar = padronizar; Z.barra = barra;
   }
-  var n = 0; (function tentar() { if (pronto()) return ligar(); if (++n > 100) return; setTimeout(tentar, 100); })();
+  // Decisão do hospital: todos os PDF seguem o modelo do Banco de Urgência
+  // (zelo_pdf.js). Este desenho próprio só se usa se for pedido de propósito
+  // (window.ZELO_PROC_PDF_ESTILO = 'A' ou 'B'); o código fica guardado.
+  var n = 0; (function tentar() { if (window.ZELO_PROC_PDF_ESTILO !== 'A' && window.ZELO_PROC_PDF_ESTILO !== 'B') return; if (pronto()) return ligar(); if (++n > 100) return; setTimeout(tentar, 100); })();
 })();
