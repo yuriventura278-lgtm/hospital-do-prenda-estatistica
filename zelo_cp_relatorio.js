@@ -602,6 +602,16 @@
     '.cpest td,.cpest th{padding:7px 8px}.cpest td.cpm{color:#1D4ED8;font-weight:700}.cpest td.cpf{color:#BE185D;font-weight:700}',
     'html[data-zelo-theme="dark"] .cpest-tabs{background:#0F1828}html[data-zelo-theme="dark"] .cpest-tabs button{color:#BFD3EE}html[data-zelo-theme="dark"] .cpest-tabs button.on{background:#3E5C87;color:#fff}',
     'html[data-zelo-theme="dark"] .cpest td.cpm{color:#93C5FD}html[data-zelo-theme="dark"] .cpest td.cpf{color:#F9A8D4}',
+    '.cprel-pbi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cprel-pbi figure{margin:0;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;background:#fff;min-width:0}.cprel-pbi figure.largo{grid-column:1/-1}.cprel-pbi figcaption{font:700 .8rem Inter,Arial,sans-serif;color:#334155;margin-bottom:6px}',
+    '.cplp-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px}.cplp-kpi div{border:1px solid #E2E8F0;border-radius:10px;padding:8px 10px;background:#F8FAFC}.cplp-kpi b{display:block;font:800 1.25rem Inter,Arial,sans-serif;color:#0B5CAD}.cplp-kpi span{font:600 .72rem Inter,Arial,sans-serif;color:#64748B}',
+    '.cplp-lista{display:grid;gap:10px;margin-top:10px}.cplp-card{border:1px solid #E2E8F0;border-left:4px solid var(--c);border-radius:10px;background:#fff;overflow:hidden}',
+    '.cplp-card header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;background:#F8FAFC;border-bottom:1px solid #E2E8F0}.cplp-card header>div{flex:1;min-width:160px}.cplp-card header b{display:block;font:800 .92rem Inter,Arial,sans-serif;color:#0F172A}.cplp-card header small{font:600 .74rem Inter,Arial,sans-serif;color:#64748B}',
+    '.cplp-dias{background:var(--c);color:#fff;border-radius:999px;padding:3px 10px;font:800 .76rem Inter,Arial,sans-serif}.cplp-est{border-radius:999px;padding:3px 10px;font:700 .74rem Inter,Arial,sans-serif;background:#DCFCE7;color:#166534}.cplp-est.s{background:#EDE9FE;color:#5B21B6}',
+    '.cplp-bt{border:1.5px solid #0B5CAD;color:#0B5CAD;background:#fff;border-radius:8px;padding:5px 10px;font:700 .76rem Inter,Arial,sans-serif;cursor:pointer}.cplp-bt:hover{background:#0B5CAD;color:#fff}',
+    '.cplp-card dl{margin:0;padding:10px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 14px}.cplp-card dl div.l{grid-column:1/-1}.cplp-card dt{font:700 .68rem Inter,Arial,sans-serif;color:#64748B;text-transform:uppercase;letter-spacing:.03em}.cplp-card dd{margin:1px 0 0;font:600 .84rem Inter,Arial,sans-serif;color:#0F172A;word-break:break-word}',
+    'html[data-zelo-theme="dark"] .cprel-pbi figure,html[data-zelo-theme="dark"] .cplp-card{background:#111C2E;border-color:#22324A}html[data-zelo-theme="dark"] .cprel-pbi figcaption,html[data-zelo-theme="dark"] .cplp-card header b,html[data-zelo-theme="dark"] .cplp-card dd{color:#E2E8F0}',
+    'html[data-zelo-theme="dark"] .cplp-kpi div,html[data-zelo-theme="dark"] .cplp-card header{background:#0F1828;border-color:#22324A}html[data-zelo-theme="dark"] .cplp-kpi b{color:#93C5FD}html[data-zelo-theme="dark"] .cplp-bt{background:transparent;color:#93C5FD;border-color:#93C5FD}',
+    '@media(max-width:700px){.cprel-pbi{grid-template-columns:1fr}}',
     '@media(max-width:560px){.cprel{grid-template-columns:1fr}}'
   ].join('\n');
 
@@ -645,7 +655,8 @@
       if (grid && grid.parentNode) grid.parentNode.insertBefore(alvo, grid.nextSibling);
       else { var v = document.getElementById('relatorioView'); if (!v) return; v.appendChild(alvo); }
     }
-    var dObitos = diagObitos(a.obitos);
+    var dObitos = diagObitos(a.obitos), LP = longaPermanencia(a);
+    if (!window.ZeloPBI && (renderAnalise.__esp = (renderAnalise.__esp || 0) + 1) < 20) setTimeout(function () { try { renderAnalise(); } catch (e) {} }, 500);
     carregarCamas();
     var I = indicadores(a);
     var tabInd = '<div class="cprel-gen"><label style="font:700 .8rem Inter,Arial,sans-serif;color:#3E5C87">Camas do serviço <input type="number" min="1" id="cpRelCamas" value="' + (I.camas || '') + '" placeholder="—" style="width:80px;height:34px;margin-left:6px;border:1.5px solid #D5DEEA;border-radius:8px;padding:0 8px;font:700 .9rem Inter,Arial,sans-serif"></label><small style="color:#64748B;align-self:center">Padrão: camas do serviço no Movimento Hospitalar. Pode alterar.</small></div>' +
@@ -665,6 +676,8 @@
     var prov = a.proveniencia.length ? '<table><thead><tr><th>Proveniência</th><th class="num">Nº</th></tr></thead><tbody>' +
       a.proveniencia.map(function (p) { return '<tr><td>' + esc(p[0]) + '</td><td class="num"><b>' + p[1] + '</b></td></tr>'; }).join('') + '</tbody></table>' : '<div class="vazio">Sem entradas neste período.</div>';
     alvo.onclick = function (e) {
+      var ab = e.target.closest && e.target.closest('[data-cplp-abrir]');
+      if (ab) { try { window.ZeloCpProcesso.abrir(+ab.dataset.cplpAbrir); } catch (x) {} return; }
       var b = e.target.closest && e.target.closest('[data-cpest]'); if (!b) return;
       abaEstudo = b.dataset.cpest;
       Array.prototype.forEach.call(alvo.querySelectorAll('[data-cpest]'), function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
@@ -675,6 +688,7 @@
     };
     alvo.innerHTML =
       sec('Σ', 'Indicadores hospitalares', tabInd, { largo: true, nota: I.D + ' dia(s) · ' + (I.camas ? I.camas + ' camas' : 'camas por indicar') }) +
+      sec('▮', 'Painel Power BI', painelHTML(a, LP), { largo: true, nota: 'gráficos do período' }) +
       sec(1, 'Resumo por género', gen, { nota: 'Mulheres e homens' }) +
       sec('▮', 'Entradas por faixa etária e género', a.entradas.length ? graficoFaixa(a.faixaEntradas) : '<div class="vazio">Sem entradas neste período.</div>', { nota: a.entradas.length + ' entrada(s)' }) +
       sec(2, 'Diagnósticos das entradas — por frequência', tabelaDiag(a.diagEntradas), { largo: true, nota: a.entradas.length + ' entrada(s) · ' + a.nDiagEntradas + ' diagnóstico(s), incluindo os secundários' }) +
@@ -685,7 +699,8 @@
       sec(5, 'Óbitos por faixa etária e género', a.obitos.length ? tabelaFaixa(a.faixaObitos, true) : '<div class="vazio">Sem óbitos neste período.</div>', { vermelho: true }) +
       sec(6, 'Saídas por faixa etária e tipo', tabSf) +
       sec(7, 'Saídas por tipo', tipos) +
-      sec(8, 'Proveniência das entradas', prov);
+      sec(8, 'Proveniência das entradas', prov) +
+      sec(9, 'Doentes internados há ' + LONGA + ' dias ou mais — processo completo', longaHTML(a, LP), { largo: true, vermelho: true, nota: LP.length + ' doente(s) · dias contados até à saída ou ao fim do período' });
     comPesquisaDiag(function () {
       window.ZeloDiagPesquisa.montar(document.getElementById('cpDiagPesq'), function () {
         var a2 = periodo(); if (!a2) return {};
@@ -696,6 +711,115 @@
         return { itens: it, faixas: FAIXAS, periodo: a2.r.display || (a2.r.start + ' a ' + a2.r.end), dias: dias, grupos: ['Entradas', 'Altas', 'Transferências', 'Óbitos'] };
       });
     });
+  }
+
+  // ── Doentes internados há 30 dias ou mais no período (com todo o processo) ──
+  // Conta os dias desde a entrada até à saída (se saiu no período) ou até ao
+  // fim do período (nunca para além de hoje). Entra quem esteve internado em
+  // algum dia do período e chegou a 30 dias ou mais. Só lê os dados.
+  var LONGA = 30;
+  function longaPermanencia(a) {
+    var dia = function (v) { return String(v || '').slice(0, 10); };
+    var hoje = isoDia(new Date()), fim = a.r.end < hoje ? a.r.end : hoje, L = [];
+    lista().forEach(function (p) {
+      var e = dia(p.dataEntrada); if (!e || e > a.r.end) return;
+      var s = p.dataSaida ? dia(p.dataSaida) : null;
+      if (p.status === 'saido' && !s) return;
+      if (s && s < a.r.start) return;
+      var saiu = !!(s && s <= fim), ate = saiu ? s : fim, d = difD(e, ate);
+      if (d >= LONGA) L.push({ p: p, dias: d, saiu: saiu, ate: ate });
+    });
+    return L.sort(function (x, y) { return y.dias - x.dias || String(x.p.nome || '').localeCompare(String(y.p.nome || ''), 'pt'); });
+  }
+  function corDias(d) { return d >= 90 ? '#D64550' : d >= 60 ? '#E66C37' : '#D9B300'; }
+  function fmtD(iso) { var q = String(iso || '').slice(0, 10).split('-'); return q.length === 3 ? q[2] + '/' + q[1] + '/' + q[0] : '—'; }
+  function fmtDH(iso) { if (!iso) return '—'; var s = String(iso); return fmtD(s) + (s.length >= 16 ? ' às ' + s.slice(11, 16) : ''); }
+  function quem(nome, funcao, quando) { return nome ? nome + (funcao ? ' (' + funcao + ')' : '') + (quando ? ' — ' + fmtDH(quando) : '') : 'Não registado'; }
+  function tipoSaidaTxt(p) { return (p.tipoSaida === 'Alta Vivo' ? 'Alta' : (p.tipoSaida || '—')) + (p.subtipo && p.subtipo !== '—' ? ' · ' + p.subtipo : ''); }
+  // Todos os campos do processo, na mesma ordem no ecrã e no PDF.
+  function processoCampos(x) {
+    var p = x.p, ds = diagnosticos(p);
+    var c = [
+      ['Nome', p.nome], ['NUP', p.nup], ['Nº do processo', p.n + (Number(p.episodio) > 1 ? ' (' + p.episodio + 'º internamento)' : '')],
+      ['Idade', p.idade !== '' && p.idade != null ? p.idade + ' anos' : ''], ['Faixa etária', faixa(p.idade) || ''], ['Género', p.genero],
+      ['Alergias', window.zeloCpAlergiasTxt ? window.zeloCpAlergiasTxt(p) : ''],
+      ['Data e hora de entrada', fmtDH(p.dataEntrada)], ['Cama / Sala', p.cama], ['Proveniência', p.proveniencia],
+      ['Dias internado', x.dias + ' dia(s)' + (x.saiu ? '' : ' (até ' + fmtD(x.ate) + ')')]
+    ];
+    if (ds.length) ds.forEach(function (d, i) { c.push([ds.length > 1 ? (d.principal ? 'Diagnóstico principal' : 'Diagnóstico secundário ' + i) : 'Diagnóstico de entrada', d.nome + (d.cid ? ' · CID-10 ' + d.cid : '')]); });
+    else c.push(['Diagnóstico de entrada', '']);
+    c.push(['Registado por', quem(p.registadoPor, p.registadoFuncao, p.registadoEm)]);
+    if (p.atualizadoPor) c.push(['Última atualização', quem(p.atualizadoPor, p.atualizadoFuncao, p.atualizadoEm)]);
+    if (x.saiu) {
+      c.push(['Situação', 'Saiu do serviço']); c.push(['Data e hora de saída', fmtDH(p.dataSaida)]); c.push(['Tipo de saída', tipoSaidaTxt(p)]);
+      if (p.diagnosticoFinal) c.push(['Diagnóstico final', p.diagnosticoFinal + (p.cidFinal ? ' · CID-10 ' + p.cidFinal : '')]);
+      c.push(['Saída registada por', quem(p.saidaRegistadaPor, p.saidaRegistadaFuncao, p.saidaRegistadaEm)]);
+    } else c.push(['Situação', 'Continua internado']);
+    return c.map(function (l) { return [l[0], l[1] == null || l[1] === '' ? '—' : String(l[1])]; });
+  }
+  function longaHTML(a, L) {
+    if (!L.length) return '<div class="vazio">Nenhum doente com ' + LONGA + ' dias ou mais de internamento neste período.</div>';
+    var nInt = L.filter(function (x) { return !x.saiu; }).length, media = L.reduce(function (s, x) { return s + x.dias; }, 0) / L.length;
+    var h = '<div class="cplp-kpi"><div><b>' + L.length + '</b><span>doente(s) com ' + LONGA + '+ dias</span></div><div><b>' + nInt + '</b><span>continuam internados</span></div><div><b>' + (L.length - nInt) + '</b><span>saíram no período</span></div><div><b>' + n1(media) + '</b><span>média de dias</span></div><div><b>' + L[0].dias + '</b><span>internamento mais longo</span></div></div>';
+    if (window.ZeloPBI) h += window.ZeloPBI.marca(cfgLonga(L), Math.max(200, Math.min(L.length, 20) * 26 + 70));
+    h += '<div class="cplp-lista">' + L.map(function (x) {
+      var p = x.p, c = processoCampos(x);
+      return '<article class="cplp-card" style="--c:' + corDias(x.dias) + '"><header><div><b>' + esc(p.nome || '—') + '</b><small>Processo nº ' + esc(p.n) + ' · NUP ' + esc(p.nup || '—') + '</small></div>' +
+        '<span class="cplp-dias">' + x.dias + ' dias</span><span class="cplp-est ' + (x.saiu ? 's' : 'i') + '">' + (x.saiu ? 'Saiu ' + fmtD(x.ate) : 'Internado') + '</span>' +
+        (window.ZeloCpProcesso ? '<button type="button" class="cplp-bt" data-cplp-abrir="' + esc(p.n) + '">Abrir processo</button>' : '') + '</header>' +
+        '<dl>' + c.map(function (l) { return '<div' + (/^Diagn|Alergias|por$|atualização/.test(l[0]) ? ' class="l"' : '') + '><dt>' + esc(l[0]) + '</dt><dd>' + esc(l[1]) + '</dd></div>'; }).join('') + '</dl></article>';
+    }).join('') + '</div>';
+    return h;
+  }
+
+  // ── Painel de gráficos Power BI (coloridos) — os mesmos no ecrã e no PDF ──
+  function cores(n) { var C = (window.ZeloPBI && window.ZeloPBI.CORES) || ['#118DFF', '#E66C37', '#1AAB40', '#E044A7', '#744EC2', '#D9B300']; var o = []; for (var i = 0; i < n; i++) o.push(C[i % C.length]); return o; }
+  function barra(rot, val, cs, horiz, rotulo) {
+    return { type: 'bar', data: { labels: rot, datasets: [{ label: rotulo || 'Nº', data: val, backgroundColor: cs, borderColor: cs, zeloManterCores: true }] },
+      options: { indexAxis: horiz ? 'y' : 'x', plugins: { legend: { display: false } }, scales: horiz ? { x: { beginAtZero: true, ticks: { precision: 0 } } } : { y: { beginAtZero: true, ticks: { precision: 0 } } } } };
+  }
+  function rosca(rot, val, cs) { return { type: 'doughnut', data: { labels: rot, datasets: [{ data: val, backgroundColor: cs, borderColor: '#fff', zeloManterCores: true }] }, options: { cutout: '56%', plugins: { legend: { display: true, position: 'right' } } } }; }
+  function curto(t, n) { t = String(t || ''); return t.length > (n || 34) ? t.slice(0, (n || 34) - 1) + '…' : t; }
+  function cfgLonga(L) {
+    var l = L.slice(0, 20);
+    return barra(l.map(function (x) { return curto(x.p.nome, 28) + (x.saiu ? ' (saiu)' : ''); }), l.map(function (x) { return x.dias; }), l.map(function (x) { return corDias(x.dias); }), true, 'Dias internado');
+  }
+  function painel(a, L) {
+    var G = [];
+    G.push({ t: 'Movimento do período', cfg: barra(['Entradas', 'Altas', 'Transferências', 'Óbitos', 'Internados no fim'], [a.entradas.length, a.altas.length, a.transf.length, a.obitos.length, a.internados.length], ['#118DFF', '#1AAB40', '#744EC2', '#D64550', '#E66C37']) });
+    var sv = [a.altas.length, a.transf.length, a.obitos48, a.obitosMais48], sr = ['Altas', 'Transferências', 'Óbitos <48h', 'Óbitos >48h'];
+    var oOutros = a.obitos.length - a.obitos48 - a.obitosMais48; if (oOutros > 0) { sv.push(oOutros); sr.push('Óbitos (sem tempo)'); }
+    if (a.saidas.length) G.push({ t: 'Saídas por tipo', cfg: rosca(sr, sv, ['#1AAB40', '#744EC2', '#D64550', '#6B007B', '#94A3B8']) });
+    // Entradas ao longo do período (por dia; por mês se o período for longo)
+    var D = difD(a.r.start, a.r.end) + 1;
+    if (D > 1) {
+      var mapa = {}, rot = [], chaves = [];
+      if (D <= 62) { for (var i = 0; i < D; i++) { var k = addD(a.r.start, i); chaves.push(k); rot.push(k.slice(8, 10) + '/' + k.slice(5, 7)); } }
+      else { var m = a.r.start.slice(0, 7); while (m <= a.r.end.slice(0, 7)) { chaves.push(m); rot.push(m.slice(5, 7) + '/' + m.slice(2, 4)); var dd = new Date(m + '-01T00:00:00'); dd.setMonth(dd.getMonth() + 1); m = dd.getFullYear() + '-' + String(dd.getMonth() + 1).padStart(2, '0'); } }
+      var cort = D <= 62 ? 10 : 7;
+      a.entradas.forEach(function (p) { var k = String(p.dataEntrada).slice(0, cort); mapa[k] = (mapa[k] || 0) + 1; });
+      var sai = {}; a.saidas.forEach(function (p) { var k = String(p.dataSaida).slice(0, cort); sai[k] = (sai[k] || 0) + 1; });
+      G.push({ t: 'Entradas e saídas ' + (D <= 62 ? 'por dia' : 'por mês'), largo: true, cfg: { type: 'bar', data: { labels: rot, datasets: [
+        { label: 'Entradas', data: chaves.map(function (k) { return mapa[k] || 0; }), backgroundColor: '#118DFF', zeloManterCores: true },
+        { label: 'Saídas', data: chaves.map(function (k) { return sai[k] || 0; }), backgroundColor: '#E66C37', zeloManterCores: true }] },
+        options: { plugins: { legend: { display: true } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } } });
+    }
+    var top = a.diagEntradas.slice(0, 10);
+    if (top.length) G.push({ t: 'Diagnósticos mais frequentes nas entradas', largo: true, h: Math.max(220, top.length * 30 + 60), cfg: barra(top.map(function (l) { return curto(l.diag, 40); }), top.map(function (l) { return l.n; }), cores(top.length), true, 'Casos') });
+    var fx = FAIXAS.filter(function (f) { return a.faixaEntradas[f] && a.faixaEntradas[f].total; });
+    if (fx.length) G.push({ t: 'Entradas por faixa etária e género', cfg: { type: 'bar', data: { labels: fx.map(function (f) { return f.replace(' anos', ''); }), datasets: [
+      { label: 'Mulheres', data: fx.map(function (f) { return a.faixaEntradas[f].F; }), backgroundColor: '#E044A7', stack: 's', zeloManterCores: true },
+      { label: 'Homens', data: fx.map(function (f) { return a.faixaEntradas[f].M; }), backgroundColor: '#118DFF', stack: 's', zeloManterCores: true }] },
+      options: { plugins: { legend: { display: true } }, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } } } });
+    if (a.proveniencia.length) G.push({ t: 'Proveniência das entradas', cfg: rosca(a.proveniencia.map(function (p) { return curto(p[0], 26); }), a.proveniencia.map(function (p) { return p[1]; }), cores(a.proveniencia.length)) });
+    if (L && L.length) G.push({ t: 'Internados há ' + LONGA + ' dias ou mais — dias de internamento', largo: true, h: Math.max(200, Math.min(L.length, 20) * 26 + 70), cfg: cfgLonga(L) });
+    return G;
+  }
+  function painelHTML(a, L) {
+    if (!window.ZeloPBI) return '<div class="vazio">A preparar os gráficos…</div>';
+    return '<div class="cprel-pbi">' + painel(a, L).filter(function (g) { return !/^Internados há/.test(g.t); }).map(function (g) {
+      return '<figure class="' + (g.largo ? 'largo' : '') + '"><figcaption>' + esc(g.t) + '</figcaption>' + window.ZeloPBI.marca(g.cfg, g.h || 240) + '</figure>';
+    }).join('') + '</div>';
   }
 
   // ── PDF (estrutura da Consulta Externa) ──
@@ -727,6 +851,32 @@
   var pdf_;
   function exportarPDF() {
     var a = periodo(); if (!a) return;
+    if (!window.ZeloPBI || !window.ZeloPBI.imagens) return exportarPDFcom(a, []);
+    var G = painel(a, longaPermanencia(a));
+    window.ZeloPBI.imagens(G.map(function (g) { g.cfg.__w = g.largo ? 900 : 520; g.cfg.__h = g.largo ? (g.h || 300) : 340; return g.cfg; }), 900, 380).then(function (imgs) {
+      exportarPDFcom(a, G.map(function (g, i) { return { t: g.t, largo: g.largo, img: imgs[i] }; }));
+    }, function () { exportarPDFcom(a, []); });
+  }
+  // Gráficos no PDF: dois por linha (os largos ocupam a linha toda).
+  function graficosPDF(pdf, y, G) {
+    var d = pdf.d, M = pdf.M, CW = pdf.CW, gap = 5, meio = (CW - gap) / 2, col = 0, alturaLinha = 0;
+    G.forEach(function (g) {
+      if (!g.img) return;
+      var w = g.largo ? CW : meio, h = w * g.img.h / g.img.w;
+      if (g.largo && col) { y += alturaLinha; col = 0; alturaLinha = 0; }
+      if (!col) y = pdf.quebra(y, h + 9);
+      var x = M + (col ? meio + gap : 0);
+      d.setDrawColor(200, 200, 200); d.setLineWidth(0.2); d.roundedRect(x, y, w, h + 7, 1.5, 1.5);
+      d.setFont('helvetica', 'bold'); d.setFontSize(8); d.setTextColor(40, 40, 40); d.text(String(g.t), x + 2.5, y + 4.6);
+      try { d.addImage(g.img.url, 'JPEG', x + 1, y + 6, w - 2, h, undefined, 'FAST'); } catch (e) {}
+      alturaLinha = Math.max(alturaLinha, h + 10);
+      if (g.largo || col) { y += alturaLinha; col = 0; alturaLinha = 0; } else col = 1;
+    });
+    if (col) y += alturaLinha;
+    d.setFont('helvetica', 'normal'); d.setTextColor(0, 0, 0);
+    return y;
+  }
+  function exportarPDFcom(a, G) {
     if (!window.ZeloPDF || !window.jspdf) { if (typeof showFeedback === 'function') showFeedback('Não foi possível carregar o gerador de PDF', 'error'); return; }
     var TIPOS = { diario: 'Diário', semanal: 'Semanal', mensal: 'Mensal', trimestral: 'Trimestral', semestral: 'Semestral', anual: 'Anual' };
     var tipo = TIPOS[(document.getElementById('relatorioTipo') || {}).value] || '';
@@ -747,6 +897,8 @@
       var I = indicadores(a);
       y = pdf.tabela(y, ['Indicador', 'Valor', 'Como se calcula'], [62, 34, CW - 96], I.linhas.map(function (l) { return [l[0], l[1], l[2]]; }));
     })();
+    var Gimg = (G || []).filter(function (g) { return g.img && !/^Internados há/.test(g.t); });
+    if (Gimg.length) { y = pdf.secT(y, '1.1 Painel Power BI'); y = graficosPDF(pdf, y, Gimg); }
     var tabDF = function (y, linhas) {
       if (!linhas.length) return y;
       var fx = FAIXAS, cols = ['Diagnóstico', 'Nº', 'M', 'F'].concat(fx.map(function (f) { return f.replace(' anos', '').replace(' ou mais', '+'); })).concat(['Predom.']);
@@ -834,6 +986,22 @@
       a.internados.map(function (p) { return [String(p.n), p.nome, String(p.idade), p.genero || '—', p.cama || '—', fd(p.dataEntrada), p.diagnostico || '—']; }));
     else y = pdf.txt(y, ' ', 'Nenhum doente internado no fim deste período.');
 
+    (function () {
+      var L = longaPermanencia(a);
+      y = pdf.secT(y, '13. Doentes internados há ' + LONGA + ' dias ou mais — processo completo (' + L.length + ')');
+      if (!L.length) { y = pdf.txt(y, ' ', 'Nenhum doente com ' + LONGA + ' dias ou mais de internamento neste período.'); return; }
+      var nInt = L.filter(function (x) { return !x.saiu; }).length, media = L.reduce(function (s, x) { return s + x.dias; }, 0) / L.length;
+      y = pdf.kv(y, [['Doentes ' + LONGA + '+ dias', L.length], ['Continuam internados', nInt], ['Saíram no período', L.length - nInt], ['Média de dias', n1(media)], ['Mais longo', L[0].dias + ' dias']]);
+      var gl = (G || []).filter(function (g) { return g.img && /^Internados há/.test(g.t); });
+      if (gl.length) y = graficosPDF(pdf, y, gl);
+      y = pdf.tabela(y, ['Nº', 'Nome', 'NUP', 'Idade', 'Género', 'Cama', 'Entrada', 'Dias', 'Situação'], [10, CW - 152, 22, 13, 18, 17, 22, 14, 36],
+        L.map(function (x) { var p = x.p; return [String(p.n), p.nome || '—', p.nup || '—', String(p.idade == null ? '—' : p.idade), p.genero || '—', p.cama || '—', fmtD(p.dataEntrada), String(x.dias), x.saiu ? 'Saiu ' + fmtD(x.ate) + ' · ' + tipoSaidaTxt(x.p) : 'Internado']; }));
+      L.forEach(function (x, i) {
+        y = pdf.secT(y, '13.' + (i + 1) + ' ' + (x.p.nome || 'Doente') + ' — ' + x.dias + ' dias');
+        y = pdf.tabela(y, ['Campo', 'Informação'], [55, CW - 55], processoCampos(x));
+      });
+    })();
+
     pdf.rodape();
     pdf.d.save(('Controlo_Pacientes_' + servico() + '_' + tipo + '_' + a.r.display).replace(/[^\wÀ-ÿ]+/g, '_') + '.pdf');
     if (typeof showFeedback === 'function') showFeedback('Relatório PDF gerado — ' + a.r.display, 'success');
@@ -870,5 +1038,5 @@
 
   function iniciar() { inserirCampos(); ligarFuncoes(); montarRelatorio(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
-  window.ZeloCpRelatorio = { cidDe: cidDe, nomeDe: nomeDe, frequencia: frequencia, periodo: periodo, exportarPDF: exportarPDF, indicadores: indicadores, diagFaixa: diagFaixa };
+  window.ZeloCpRelatorio = { longaPermanencia: longaPermanencia, painel: painel, cidDe: cidDe, nomeDe: nomeDe, frequencia: frequencia, periodo: periodo, exportarPDF: exportarPDF, indicadores: indicadores, diagFaixa: diagFaixa };
 })();
