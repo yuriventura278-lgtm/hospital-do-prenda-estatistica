@@ -376,7 +376,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
         <ul>
           <li>Preencha o movimento todos os dias, sem deixar dias em branco — os totais e a taxa de ocupação só ficam corretos com a série completa.</li>
           <li>Só são aceites números inteiros positivos (incluindo 0) em todos os campos.</li>
-          <li>A <b>Existência Anterior</b> é normalmente automática (herda o "Ficam Existindo" do dia anterior); só se edita manualmente no primeiro dia registado no sistema, como valor de partida.</li>
+          <li>A <b>Existência Anterior</b> é normalmente automática (herda o "Ficam Existindo" do dia anterior); no 1.º dia de cada mês pode ser corrigida à mão (fundo amarelo).</li>
           <li>Confirme sempre o <b>capacidade de camas do serviço</b> no topo do ecrã, pois é usada para calcular a taxa de ocupação apresentada nos cartões.</li>
         </ul>
 
@@ -602,7 +602,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
       </div>
       <div>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"></path><path d="M3 13a9 9 0 1 0 3-7.7L3 7"></path></svg>
-        <span><strong>Existência Anterior</strong> é calculada automaticamente a partir do "Ficam Existindo" do dia anterior — inclusive na passagem de um mês para o outro. Só é editável (fundo amarelo) no primeiro dia do histórico, como valor de partida.</span>
+        <span><strong>Existência Anterior</strong> é calculada automaticamente a partir do "Ficam Existindo" do dia anterior — inclusive na passagem de um mês para o outro. No 1.º dia de cada mês pode ser corrigida à mão (fundo amarelo); se ficar igual à do mês anterior, continua automática.</span>
       </div>
       <div>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
@@ -1197,9 +1197,11 @@ function getExistindo(day, month) {
 // A Existência Anterior escreve-se UMA vez, no 1.º dia do 1.º mês do
 // histórico (quando não há mês anterior). Nos meses seguintes é sempre
 // automática: vem do «Ficam existindo» do último dia do mês anterior.
+// Pedido do hospital: em TODOS os meses a Existência Anterior (1.º dia) pode
+// ser corrigida à mão. Sem escrita à mão continua a vir do mês anterior; se
+// escrever o mesmo valor que vem do mês anterior, volta a ser automática.
 function isBaselineCell(day, month) {
-  if (day !== 0) return false;
-  return !data[getPrevMonthKey(month)];
+  return day === 0;
 }
 
 // Valor de partida (1.º mês do histórico). Caixa vazia = sem valor de
@@ -1349,7 +1351,7 @@ function renderMonthlyGrid(table, months) {
         input.className = 'cell-input baseline-input';
         input.dataset.id = '__baseline';
         input.dataset.day = day;
-        input.title = 'Existência anterior — escreve-se só uma vez (início do histórico); nos meses seguintes é automática';
+        input.title = 'Existência anterior do mês — vem do «Ficam existindo» do mês anterior; pode ser corrigida à mão em qualquer mês';
         const current = getExistencia(0, month);
         // Idem: 0 é um valor de partida válido e deve aparecer como "0".
         input.value = (current !== undefined && current !== null) ? current : '';
@@ -1937,7 +1939,7 @@ document.addEventListener('wheel', function(e) {
 <script src="zelo_movimento_grelha.js?v=2"></script>
 <script src="zelo_mov_auto.js?v=25"></script>
 <script src="zelo_fecho_mes.js?v=11"></script>
-<script src="zelo_mov_v2.js?v=20"></script>
+<script src="zelo_mov_v2.js?v=21"></script>
 <script src="zelo_video_movimento.js?v=18"></script>
 </body>
 </html>
