@@ -366,7 +366,16 @@ onAuthStateChanged(auth, async function (user) {
   if (entradaImediata) {
     var ei = entradaImediata; entradaImediata = null;
     if (!user) { if (embedded) { setTimeout(function () { window.top.location.href = 'index.html'; }, 4000); return; } window.location.replace('index.html'); return; }
-    if (user.uid !== ei.uid) { window.location.reload(); return; }
+    if (user.uid !== ei.uid) {
+      // Outra conta entrou neste computador: passa a ser esta a «última conta» ANTES
+      // de recarregar. Antes não se atualizava e a página recarregava sem parar
+      // (entrava sempre com a conta anterior, via que era outra e recarregava).
+      try { localStorage.setItem('zeloUltimoUid', user.uid); } catch (e) {}
+      var jaRec = null; try { jaRec = sessionStorage.getItem('zeloRecarregouConta'); } catch (e) {}
+      if (jaRec !== user.uid) { try { sessionStorage.setItem('zeloRecarregouConta', user.uid); } catch (e) {} window.location.reload(); return; }
+      // Já recarregou uma vez para esta conta: não recarrega em ciclo — confirma o
+      // perfil desta conta (e só recarrega se o acesso for diferente).
+    }
     _confirmarEmFundo(user.uid, ei.perfil);
     return;
   }
@@ -453,6 +462,9 @@ var entradaImediata = null;
     if (!uid || !sessionStorage.getItem('zeloRole') || !sessionStorage.getItem('zeloEmail')) return;
     var p = _lerPerfilCache(uid);
     if (!p || p.ativo === false) return;
+    // O perfil guardado é de outra pessoa (outra conta entrou neste computador): não entra com ele.
+    var emailSessao = String(sessionStorage.getItem('zeloEmail') || '').toLowerCase();
+    if (p.email && emailSessao && String(p.email).toLowerCase() !== emailSessao) return;
     entradaImediata = { uid: uid, perfil: p };
     entrar({ uid: uid, email: sessionStorage.getItem('zeloEmail') }, p, !navigator.onLine);
   } catch (e) { entradaImediata = null; }
