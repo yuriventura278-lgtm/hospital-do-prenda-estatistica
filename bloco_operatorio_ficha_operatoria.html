@@ -18,13 +18,14 @@
 <!-- Sincronização entre dispositivos (Firebase Realtime Database) -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-  import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+  import { getDatabase, ref, set, get, onValue, query, orderByKey, startAt, endAt } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
   import { firebaseConfig } from './zelo_firebase_config.js';
   try{
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     window.__fbSet = (path,val)=>set(ref(db,path),val);
     window.__fbGet = (path)=>get(ref(db,path)).then(snap=>snap.exists()?snap.val():null);
+    window.__fbGetRange = (path, minKey, maxKey)=>get(query(ref(db,path), orderByKey(), startAt(minKey), endAt(maxKey))).then(snap=>snap.exists()?snap.val():null);
     window.__fbListen = (path,cb)=>onValue(ref(db,path), snap=>cb(snap.exists()?snap.val():null));
     window.__fbReady = true;
   }catch(e){
@@ -1456,9 +1457,25 @@ function syncParaNuvem(rec){
 /* Traz da nuvem os registos que este dispositivo ainda não tem (ou que estão
    mais recentes lá) e funde-os no IndexedDB local, comparando updatedAt. */
 async function puxarDaNuvem(){
+  // Ao reabrir, os dados locais ficam prontos antes da ligação ao Firebase: espera por ela
+  // (até 15 s) em vez de desistir — antes, as fichas de outros computadores não chegavam.
+  for(let i = 0; i < 60 && !(window.__fbReady && typeof window.__fbGet === 'function'); i++) await new Promise(r => setTimeout(r, 250));
   if(!window.__fbReady || typeof window.__fbGet !== 'function') return 0;
   let remoto;
-  try{ remoto = await window.__fbGet(FB_BASE); }
+  // Todas as fichas de sempre no máximo de 2 em 2 horas (lembrado neste computador);
+  // entre essas leituras, só os últimos dias (zeloLerHistorico). As fichas lidas
+  // juntam-se às que já estão aqui — nenhuma ficha some.
+  const K_TOTAL = 'zeloFichaLeituraTotal';
+  let ultTotal = 0; try{ ultTotal = Number(localStorage.getItem(K_TOTAL)) || 0; }catch(e){}
+  const recente = ultTotal && Date.now() - ultTotal >= 0 && Date.now() - ultTotal < 2*3600000;
+  try{
+    if (recente && typeof window.zeloLerHistorico === 'function') remoto = await window.zeloLerHistorico(FB_BASE);
+    else {
+      remoto = await window.__fbGet(FB_BASE);
+      // leitura completa feita: a leitura por dias (zeloLerHistorico) também fica a saber
+      try{ const t = String(Date.now()); localStorage.setItem(K_TOTAL, t); localStorage.setItem('zeloLeituraTotal_' + FB_BASE, t); localStorage.setItem('zeloLeitura60_' + FB_BASE, t); }catch(e){}
+    }
+  }
   catch(e){ console.warn('ZELO BO: falha ao ler registos da nuvem.', e); return 0; }
   if(!remoto) return 0;
   const locais = await dbGetAll();
