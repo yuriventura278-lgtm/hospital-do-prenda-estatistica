@@ -11,6 +11,7 @@
 <script src="zelo_indexeddb.js"></script>
 <script src="zelo_sync.js?v=6"></script>
 <script src="zelo_pdf.js?v=4"></script>
+<script src="zelo_estudo.js?v=1" defer></script>
 <!-- Sincronização entre dispositivos (Firebase Realtime Database) -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -2036,6 +2037,7 @@ function zeloNarrarStatSummary(period){
 
 // ═══ RENDER STAT TABLE ═══
 function renderStatTable(period,agg){
+  setTimeout(function(){ _hemoMostrarEstudo(period); },0);
   const tbl=document.getElementById("stat-"+period); if(!tbl) return;
   const rows=[
     ["ic-drop","Plaquetas",agg.transfusoes.plaquetas],
@@ -2104,7 +2106,18 @@ function renderDetailTable(period,records){
 
 // ═══ CHARTS ═══
 const _charts={};
+// Sem internet (Chart.js da CDN não carregou): usa a cópia local e tenta de novo.
+// Um erro no gráfico nunca impede o resto do relatório (tabelas) de aparecer.
+let _hemoChartLocal=false;
 function renderChart(period,records){
+  if(typeof window.Chart!=='function'){
+    if(!_hemoChartLocal){ _hemoChartLocal=true; const sc=document.createElement('script'); sc.src='chart.umd.min.js'; document.head.appendChild(sc); }
+    let n=0; const iv=setInterval(()=>{ if(typeof window.Chart==='function'){ clearInterval(iv); try{ renderChart(period,records); }catch(e){} } else if(++n>100) clearInterval(iv); },150);
+    return;
+  }
+  try{ return _renderChartHemo(period,records); }catch(e){ console.warn('ZELO: gráfico da Hemoterapia', e); }
+}
+function _renderChartHemo(period,records){
   const canvas=document.getElementById("chart-"+period); if(!canvas||!records.length) return;
   if(_charts[period]) _charts[period].destroy();
   const labels=records.map(r=>fmtDate(r.date));
@@ -2310,6 +2323,42 @@ function exportDayPDFForDate(date){ editDay(date); setTimeout(exportDayPDF,300);
 function exportStatPDFFromPeriod(period){ const dates=_lastDates[period]; if(!dates||!dates.length){ toast("Carregue o relatório primeiro","error"); return; } Promise.resolve(exportStatPDF(period,dates)).catch(e=>{ console.error("Erro no PDF de estatísticas:",e); toast("Falha ao gerar PDF","error"); }); }
 function exportStatPDFFromExport(){ exportStatPDFFromPeriod(document.getElementById("exp-period").value); }
 
+// ── Estudo (mais solicitados, variação, média por dia) — zelo_estudo.js ──
+function _hemoItensEstudo(records){
+  const agg=aggregateData(records||[]), it=[];
+  const add=(cat,nome,v)=>{ if(+v) it.push({cat,nome,total:+v}); };
+  add('Transfusões','Plaquetas',agg.transfusoes.plaquetas); add('Transfusões','Plasmas',agg.transfusoes.plasmas);
+  add('Transfusões','Glóbulos',agg.transfusoes.globulos); add('Transfusões','Crioprecipitado',agg.transfusoes.crio);
+  add('Provas de compatibilidade','Provas de compatibilidade',agg.provas.total);
+  add('Doadores','Voluntários',agg.doadores.voluntarios); add('Doadores','Familiares',agg.doadores.familiares); add('Doadores','Habituais',agg.doadores.habituais);
+  add('Serologia','VIH',agg.serologia.vih); add('Serologia','HBs',agg.serologia.hbs); add('Serologia','VDRL',agg.serologia.vdrl); add('Serologia','HCV',agg.serologia.hcv);
+  // Mapas diários: por serviço/unidade (blocos de grupos sanguíneos = total do bloco); outros = cada linha
+  const M=agg.mapas||{};
+  MAPAS.forEach(m=>{ const st=M[m.key]||[]; m.blocks.forEach((b,bi)=>{ const arr=st[bi]||[];
+    if(b.rows===GRUPOS_SANGUINEOS){ add(m.title, b.title, arr.reduce((a,x)=>a+(+x||0),0)); }
+    else b.rows.forEach((r,ri)=>add(m.title+' — '+b.title, r, arr[ri])); }); });
+  return it;
+}
+async function _hemoInfoEstudo(period,dates){
+  if(!window.ZeloEstudo || !dates || dates.length<2) return null;
+  const ant=ZeloEstudo.datasAnteriores(dates);
+  const rec=await getDataForDates(dates), recAnt=await getDataForDates(ant);
+  const fd=s=>s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4);
+  return { titulo:'Estudo da Hemoterapia', unidade:'registos', itens:_hemoItensEstudo(rec), ant:_hemoItensEstudo(recAnt),
+    diasReg:(rec||[]).length, diasCal:ZeloEstudo.diasCalendario(dates), rotulo:fd(dates[0])+' — '+fd(dates[dates.length-1]), rotuloAnt:ZeloEstudo.rotuloAnterior(dates) };
+}
+// Depois de cada relatório de período (semanal, mensal, trimestral, semestral, anual) mostra o estudo.
+async function _hemoMostrarEstudo(period){
+  try{
+    const dates=_lastDates[period]; const tab=document.getElementById('stat-'+period); if(!tab||!dates) return;
+    const card=tab.closest('.card')||tab; const I=await _hemoInfoEstudo(period,dates);
+    const velho=document.getElementById('zest-'+period); if(velho) velho.remove();
+    if(!I) return;
+    const box=document.createElement('div'); box.id='zest-'+period; card.parentNode.insertBefore(box, card.nextSibling);
+    ZeloEstudo.mostrar(box,I);
+  }catch(e){ console.warn('ZELO estudo', e); }
+}
+
 async function exportStatPDF(period,dates){
   const { jsPDF }=window.jspdf; if(!jsPDF){ toast("Biblioteca PDF não carregada","error"); return; }
   const records=await getDataForDates(dates); const agg=aggregateData(records);
@@ -2344,6 +2393,7 @@ async function exportStatPDF(period,dates){
     const startY=(doc.lastAutoTable?doc.lastAutoTable.finalY:cy)+8;
     _desenharMapaPDF(doc,mapa,store,startY,"Total");
   });
+  try{ const I=await _hemoInfoEstudo(period,dates); if(I) ZeloEstudo.pdf(doc,(doc.lastAutoTable?doc.lastAutoTable.finalY:cy)+8,I); }catch(e){ console.warn('ZELO estudo PDF', e); }
   addPDFFooter(doc,period,_documentoExportadoPorTxtAtual());
   doc.save("hemo_stat_"+period+"_"+todayKey()+".pdf");
   toast("PDF de estatísticas gerado","success");
