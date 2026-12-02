@@ -24,7 +24,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
 <script src="zelo_indexeddb.js"></script>
 <script src="zelo_sync.js?v=6"></script>
 <script src="zelo_pdf.js?v=4"></script>
-<script src="zelo_lab_origem.js?v=2" defer></script>
+<script src="zelo_lab_origem.js?v=3" defer></script>
 <script src="zelo_auto_backup.js"></script>
 <script src="zelo_merge.js"></script>
 <!-- Sincronização entre dispositivos (Firebase Realtime Database) -->
@@ -3086,11 +3086,33 @@ function buildMonthlyForm() {
   cont.innerHTML = html;
   labOrigemMensal();
 }
+// Dados para o estudo (mais solicitados, variação, média por dia) de cada relatório.
+function labInfoEstudo(type){
+  const hoje = new Date(); const hojeIso = hoje.getFullYear()+'-'+String(hoje.getMonth()+1).padStart(2,'0')+'-'+String(hoje.getDate()).padStart(2,'0');
+  const mover = (m, n) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + n, 1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); };
+  const diasCal = ms => ms.reduce((t, m) => { const [y, mo] = m.split('-').map(Number), n = new Date(y, mo, 0).getDate(); let c = 0; for (let d = 1; d <= n; d++){ if (m+'-'+String(d).padStart(2,'0') <= hojeIso) c++; } return t + c; }, 0);
+  const temValores = a => Object.keys(a||{}).some(e => ((+a[e]?.bu||0) + (+a[e]?.int||0)) > 0);
+  if (type === 'mensal'){
+    const m = document.getElementById('mrpt-month')?.value; if (!m) return null;
+    const r = aggregateMonths([m]), pm = mover(m, -1);
+    return { agg: temValores(mrptData) ? mrptData : r.agg, ant: aggregateMonths([pm]).agg, diasReg: r.daysWithData, diasCal: diasCal([m]), rotulo: fmtMonth(m), rotuloAnt: fmtMonth(pm) };
+  }
+  if (type === 'semanal'){
+    const dias = daysForWeek(); if (!dias.length) return null;
+    const r = aggregateDaysExplicit(dias);
+    const ant = dias.map(d => { const x = new Date(d+'T00:00:00'); x.setDate(x.getDate()-7); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); });
+    return { agg: r.agg, ant: aggregateDaysExplicit(ant).agg, diasReg: r.daysWithData, diasCal: dias.filter(d => d <= hojeIso).length, rotulo: periodLabel('semanal'), rotuloAnt: 'os 7 dias anteriores' };
+  }
+  const ms = monthsForPeriod(type); if (!ms.length) return null;
+  const r = aggregateMonths(ms), ant = ms.map(m => mover(m, -ms.length));
+  const rotAnt = { trimestral: 'o trimestre anterior', semestral: 'o semestre anterior', anual: 'o ano anterior' }[type] || 'o período anterior';
+  return { agg: r.agg, ant: aggregateMonths(ant).agg, diasReg: r.daysWithData, diasCal: diasCal(ms), rotulo: periodLabel(type), rotuloAnt: rotAnt };
+}
 // Cada exame por origem (Urgência / Internamento) no mapa mensal — atualiza ao editar.
 let _labOrigemT = null;
 function labOrigemMensal(){
   clearTimeout(_labOrigemT);
-  _labOrigemT = setTimeout(()=>{ try{ if(window.ZeloLabOrigem){ const m=document.getElementById('mrpt-month')?.value||''; ZeloLabOrigem.mostrar(document.getElementById('mrpt-content'), mrptData, m ? fmtMonth(m) : ''); } }catch(e){ console.warn(e); } }, 250);
+  _labOrigemT = setTimeout(()=>{ try{ if(window.ZeloLabOrigem){ const m=document.getElementById('mrpt-month')?.value||''; ZeloLabOrigem.mostrar(document.getElementById('mrpt-content'), mrptData, m ? fmtMonth(m) : ''); const I = labInfoEstudo('mensal'); if (I && ZeloLabOrigem.mostrarEstudo) ZeloLabOrigem.mostrarEstudo(document.getElementById('mrpt-content'), I); } }catch(e){ console.warn(e); } }, 250);
 }
 
 function mrptPosUpdate(name, col, val) {
@@ -3407,6 +3429,7 @@ function exportMonthlyPDF(_pronto) {
 
   // ── Cada exame por origem: Banco de Urgência e Internamento ──
   try{ if(window.ZeloLabOrigem) cy = ZeloLabOrigem.pdf(doc, cy, mrptData); }catch(e){ console.warn(e); }
+  try{ if(window.ZeloLabOrigem && ZeloLabOrigem.estudoPDF){ const I = labInfoEstudo('mensal'); if (I) cy = ZeloLabOrigem.estudoPDF(doc, cy, I); } }catch(e){ console.warn(e); }
 
   // ── Registo dia a dia (todos os dias do mês) ──
   {
@@ -3655,6 +3678,7 @@ function loadPeriodReport(type){
     cont.innerHTML = incompleteBanner(restam) + cont.innerHTML;
   }
   try{ if(window.ZeloLabOrigem && daysWithData>0) ZeloLabOrigem.mostrar(document.getElementById(contentId), agg, periodLabel(type)); }catch(e){ console.warn(e); }
+  try{ if(window.ZeloLabOrigem && ZeloLabOrigem.mostrarEstudo){ const I = labInfoEstudo(type); if (I) ZeloLabOrigem.mostrarEstudo(document.getElementById(contentId), I); } }catch(e){ console.warn(e); }
   const nota = (restam !== null && restam >= 0)
     ? (' · Atenção: período em curso, ' + (restam===0 ? 'termina hoje' : 'faltam '+restam+' dia'+(restam>1?'s':'')) + ' — dados incompletos')
     : '';
@@ -3776,6 +3800,7 @@ function exportPeriodPDF(type, _pronto){
 
   cy = doc.lastAutoTable.finalY;
   try{ if(window.ZeloLabOrigem) cy = ZeloLabOrigem.pdf(doc, cy, agg); }catch(e){ console.warn(e); }
+  try{ if(window.ZeloLabOrigem && ZeloLabOrigem.estudoPDF){ const I = labInfoEstudo(type); if (I) cy = ZeloLabOrigem.estudoPDF(doc, cy, I); } }catch(e){ console.warn(e); }
 
   cy = pdfDrawSignature(doc, cy);
   pdfDrawFooter(doc, _documentoExportadoPorTxtAtual());

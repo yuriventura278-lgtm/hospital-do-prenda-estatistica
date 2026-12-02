@@ -129,5 +129,78 @@
     img = null;
     return cy;
   }
-  window.ZeloLabOrigem = { linhas: linhas, html: html, mostrar: mostrar, prepararPDF: prepararPDF, pdf: pdf };
+
+  // ── Estudo: exames mais solicitados, variação e média por dia ──
+  // I = { agg, ant (agg do período anterior), diasReg, diasCal, rotulo, rotuloAnt }
+  function n1(v) { return v == null || !isFinite(v) ? '—' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ','); }
+  function varTxt(a, b) { var d = a - b; if (!b) return a ? '+' + a + ' (novo)' : '0'; var p = d / b * 100; return (d > 0 ? '+' : '') + d + ' (' + (p > 0 ? '+' : '') + p.toFixed(1).replace('.', ',') + '%)'; }
+  function corVar(a, b) { return a > b ? '#1AAB40' : a < b ? '#D64550' : '#64748B'; }
+  function estudo(I) {
+    var A = linhas(I.agg), B = linhas(I.ant || {}), mB = {}, catB = {};
+    B.forEach(function (l) { mB[l.exame] = l.total; catB[l.categoria] = (catB[l.categoria] || 0) + l.total; });
+    var nomes = {}; A.forEach(function (l) { nomes[l.exame] = l; });
+    B.forEach(function (l) { if (!nomes[l.exame]) nomes[l.exame] = { exame: l.exame, categoria: l.categoria, bu: 0, int: 0, total: 0 }; });
+    var lista = Object.keys(nomes).map(function (k) { var l = nomes[k]; return { exame: l.exame, categoria: l.categoria, bu: l.bu, int: l.int, total: l.total, ant: mB[l.exame] || 0 }; })
+      .sort(function (a, b) { return b.total - a.total || b.ant - a.ant || a.exame.localeCompare(b.exame, 'pt'); });
+    var tot = A.reduce(function (s, l) { return s + l.total; }, 0), totAnt = B.reduce(function (s, l) { return s + l.total; }, 0);
+    var cats = {}; A.forEach(function (l) { cats[l.categoria] = (cats[l.categoria] || 0) + l.total; });
+    var listaCat = Object.keys(Object.assign({}, cats, catB)).map(function (c) { return { cat: c, total: cats[c] || 0, ant: catB[c] || 0 }; }).sort(function (a, b) { return b.total - a.total; });
+    var subida = lista.filter(function (l) { return l.total > l.ant; }).sort(function (a, b) { return (b.total - b.ant) - (a.total - a.ant); })[0];
+    var descida = lista.filter(function (l) { return l.total < l.ant; }).sort(function (a, b) { return (a.total - a.ant) - (b.total - b.ant); })[0];
+    return { lista: lista, tot: tot, totAnt: totAnt, cats: listaCat, subida: subida, descida: descida, mediaReg: I.diasReg ? tot / I.diasReg : null, mediaCal: I.diasCal ? tot / I.diasCal : null };
+  }
+  function estudoHTML(I) {
+    estilo();
+    var E = estudo(I); if (!E.lista.length) return '';
+    var dReg = I.diasReg || 0, k = function (cor, v, t) { return '<div style="border:1px solid #E2E8F0;border-top:4px solid ' + cor + ';border-radius:10px;padding:9px 11px;background:var(--surface,#fff)"><b style="display:block;font:800 1.12rem Inter,Arial,sans-serif;color:var(--text,#0F172A)">' + v + '</b><span style="font:600 .72rem Inter,Arial,sans-serif;color:#64748B">' + t + '</span></div>'; };
+    var h = '<section class="lo" data-lo-estudo><h3>Estudo dos exames — ' + esc(I.rotulo || '') + '</h3><p>Comparação com ' + esc(I.rotuloAnt || 'o período anterior') + ' · ordenado do mais solicitado para o menos solicitado</p>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:9px;margin:6px 0 12px">' +
+      k('#118DFF', E.tot, 'exames no período · antes ' + E.totAnt + ' · <b style="color:' + corVar(E.tot, E.totAnt) + '">' + varTxt(E.tot, E.totAnt) + '</b>') +
+      k('#1AAB40', n1(E.mediaReg), 'média de exames por dia registado (' + dReg + ' dia(s))') +
+      k('#744EC2', n1(E.mediaCal), 'média por dia de calendário (' + (I.diasCal || 0) + ' dia(s))') +
+      (E.lista[0] && E.lista[0].total ? k('#E66C37', esc(E.lista[0].exame), 'mais solicitado · ' + E.lista[0].total + ' exame(s)') : '') +
+      (E.subida ? k('#1AAB40', esc(E.subida.exame), 'maior aumento · ' + varTxt(E.subida.total, E.subida.ant)) : '') +
+      (E.descida ? k('#D64550', esc(E.descida.exame), 'maior descida · ' + varTxt(E.descida.total, E.descida.ant)) : '') + '</div>';
+    if (window.ZeloPBI) {
+      var top = E.lista.filter(function (l) { return l.total; }).slice(0, 12);
+      if (top.length) h += '<div style="font:700 .8rem Inter,Arial,sans-serif;margin:6px 0">Exames mais solicitados — período atual e anterior</div>' + window.ZeloPBI.marca({ type: 'bar', data: { labels: top.map(function (l) { return l.exame.length > 30 ? l.exame.slice(0, 29) + '…' : l.exame; }), datasets: [
+        { label: I.rotulo || 'Atual', data: top.map(function (l) { return l.total; }), backgroundColor: '#118DFF', zeloManterCores: true },
+        { label: I.rotuloAnt || 'Anterior', data: top.map(function (l) { return l.ant; }), backgroundColor: '#C8C6C4', zeloManterCores: true }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: true } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } }, Math.max(240, top.length * 34 + 70));
+      var vv = E.lista.filter(function (l) { return l.total !== l.ant; }).sort(function (a, b) { return Math.abs(b.total - b.ant) - Math.abs(a.total - a.ant); }).slice(0, 12);
+      if (vv.length) h += '<div style="font:700 .8rem Inter,Arial,sans-serif;margin:10px 0 6px">Variação em relação ao período anterior (nº de exames)</div>' + window.ZeloPBI.marca({ type: 'bar', data: { labels: vv.map(function (l) { return l.exame.length > 30 ? l.exame.slice(0, 29) + '…' : l.exame; }), datasets: [
+        { label: 'Variação', data: vv.map(function (l) { return l.total - l.ant; }), backgroundColor: vv.map(function (l) { return l.total > l.ant ? '#1AAB40' : '#D64550'; }), zeloManterCores: true }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { ticks: { precision: 0 } } } } }, Math.max(220, vv.length * 30 + 60));
+    }
+    h += '<div class="lo-col" style="margin-top:10px"><h4 style="--c:#0B5CAD">Por categoria<span></span></h4><table><thead><tr><th>Categoria</th><th class="n">Nº</th><th class="n">%</th><th class="n">Média/dia</th><th class="n">Antes</th><th class="n">Variação</th></tr></thead><tbody>' +
+      E.cats.map(function (c) { return '<tr><td>' + esc(c.cat) + '</td><td class="n"><b>' + c.total + '</b></td><td class="n">' + pc(c.total, E.tot) + '</td><td class="n">' + n1(dReg ? c.total / dReg : null) + '</td><td class="n">' + c.ant + '</td><td class="n" style="color:' + corVar(c.total, c.ant) + ';font-weight:700">' + varTxt(c.total, c.ant) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    h += '<div class="lo-col" style="margin-top:10px"><h4 style="--c:#0B5CAD">Todos os exames — do mais solicitado ao menos solicitado<span>' + E.lista.length + ' exame(s)</span></h4><table><thead><tr><th>#</th><th>Exame</th><th>Categoria</th><th class="n">Nº</th><th class="n">%</th><th class="n">Média/dia</th><th class="n">Urg.</th><th class="n">Int.</th><th class="n">Antes</th><th class="n">Variação</th></tr></thead><tbody>' +
+      E.lista.map(function (l, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(l.exame) + '</td><td class="c">' + esc(l.categoria) + '</td><td class="n"><b>' + l.total + '</b></td><td class="n">' + pc(l.total, E.tot) + '</td><td class="n">' + n1(dReg ? l.total / dReg : null) + '</td><td class="n">' + l.bu + '</td><td class="n">' + l.int + '</td><td class="n">' + l.ant + '</td><td class="n" style="color:' + corVar(l.total, l.ant) + ';font-weight:700">' + varTxt(l.total, l.ant) + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
+    return h;
+  }
+  function mostrarEstudo(cont, I) {
+    if (!cont) return;
+    var v = cont.querySelector('[data-lo-estudo]'); if (v) v.remove();
+    var h = estudoHTML(I); if (h) cont.insertAdjacentHTML('beforeend', h);
+  }
+  function estudoPDF(doc, cy, I) {
+    var E = estudo(I); if (!E.lista.length) return cy;
+    var W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 14, CW = W - 2 * M, dReg = I.diasReg || 0;
+    var tit = function (t) { if (cy + 30 > H - 22) { doc.addPage(); cy = 20; } doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(20, 20, 20); doc.text(t.toUpperCase(), M, cy); doc.setDrawColor(60, 60, 60); doc.setLineWidth(0.25); doc.line(M, cy + 1.6, M + CW, cy + 1.6); doc.setFont('helvetica', 'normal'); doc.setTextColor(0, 0, 0); cy += 6; };
+    var tab = function (o) { o.startY = cy; o.margin = { left: M, right: M }; o.theme = 'grid'; o.styles = Object.assign({ fontSize: 8, cellPadding: 1.8 }, o.styles || {}); doc.autoTable(o); cy = doc.lastAutoTable.finalY + 8; };
+    cy += 4;
+    tit('Estudo dos exames — ' + (I.rotulo || ''));
+    tab({ head: [['Indicador', 'Valor']], zeloGrafico: false, body: [
+      ['Exames no período', String(E.tot)], ['Período anterior (' + (I.rotuloAnt || '') + ')', String(E.totAnt)], ['Variação', varTxt(E.tot, E.totAnt)],
+      ['Média de exames por dia registado (' + dReg + ' dia(s))', n1(E.mediaReg)], ['Média por dia de calendário (' + (I.diasCal || 0) + ' dia(s))', n1(E.mediaCal)],
+      ['Exame mais solicitado', E.lista[0] && E.lista[0].total ? E.lista[0].exame + ' (' + E.lista[0].total + ')' : '—'],
+      ['Maior aumento', E.subida ? E.subida.exame + ' ' + varTxt(E.subida.total, E.subida.ant) : '—'], ['Maior descida', E.descida ? E.descida.exame + ' ' + varTxt(E.descida.total, E.descida.ant) : '—']] });
+    tit('Por categoria — comparação com o período anterior');
+    tab({ head: [['Categoria', 'Nº', '%', 'Média/dia', 'Antes', 'Variação']], body: E.cats.map(function (c) { return [c.cat, String(c.total), pc(c.total, E.tot), n1(dReg ? c.total / dReg : null), String(c.ant), varTxt(c.total, c.ant)]; }) });
+    tit('Exames mais solicitados — do maior para o menor');
+    tab({ head: [['#', 'Exame', 'Categoria', 'Nº', '%', 'Média/dia', 'Antes', 'Variação']], body: E.lista.map(function (l, i) { return [String(i + 1), l.exame, l.categoria, String(l.total), pc(l.total, E.tot), n1(dReg ? l.total / dReg : null), String(l.ant), varTxt(l.total, l.ant)]; }),
+      columnStyles: { 0: { cellWidth: 9 } } });
+    return cy;
+  }
+  window.ZeloLabOrigem = { linhas: linhas, html: html, mostrar: mostrar, prepararPDF: prepararPDF, pdf: pdf, estudo: estudo, estudoHTML: estudoHTML, mostrarEstudo: mostrarEstudo, estudoPDF: estudoPDF };
 })();
