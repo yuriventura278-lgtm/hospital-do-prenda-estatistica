@@ -1129,6 +1129,45 @@ let EXAM_SECTIONS = [
   }
 ];
 
+// Categoria «oficial» de cada exame (a lista acima). Uma ordem antiga guardada
+// (de antes da organização por categorias) não pode deixar um exame destes em
+// «Outros» nem em duas secções ao mesmo tempo — contaria a dobrar nos totais.
+const LAB_CANON = {}; EXAM_SECTIONS.forEach(s => s.exames.forEach(e => { LAB_CANON[e] = s.id; }));
+// Põe cada exame na sua categoria e retira repetidos. Só mexe na LISTA de
+// nomes — os valores guardam-se pelo nome do exame, nenhum número muda.
+function labNormalizarCategorias(){
+  let mudou = false; const visto = {};
+  EXAM_SECTIONS.forEach(sec => {
+    const lista = [...sec.exames, ...(_extraExames[sec.id]||[])], fica = [];
+    lista.forEach(e => {
+      if (!e || visto[e]) { mudou = true; return; }
+      const dono = LAB_CANON[e];
+      if (dono && dono !== sec.id) { mudou = true; return; }      // vai para a sua categoria
+      visto[e] = sec.id; fica.push(e);
+    });
+    sec.exames = fica; _extraExames[sec.id] = [];
+  });
+  Object.keys(LAB_CANON).forEach(e => {
+    if (visto[e]) return;
+    const sec = EXAM_SECTIONS.find(x => x.id === LAB_CANON[e]); if (!sec) return;
+    sec.exames.push(e); visto[e] = sec.id; mudou = true;
+  });
+  return mudou;
+}
+// Exames com valores num dia que não estejam em nenhuma secção passam a
+// aparecer (na sua categoria, ou em «Outros») — nenhum dado fica escondido.
+function labIncluirExamesComValores(exames){
+  if (!exames || typeof exames !== 'object') return false;
+  const todos = new Set(allExames()); let mudou = false;
+  Object.keys(exames).forEach(e => {
+    const v = exames[e]; if (!v || todos.has(e) || ((+v.bu||0) + (+v.int||0)) <= 0) return;
+    const sid = LAB_CANON[e] || 'outros';
+    if (!_extraExames[sid]) _extraExames[sid] = [];
+    _extraExames[sid].push(e); todos.add(e); mudou = true;
+  });
+  return mudou;
+}
+
 // Lista de positivos — mutável (arrastar para reordenar, duplo-clique para remover)
 let POSITIVOS = [
   'Pesquisa de Plasmódio','HIV 1/2','Hemograma','Ag HBS','Ac HVB','Ac HCV',
@@ -1213,6 +1252,8 @@ function loadExtras() {
       });
     }
   } catch(e){}
+  // Cada exame na sua categoria (corrige ordens antigas guardadas)
+  try { if (labNormalizarCategorias()) setTimeout(function(){ try{ saveExtras(); }catch(e){} }, 0); } catch(e){}
   // Carregar ordem personalizada dos positivos
   try {
     const savedOrder = JSON.parse(LS.getItem(SK_POS_ORDER)||'null');
@@ -1275,6 +1316,7 @@ async function _fbCarregarExtras(){
   (remoto.posOrder||[]).forEach(function(nome){
     if (!POSITIVOS.includes(nome)){ POSITIVOS.push(nome); mudou = true; }
   });
+  if (labNormalizarCategorias()) mudou = true;
   if (mudou){
     saveExtras(); // grava localmente a lista unida e reenvia-a ao Firebase
     renderExamBody();
@@ -1338,6 +1380,7 @@ function renderTechs() {
 function renderExamBody() {
   const body = document.getElementById('exam-body');
   if(!body) return;
+  try { if (typeof cd !== 'undefined' && cd && labIncluirExamesComValores(cd.exames)) saveExtras(); } catch(e){}
   body.innerHTML = '';
   EXAM_SECTIONS.forEach(sec => {
     const extras = _extraExames[sec.id] || [];
@@ -1432,9 +1475,11 @@ function renderExamBody() {
 function removeExam(sectionId, name) {
   const sec = EXAM_SECTIONS.find(s => s.id === sectionId);
   if(!sec) return;
+  // Nunca apaga valores guardados: um exame com valores neste dia não sai da lista.
+  const v = cd.exames && cd.exames[name];
+  if (v && ((+v.bu||0) + (+v.int||0)) > 0){ showToast('warning', 'O exame "'+name+'" tem valores neste dia — não pode ser removido da lista'); return; }
   sec.exames = sec.exames.filter(e => e !== name);
   if(_extraExames[sectionId]) _extraExames[sectionId] = _extraExames[sectionId].filter(e => e !== name);
-  if(cd.exames[name]) delete cd.exames[name];
   saveExtras();
   renderExamBody();
   recalcAll();
@@ -2875,7 +2920,7 @@ function mrptIncluirExames(nomes){
   let novos = 0;
   nomes.forEach(e=>{
     if(!e || MRPT_ALL.includes(e)) return;
-    const sec = MRPT_SECTIONS.find(x=>x.id===secDe[e]) || MRPT_SECTIONS[MRPT_SECTIONS.length-1];
+    const sec = MRPT_SECTIONS.find(x=>x.id===(LAB_CANON[e]||secDe[e])) || MRPT_SECTIONS[MRPT_SECTIONS.length-1];
     sec.exames.push(e); MRPT_ALL.push(e); novos++;
   });
   return novos;
@@ -3464,6 +3509,7 @@ function daysForWeek(){
 
 function aggregateDaysExplicit(dayList){
   // Soma os exames de localStorage para uma lista explícita de datas (YYYY-MM-DD)
+  try { mrptIncluirDosDias(dayList); } catch(e){}
   const agg = {};
   MRPT_ALL.forEach(e=>{ agg[e]={bu:0,int:0}; });
   let daysWithData=0;
@@ -3487,6 +3533,7 @@ function aggregateDaysExplicit(dayList){
 
 function aggregateMonths(months){
   // Soma os exames de localStorage para todos os dias cujo prefixo YYYY-MM esteja na lista `months`
+  try { mrptIncluirDosDias(getSavedDays().filter(d=>months.some(m=>d.startsWith(m)))); } catch(e){}
   const agg = {};
   MRPT_ALL.forEach(e=>{ agg[e]={bu:0,int:0}; });
   let daysWithData=0;
@@ -3725,6 +3772,7 @@ function varPct(a,b){
 }
 
 function aggMonth(ym){
+  try { mrptIncluirDosDias(getSavedDays().filter(d=>d.startsWith(ym))); } catch(e){}
   const agg={}; MRPT_ALL.forEach(e=>agg[e]={bu:0,int:0});
   let daysWithData=0, totalDays=0;
   const allDays=getSavedDays();
