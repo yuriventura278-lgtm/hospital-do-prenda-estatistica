@@ -287,8 +287,10 @@
     if (b == null || a == null) return '<em class="fs-var">—</em>';
     var dlt = b ? (a - b) / b * 100 : (a ? null : 0); if (dlt == null) return '<em class="fs-var">novo</em>';
     var cls = Math.abs(dlt) < 0.05 ? '' : ((dlt > 0) === !!mauSobe ? 'mau' : 'bom');
-    return '<em class="fs-var ' + cls + '">' + (dlt > 0 ? '▲ +' : dlt < 0 ? '▼ ' : '') + n1(dlt) + '%</em>';
+    return '<em class="fs-var ' + cls + '">' + (dlt > 0 ? '+' : dlt < 0 ? '−' : '') + n1(Math.abs(dlt)) + '%</em>';
   }
+  // Nomes longos em várias linhas, para o gráfico não cortar o texto.
+  function linhasRotulo(t) { var p = String(t || '').split(' '), o = [], l = ''; p.forEach(function (w) { if (l && (l + ' ' + w).length > 26) { o.push(l); l = w; } else l = l ? l + ' ' + w : w; }); if (l) o.push(l); return o.length > 1 ? o : String(t || ''); }
   function pbi(cfg, h) { return window.ZeloPBI ? window.ZeloPBI.marca(cfg, h) : ''; }
   function graficos(R, alto) {
     var lab = R.regs.map(function (r) { return r.data.slice(8) + '/' + r.data.slice(5, 7); });
@@ -298,7 +300,7 @@
     h += '<section class="fs-sec fs-g"><h3>Internos por serviço de origem <small>' + n0(R.tInt) + ' doentes</small></h3>' + pbi({ type: 'bar', data: { labels: oi.map(function (x) { return x[0]; }), datasets: [{ label: 'Doentes', data: oi.map(function (x) { return x[1]; }) }] }, options: { indexAxis: 'y' } }, 300) + '</section>';
     h += '<section class="fs-sec fs-g"><h3>Internos e externos <small>' + n0(R.total) + ' atendidos</small></h3>' + pbi({ type: 'doughnut', data: { labels: ['Internos', 'Externos'].concat(EXT.map(function (x) { return 'Externos · ' + x[1]; })).slice(0, 2), datasets: [{ data: [R.tInt, R.tExt], backgroundColor: ['#118DFF', '#12239E'], zeloManterCores: true }] }, options: { cutout: '58%', plugins: { legend: { display: true, position: 'right' } } } }, 300) + '</section>';
     var dg = R.diag.slice(0, 10);
-    if (dg.length) h += '<section class="fs-sec fs-g"><h3>Diagnósticos mais frequentes <small>top ' + dg.length + ' de ' + R.diag.length + '</small></h3>' + pbi({ type: 'bar', data: { labels: dg.map(function (x) { return x.nome; }), datasets: [{ label: 'Casos', data: dg.map(function (x) { return x.n; }) }] }, options: { indexAxis: 'y' } }, 300) + '</section>';
+    if (dg.length) h += '<section class="fs-sec fs-g"><h3>Diagnósticos mais frequentes <small>top ' + dg.length + ' de ' + R.diag.length + '</small></h3>' + pbi({ type: 'bar', data: { labels: dg.map(function (x) { return linhasRotulo(x.nome); }), datasets: [{ label: 'Casos', data: dg.map(function (x) { return x.n; }) }] }, options: { indexAxis: 'y' } }, 300) + '</section>';
     return h + '</div>';
   }
   function kpis(R, R0) {
@@ -476,6 +478,7 @@
     $('fs-data').addEventListener('change', function () { if (this.value) abrirDia(this.value); });
     $('fs-ant').addEventListener('click', function () { abrirDia(addDias(dataAtual, -1)); });
     $('fs-seg').addEventListener('click', function () { abrirDia(addDias(dataAtual, 1)); });
+    if ($('fs-hoje')) $('fs-hoje').addEventListener('click', function () { abrirDia(hojeISO()); });
     $('fs-guardar').addEventListener('click', function () { gravar(false); });
     $('fs-pdf-dia').addEventListener('click', function () { if (sujo || !lerRegisto(dataAtual)) gravar(true); pdfDia(dataAtual); });
     $('fs-r-ref').value = hojeISO();

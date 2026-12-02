@@ -107,6 +107,66 @@ svg{max-width:100%}
 @media (max-width:620px){.fs-grade{grid-template-columns:1fr 1fr}.fs-res{grid-template-columns:1fr 1fr}.fs-kpis{grid-template-columns:1fr 1fr}.fs-add{grid-template-columns:1fr 1fr}.fs-kp{margin-left:0}.fs-resp{flex-direction:column;align-items:stretch}}
 @media print{.fs-lado,.fs-guardar,.fs-filtros{display:none!important}.fs-app{display:block}}
 </style>
+<style id="fs-design-2">
+/* Design 2 — mais limpo e confortável, sem setas (Claro Clínico) */
+:root{--r:18px;--sombra:0 1px 2px rgba(16,35,60,.04),0 8px 24px -14px rgba(16,35,60,.18)}
+body{font-size:14.5px;line-height:1.45}
+main{padding:24px 28px 120px}
+.fs-sec,.fs-barra,.fs-resp,.fs-filtros,.fs-kpis div{border-color:transparent;box-shadow:var(--sombra)}
+html[data-zelo-theme="dark"] .fs-sec,html[data-zelo-theme="dark"] .fs-barra,html[data-zelo-theme="dark"] .fs-resp,html[data-zelo-theme="dark"] .fs-filtros,html[data-zelo-theme="dark"] .fs-kpis div{border-color:var(--line);box-shadow:none}
+.fs-sec{margin-bottom:18px}.fs-duas,.fs-gl{gap:18px}.fs-gl{margin-bottom:18px}
+.fs-sh{border-bottom:1px solid var(--line);padding:16px 20px}.fs-sh h3{font:700 16px "Plus Jakarta Sans",Inter,sans-serif}
+.fs-sh i{width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff}
+.fs-corpo{padding:18px 20px}.fs-sec>h3{padding:16px 20px 0;font:700 16px "Plus Jakarta Sans",Inter,sans-serif}
+/* sem setas: campos numéricos e listas */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+select{-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none!important;cursor:pointer}
+.fs-add select{background:var(--sur2);border-color:transparent;font-weight:600;padding:0 14px}
+input::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.55}
+input[list]::-webkit-calendar-picker-indicator,input[list]::-webkit-list-button{display:none!important;opacity:0}
+.fs-btn svg{width:18px;height:18px;flex:none}
+/* barra do dia */
+.fs-barra{padding:14px 16px;gap:12px;border-radius:var(--r)}
+.fs-dias{display:flex;gap:6px}
+.fs-barra .fs-btn.sec{border-color:var(--line);background:var(--sur2);color:var(--ink)}.fs-barra .fs-btn.sec:hover{border-color:var(--pri);color:var(--pri)}
+.fs-barra input[type=date]{background:var(--sur2);border-color:transparent;height:40px}
+.fs-barra .dl{font:700 15px "Plus Jakarta Sans",Inter,sans-serif;color:var(--ink)}
+.fs-kp div{border-radius:12px;padding:6px 14px}.fs-kp div.a{background:var(--pri)}.fs-kp div.a b,.fs-kp div.a small{color:#fff}
+/* cartões dos serviços */
+.fs-grade{gap:10px}.fs-c{background:var(--sur2);border-color:transparent;border-radius:14px;padding:10px 12px;transition:background .15s}
+.fs-c.on{background:var(--tint);border-color:transparent;box-shadow:inset 0 0 0 1.5px rgba(11,92,173,.28)}
+.fs-c em{color:var(--pri)}
+input[type=number],.fs-cid{height:42px;border:1.5px solid transparent;border-radius:10px;font-size:17px;box-shadow:0 1px 2px rgba(16,35,60,.08)}
+.fs-resp input,.fs-add input,.fs-add select,textarea{border-color:var(--line)}
+.fs-tot{display:inline-block;margin-top:14px;background:var(--tint);border-radius:999px;padding:6px 14px;font-size:13.5px}
+.fs-res div,.fs-res label{border-radius:14px;padding:14px}.fs-res b{font:800 28px "Plus Jakarta Sans",Inter,sans-serif}
+.fs-res .a:nth-child(3){background:var(--pri)}.fs-res .a:nth-child(3) b,.fs-res .a:nth-child(3) small{color:#fff}
+/* tabelas */
+.fs-t th{background:var(--sur2);padding:10px;border-bottom:1px solid var(--line)}.fs-t th:first-child{border-radius:10px 0 0 0}.fs-t th:last-child{border-radius:0 10px 0 0}
+.fs-t td{padding:9px 10px}.fs-t tbody tr:hover td{background:var(--tint)}
+.fs-diag input[type=number]{width:48px;height:34px;font-size:14px}
+.fs-x{border-color:transparent;background:var(--sur2)}.fs-x:hover{color:#B91C1C;background:#FDECEC}
+/* indicadores e variação */
+.fs-kpis{gap:14px;margin-bottom:18px}.fs-kpis div{border-left-width:0;border-radius:16px;padding:16px 16px 14px;box-shadow:inset 0 4px 0 var(--pri),var(--sombra)}.fs-kpis div.a{box-shadow:inset 0 4px 0 #0E9F9A,var(--sombra)}.fs-kpis .fs-var{align-self:flex-start}
+.fs-var{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;background:var(--sur2)}
+.fs-var.bom{background:#E8F6EE}.fs-var.mau{background:#FDECEC}
+html[data-zelo-theme="dark"] .fs-var.bom{background:#0F2A1C;color:#4ADE80}html[data-zelo-theme="dark"] .fs-var.mau{background:#2E1414;color:#F87171}
+.fs-hero{border-radius:20px;padding:24px 26px;box-shadow:0 14px 30px -18px rgba(11,92,173,.7)}
+.fs-filtros{gap:12px;padding:14px 16px}.fs-filtros input{background:var(--sur2);border-color:transparent}
+/* barra de gravar */
+.fs-guardar{padding:12px 100px 12px 28px;box-shadow:0 -8px 24px -18px rgba(16,35,60,.35)}
+.fs-btn{border-radius:12px;height:42px;padding:0 16px}.fs-btn.sm{height:32px;border-radius:9px}
+.fs-toast{border-radius:12px;box-shadow:0 12px 30px -12px rgba(0,0,0,.4)}
+@media (max-width:900px){
+  .fs-lado{flex-wrap:nowrap;overflow-x:auto;gap:4px}.fs-lado .zmp-sec{display:flex;flex:none}.fs-lado .zmp-sec>:first-child{display:none}
+  .fs-nav{flex:none;overflow:visible}.fs-lado .zmp-sec .nav-item,.fs-lado .zmp-sec a,.fs-lado .zmp-sec button{white-space:nowrap;width:auto;margin:0}
+  main{padding:14px 14px 150px}
+  .fs-guardar{padding:10px 76px 12px 76px;justify-content:flex-end}.fs-guardar .info{width:100%;text-align:center}
+}
+@media (max-width:620px){.fs-barra{gap:10px}.fs-dias{width:100%}.fs-dias .fs-btn,#fs-seg{flex:1}#fs-data{flex:1;min-width:0}.fs-barra .dl{width:100%}.fs-kp{width:100%}.fs-kp div{flex:1;min-width:0}
+  .fs-guardar .fs-btn{flex:1;padding:0 10px}.fs-resp input{flex:none;width:100%;min-height:42px}}
+</style>
 </head>
 <body>
 <div class="fs-app">
@@ -124,9 +184,9 @@ svg{max-width:100%}
   <section class="fs-vista" id="vista-inicio"><div id="fs-inicio"></div></section>
   <section class="fs-vista" id="vista-registo" hidden>
     <div class="fs-barra">
-      <button type="button" class="fs-btn sec ico" id="fs-ant" aria-label="Dia anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <div class="fs-dias" role="group" aria-label="Mudar de dia"><button type="button" class="fs-btn sec" id="fs-ant">Dia anterior</button><button type="button" class="fs-btn sec" id="fs-hoje">Hoje</button></div>
       <input type="date" id="fs-data" aria-label="Data do registo">
-      <button type="button" class="fs-btn sec ico" id="fs-seg" aria-label="Dia seguinte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      <button type="button" class="fs-btn sec" id="fs-seg">Dia seguinte</button>
       <span class="dl" id="fs-dia-longo"></span>
       <div class="fs-kp" id="fs-kp"></div>
     </div>
@@ -153,7 +213,7 @@ svg{max-width:100%}
 <script src="zelo_cid_busca.js?v=3"></script>
 <script src="zelo_diag.js?v=2"></script>
 <script src="zelo_diag_pesquisa.js?v=1"></script>
-<script src="zelo_fisio.js?v=2"></script>
+<script src="zelo_fisio.js?v=3"></script>
 <script src="zelo_pdf_tardio.js?v=2" data-at="3.8.2"></script>
 <script src="zelo_servicos_menu.js?v=10"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
