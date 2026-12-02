@@ -265,7 +265,7 @@
   // ══ Serviços que NÃO preencheram — grelha do mês (dias × serviços) ══
   // Lê o dia inteiro de cada serviço no servidor (registos_enf/<serviço>/<dia>) e
   // classifica: «ok» (gravado com valores), «vazio» (gravado mas sem nenhum valor)
-  // ou «sem» (nada gravado). Não depende do histórico de autores (um dia gravado sem
+  // ou «sem» (nada gravado, ou gravado sem nenhum valor — conta como não preenchido). Não depende do histórico de autores (um dia gravado sem
   // histórico conta como preenchido). Só lê; não grava nada.
   var META = /^(savedAt|criadoPor|atualizadoPor|historico|_ts|ts|updatedAt|date|data|dia|nome|email|uid|turno|responsavel|enfermeiro|obs|observacoes|notas)$/i;
   function temValor(v, k) {
@@ -284,9 +284,10 @@
     if (v == null) {
       // sem snapshot: ainda pode haver gravação noutro formato (savedAt sem snapshot)
       var sa = null; try { sa = await get('registos_enf/' + slug + '/' + dia + '/savedAt'); } catch (e) { return undefined; }
-      return sa ? 'vazio' : 'sem';
+      return 'sem';
     }
-    return temValor(v.raw !== undefined ? v.raw : v) || temValor(v.sub) ? 'ok' : 'vazio';
+    // Dia gravado mas sem nenhum valor conta como NÃO preenchido.
+    return temValor(v.raw !== undefined ? v.raw : v) || temValor(v.sub) ? 'ok' : 'sem';
   }
   async function lerFaltas(mes, progresso) {
     var p = mes.split('-'), n = new Date(+p[0], +p[1], 0).getDate(), hoje = hojeISO(), dias = [];
@@ -315,13 +316,13 @@
     var COR = { ok: '#E8F6EE', sem: '#FDE2E2', vazio: '#FFF4D6', '?': '#EEE' }, TX = { ok: '✓', sem: '✗', vazio: '0', '?': '?' }, TC = { ok: '#15803D', sem: '#B91C1C', vazio: '#92400E', '?': '#666' };
     var totSem = 0; F.dias.forEach(function (dd) { totSem += faltaDoDia(F, dd).length; });
     var h = '<div class="pq-h">Serviços que não preencheram os Procedimentos de Enfermagem — ' + tituloMes(F.mes) + ' (dias ' + F.dias[0].slice(8) + '–' + F.dias[F.dias.length - 1].slice(8) + ')</div>' +
-      '<p style="font-size:.78rem;color:#555;margin:4px 0 8px">✗ não preencheu · 0 gravou o dia sem nenhum valor · ✓ preencheu. Lido do servidor em ' + F.lidoEm.toLocaleString('pt-PT') + '. ' + totSem + ' falta(s) no mês.' + (F.falhas ? ' <b style="color:#B91C1C">Atenção: ' + F.falhas + ' leitura(s) sem resposta do servidor (marcadas com ?) — carregue de novo.</b>' : '') + '</p>' +
+      '<p style="font-size:.78rem;color:#555;margin:4px 0 8px">✗ não preencheu (sem registo ou gravado sem nenhum valor) · ✓ preencheu. Lido do servidor em ' + F.lidoEm.toLocaleString('pt-PT') + '. ' + totSem + ' falta(s) no mês.' + (F.falhas ? ' <b style="color:#B91C1C">Atenção: ' + F.falhas + ' leitura(s) sem resposta do servidor (marcadas com ?) — carregue de novo.</b>' : '') + '</p>' +
       '<div class="pq-wrap"><table class="pq-t" style="font-size:.72rem"><thead><tr><th>Dia</th>' + SERV_F.map(function (s) { return '<th style="text-align:center">' + esc(s[1]) + '</th>'; }).join('') + '<th>Não preencheram</th></tr></thead><tbody>' +
       F.dias.map(function (dd) {
         var f = faltaDoDia(F, dd);
         return '<tr><td><b>' + dd.slice(8) + '</b> ' + SEM[new Date(dd + 'T00:00:00').getDay()] + '</td>' + SERV_F.map(function (s) { var e = F.R[dd][s[0]]; return '<td style="text-align:center;background:' + COR[e] + ';color:' + TC[e] + ';font-weight:700">' + TX[e] + '</td>'; }).join('') + '<td style="color:#B91C1C">' + (f.length ? esc(f.join(', ')) : '<span style="color:#15803D">Todos preencheram</span>') + '</td></tr>';
       }).join('') +
-      '</tbody><tfoot><tr><td><b>Dias sem preencher</b></td>' + SERV_F.map(function (s) { var x = F.porServ[s[0]]; return '<td style="text-align:center;font-weight:800;color:' + (x.sem ? '#B91C1C' : '#15803D') + '">' + x.sem + (x.vazio ? ' <span style="color:#92400E">(+' + x.vazio + ' a 0)</span>' : '') + '</td>'; }).join('') + '<td></td></tr></tfoot></table></div>';
+      '</tbody><tfoot><tr><td><b>Dias sem preencher</b></td>' + SERV_F.map(function (s) { var x = F.porServ[s[0]]; return '<td style="text-align:center;font-weight:800;color:' + (x.sem ? '#B91C1C' : '#15803D') + '">' + x.sem + '</td>'; }).join('') + '<td></td></tr></tfoot></table></div>';
     box.innerHTML = h;
   }
   async function faltas(acao) {
@@ -342,21 +343,21 @@
     var doc = window.ZeloPDF.novo({ orientation: 'landscape' });
     var y = window.ZeloPDF.cabecalho(doc, 'Procedimentos de Enfermagem — Serviços que não preencheram', tituloMes(F.mes) + ' · dias ' + F.dias[0].slice(8) + ' a ' + F.dias[F.dias.length - 1].slice(8));
     y = window.ZeloPDF.secao(doc, y, '1. Lista por dia');
-    y = window.ZeloPDF.autoTable(doc, { startY: y, zeloGrafico: false, head: [['Dia', 'Serviços que não preencheram', 'Nº', 'Gravaram sem valores']],
-      body: F.dias.map(function (dd) { var f = faltaDoDia(F, dd), v = vazioDoDia(F, dd); return [dd.slice(8) + '/' + dd.slice(5, 7) + ' ' + SEM[new Date(dd + 'T00:00:00').getDay()], f.length ? f.join(', ') : 'Todos preencheram', String(f.length), v.join(', ') || '—']; }),
-      columnStyles: { 0: { cellWidth: 22 }, 2: { cellWidth: 12, halign: 'center' }, 3: { cellWidth: 60 } }, styles: { fontSize: 8 } });
-    y = window.ZeloPDF.secao(doc, y, '2. Grelha do mês (✗ não preencheu · 0 sem valores · ✓ preencheu)');
+    y = window.ZeloPDF.autoTable(doc, { startY: y, zeloGrafico: false, head: [['Dia', 'Serviços que não preencheram', 'Nº']],
+      body: F.dias.map(function (dd) { var f = faltaDoDia(F, dd); return [dd.slice(8) + '/' + dd.slice(5, 7) + ' ' + SEM[new Date(dd + 'T00:00:00').getDay()], f.length ? f.join(', ') : 'Todos preencheram', String(f.length)]; }),
+      columnStyles: { 0: { cellWidth: 22 }, 2: { cellWidth: 12, halign: 'center' } }, styles: { fontSize: 8 } });
+    y = window.ZeloPDF.secao(doc, y, '2. Grelha do mês (X não preencheu · OK preencheu)');
     var head = [['Dia'].concat(SERV_F.map(function (s) { return s[1]; }))];
     var TXP = { ok: 'OK', sem: 'X', vazio: '0', '?': '?' };
     y = window.ZeloPDF.autoTable(doc, { startY: y, zeloGrafico: false, head: head,
       body: F.dias.map(function (dd) { return [dd.slice(8) + ' ' + SEM[new Date(dd + 'T00:00:00').getDay()]].concat(SERV_F.map(function (s) { return TXP[F.R[dd][s[0]]]; })); })
-        .concat([['Dias sem preencher'].concat(SERV_F.map(function (s) { var x = F.porServ[s[0]]; return String(x.sem) + (x.vazio ? ' (+' + x.vazio + ' a 0)' : ''); }))]),
+        .concat([['Dias sem preencher'].concat(SERV_F.map(function (s) { var x = F.porServ[s[0]]; return String(x.sem); }))]),
       styles: { fontSize: 6.5, halign: 'center', cellPadding: 1 }, headStyles: { fontSize: 6 }, columnStyles: { 0: { halign: 'left', cellWidth: 20 } },
       didParseCell: function (d) { if (d.section !== 'body' || d.column.index === 0) return; var t = String(d.cell.raw); if (t === 'X') { d.cell.styles.fillColor = [253, 226, 226]; d.cell.styles.textColor = [185, 28, 28]; d.cell.styles.fontStyle = 'bold'; } else if (t === 'OK') { d.cell.styles.fillColor = [232, 246, 238]; d.cell.styles.textColor = [21, 128, 61]; } else if (t === '0') { d.cell.styles.fillColor = [255, 244, 214]; d.cell.styles.textColor = [146, 64, 14]; } } });
     y = window.ZeloPDF.secao(doc, y, '3. Total de dias sem preencher por serviço');
-    y = window.ZeloPDF.autoTable(doc, { startY: y, head: [['Serviço', 'Dias sem preencher', 'Dias gravados sem valores', 'Dias preenchidos']],
-      body: SERV_F.map(function (s) { return [s[1], F.porServ[s[0]].sem, F.porServ[s[0]].vazio, F.porServ[s[0]].ok]; }).sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0], 'pt'); }) });
-    doc.setFontSize(7.5); doc.setTextColor(90, 90, 90); doc.text('Lido do servidor em ' + F.lidoEm.toLocaleString('pt-PT') + (F.falhas ? ' · ' + F.falhas + ' leitura(s) sem resposta (?)' : '') + '. «Sem valores»: o dia foi gravado mas todos os campos estão vazios ou a zero.', 14, Math.min(y, 200));
+    y = window.ZeloPDF.autoTable(doc, { startY: y, head: [['Serviço', 'Dias sem preencher', 'Dias preenchidos']],
+      body: SERV_F.map(function (s) { return [s[1], F.porServ[s[0]].sem, F.porServ[s[0]].ok]; }).sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0], 'pt'); }) });
+    doc.setFontSize(7.5); doc.setTextColor(90, 90, 90); doc.text('Lido do servidor em ' + F.lidoEm.toLocaleString('pt-PT') + (F.falhas ? ' · ' + F.falhas + ' leitura(s) sem resposta (?)' : '') + '. Um dia gravado sem nenhum valor conta como não preenchido.', 14, Math.min(y, 200));
     window.ZeloPDF.rodape(doc);
     doc.save(('Procedimentos_Nao_preencheram_' + F.mes).replace(/[^\wÀ-ÿ-]+/g, '_') + '.pdf');
   }
@@ -368,7 +369,7 @@
     g.fillStyle = '#0B5CAD'; g.fillRect(0, 0, W, 64);
     g.fillStyle = '#fff'; g.font = '700 20px Inter, Arial'; g.fillText('Procedimentos de Enfermagem — Serviços que não preencheram', 20, 30);
     g.font = '500 13px Inter, Arial'; g.fillText('Hospital do Prenda · ' + tituloMes(F.mes) + ' · dias ' + F.dias[0].slice(8) + ' a ' + F.dias[n - 1].slice(8) + ' · lido em ' + F.lidoEm.toLocaleString('pt-PT'), 20, 51);
-    g.fillStyle = '#444'; g.font = '500 12px Inter, Arial'; g.fillText('✗ não preencheu   0 gravou sem valores   ✓ preencheu' + (F.falhas ? '   ? sem resposta do servidor (' + F.falhas + ')' : ''), 20, 82);
+    g.fillStyle = '#444'; g.font = '500 12px Inter, Arial'; g.fillText('✗ não preencheu (sem registo ou sem valores)   ✓ preencheu' + (F.falhas ? '   ? sem resposta do servidor (' + F.falhas + ')' : ''), 20, 82);
     var x0 = 20, y = topo + 8;
     function cabec(t, x, w) { g.save(); g.beginPath(); g.rect(x, y, w, 52); g.clip(); var pal = t.split(' '), l1 = '', ls = []; pal.forEach(function (p) { if ((l1 + ' ' + p).trim().length > 13) { ls.push(l1.trim()); l1 = p; } else l1 += ' ' + p; }); ls.push(l1.trim()); ls.slice(0, 3).forEach(function (L, i) { g.fillText(L, x + w / 2, y + 16 + i * 14); }); g.restore(); }
     g.fillStyle = '#F2F5F9'; g.fillRect(x0, y, W - 40, 52); g.fillStyle = '#334155'; g.font = '700 11px Inter, Arial'; g.textAlign = 'center';
@@ -387,8 +388,8 @@
       y += rowH;
     });
     g.fillStyle = '#F2F5F9'; g.fillRect(x0, y, W - 40, rowH + 6); g.fillStyle = '#111'; g.font = '800 11px Inter, Arial'; g.textAlign = 'left'; g.fillText('Dias sem', x0 + 8, y + 12); g.fillText('preencher', x0 + 8, y + 25);
-    SERV_F.forEach(function (s, i) { var x2 = F.porServ[s[0]]; g.textAlign = 'center'; g.fillStyle = x2.sem ? '#B91C1C' : '#15803D'; g.font = '800 14px Inter, Arial'; g.fillText(String(x2.sem) + (x2.vazio ? ' (+' + x2.vazio + ')' : ''), x0 + dayW + i * colW + colW / 2, y + 20); });
-    g.textAlign = 'left'; g.fillStyle = '#666'; g.font = '500 11px Inter, Arial'; g.fillText('(+n) = dias gravados sem valores. ZELO — Serviço de Estatística.', x0, y + rowH + 28);
+    SERV_F.forEach(function (s, i) { var x2 = F.porServ[s[0]]; g.textAlign = 'center'; g.fillStyle = x2.sem ? '#B91C1C' : '#15803D'; g.font = '800 14px Inter, Arial'; g.fillText(String(x2.sem), x0 + dayW + i * colW + colW / 2, y + 20); });
+    g.textAlign = 'left'; g.fillStyle = '#666'; g.font = '500 11px Inter, Arial'; g.fillText('Um dia gravado sem nenhum valor conta como não preenchido. ZELO — Serviço de Estatística.', x0, y + rowH + 28);
     var a = document.createElement('a'); a.download = 'Procedimentos_Nao_preencheram_' + F.mes + '.png'; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
   }
 
