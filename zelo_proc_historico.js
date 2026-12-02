@@ -80,14 +80,20 @@
   }
   // Lembra o último relatório desenhado (para o redesenhar quando chegam dados)
   // e, se a última leitura do servidor tiver mais de 10 min, volta a ler.
-  var completoPedido = false;
+  var completoPedido = false, pedido60 = false;
   function embrulhar(nome) {
     var orig = window[nome];
     if (typeof orig !== 'function' || orig.__zeloHist) return;
     var novo = function () {
       ultimoRelatorio = { fn: orig, args: Array.prototype.slice.call(arguments) };
       var r = orig.apply(this, arguments);
-      if (Date.now() - ultimo > REPETIR_MS) puxarAgora();
+      // 1.º relatório desta abertura: lê de novo os últimos 60 dias de cada serviço (números certos).
+      if (!pedido60) {
+        pedido60 = true;
+        if (window.zeloLerHistorico && window.zeloLerHistorico.forcar60) slugs().forEach(function (sl) { window.zeloLerHistorico.forcar60('registos_enf/' + sl); });
+        // se já há uma leitura a decorrer, a dos 60 dias faz-se logo a seguir
+        (emCurso ? emCurso.catch(function () {}) : Promise.resolve()).then(function () { puxarAgora(); });
+      } else if (Date.now() - ultimo > REPETIR_MS) puxarAgora();
       // 1.º relatório desta abertura: garante todos os dias (leitura completa no máx. 1×/dia, em segundo plano).
       if (!completoPedido) { completoPedido = true; puxar(true).then(function (n) { if (n) redesenhar(); }, function () {}); }
       return r;
