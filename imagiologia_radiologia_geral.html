@@ -12,6 +12,7 @@
 <script src="zelo_armazem.js?v=1"></script>
 <script src="zelo_sync.js?v=6"></script>
 <script src="zelo_pdf.js?v=4"></script>
+<script src="zelo_estudo.js?v=1" defer></script>
 <script src="zelo_merge.js"></script>
 <script src="zelo_auto_backup.js"></script>
 <!-- Sincronização entre dispositivos (Firebase Realtime Database) -->
@@ -815,6 +816,9 @@ html[data-zelo-theme="dark"] #sec-registo .tech-destaque{background:#111A2E;}
   #sec-registo .img-pg-hdr h2{font-size:17px;}
   #sec-registo .img-exam-table tbody td:first-child{font-size:14.5px;}
 }
+/* Telemóvel: a área principal encolhe à largura do ecrã; tabelas largas deslizam dentro da sua caixa */
+.app-layout>.main-content{min-width:0;}
+#stats-content .card,#stats-content .zest{max-width:100%;overflow-x:auto;}
 </style>
 <style id="zelo-sem-setas">/* ZELO: nenhuma caixa de preenchimento com setas (em todo o sistema) */
 input[type=number]{-moz-appearance:textfield !important;appearance:textfield !important}
@@ -2699,6 +2703,32 @@ function _datesInRange(s,e){
 function _getMonthDates(ym){ const [y,m]=ym.split('-').map(Number); const days=new Date(y,m,0).getDate(); const arr=[]; for(let i=1;i<=days;i++) arr.push(`${ym}-${String(i).padStart(2,'0')}`); return arr; }
 function _periodLabel(p){ return{diario:'Dia',semanal:'Semana',mensal:'Mês',trimestral:'Trimestre',semestral:'Semestre',anual:'Ano'}[p]||p; }
 
+// ── Estudo (mais solicitados, variação, média por dia) — zelo_estudo.js ──
+// Itens = cada exame de TAC e de Ecografia e os exames de Raio X; também os
+// nomes que existam nos registos mas já não estejam nas listas (nada escondido).
+function _imgItensEstudo(dates, allData){
+  const itens=[];
+  const conhecidos={ tac:new Set([...TAC_EXAMES,...TAC_CONTADORES,...TAC_PLACAS]), eco:new Set([...ECO_EXAMES,...ECO_CONTADORES]), rx:new Set([...RX_CONTADORES,...RX_PLACAS]) };
+  const extra=sec=>{ const s=new Set(); dates.forEach(d=>{ const o=allData[d]&&allData[d][sec]; if(o&&typeof o==='object') Object.keys(o).forEach(k=>{ if(!conhecidos[sec].has(k)) s.add(k); }); }); return [...s]; };
+  const add=(sec,cat,keys,nome)=>keys.forEach(k=>{
+    let bu=0,aut=0,int=0;
+    dates.forEach(d=>{ const v=allData[d]&&allData[d][sec]&&allData[d][sec][k]; if(v&&typeof v==='object'){ bu+=Number(v.bu)||0; aut+=Number(v.aut)||0; int+=Number(v.int)||0; } });
+    const t=bu+aut+int; if(t) itens.push({ nome: nome||k, cat, total:t, partes:{'Urg.':bu,'Aut.':aut,'Int.':int} });
+  });
+  add('tac','TAC',[...TAC_EXAMES,...extra('tac')]);
+  add('eco','Ecografia',[...ECO_EXAMES,...extra('eco')]);
+  add('rx','Raio X',['Exames Realizados'],'Raio X — exames realizados');
+  return itens;
+}
+function _imgInfoEstudo(dates, allData){
+  if(!window.ZeloEstudo || !dates || dates.length<2) return null;
+  const ant=ZeloEstudo.datasAnteriores(dates);
+  return { titulo:'Estudo dos exames', unidade:'exames', partesNomes:['Urg.','Aut.','Int.'],
+    itens:_imgItensEstudo(dates,allData), ant:_imgItensEstudo(ant,allData),
+    diasReg: dates.filter(d=>allData[d]).length, diasCal: ZeloEstudo.diasCalendario(dates),
+    rotulo: fmtDate(dates[0])+' — '+fmtDate(dates[dates.length-1]), rotuloAnt: ZeloEstudo.rotuloAnterior(dates) };
+}
+
 function _aggregate(dates,allData){
   const agg={ tac:{}, eco:{}, rx:{}, _grandBu:0, _grandAut:0, _grandInt:0 };
   const initSec=(sec,keys)=>keys.forEach(k=>{ if(!agg[sec][k]) agg[sec][k]={bu:0,aut:0,int:0}; });
@@ -2917,6 +2947,7 @@ function renderStats(allData,period){
     + mkStatTable('<svg class="hp-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.125em;flex:none;"><path d="M7 3H5a2 2 0 0 0-2 2v2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M17 21h2a2 2 0 0 1 2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg> Raio X — Contadores','rx',RX_CONTADORES,'rx',[PACIENTES_EXAMINADOS_LABEL])
     + mkStatTable('<svg class="hp-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.125em;flex:none;"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><line x1="10" y1="12" x2="14" y2="12"/></svg> Raio X — Placas por Tamanho','rx',RX_PLACAS,'rx')
     + footer;
+  try{ const I=_imgInfoEstudo(dates,allData); if(I) ZeloEstudo.mostrar(container,I); }catch(e){ console.warn('ZELO estudo', e); }
 
   _lastStatsNarracao = {
     grand, tacT, ecoT, rxT,
@@ -3127,6 +3158,7 @@ function _buildPeriodPDF(dates,titleLabel,allData,showResume){
     const _nome=sessionStorage.getItem('zeloNome');
     if(_nome) _autorTxt='Documento exportado por: '+_nome;
   }
+  try{ const I=_imgInfoEstudo(dates,allData); if(I) ZeloEstudo.pdf(doc,(doc.lastAutoTable&&doc.lastAutoTable.finalY?doc.lastAutoTable.finalY:40)+6,I); }catch(e){ console.warn('ZELO estudo PDF', e); }
   ZeloPDF.rodape(doc, _autorTxt || undefined); // modelo geral de PDF (zelo_pdf.js)
   const safe=titleLabel.replace(/[\s·]+/g,'_').replace(/[^a-zA-Z0-9À-ú_-]/g,'');
   abrirModalPreviewPDF(doc, `Radiologia_${safe}.pdf`);
