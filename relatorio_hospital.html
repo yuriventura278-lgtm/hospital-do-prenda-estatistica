@@ -31,7 +31,7 @@
 <script src="zelo_pagegate_watchdog.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Relatório Mensal do Hospital · Estatística · Hospital do Prenda</title>
+<title>Relatório mensal do hospital · Estatística · Hospital do Prenda</title>
 <link rel="icon" type="image/png" href="icons/logo.png"/>
 <link rel="stylesheet" href="zelo_tokens.css">
 <style>
@@ -88,13 +88,36 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,'Segoe UI
 .rh-an p{margin:4px 0 8px}
 .rh-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#0F172A;color:#fff;padding:10px 16px;border-radius:10px;font:600 13px Inter,sans-serif;opacity:0;transition:.25s;z-index:99;pointer-events:none;max-width:92vw}
 .rh-toast.on{opacity:1;transform:translateX(-50%)}
+.rh-arq{margin-top:10px;border-top:1px solid var(--border);padding-top:10px}
+.rh-arq-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.rh-arq-h small{color:var(--muted)}
+.rh-ano{border:1px solid var(--border);border-radius:10px;margin-bottom:6px;background:var(--surface)}
+.rh-ano summary{cursor:pointer;padding:7px 12px;font:800 14px Inter,sans-serif}
+.rh-chips{display:flex;flex-wrap:wrap;gap:5px;padding:0 10px 10px}
+.rh-chip{height:30px;min-width:46px;border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:7px;font:700 12px Inter,sans-serif;cursor:pointer;padding:0 9px}
+.rh-chip.tem{border-color:#1AAB40;box-shadow:inset 0 -3px 0 #1AAB40}.rh-chip.on{background:var(--azul);border-color:var(--azul);color:#fff}
+.rh-sep{width:10px}
+.rh-sec{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rh-sec-b{margin-left:auto;height:28px;border:1.5px dashed var(--azul);color:var(--azul);background:transparent;border-radius:7px;padding:0 10px;font:700 12px Inter,sans-serif;cursor:pointer}
+.rh-est{border-top:1px dashed var(--border);padding-top:6px}.rh-est span{font:700 11.5px Inter,sans-serif;color:var(--muted)}
+.rh-ret h3{margin:0 0 4px}.rh-ret p{margin:0 0 8px;color:var(--muted);font-size:13px}
+.rh-ret-l{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--border)}
+.rh-ret-l button{height:30px;border:1.5px solid var(--azul);color:var(--azul);background:var(--surface);border-radius:7px;padding:0 12px;font:700 12px Inter,sans-serif;cursor:pointer}
+.rh-mod{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.rh-mod-c{background:var(--surface);color:var(--text);border-radius:14px;padding:18px;width:min(460px,100%);box-shadow:0 20px 50px rgba(0,0,0,.25);display:grid;gap:10px}
+.rh-mod-c h3{margin:0 0 4px;font-size:16px}
+.rh-mod-c label{display:grid;gap:4px;font:600 12.5px Inter,sans-serif;color:var(--muted)}
+.rh-mod-c label.ck{display:flex;align-items:center;gap:8px;color:var(--text)}
+.rh-mod-c input:not([type=checkbox]),.rh-mod-c select{height:38px;border:1px solid var(--border);border-radius:8px;padding:0 10px;font:500 14px Inter,sans-serif;background:var(--surface);color:var(--text)}
+.rh-mod-b{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.rh-mod-b button{height:36px;border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:8px;padding:0 14px;font:700 13px Inter,sans-serif;cursor:pointer}
+.rh-mod-b button.p{background:var(--azul);border-color:var(--azul);color:#fff}
 @media(max-width:900px){.rh-main{grid-template-columns:1fr}.rh-lado{position:static;max-height:260px}}
 @media(max-width:560px){.rh-main{padding:10px}.rh-t{padding:10px}}
 </style>
 </head>
 <body>
 <header class="rh-topo"><div class="rh-topo-in">
-  <div class="rh-marca"><img src="icons/logo.png" alt=""><div><b>Relatório do Hospital</b><span>Serviço de Estatística · só administradores</span></div></div>
+  <div class="rh-marca"><img src="icons/logo.png" alt=""><div><b>Relatório mensal do hospital</b><span>Serviço de Estatística · só administradores</span></div></div>
   <div class="rh-per">
     <select id="rh-tipo" aria-label="Tipo de relatório"><option value="mensal">Mensal</option><option value="trimestral">Trimestral</option><option value="semestral">Semestral</option><option value="anual">Anual</option></select>
     <input type="month" id="rh-mes" aria-label="Mês">
@@ -109,9 +132,10 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,'Segoe UI
   <nav class="rh-lado" aria-label="Tabelas"><div class="rh-ind-sec">Índice</div><div id="rh-indice"></div></nav>
   <main style="min-width:0">
     <div class="rh-cab">
-      <h1>Relatório <span id="rh-titulo-per"></span></h1>
+      <h1>Relatório mensal do hospital — <span id="rh-titulo-per"></span></h1>
       <p id="rh-info-per"></p>
       <div class="rh-estado" id="rh-estado">A carregar…</div>
+      <div class="rh-arq"><div class="rh-arq-h"><b>Arquivo por anos</b><small>meses com dados marcados a verde · clique para abrir</small><button type="button" class="rh-btn o" id="rh-nova-tabela" style="margin-left:auto;height:32px">+ Nova tabela</button></div><div id="rh-anos"></div></div>
       <div style="margin-top:10px"><b style="font-size:13px">Introdução</b><textarea id="rh-intro" rows="3" placeholder="Introdução do relatório (opcional)"></textarea></div>
     </div>
     <div id="rh-tabelas"></div>
@@ -119,7 +143,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,'Segoe UI
 </div>
 <div class="rh-toast" id="rh-toast" role="status" aria-live="polite"></div>
 <script src="zelo_rh_modelo.js?v=3"></script>
-<script src="zelo_relatorio_hospital.js?v=3"></script>
+<script src="zelo_relatorio_hospital.js?v=5"></script>
 <script src="zelo_rh_importar.js?v=1"></script>
 <script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-2.5.2.min.js" data-a="lib/jspdf-autotable-3.8.4.min.js"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
