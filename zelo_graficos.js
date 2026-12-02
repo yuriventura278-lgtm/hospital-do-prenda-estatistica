@@ -93,8 +93,12 @@
     if (tit && typeof tit === 'object') { tit.color = TEXTO; tit.align = tit.align || 'start'; tit.font = { family: FONTE, size: 14, weight: '600' }; }
 
     if (circular) {
-      if (tipo === 'doughnut' || tipo === 'pie') opt.cutout = '58%';
-      if (tipo === 'pie') cfg.type = 'doughnut';
+      // Pizza pedida de propósito (opt.zeloPizza): fica pizza inteira; as outras passam a rosca.
+      if (opt.zeloPizza && tipo === 'pie') opt.cutout = 0;
+      else {
+        if (tipo === 'doughnut' || tipo === 'pie') opt.cutout = '58%';
+        if (tipo === 'pie') cfg.type = 'doughnut';
+      }
       delete opt.scales;
     } else {
       var scales = obj(opt, 'scales');
