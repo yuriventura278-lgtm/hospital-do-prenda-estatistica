@@ -24,7 +24,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
 <script src="zelo_indexeddb.js"></script>
 <script src="zelo_sync.js?v=6"></script>
 <script src="zelo_pdf.js?v=4"></script>
-<script src="zelo_lab_origem.js?v=1" defer></script>
+<script src="zelo_lab_origem.js?v=2" defer></script>
 <script src="zelo_auto_backup.js"></script>
 <script src="zelo_merge.js"></script>
 <!-- Sincronização entre dispositivos (Firebase Realtime Database) -->
@@ -613,7 +613,6 @@ html:not([data-zelo-theme="dark"]) .save-bar{height:60px;background:rgba(255,255
         <div class="kpi"><div class="kpi-label">Serologia</div><div class="kpi-val" id="kpi-serologia">0</div></div>
         <div class="kpi"><div class="kpi-label">Imunologia</div><div class="kpi-val" id="kpi-imunologia">0</div></div>
         <div class="kpi"><div class="kpi-label">Parasitologia</div><div class="kpi-val" id="kpi-parasitologia">0</div></div>
-        <div class="kpi"><div class="kpi-label">Outros</div><div class="kpi-val" id="kpi-outros">0</div></div>
       </div>
       <!-- Técnicos -->
       <div class="card tech-destaque">
@@ -670,9 +669,8 @@ html:not([data-zelo-theme="dark"]) .save-bar{height:60px;background:rgba(255,255
             <option value="serologia">Serologia</option>
             <option value="imunologia">Imunologia</option>
             <option value="parasitologia">Parasitologia</option>
-            <option value="outros">Outros Exames</option>
           </select>
-          <input type="text" id="add-exam-name" placeholder="Nome do exame a adicionar…">
+          <input type="text" id="add-exam-name" placeholder="Nome do exame a adicionar…" oninput="labSugerirCategoria(this.value)">
           <button class="btn-h btn-out" onclick="addExam()">+ Adicionar Exame</button>
         </div>
       </div>
@@ -1098,7 +1096,7 @@ function renderIcons(root){
 // ─── EXAM DEFINITIONS (matching the PDF) ───
 let EXAM_SECTIONS = [
   // Ordem e categorias pedidas pelo serviço: Bioquímica, Hematologia, Serologia,
-  // Imunologia, Parasitologia (+ Outros). Os valores guardam-se pelo nome do
+  // Imunologia, Parasitologia (sem «Outros»). Os valores guardam-se pelo nome do
   // exame — mudar um exame de categoria não altera nenhum número guardado.
   {
     id: 'bioquimica', label: 'Bioquímica',
@@ -1109,7 +1107,8 @@ let EXAM_SECTIONS = [
   },
   {
     id: 'hematologia', label: 'Hematologia',
-    exames: ['Hemograma','Hemoglobina','VS','Tempo Coagulação','Tempo Hemorragia','Coagulograma']
+    exames: ['Hemograma','Hemoglobina','VS','Tempo Coagulação','Tempo Hemorragia','Coagulograma',
+             'Exame Citológico do LCR','Exame Citológico Líquido Pleural']
   },
   {
     id: 'serologia', label: 'Serologia',
@@ -1121,11 +1120,7 @@ let EXAM_SECTIONS = [
   },
   {
     id: 'parasitologia', label: 'Parasitologia',
-    exames: ['Pesquisa de Plasmódio','Ag Malária','Urina II']
-  },
-  {
-    id: 'outros', label: 'Outros Exames',
-    exames: ['Urinologia (EAS)','Exame Citológico do LCR','Exame Citológico Líquido Pleural']
+    exames: ['Pesquisa de Plasmódio','Ag Malária','Urina II','Urinologia (EAS)']
   }
 ];
 
@@ -1133,10 +1128,39 @@ let EXAM_SECTIONS = [
 // (de antes da organização por categorias) não pode deixar um exame destes em
 // «Outros» nem em duas secções ao mesmo tempo — contaria a dobrar nos totais.
 const LAB_CANON = {}; EXAM_SECTIONS.forEach(s => s.exames.forEach(e => { LAB_CANON[e] = s.id; }));
+// Já não há «Outros exames»: todo o exame fica numa das 5 categorias.
+// Um exame novo é agrupado pelo nome (palavras-chave); sem pista → Bioquímica.
+const LAB_REGRAS = [
+  ['parasitologia', /plasm[oó]d|mal[aá]ri|paludism|gota espessa|esfrega[cç]o de sangue perif|parasit|helmint|fezes|coprol|ovos|quist|giard|amib|ameb|schisto|esquisto|filari|tripano|microfil|urina|\beas\b|sum[aá]rio de urina|sangue oculto|\bbk\b|baciloscop|\bgram\b|cultura|antibiogram|exame direto|micolog|fungos/i],
+  ['hematologia', /hemogram|hemoglob|hemat[oó]c|hem[aá]c|eritr|leuc[oó]c|plaquet|reticul|\bvs\b|velocidade de sedim|sedimenta|coagul|protromb|\btp\b|\bttpa?\b|\binr\b|fibrinog|d-?d[ií]mero|tempo de (sangr|hemorr|coagul)|grupo sangu|\brh\b|coombs|falcifor|drepan|mielogram|citol[oó]g|contagem de c[eé]lulas|f[oó]rmula leucoc/i],
+  ['imunologia', /\bpcr\b|prote[ií]na c|\btaso\b|\baso\b|antiestrept|reumat|\bfr\b|imunol|complemento|\bc3\b|\bc4\b|\bana\b|anti-?dna|\bige\b|imunoglob|hcg|gravidez|\bpsa\b|alfa-?feto|\bcea\b|\bca ?125\b|marcador tumoral/i],
+  ['serologia', /hiv|vih|\bag ?hbs|hbsag|\bac ?hvb|hepatit|\bhcv|\bhbv|\bhav|vdrl|\brpr\b|s[ií]filis|treponem|widal|tif[oó]i|chikungunya|dengue|leptospir|toxoplasm|rub[eé]ol|\bcmv\b|citomegal|herpes|epstein|mononucleos|brucel|\bigg\b|\bigm\b|serolog|teste r[aá]pido|covid|sars|febre amarela|h\.? ?pylori|helicobacter|\bag\b|\bac\b|anticorpo|ant[ií]geno/i]
+];
+function labCategoriaDe(nome){
+  if (LAB_CANON[nome]) return LAB_CANON[nome];
+  const t = String(nome||'');
+  for (const r of LAB_REGRAS) if (r[1].test(t)) return r[0];
+  return 'bioquimica';
+}
+// No campo «Adicionar exame»: escolhe a categoria sozinho enquanto se escreve
+// (a pessoa pode mudar antes de adicionar).
+function labSugerirCategoria(nome){
+  const sel = document.getElementById('add-exam-section'); if (!sel || !String(nome||'').trim()) return;
+  sel.value = labCategoriaDe(String(nome).trim());
+}
 // Põe cada exame na sua categoria e retira repetidos. Só mexe na LISTA de
 // nomes — os valores guardam-se pelo nome do exame, nenhum número muda.
-function labNormalizarCategorias(){
+function labNormalizarCategorias(nomesSoltos){
   let mudou = false; const visto = {};
+  // listas de secções que já não existem (ex.: «Outros exames») e nomes soltos
+  const soltos = (nomesSoltos||[]).slice();
+  Object.keys(_extraExames||{}).forEach(k => { if (!EXAM_SECTIONS.some(s => s.id === k)) { (_extraExames[k]||[]).forEach(e => soltos.push(e)); delete _extraExames[k]; mudou = true; } });
+  soltos.forEach(e => {
+    if (!e || LAB_CANON[e]) return;
+    const sid = labCategoriaDe(e);
+    if (!_extraExames[sid]) _extraExames[sid] = [];
+    if (!_extraExames[sid].includes(e)) { _extraExames[sid].push(e); mudou = true; }
+  });
   EXAM_SECTIONS.forEach(sec => {
     const lista = [...sec.exames, ...(_extraExames[sec.id]||[])], fica = [];
     lista.forEach(e => {
@@ -1155,13 +1179,13 @@ function labNormalizarCategorias(){
   return mudou;
 }
 // Exames com valores num dia que não estejam em nenhuma secção passam a
-// aparecer (na sua categoria, ou em «Outros») — nenhum dado fica escondido.
+// aparecer na sua categoria (pelo nome) — nenhum dado fica escondido.
 function labIncluirExamesComValores(exames){
   if (!exames || typeof exames !== 'object') return false;
   const todos = new Set(allExames()); let mudou = false;
   Object.keys(exames).forEach(e => {
     const v = exames[e]; if (!v || todos.has(e) || ((+v.bu||0) + (+v.int||0)) <= 0) return;
-    const sid = LAB_CANON[e] || 'outros';
+    const sid = labCategoriaDe(e);
     if (!_extraExames[sid]) _extraExames[sid] = [];
     _extraExames[sid].push(e); todos.add(e); mudou = true;
   });
@@ -1252,8 +1276,12 @@ function loadExtras() {
       });
     }
   } catch(e){}
-  // Cada exame na sua categoria (corrige ordens antigas guardadas)
-  try { if (labNormalizarCategorias()) setTimeout(function(){ try{ saveExtras(); }catch(e){} }, 0); } catch(e){}
+  // Cada exame na sua categoria (corrige ordens antigas guardadas, incl. «Outros»)
+  try {
+    const soltos = []; const so = JSON.parse(LS.getItem(SK_EXAM_ORDER)||'null');
+    if (so) Object.keys(so).forEach(k => { if (!EXAM_SECTIONS.some(s => s.id === k) && Array.isArray(so[k])) so[k].forEach(e => soltos.push(e)); });
+    if (labNormalizarCategorias(soltos)) setTimeout(function(){ try{ saveExtras(); }catch(e){} }, 0);
+  } catch(e){}
   // Carregar ordem personalizada dos positivos
   try {
     const savedOrder = JSON.parse(LS.getItem(SK_POS_ORDER)||'null');
@@ -1316,7 +1344,8 @@ async function _fbCarregarExtras(){
   (remoto.posOrder||[]).forEach(function(nome){
     if (!POSITIVOS.includes(nome)){ POSITIVOS.push(nome); mudou = true; }
   });
-  if (labNormalizarCategorias()) mudou = true;
+  const soltosR = []; Object.keys(remoto.examOrder||{}).forEach(k => { if (!EXAM_SECTIONS.some(s => s.id === k) && Array.isArray(remoto.examOrder[k])) remoto.examOrder[k].forEach(e => soltosR.push(e)); });
+  if (labNormalizarCategorias(soltosR)) mudou = true;
   if (mudou){
     saveExtras(); // grava localmente a lista unida e reenvia-a ao Firebase
     renderExamBody();
@@ -1869,9 +1898,11 @@ function zeloNarrarResumoDiario(){
 
 // ─── ADD EXAM ───
 function addExam() {
-  const secId = document.getElementById('add-exam-section').value;
   const name  = document.getElementById('add-exam-name').value.trim();
   if(!name){ showToast('warning', 'Escreva primeiro o nome do exame a adicionar'); return; }
+  // Exame já conhecido vai sempre para a sua categoria; novo: a escolhida (sugerida pelo nome).
+  const secId = LAB_CANON[name] || document.getElementById('add-exam-section').value || labCategoriaDe(name);
+  if (allExames().includes(name)){ showToast('warning', 'Esse exame já consta da lista'); return; }
   if(!_extraExames[secId]) _extraExames[secId]=[];
   if(_extraExames[secId].includes(name)){showToast('warning', 'Esse exame já consta da lista'); return;}
   _extraExames[secId].push(name);
@@ -2913,14 +2944,14 @@ const MRPT_ALL = MRPT_SECTIONS.flatMap(s=>s.exames);
 
 // ── Nada fica escondido no relatório ──
 // Exames acrescentados no registo diário (ou que só existem em dias antigos)
-// entram também no relatório, na secção a que pertencem (ou em «Outros»).
+// entram também no relatório, na categoria a que pertencem (pelo nome).
 function mrptIncluirExames(nomes){
   const secDe = {};
   EXAM_SECTIONS.forEach(s=>{ s.exames.forEach(e=>secDe[e]=s.id); ((_extraExames||{})[s.id]||[]).forEach(e=>secDe[e]=s.id); });
   let novos = 0;
   nomes.forEach(e=>{
     if(!e || MRPT_ALL.includes(e)) return;
-    const sec = MRPT_SECTIONS.find(x=>x.id===(LAB_CANON[e]||secDe[e])) || MRPT_SECTIONS[MRPT_SECTIONS.length-1];
+    const sec = MRPT_SECTIONS.find(x=>x.id===(LAB_CANON[e]||secDe[e]||labCategoriaDe(e))) || MRPT_SECTIONS.find(x=>x.id===labCategoriaDe(e)) || MRPT_SECTIONS[0];
     sec.exames.push(e); MRPT_ALL.push(e); novos++;
   });
   return novos;

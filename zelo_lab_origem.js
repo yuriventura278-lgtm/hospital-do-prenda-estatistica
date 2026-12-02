@@ -27,7 +27,7 @@
     });
     Object.keys(agg).forEach(function (e) {
       if (vistos[e]) return; var bu = +(agg[e] && agg[e].bu || 0), it = +(agg[e] && agg[e].int || 0);
-      if (bu || it) L.push({ exame: e, categoria: 'Outros', bu: bu, int: it, total: bu + it });
+      if (bu || it) { var cid = typeof window.labCategoriaDe === 'function' ? window.labCategoriaDe(e) : null, sc = cid && secs().filter(function (x) { return x.id === cid; })[0]; L.push({ exame: e, categoria: sc ? cat(sc.label) : 'Bioquímica', bu: bu, int: it, total: bu + it }); }
     });
     return L;
   }
