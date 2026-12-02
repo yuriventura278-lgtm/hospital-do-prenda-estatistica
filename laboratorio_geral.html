@@ -23,7 +23,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
 <script src="zelo_pagegate_watchdog.js"></script>
 <script src="zelo_indexeddb.js"></script>
 <script src="zelo_sync.js?v=6"></script>
-<script src="zelo_pdf.js?v=4"></script>
+<script src="zelo_pdf.js?v=5"></script>
 <script src="zelo_lab_origem.js?v=3" defer></script>
 <script src="zelo_auto_backup.js"></script>
 <script src="zelo_merge.js"></script>
@@ -2931,6 +2931,9 @@ function exportDailyPDF() {
     cy += lines.length*4 + 4;
   }
 
+  // ── Estudo do dia (comparação com o dia anterior) ──
+  try{ if(window.ZeloLabOrigem && ZeloLabOrigem.estudoPDF){ const I = labInfoEstudo('diario'); if (I) cy = ZeloLabOrigem.estudoPDF(doc, cy, I); } }catch(e){ console.warn(e); }
+
   // ── Assinatura única e rodapé ──
   cy = pdfDrawSignature(doc, cy);
   pdfDrawFooter(doc, _registadoPorTxtAtual());
@@ -3096,6 +3099,14 @@ function labInfoEstudo(type){
     const m = document.getElementById('mrpt-month')?.value; if (!m) return null;
     const r = aggregateMonths([m]), pm = mover(m, -1);
     return { agg: temValores(mrptData) ? mrptData : r.agg, ant: aggregateMonths([pm]).agg, diasReg: r.daysWithData, diasCal: diasCal([m]), rotulo: fmtMonth(m), rotuloAnt: fmtMonth(pm) };
+  }
+  if (type === 'diario'){
+    const d = currentDate; if (!d) return null;
+    const x = new Date(d+'T00:00:00'); x.setDate(x.getDate()-1);
+    const pd = x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+    const ex = {}; Object.keys((cd && cd.exames) || {}).forEach(e => { const v = cd.exames[e]; if (v) ex[e] = { bu: +v.bu||0, int: +v.int||0 }; });
+    try { mrptIncluirExames(Object.keys(ex)); } catch(e){}
+    return { agg: ex, ant: aggregateDaysExplicit([pd]).agg, diasReg: 1, diasCal: 1, rotulo: fmtDate(d), rotuloAnt: 'o dia anterior ('+fmtDate(pd)+')' };
   }
   if (type === 'semanal'){
     const dias = daysForWeek(); if (!dias.length) return null;
