@@ -3,7 +3,7 @@
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
-<script src="zelo_espera.js?v=27"></script>
+<script src="zelo_espera.js?v=28"></script>
 <script src="zelo_pbi.js?v=5"></script>
 <script defer src="zelo_cabecalho.js?v=5"></script>
 <script src="zelo_pdf.js?v=5"></script>
@@ -84,6 +84,9 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,'Segoe UI
 .rh-graf{margin-top:8px;border:1px solid var(--border);border-radius:10px;padding:10px}
 .rh-graf-h{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
 .rh-graf-h b{font-size:12.5px}.rh-graf-h button{height:28px;border:1.5px solid var(--azul);color:var(--azul);background:var(--surface);border-radius:7px;padding:0 10px;font:700 12px Inter,sans-serif;cursor:pointer}
+.rh-gs.dois{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;align-items:center}.rh-g1{min-width:0}
+.rh-graf-a{display:flex;gap:6px;align-items:center}.rh-graf-a select{height:28px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font:600 12px Inter,sans-serif;padding:0 6px}
+@media(max-width:760px){.rh-gs.dois{grid-template-columns:1fr}}
 .rh-an{margin-top:8px;background:var(--azul2);border-radius:10px;padding:10px 12px}
 .rh-an p{margin:4px 0 8px}
 .rh-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#0F172A;color:#fff;padding:10px 16px;border-radius:10px;font:600 13px Inter,sans-serif;opacity:0;transition:.25s;z-index:99;pointer-events:none;max-width:92vw}
@@ -143,7 +146,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,'Segoe UI
 </div>
 <div class="rh-toast" id="rh-toast" role="status" aria-live="polite"></div>
 <script src="zelo_rh_modelo.js?v=3"></script>
-<script src="zelo_relatorio_hospital.js?v=5"></script>
+<script src="zelo_relatorio_hospital.js?v=7"></script>
 <script src="zelo_rh_importar.js?v=1"></script>
 <script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-2.5.2.min.js" data-a="lib/jspdf-autotable-3.8.4.min.js"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>

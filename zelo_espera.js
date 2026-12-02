@@ -18,8 +18,8 @@
   var eu = document.currentScript && document.currentScript.src;
   function url(f) { return eu ? eu.replace(/zelo_espera\.js(\?.*)?$/, f) : f; }
   if (!window.__zeloGraficos && !document.querySelector('script[src$="zelo_graficos.js"]')) {
-    if (document.readyState === 'loading') document.write('<script src="' + url('zelo_graficos.js?v=4') + '"><\/script>');
-    else { var g = document.createElement('script'); g.src = url('zelo_graficos.js?v=4'); document.head.appendChild(g); }
+    if (document.readyState === 'loading') document.write('<script src="' + url('zelo_graficos.js?v=5') + '"><\/script>');
+    else { var g = document.createElement('script'); g.src = url('zelo_graficos.js?v=5'); document.head.appendChild(g); }
   }
   // Gráficos SVG/HTML do sistema também em Chart.js (estilo Power BI)
   if (!window.ZeloPBI && !document.querySelector('script[src*="zelo_pbi.js"]')) {

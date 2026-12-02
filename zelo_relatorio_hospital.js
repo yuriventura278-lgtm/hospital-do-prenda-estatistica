@@ -376,6 +376,20 @@
       options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } } };
   }
 
+  // ── gráfico de pizza (partes de um todo) ──
+  function pizzaFazSentido(t) { return !t.texto && !t.indicadores; }
+  function tipoGrafico(t) { var e = (estrutura().tabelas[t.id] || {}).grafico; if (e === 'pizza' && !pizzaFazSentido(t)) e = 'barras'; return e || (pizzaFazSentido(t) ? 'ambos' : 'barras'); }
+  function cfgPizza(t, L) {
+    var c = colPrincipal(t), corpo = L.filter(function (l) { return !isTotal(l[0]) && !(t.totaisLinhas && t.totaisLinhas[l[0]]); });
+    if (t.descritiva) corpo = corpo.filter(function (l) { return !/c\.\s?c\.|\bcc\b/i.test(l[0]); });
+    if (t.refLinha != null) corpo = corpo.filter(function (l, i) { return i !== t.refLinha; });
+    var it = corpo.map(function (l) { return { n: String(l[0]), v: num(l[c]) }; }).filter(function (x) { return x.v != null && x.v > 0; }).sort(function (a, b) { return b.v - a.v; });
+    if (it.length > 10) { var resto = it.slice(9).reduce(function (s, x) { return s + x.v; }, 0); it = it.slice(0, 9).concat([{ n: 'Outros', v: resto }]); }
+    var curto = function (x) { return x.length > 30 ? x.slice(0, 29) + '…' : x; };
+    return { type: 'pie', data: { labels: it.map(function (x) { return curto(x.n); }), datasets: [{ data: it.map(function (x) { return x.v; }), backgroundColor: it.map(function (x, j) { return CORES[j % CORES.length]; }), borderColor: '#fff', borderWidth: 1.5, zeloManterCores: true }] },
+      options: { zeloPizza: true, plugins: { legend: { display: true, position: 'right' } } } };
+  }
+
   // ── desenho ──
   var selMode = {};
   function editavel() { return per.tipo === 'mensal'; }
@@ -406,7 +420,12 @@
       });
       h += '</tbody></table></div>';
       h += '<div class="rh-fonte">Fonte: ' + (ed ? '<input class="rh-fo" value="' + esc(tb ? tb.fonte : t.fonte) + '" placeholder="Fonte dos dados">' : esc((tb && tb.fonte) || t.fonte || '—')) + '</div>';
-      h += '<div class="rh-graf"><div class="rh-graf-h"><b>Gráfico ' + String(t.num).padStart(2, '0') + ' — ' + esc(t.titulo) + '</b><button type="button" data-a="png">Baixar gráfico (PNG)</button></div>' + (window.ZeloPBI ? window.ZeloPBI.marca(cfgGrafico(t, C.L), Math.max(240, Math.min(15, C.L.length) * 26 + 70)) : '') + '</div>';
+      var tg = tipoGrafico(t), altB = Math.max(240, Math.min(15, C.L.length) * 26 + 70);
+      var gB = tg !== 'pizza' && window.ZeloPBI ? '<div class="rh-g1">' + window.ZeloPBI.marca(cfgGrafico(t, C.L), altB) + '</div>' : '';
+      var gP = tg !== 'barras' && pizzaFazSentido(t) && window.ZeloPBI ? '<div class="rh-g1">' + window.ZeloPBI.marca(cfgPizza(t, C.L), 300) + '</div>' : '';
+      h += '<div class="rh-graf"><div class="rh-graf-h"><b>Gráfico ' + String(t.num).padStart(2, '0') + ' — ' + esc(t.titulo) + '</b><span class="rh-graf-a">' +
+        (pizzaFazSentido(t) && ed ? '<select data-tipo-graf aria-label="Tipo de gráfico"><option value="ambos"' + (tg === 'ambos' ? ' selected' : '') + '>Barras e pizza</option><option value="barras"' + (tg === 'barras' ? ' selected' : '') + '>Barras</option><option value="pizza"' + (tg === 'pizza' ? ' selected' : '') + '>Pizza</option></select>' : '') +
+        '<button type="button" data-a="png">Baixar gráfico (PNG)</button></span></div><div class="rh-gs' + (gB && gP ? ' dois' : '') + '">' + gB + gP + '</div></div>';
       var anEd = per.tipo === 'mensal' ? (tb ? tb.analise : '') : ((dPer.analises || {})[t.id] || '');
       h += '<div class="rh-an"><b>Análise</b><p>' + esc(analiseAuto(t, C.L, CA ? CA.L : null, rot, rotA)) + '</p><textarea class="rh-ta" rows="3" placeholder="Análise / observações do serviço (opcional)">' + esc(anEd) + '</textarea></div></section>';
     return h;
@@ -534,12 +553,15 @@
     baixar(new Blob([txt], { type: 'text/csv;charset=utf-8' }), 'Tabela_' + String(t.num).padStart(2, '0') + '_' + idPeriodo() + '.csv');
   }
   function png(t, sec) {
-    var cv = sec.querySelector('.rh-graf canvas'); if (!cv) { toast('O gráfico ainda não está pronto'); return; }
+    var cvs = sec.querySelectorAll('.rh-graf canvas'); if (!cvs.length) { toast('O gráfico ainda não está pronto'); return; }
+    Array.prototype.forEach.call(cvs, function (cv, k) { pngUm(t, cv, cvs.length > 1 ? (k ? '_pizza' : '_barras') : ''); });
+  }
+  function pngUm(t, cv, suf) {
     var c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height + 60;
     var g = c2.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c2.width, c2.height);
     g.fillStyle = '#0F172A'; g.font = 'bold ' + Math.round(c2.width / 55) + 'px Inter, Arial, sans-serif';
     g.fillText('Gráfico ' + String(t.num).padStart(2, '0') + ' — ' + t.titulo + ' · ' + rotuloPeriodo(), 16, 36); g.drawImage(cv, 0, 60);
-    c2.toBlob(function (b) { baixar(b, 'Grafico_' + String(t.num).padStart(2, '0') + '_' + idPeriodo() + '.png'); });
+    c2.toBlob(function (b) { baixar(b, 'Grafico_' + String(t.num).padStart(2, '0') + suf + '_' + idPeriodo() + '.png'); });
   }
   function baixar(blob, nome) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 
@@ -667,7 +689,10 @@
       if (a === 'tab-ren') return tabRen(t);
       if (a === 'tab-ret') return tabRet(t);
     });
-    box.addEventListener('change', function (e) { if (e.target.matches('[data-ck]')) contar(e.target.closest('[data-t]')); });
+    box.addEventListener('change', function (e) {
+      if (e.target.matches('[data-ck]')) contar(e.target.closest('[data-t]'));
+      if (e.target.matches('[data-tipo-graf]')) { var id = e.target.closest('[data-t]').dataset.t; eTab(id).grafico = e.target.value; estruturaMudou(id); renderTabela(id); }
+    });
     box.addEventListener('input', function (e) {
       var el = e.target, sec = el.closest('[data-t]'); if (!sec || !editavel()) return;
       var t = tab(sec.dataset.t), x = tabelaMes(t.id);
@@ -756,8 +781,9 @@
         });
         y = window.ZeloPDF.autoTable(d, { startY: y, head: [head], body: body, styles: { fontSize: t.indicadores ? 6.5 : 8 }, tamanhoExato: !!t.indicadores, zeloGrafico: false });
         // o mesmo gráfico do ecrã
-        var im = imgs[t.id];
+        [imgs[t.id], imgs[t.id + '|p']].forEach(function (im) {
         if (im && im.url) { var gh = CW * im.h / im.w; if (y + gh + 10 > H - 22) { d.addPage(); y = 20; } d.setFont('helvetica', 'bold'); d.setFontSize(8.5); d.setTextColor(40, 40, 40); d.text('Gráfico ' + String(t.num).padStart(2, '0') + ' – ' + t.titulo + '. ' + rot + '.', M, y + 1); try { d.addImage(im.url, 'JPEG', M, y + 3, CW, gh, undefined, 'FAST'); } catch (e) {} y += gh + 7; }
+        });
         var tb = per.tipo === 'mensal' ? docMes(per.mes).tabelas[t.id] : null, fonte = (tb && tb.fonte) || t.fonte;
         if (fonte) texto('Fonte: ' + fonte, 8);
         texto(analiseAuto(t, C.L, CA ? CA.L : null, rot, rotA));
@@ -771,8 +797,11 @@
     };
     var comImagens = function () {
       if (!window.ZeloPBI || !window.ZeloPBI.imagens) return go();
-      var lista = tabelas().map(function (t) { var P = tabelaPeriodo(t, per), C = calcular(t, P.linhas, P.ctx), cfg = cfgGrafico(t, C.L); cfg.__w = 1000; cfg.__h = Math.max(300, Math.min(15, C.L.length) * 30 + 90); return cfg; });
-      window.ZeloPBI.imagens(lista, 1000, 380).then(function (r) { tabelas().forEach(function (t, i) { imgs[t.id] = r[i]; }); go(); }, go);
+      var lista = [], chaves = [];
+      tabelas().forEach(function (t) { var P = tabelaPeriodo(t, per), C = calcular(t, P.linhas, P.ctx), tg = tipoGrafico(t);
+        if (tg !== 'pizza') { var cfg = cfgGrafico(t, C.L); cfg.__w = 1000; cfg.__h = Math.max(300, Math.min(15, C.L.length) * 30 + 90); lista.push(cfg); chaves.push(t.id); }
+        if (tg !== 'barras' && pizzaFazSentido(t)) { var cp = cfgPizza(t, C.L); cp.__w = 1000; cp.__h = 420; lista.push(cp); chaves.push(t.id + '|p'); } });
+      window.ZeloPBI.imagens(lista, 1000, 380).then(function (r) { chaves.forEach(function (k, i) { imgs[k] = r[i]; }); go(); }, go);
     };
     toast('A preparar o PDF…');
     if (window.ZeloPdfTardio && !window.ZeloPdfTardio.pronto()) window.ZeloPdfTardio.carregar().then(comImagens); else comImagens();
