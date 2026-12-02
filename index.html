@@ -1521,6 +1521,9 @@ window.__zeloEscapeHtml = escapeHtml;
     // correu antes de haver sessão, por isso repete-se agora que já existe.
     if(typeof window.zeloTentarSaudarEntrada === 'function') window.zeloTentarSaudarEntrada();
     recordRecentUser(user.email, perfil.nome, perfil.role);
+    // A conta que entrou passa a ser a «última conta» deste computador (as outras
+    // páginas abrem logo com ela; sem isto ficavam com a conta de quem usou antes).
+    try{ localStorage.setItem('zeloUltimoUid', user.uid); }catch(e){}
     window.zeloUltimoAcessoAnterior = perfil.ultimoAcesso || null;
     clearLoginAttempts(user.email);
     touchLastAccess(user.uid);
