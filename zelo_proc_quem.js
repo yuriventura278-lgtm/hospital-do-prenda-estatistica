@@ -40,6 +40,12 @@
   function minutosDoDia(ts) { var d = new Date(ts); return d.getHours() * 60 + d.getMinutes(); }
   function hm(min) { if (min == null || isNaN(min)) return '—'; min = Math.round(min); return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
 
+  // Atraso = tempo desde o início do dia (00:00) até à 1.ª gravação desse dia.
+  function atrasoMin(ts, dia) { return Math.max(0, Math.round((Date.parse(ts) - new Date(dia + 'T00:00:00').getTime()) / 60000)); }
+  function atrasoTxt(min) { if (min == null || isNaN(min)) return '—'; min = Math.round(min); var d = Math.floor(min / 1440), r = min % 1440; return d === 0 ? hm(r) + ' (no dia)' : '+' + d + ' d ' + hm(r); }
+  // média do atraso como duração (ex.: 6 h 55 · 1 d 4 h)
+  function durTxt(min) { if (min == null || isNaN(min)) return '—'; min = Math.round(min); var d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60; return d ? d + ' d ' + h + ' h' : h + ' h ' + String(m).padStart(2, '0'); }
+  function corAtraso(min) { return min == null ? '#C8C6C4' : min <= 12 * 60 ? '#1AAB40' : min <= 24 * 60 ? '#D9B300' : min <= 48 * 60 ? '#E66C37' : '#D64550'; }
   function lerCache() { try { return JSON.parse(localStorage.getItem(CACHE) || '{}') || {}; } catch (e) { return {}; } }
   function gravarCache(c) { try { localStorage.setItem(CACHE, JSON.stringify(c)); } catch (e) {} }
 
@@ -90,7 +96,7 @@
   }
 
   function analisar(M) {
-    var rank = {}; SERVICOS.forEach(function (s) { rank[s[0]] = { primeiro: 0, dias: 0, somaMin: 0, nMin: 0, gravacoes: 0 }; });
+    var rank = {}; SERVICOS.forEach(function (s) { rank[s[0]] = { primeiro: 0, dias: 0, somaMin: 0, nMin: 0, gravacoes: 0, atrasos: [], noDia: 0, seguinte: 0, depois: 0 }; });
     var porDia = M.dias.map(function (dd) {
       var feitos = SERVICOS.filter(function (s) { return M.R[dd][s[0]]; }).map(function (s) { return { slug: s[0], i: M.R[dd][s[0]] }; })
         .sort(function (a, b) { return a.i.p.ts.localeCompare(b.i.p.ts); });
@@ -99,12 +105,20 @@
         var r = rank[f.slug]; r.dias++; r.gravacoes += f.i.n;
         if (pos === 0) r.primeiro++;
         if (iso(new Date(f.i.p.ts)) === dd) { r.somaMin += minutosDoDia(f.i.p.ts); r.nMin++; }
+        var a = atrasoMin(f.i.p.ts, dd); f.atraso = a; r.atrasos.push(a);
+        if (a < 1440) r.noDia++; else if (a < 2880) r.seguinte++; else r.depois++;
       });
       return { dia: dd, feitos: feitos, falta: falta };
     });
-    var lista = SERVICOS.map(function (s) { var r = rank[s[0]]; return { slug: s[0], nome: s[1], primeiro: r.primeiro, dias: r.dias, semRegisto: M.dias.length - r.dias, media: r.nMin ? r.somaMin / r.nMin : null, gravacoes: r.gravacoes }; })
+    var lista = SERVICOS.map(function (s) {
+      var r = rank[s[0]], at = r.atrasos.slice().sort(function (a, b) { return a - b; });
+      var med = at.length ? at.reduce(function (a, b) { return a + b; }, 0) / at.length : null;
+      return { slug: s[0], nome: s[1], primeiro: r.primeiro, dias: r.dias, semRegisto: M.dias.length - r.dias, media: r.nMin ? r.somaMin / r.nMin : null, gravacoes: r.gravacoes,
+        atraso: med, rapido: at.length ? at[0] : null, lento: at.length ? at[at.length - 1] : null, noDia: r.noDia, seguinte: r.seguinte, depois: r.depois };
+    })
       .filter(function (x) { return x.slug !== 'geral' || x.dias; })
-      .sort(function (a, b) { return b.primeiro - a.primeiro || b.dias - a.dias || (a.media == null ? 1e9 : a.media) - (b.media == null ? 1e9 : b.media) || a.nome.localeCompare(b.nome, 'pt'); });
+      // do mais rápido (menor atraso médio) para o mais atrasado; sem registo no fim
+      .sort(function (a, b) { return (a.atraso == null ? 1e12 : a.atraso) - (b.atraso == null ? 1e12 : b.atraso) || b.dias - a.dias || a.nome.localeCompare(b.nome, 'pt'); });
     return { porDia: porDia, ranking: lista };
   }
 
@@ -123,29 +137,41 @@
     var meus = indiv ? A.porDia.map(function (x) { var pos = -1; x.feitos.forEach(function (f, i) { if (f.slug === eu) pos = i; }); return { x: x, pos: pos }; }) : [];
     var h = '<div class="pq-k">' +
       '<div style="--c:#118DFF"><b>' + M.dias.length + '</b><span>dias em ' + MESES[+p[1] - 1] + ' de ' + p[0] + '</span></div>' +
-      (top && top.primeiro ? '<div style="--c:#1AAB40"><b>' + esc(top.nome) + '</b><span>preencheu primeiro em ' + top.primeiro + ' dia(s)</span></div>' : '') +
-      (indiv ? '<div style="--c:#744EC2"><b>' + meus.filter(function (m) { return m.pos === 0; }).length + ' dia(s)</b><span>' + esc(NOME[eu] || eu) + ' foi o 1.º a preencher</span></div>' +
-        '<div style="--c:#E66C37"><b>' + meus.filter(function (m) { return m.pos === -1; }).length + ' dia(s)</b><span>' + esc(NOME[eu] || eu) + ' sem registo</span></div>' : '') +
+      (function () {
+        var c = A.ranking.filter(function (r) { return r.atraso != null; }), lento = c[c.length - 1], semMais = A.ranking.slice().sort(function (a, b) { return b.semRegisto - a.semRegisto; })[0];
+        var k = '';
+        if (c.length) k += '<div style="--c:#1AAB40"><b>' + esc(c[0].nome) + '</b><span>mais rápido · atraso médio ' + durTxt(c[0].atraso) + '</span></div>';
+        if (c.length > 1) k += '<div style="--c:#D64550"><b>' + esc(lento.nome) + '</b><span>mais atrasado · atraso médio ' + durTxt(lento.atraso) + '</span></div>';
+        if (semMais && semMais.semRegisto) k += '<div style="--c:#E66C37"><b>' + esc(semMais.nome) + '</b><span>mais dias sem registo · ' + semMais.semRegisto + ' dia(s)</span></div>';
+        if (indiv) { var pos = c.map(function (r) { return r.slug; }).indexOf(eu); k += '<div style="--c:#744EC2"><b>' + (pos >= 0 ? (pos + 1) + '.º de ' + c.length : '—') + '</b><span>posição de ' + esc(NOME[eu] || eu) + ' em rapidez</span></div>'; }
+        return k;
+      })() +
+
       '</div>';
     if (M.falhas) h += '<div class="pq-est">Atenção: ' + M.falhas + ' leitura(s) falharam (rede). Carregue de novo para completar.</div>';
     // 1) Este serviço, dia a dia
     if (indiv) {
-      h += '<div class="pq-h">' + esc(NOME[eu] || eu) + ' — quem preencheu em cada dia</div><div class="pq-wrap"><table class="pq-t"><thead><tr><th>Dia</th><th>1.º preenchimento (quem · hora)</th><th>Última alteração (quem · hora)</th><th class="n">Gravações</th><th>Pessoas</th><th>Ordem entre os serviços</th></tr></thead><tbody>' +
+      h += '<div class="pq-h">' + esc(NOME[eu] || eu) + ' — quem preencheu em cada dia</div><div class="pq-wrap"><table class="pq-t"><thead><tr><th>Dia</th><th>1.º preenchimento (quem · hora)</th><th>Atraso</th><th>Última alteração (quem · hora)</th><th class="n">Gravações</th><th>Pessoas</th><th>Ordem entre os serviços</th></tr></thead><tbody>' +
         meus.map(function (m) {
           var dd = m.x.dia, wd = SEM[new Date(dd + 'T00:00:00').getDay()], i = m.pos >= 0 ? m.x.feitos[m.pos].i : null;
-          return '<tr><td><b>' + dd.slice(8, 10) + '</b> ' + wd + '</td>' + (i ? '<td>' + esc(i.p.nome) + ' · <b>' + quando(i.p.ts, dd) + '</b>' + (i.aprox ? ' <small>(sem histórico)</small>' : '') + '</td><td>' + esc(i.u.nome) + ' · ' + quando(i.u.ts, dd) + '</td><td class="n">' + i.n + '</td><td>' + esc(i.nomes.join(', ')) + '</td><td>' + (m.pos === 0 ? '<span class="pq-1">1.º</span>' : (m.pos + 1) + '.º de ' + m.x.feitos.length) + '</td>'
-            : '<td colspan="5" class="pq-falta">Sem registo neste dia</td>') + '</tr>';
+          return '<tr><td><b>' + dd.slice(8, 10) + '</b> ' + wd + '</td>' + (i ? '<td>' + esc(i.p.nome) + ' · <b>' + quando(i.p.ts, dd) + '</b>' + (i.aprox ? ' <small>(sem histórico)</small>' : '') + '</td><td style="color:' + corAtraso(atrasoMin(i.p.ts, dd)) + ';font-weight:700">' + atrasoTxt(atrasoMin(i.p.ts, dd)) + '</td><td>' + esc(i.u.nome) + ' · ' + quando(i.u.ts, dd) + '</td><td class="n">' + i.n + '</td><td>' + esc(i.nomes.join(', ')) + '</td><td>' + (m.pos === 0 ? '<span class="pq-1">1.º</span>' : (m.pos + 1) + '.º de ' + m.x.feitos.length) + '</td>'
+            : '<td colspan="6" class="pq-falta">Sem registo neste dia</td>') + '</tr>';
         }).join('') + '</tbody></table></div>';
     }
     // 2) Resumo: quem preenche primeiro
-    h += '<div class="pq-h">Quem preenche primeiro — resumo do mês</div><div class="pq-wrap"><table class="pq-t"><thead><tr><th>Serviço</th><th class="n">Dias em 1.º lugar</th><th class="n">Dias preenchidos</th><th class="n">Dias sem registo</th><th class="n">Hora média do 1.º preenchimento</th><th class="n">Gravações</th></tr></thead><tbody>' +
-      A.ranking.map(function (r) { return '<tr' + (r.slug === eu ? ' class="pq-eu"' : '') + '><td>' + esc(r.nome) + '</td><td class="n"><b>' + r.primeiro + '</b></td><td class="n">' + r.dias + '</td><td class="n">' + r.semRegisto + '</td><td class="n">' + hm(r.media) + '</td><td class="n">' + r.gravacoes + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    h += '<div class="pq-h">Rapidez no preenchimento — do mais rápido ao mais atrasado</div><div class="pq-est" style="padding:0 0 6px">Atraso = tempo desde o início do dia (00:00) até à 1.ª gravação desse dia. «+1 d» = preenchido no dia seguinte.</div><div class="pq-wrap"><table class="pq-t"><thead><tr><th class="n">#</th><th>Serviço</th><th class="n">Atraso médio</th><th class="n">Mais rápido</th><th class="n">Mais lento</th><th class="n">No próprio dia</th><th class="n">Dia seguinte</th><th class="n">2+ dias depois</th><th class="n">Sem registo</th><th class="n">Dias em 1.º lugar</th></tr></thead><tbody>' +
+      A.ranking.map(function (r, i) { return '<tr' + (r.slug === eu ? ' class="pq-eu"' : '') + '><td class="n">' + (r.atraso == null ? '—' : (i + 1) + '.º') + '</td><td>' + esc(r.nome) + '</td><td class="n" style="color:' + corAtraso(r.atraso) + ';font-weight:800">' + durTxt(r.atraso) + '</td><td class="n">' + atrasoTxt(r.rapido) + '</td><td class="n">' + atrasoTxt(r.lento) + '</td><td class="n">' + r.noDia + '</td><td class="n">' + r.seguinte + '</td><td class="n">' + r.depois + '</td><td class="n">' + r.semRegisto + '</td><td class="n">' + r.primeiro + '</td></tr>'; }).join('') + '</tbody></table></div>';
     if (window.ZeloPBI) {
       var rk = A.ranking.filter(function (r) { return r.dias; });
-      if (rk.length) h += window.ZeloPBI.marca({ type: 'bar', data: { labels: rk.map(function (r) { return r.nome; }), datasets: [
-        { label: 'Dias em 1.º lugar', data: rk.map(function (r) { return r.primeiro; }), backgroundColor: '#1AAB40', zeloManterCores: true },
-        { label: 'Dias preenchidos', data: rk.map(function (r) { return r.dias; }), backgroundColor: '#118DFF', zeloManterCores: true }] },
-        options: { indexAxis: 'y', plugins: { legend: { display: true } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } }, Math.max(220, rk.length * 34 + 70));
+      if (rk.length) h += '<div class="pq-h" style="font-size:.8rem">Atraso médio (horas desde as 00:00 do dia) — verde: até 12 h · amarelo: até 24 h · laranja: dia seguinte · vermelho: 2+ dias</div>' + window.ZeloPBI.marca({ type: 'bar', data: { labels: rk.map(function (r) { return r.nome; }), datasets: [
+        { label: 'Atraso médio (horas)', data: rk.map(function (r) { return Math.round(r.atraso / 6) / 10; }), backgroundColor: rk.map(function (r) { return corAtraso(r.atraso); }), zeloManterCores: true }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } } }, Math.max(220, rk.length * 34 + 60)) +
+        '<div class="pq-h" style="font-size:.8rem">Quando preenchem — dias no próprio dia, no dia seguinte, mais tarde e sem registo</div>' + window.ZeloPBI.marca({ type: 'bar', data: { labels: A.ranking.map(function (r) { return r.nome; }), datasets: [
+        { label: 'No próprio dia', data: A.ranking.map(function (r) { return r.noDia; }), backgroundColor: '#1AAB40', stack: 's', zeloManterCores: true },
+        { label: 'Dia seguinte', data: A.ranking.map(function (r) { return r.seguinte; }), backgroundColor: '#E66C37', stack: 's', zeloManterCores: true },
+        { label: '2+ dias depois', data: A.ranking.map(function (r) { return r.depois; }), backgroundColor: '#D64550', stack: 's', zeloManterCores: true },
+        { label: 'Sem registo', data: A.ranking.map(function (r) { return r.semRegisto; }), backgroundColor: '#C8C6C4', stack: 's', zeloManterCores: true }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: true } }, scales: { x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }, y: { stacked: true } } } }, Math.max(240, A.ranking.length * 30 + 70));
     }
     // 3) Todos os serviços, dia a dia (ordem de preenchimento)
     h += '<div class="pq-h">Ordem de preenchimento em cada dia — todos os serviços</div><div class="pq-wrap"><table class="pq-t"><thead><tr><th>Dia</th><th>Serviço que preencheu primeiro</th><th>Ordem dos serviços (hora · quem)</th><th>Ainda sem registo</th></tr></thead><tbody>' +
@@ -182,16 +208,20 @@
     var n = 0;
     if (indiv) {
       y = window.ZeloPDF.secao(doc, y, (++n) + '. ' + (NOME[eu] || eu) + ' — quem preencheu em cada dia');
-      y = window.ZeloPDF.autoTable(doc, { startY: y, zeloGrafico: false, head: [['Dia', '1.º preenchimento', 'Hora', 'Última alteração', 'Hora', 'Gravações', 'Ordem entre os serviços']],
+      y = window.ZeloPDF.autoTable(doc, { startY: y, zeloGrafico: false, head: [['Dia', '1.º preenchimento', 'Hora', 'Atraso', 'Última alteração', 'Hora', 'Gravações', 'Ordem entre os serviços']],
         body: A.porDia.map(function (x) {
           var pos = -1; x.feitos.forEach(function (f, i) { if (f.slug === eu) pos = i; }); var i = pos >= 0 ? x.feitos[pos].i : null, dd = x.dia;
-          return i ? [dd.slice(8, 10) + ' ' + SEM[new Date(dd + 'T00:00:00').getDay()], i.p.nome, quando(i.p.ts, dd), i.u.nome, quando(i.u.ts, dd), String(i.n), pos === 0 ? '1.º' : (pos + 1) + '.º de ' + x.feitos.length]
-            : [dd.slice(8, 10) + ' ' + SEM[new Date(dd + 'T00:00:00').getDay()], { content: 'Sem registo neste dia', colSpan: 6 }];
+          return i ? [dd.slice(8, 10) + ' ' + SEM[new Date(dd + 'T00:00:00').getDay()], i.p.nome, quando(i.p.ts, dd), atrasoTxt(atrasoMin(i.p.ts, dd)), i.u.nome, quando(i.u.ts, dd), String(i.n), pos === 0 ? '1.º' : (pos + 1) + '.º de ' + x.feitos.length]
+            : [dd.slice(8, 10) + ' ' + SEM[new Date(dd + 'T00:00:00').getDay()], { content: 'Sem registo neste dia', colSpan: 7 }];
         }) });
     }
-    y = window.ZeloPDF.secao(doc, y, (++n) + '. Quem preenche primeiro — resumo do mês');
-    y = window.ZeloPDF.autoTable(doc, { startY: y, head: [['Serviço', 'Dias em 1.º lugar', 'Dias preenchidos', 'Dias sem registo', 'Hora média do 1.º']],
-      body: A.ranking.map(function (r) { return [r.nome, String(r.primeiro), String(r.dias), String(r.semRegisto), hm(r.media)]; }) });
+    y = window.ZeloPDF.secao(doc, y, (++n) + '. Rapidez no preenchimento — do mais rápido ao mais atrasado');
+    y = window.ZeloPDF.autoTable(doc, { startY: y, zeloGrafico: false, head: [['#', 'Serviço', 'Atraso médio', 'Mais rápido', 'Mais lento', 'No próprio dia', 'Dia seguinte', '2+ dias depois', 'Sem registo', 'Dias em 1.º lugar']],
+      body: A.ranking.map(function (r, i) { return [r.atraso == null ? '—' : (i + 1) + '.º', r.nome, durTxt(r.atraso), atrasoTxt(r.rapido), atrasoTxt(r.lento), String(r.noDia), String(r.seguinte), String(r.depois), String(r.semRegisto), String(r.primeiro)]; }) });
+    // gráfico: quando preenchem (no dia / dia seguinte / mais tarde / sem registo)
+    y = window.ZeloPDF.autoTable(doc, { startY: y, head: [['Serviço', 'No próprio dia', 'Dia seguinte', '2+ dias depois', 'Sem registo']],
+      body: A.ranking.map(function (r) { return [r.nome, String(r.noDia), String(r.seguinte), String(r.depois), String(r.semRegisto)]; }) });
+    doc.setFontSize(7.5); doc.setTextColor(90, 90, 90); doc.text('Atraso = tempo desde as 00:00 do dia até à 1.ª gravação desse dia. «+1 d» = preenchido no dia seguinte.', 14, y); doc.setTextColor(0, 0, 0); y += 6;
     y = window.ZeloPDF.secao(doc, y, (++n) + '. Ordem de preenchimento em cada dia — todos os serviços');
     y = window.ZeloPDF.autoTable(doc, { startY: y, zeloGrafico: false, head: [['Dia', '1.º a preencher', 'Ordem dos serviços (hora · quem)', 'Sem registo']],
       body: A.porDia.map(function (x) {
@@ -213,7 +243,7 @@
     it.addEventListener('click', function () { if (typeof switchView === 'function') switchView('quem'); var b = document.getElementById('pq-conteudo'); if (b && !b.dataset.ok) { b.dataset.ok = '1'; carregar(); } });
     nav.appendChild(it);
     var sec = document.createElement('div'); sec.className = 'section'; sec.id = 'sec-quem';
-    sec.innerHTML = '<div class="rpt-hdr"><span class="rpt-badge rb-day">Quem preencheu</span><h2 class="rpt-title">Quem preencheu e que serviço preencheu primeiro</h2></div>' +
+    sec.innerHTML = '<div class="rpt-hdr"><span class="rpt-badge rb-day">Quem preencheu</span><h2 class="rpt-title">Quem preencheu, rapidez e atrasos de cada serviço</h2></div>' +
       '<div class="period-row"><label>Mês</label><input type="month" id="pq-mes" value="' + hojeISO().slice(0, 7) + '"><button type="button" class="btn-load" id="pq-carregar">Carregar</button><button type="button" class="btn-load" id="pq-pdf" style="background:#334155">PDF</button></div>' +
       '<div id="pq-conteudo"><div class="pq-est">Escolha o mês e clique em Carregar.</div></div>';
     main.appendChild(sec);
