@@ -244,7 +244,9 @@
     nav.appendChild(it);
     var sec = document.createElement('div'); sec.className = 'section'; sec.id = 'sec-quem';
     sec.innerHTML = '<div class="rpt-hdr"><span class="rpt-badge rb-day">Quem preencheu</span><h2 class="rpt-title">Quem preencheu, rapidez e atrasos de cada serviço</h2></div>' +
-      '<div class="period-row"><label>Mês</label><input type="month" id="pq-mes" value="' + hojeISO().slice(0, 7) + '"><button type="button" class="btn-load" id="pq-carregar">Carregar</button><button type="button" class="btn-load" id="pq-pdf" style="background:#334155">PDF</button></div>' +
+      '<div class="period-row"><label>Mês</label><input type="month" id="pq-mes" value="' + hojeISO().slice(0, 7) + '"><button type="button" class="btn-load" id="pq-carregar">Carregar</button><button type="button" class="btn-load" id="pq-pdf" style="background:#334155">PDF</button>' +
+      '<button type="button" class="btn-load" id="pq-faltas-ver" style="background:#B91C1C">Não preencheram</button><button type="button" class="btn-load" id="pq-faltas-pdf" style="background:#7F1D1D">PDF · não preencheram</button><button type="button" class="btn-load" id="pq-faltas-png" style="background:#7F1D1D">Imagem · não preencheram</button></div>' +
+      '<div id="pq-faltas"></div>' +
       '<div id="pq-conteudo"><div class="pq-est">Escolha o mês e clique em Carregar.</div></div>';
     main.appendChild(sec);
     // Telemóvel: a secção nunca passa a largura do ecrã (as tabelas deslizam dentro da caixa).
@@ -254,8 +256,141 @@
     document.getElementById('pq-carregar').addEventListener('click', carregar);
     document.getElementById('pq-mes').addEventListener('change', carregar);
     document.getElementById('pq-pdf').addEventListener('click', pdf);
+    document.getElementById('pq-faltas-ver').addEventListener('click', function () { faltas('ver'); });
+    document.getElementById('pq-faltas-pdf').addEventListener('click', function () { faltas('pdf'); });
+    document.getElementById('pq-faltas-png').addEventListener('click', function () { faltas('png'); });
   }
   var tent = 0; (function esperar() { if (document.getElementById('rpt-nav') && document.querySelector('main.main-content')) return montar(); if (++tent < 80) setTimeout(esperar, 150); })();
 
-  window.ZeloProcQuem = { carregar: carregar, lerMes: lerMes, analisar: analisar, pdf: pdf, SERVICOS: SERVICOS };
+  // ══ Serviços que NÃO preencheram — grelha do mês (dias × serviços) ══
+  // Lê o dia inteiro de cada serviço no servidor (registos_enf/<serviço>/<dia>) e
+  // classifica: «ok» (gravado com valores), «vazio» (gravado mas sem nenhum valor)
+  // ou «sem» (nada gravado). Não depende do histórico de autores (um dia gravado sem
+  // histórico conta como preenchido). Só lê; não grava nada.
+  var META = /^(savedAt|criadoPor|atualizadoPor|historico|_ts|ts|updatedAt|date|data|dia|nome|email|uid|turno|responsavel|enfermeiro|obs|observacoes|notas)$/i;
+  function temValor(v, k) {
+    if (k != null && META.test(String(k))) return false;
+    if (v == null) return false;
+    if (typeof v === 'number') return isFinite(v) && v !== 0;
+    if (typeof v === 'string') { var t = v.trim(); if (!t || t === '0' || t === '-' || t === '—') return false; return /\d/.test(t) ? parseFloat(t.replace(',', '.')) !== 0 : false; }
+    if (typeof v === 'boolean') return false;
+    if (typeof v === 'object') return Object.keys(v).some(function (kk) { return temValor(v[kk], kk); });
+    return false;
+  }
+  var SERV_F = SERVICOS.filter(function (s) { return s[0] !== 'geral'; });
+  async function estadoDia(slug, dia) {
+    var get = window.__fbGet; if (typeof get !== 'function') return undefined;
+    var v; try { v = await get('registos_enf/' + slug + '/' + dia + '/snapshot'); } catch (e) { return undefined; }
+    if (v == null) {
+      // sem snapshot: ainda pode haver gravação noutro formato (savedAt sem snapshot)
+      var sa = null; try { sa = await get('registos_enf/' + slug + '/' + dia + '/savedAt'); } catch (e) { return undefined; }
+      return sa ? 'vazio' : 'sem';
+    }
+    return temValor(v.raw !== undefined ? v.raw : v) || temValor(v.sub) ? 'ok' : 'vazio';
+  }
+  async function lerFaltas(mes, progresso) {
+    var p = mes.split('-'), n = new Date(+p[0], +p[1], 0).getDate(), hoje = hojeISO(), dias = [];
+    for (var d = 1; d <= n; d++) { var dd = mes + '-' + String(d).padStart(2, '0'); if (dd <= hoje) dias.push(dd); }
+    var tarefas = [], R = {}, falhas = 0, feitas = 0, i = 0;
+    dias.forEach(function (dd) { R[dd] = {}; SERV_F.forEach(function (s) { tarefas.push([s[0], dd]); }); });
+    async function trab() {
+      while (i < tarefas.length) {
+        var t = tarefas[i++], v = await estadoDia(t[0], t[1]);
+        if (v === undefined) { falhas++; v = '?'; }
+        R[t[1]][t[0]] = v; feitas++; if (progresso && feitas % 12 === 0) progresso(feitas, tarefas.length);
+      }
+    }
+    var ws = []; for (var w = 0; w < 8; w++) ws.push(trab());
+    await Promise.all(ws);
+    var porServ = {}; SERV_F.forEach(function (s) { porServ[s[0]] = { sem: 0, vazio: 0, ok: 0, f: 0 }; });
+    dias.forEach(function (dd) { SERV_F.forEach(function (s) { var e = R[dd][s[0]]; porServ[s[0]][e === '?' ? 'f' : e]++; }); });
+    return { mes: mes, dias: dias, R: R, porServ: porServ, falhas: falhas, lidoEm: new Date() };
+  }
+  var ultFaltas = null;
+  function tituloMes(mes) { var p = mes.split('-'); return MESES[+p[1] - 1] + ' de ' + p[0]; }
+  function faltaDoDia(F, dd) { return SERV_F.filter(function (s) { return F.R[dd][s[0]] === 'sem'; }).map(function (s) { return s[1]; }); }
+  function vazioDoDia(F, dd) { return SERV_F.filter(function (s) { return F.R[dd][s[0]] === 'vazio'; }).map(function (s) { return s[1]; }); }
+  function desenharFaltas(F) {
+    var box = document.getElementById('pq-faltas'); if (!box) return;
+    var COR = { ok: '#E8F6EE', sem: '#FDE2E2', vazio: '#FFF4D6', '?': '#EEE' }, TX = { ok: '✓', sem: '✗', vazio: '0', '?': '?' }, TC = { ok: '#15803D', sem: '#B91C1C', vazio: '#92400E', '?': '#666' };
+    var totSem = 0; F.dias.forEach(function (dd) { totSem += faltaDoDia(F, dd).length; });
+    var h = '<div class="pq-h">Serviços que não preencheram os Procedimentos de Enfermagem — ' + tituloMes(F.mes) + ' (dias ' + F.dias[0].slice(8) + '–' + F.dias[F.dias.length - 1].slice(8) + ')</div>' +
+      '<p style="font-size:.78rem;color:#555;margin:4px 0 8px">✗ não preencheu · 0 gravou o dia sem nenhum valor · ✓ preencheu. Lido do servidor em ' + F.lidoEm.toLocaleString('pt-PT') + '. ' + totSem + ' falta(s) no mês.' + (F.falhas ? ' <b style="color:#B91C1C">Atenção: ' + F.falhas + ' leitura(s) sem resposta do servidor (marcadas com ?) — carregue de novo.</b>' : '') + '</p>' +
+      '<div class="pq-wrap"><table class="pq-t" style="font-size:.72rem"><thead><tr><th>Dia</th>' + SERV_F.map(function (s) { return '<th style="text-align:center">' + esc(s[1]) + '</th>'; }).join('') + '<th>Não preencheram</th></tr></thead><tbody>' +
+      F.dias.map(function (dd) {
+        var f = faltaDoDia(F, dd);
+        return '<tr><td><b>' + dd.slice(8) + '</b> ' + SEM[new Date(dd + 'T00:00:00').getDay()] + '</td>' + SERV_F.map(function (s) { var e = F.R[dd][s[0]]; return '<td style="text-align:center;background:' + COR[e] + ';color:' + TC[e] + ';font-weight:700">' + TX[e] + '</td>'; }).join('') + '<td style="color:#B91C1C">' + (f.length ? esc(f.join(', ')) : '<span style="color:#15803D">Todos preencheram</span>') + '</td></tr>';
+      }).join('') +
+      '</tbody><tfoot><tr><td><b>Dias sem preencher</b></td>' + SERV_F.map(function (s) { var x = F.porServ[s[0]]; return '<td style="text-align:center;font-weight:800;color:' + (x.sem ? '#B91C1C' : '#15803D') + '">' + x.sem + (x.vazio ? ' <span style="color:#92400E">(+' + x.vazio + ' a 0)</span>' : '') + '</td>'; }).join('') + '<td></td></tr></tfoot></table></div>';
+    box.innerHTML = h;
+  }
+  async function faltas(acao) {
+    var inp = document.getElementById('pq-mes'), box = document.getElementById('pq-faltas'); if (!inp || !box) return;
+    var mes = inp.value || hojeISO().slice(0, 7);
+    if (!ultFaltas || ultFaltas.mes !== mes || acao === 'ver') {
+      box.innerHTML = '<div class="pq-est">A ler os dias de ' + SERV_F.length + ' serviços no servidor…</div>';
+      var t0 = Date.now(); while (typeof window.__fbGet !== 'function' && Date.now() - t0 < 15000) await new Promise(function (r) { setTimeout(r, 300); });
+      if (typeof window.__fbGet !== 'function') { box.innerHTML = '<div class="pq-est">Sem ligação ao servidor de momento. Tente novamente.</div>'; return; }
+      ultFaltas = await lerFaltas(mes, function (a, b) { var e = box.querySelector('.pq-est'); if (e) e.textContent = 'A ler os dias… ' + Math.round(a / b * 100) + '%'; });
+    }
+    desenharFaltas(ultFaltas);
+    if (acao === 'pdf') pdfFaltas(ultFaltas);
+    if (acao === 'png') pngFaltas(ultFaltas);
+  }
+  function pdfFaltas(F) {
+    if (!window.ZeloPDF || !window.jspdf) { alert('O gerador de PDF ainda está a carregar — tente de novo dentro de instantes.'); return; }
+    var doc = window.ZeloPDF.novo({ orientation: 'landscape' });
+    var y = window.ZeloPDF.cabecalho(doc, 'Procedimentos de Enfermagem — Serviços que não preencheram', tituloMes(F.mes) + ' · dias ' + F.dias[0].slice(8) + ' a ' + F.dias[F.dias.length - 1].slice(8));
+    y = window.ZeloPDF.secao(doc, y, '1. Lista por dia');
+    y = window.ZeloPDF.autoTable(doc, { startY: y, zeloGrafico: false, head: [['Dia', 'Serviços que não preencheram', 'Nº', 'Gravaram sem valores']],
+      body: F.dias.map(function (dd) { var f = faltaDoDia(F, dd), v = vazioDoDia(F, dd); return [dd.slice(8) + '/' + dd.slice(5, 7) + ' ' + SEM[new Date(dd + 'T00:00:00').getDay()], f.length ? f.join(', ') : 'Todos preencheram', String(f.length), v.join(', ') || '—']; }),
+      columnStyles: { 0: { cellWidth: 22 }, 2: { cellWidth: 12, halign: 'center' }, 3: { cellWidth: 60 } }, styles: { fontSize: 8 } });
+    y = window.ZeloPDF.secao(doc, y, '2. Grelha do mês (✗ não preencheu · 0 sem valores · ✓ preencheu)');
+    var head = [['Dia'].concat(SERV_F.map(function (s) { return s[1]; }))];
+    var TXP = { ok: 'OK', sem: 'X', vazio: '0', '?': '?' };
+    y = window.ZeloPDF.autoTable(doc, { startY: y, zeloGrafico: false, head: head,
+      body: F.dias.map(function (dd) { return [dd.slice(8) + ' ' + SEM[new Date(dd + 'T00:00:00').getDay()]].concat(SERV_F.map(function (s) { return TXP[F.R[dd][s[0]]]; })); })
+        .concat([['Dias sem preencher'].concat(SERV_F.map(function (s) { var x = F.porServ[s[0]]; return String(x.sem) + (x.vazio ? ' (+' + x.vazio + ' a 0)' : ''); }))]),
+      styles: { fontSize: 6.5, halign: 'center', cellPadding: 1 }, headStyles: { fontSize: 6 }, columnStyles: { 0: { halign: 'left', cellWidth: 20 } },
+      didParseCell: function (d) { if (d.section !== 'body' || d.column.index === 0) return; var t = String(d.cell.raw); if (t === 'X') { d.cell.styles.fillColor = [253, 226, 226]; d.cell.styles.textColor = [185, 28, 28]; d.cell.styles.fontStyle = 'bold'; } else if (t === 'OK') { d.cell.styles.fillColor = [232, 246, 238]; d.cell.styles.textColor = [21, 128, 61]; } else if (t === '0') { d.cell.styles.fillColor = [255, 244, 214]; d.cell.styles.textColor = [146, 64, 14]; } } });
+    y = window.ZeloPDF.secao(doc, y, '3. Total de dias sem preencher por serviço');
+    y = window.ZeloPDF.autoTable(doc, { startY: y, head: [['Serviço', 'Dias sem preencher', 'Dias gravados sem valores', 'Dias preenchidos']],
+      body: SERV_F.map(function (s) { return [s[1], F.porServ[s[0]].sem, F.porServ[s[0]].vazio, F.porServ[s[0]].ok]; }).sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0], 'pt'); }) });
+    doc.setFontSize(7.5); doc.setTextColor(90, 90, 90); doc.text('Lido do servidor em ' + F.lidoEm.toLocaleString('pt-PT') + (F.falhas ? ' · ' + F.falhas + ' leitura(s) sem resposta (?)' : '') + '. «Sem valores»: o dia foi gravado mas todos os campos estão vazios ou a zero.', 14, Math.min(y, 200));
+    window.ZeloPDF.rodape(doc);
+    doc.save(('Procedimentos_Nao_preencheram_' + F.mes).replace(/[^\wÀ-ÿ-]+/g, '_') + '.pdf');
+  }
+  function pngFaltas(F) {
+    var colW = 92, dayW = 70, listW = 430, rowH = 24, topo = 92, n = F.dias.length;
+    var W = dayW + SERV_F.length * colW + listW + 40, H = topo + 60 + (n + 1) * rowH + 60, esc2 = 2;
+    var c = document.createElement('canvas'); c.width = W * esc2; c.height = H * esc2; var g = c.getContext('2d'); g.scale(esc2, esc2);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#0B5CAD'; g.fillRect(0, 0, W, 64);
+    g.fillStyle = '#fff'; g.font = '700 20px Inter, Arial'; g.fillText('Procedimentos de Enfermagem — Serviços que não preencheram', 20, 30);
+    g.font = '500 13px Inter, Arial'; g.fillText('Hospital do Prenda · ' + tituloMes(F.mes) + ' · dias ' + F.dias[0].slice(8) + ' a ' + F.dias[n - 1].slice(8) + ' · lido em ' + F.lidoEm.toLocaleString('pt-PT'), 20, 51);
+    g.fillStyle = '#444'; g.font = '500 12px Inter, Arial'; g.fillText('✗ não preencheu   0 gravou sem valores   ✓ preencheu' + (F.falhas ? '   ? sem resposta do servidor (' + F.falhas + ')' : ''), 20, 82);
+    var x0 = 20, y = topo + 8;
+    function cabec(t, x, w) { g.save(); g.beginPath(); g.rect(x, y, w, 52); g.clip(); var pal = t.split(' '), l1 = '', ls = []; pal.forEach(function (p) { if ((l1 + ' ' + p).trim().length > 13) { ls.push(l1.trim()); l1 = p; } else l1 += ' ' + p; }); ls.push(l1.trim()); ls.slice(0, 3).forEach(function (L, i) { g.fillText(L, x + w / 2, y + 16 + i * 14); }); g.restore(); }
+    g.fillStyle = '#F2F5F9'; g.fillRect(x0, y, W - 40, 52); g.fillStyle = '#334155'; g.font = '700 11px Inter, Arial'; g.textAlign = 'center';
+    cabec('Dia', x0, dayW); SERV_F.forEach(function (s, i) { cabec(s[1], x0 + dayW + i * colW, colW); }); g.textAlign = 'left'; g.fillText('Não preencheram', x0 + dayW + SERV_F.length * colW + 8, y + 30);
+    y += 52;
+    var COR = { ok: '#E8F6EE', sem: '#FDE2E2', vazio: '#FFF4D6', '?': '#EEEEEE' }, TC = { ok: '#15803D', sem: '#B91C1C', vazio: '#92400E', '?': '#666' }, TX = { ok: '✓', sem: '✗', vazio: '0', '?': '?' };
+    F.dias.forEach(function (dd, r) {
+      var fds = /^(0|6)$/.test(String(new Date(dd + 'T00:00:00').getDay()));
+      g.fillStyle = fds ? '#F8FAFC' : '#fff'; g.fillRect(x0, y, W - 40, rowH);
+      g.fillStyle = '#111'; g.font = '700 12px Inter, Arial'; g.textAlign = 'left'; g.fillText(dd.slice(8) + ' ' + SEM[new Date(dd + 'T00:00:00').getDay()], x0 + 8, y + 16);
+      SERV_F.forEach(function (s, i) { var e = F.R[dd][s[0]], x = x0 + dayW + i * colW; g.fillStyle = COR[e]; g.fillRect(x + 2, y + 2, colW - 4, rowH - 4); g.fillStyle = TC[e]; g.font = '800 13px Inter, Arial'; g.textAlign = 'center'; g.fillText(TX[e], x + colW / 2, y + 17); });
+      var f = faltaDoDia(F, dd), t = f.length ? f.join(', ') : 'Todos preencheram'; g.textAlign = 'left'; g.font = '500 11px Inter, Arial'; g.fillStyle = f.length ? '#B91C1C' : '#15803D';
+      while (g.measureText(t).width > listW - 16 && t.length > 4) t = t.slice(0, -2); if (t !== (f.length ? f.join(', ') : 'Todos preencheram')) t = t.replace(/,?\s*$/, '') + '…';
+      g.fillText(t, x0 + dayW + SERV_F.length * colW + 8, y + 16);
+      g.strokeStyle = '#E3E6EA'; g.beginPath(); g.moveTo(x0, y + rowH); g.lineTo(W - 20, y + rowH); g.stroke();
+      y += rowH;
+    });
+    g.fillStyle = '#F2F5F9'; g.fillRect(x0, y, W - 40, rowH + 6); g.fillStyle = '#111'; g.font = '800 11px Inter, Arial'; g.textAlign = 'left'; g.fillText('Dias sem', x0 + 8, y + 12); g.fillText('preencher', x0 + 8, y + 25);
+    SERV_F.forEach(function (s, i) { var x2 = F.porServ[s[0]]; g.textAlign = 'center'; g.fillStyle = x2.sem ? '#B91C1C' : '#15803D'; g.font = '800 14px Inter, Arial'; g.fillText(String(x2.sem) + (x2.vazio ? ' (+' + x2.vazio + ')' : ''), x0 + dayW + i * colW + colW / 2, y + 20); });
+    g.textAlign = 'left'; g.fillStyle = '#666'; g.font = '500 11px Inter, Arial'; g.fillText('(+n) = dias gravados sem valores. ZELO — Serviço de Estatística.', x0, y + rowH + 28);
+    var a = document.createElement('a'); a.download = 'Procedimentos_Nao_preencheram_' + F.mes + '.png'; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  window.ZeloProcQuem = { carregar: carregar, lerMes: lerMes, analisar: analisar, pdf: pdf, SERVICOS: SERVICOS, lerFaltas: lerFaltas, faltas: faltas, temValor: temValor };
 })();
