@@ -281,6 +281,18 @@ html[data-zelo-theme="dark"] .card.tech-destaque{background:#111A2E;}
 .rpt-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:3px;font-size:.5rem;font-weight:600;text-transform:uppercase;letter-spacing:2px;font-family:var(--font-head);}
 .rb-month{background:#f5f3ff;color:#5b21b6;border:1px solid #ddd6fe;}
 .period-row{display:flex;align-items:center;gap:9px;margin-bottom:16px;flex-wrap:wrap;}
+.mrpt-barra{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-bottom:14px;padding:12px 14px;background:var(--surface,#fff);border:1px solid var(--border,#E3E6EA);border-radius:12px;}
+.mrpt-grupo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.mrpt-grupo label{font-family:var(--font-body);font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);}
+.mrpt-grupo input[type=month]{height:38px;border:1px solid var(--border,#D5DDE7);border-radius:10px;padding:0 10px;font:600 .8rem var(--font-body);background:var(--surface,#fff);color:var(--text);}
+.mrpt-b{height:38px;display:inline-flex;align-items:center;gap:7px;padding:0 14px;border-radius:10px;border:1px solid var(--border,#D5DDE7);background:var(--surface,#fff);color:var(--text,#16232E);font:700 .72rem var(--font-body);cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s;}
+.mrpt-b:hover{border-color:#0a7a4e;color:#0a7a4e;}
+.mrpt-b.pri{background:#0a7a4e;border-color:#0a7a4e;color:#fff;}.mrpt-b.pri:hover{background:#08613e;color:#fff;}
+.mrpt-b .icon-svg,.mrpt-b svg{width:14px;height:14px;flex:none;}
+.mrpt-b:disabled{opacity:.6;cursor:wait;}
+.mrpt-estado{flex-basis:100%;font-family:var(--font-body);font-size:.68rem;color:var(--muted);}
+.mrpt-estado b{color:var(--text);}
+@media (max-width:620px){.mrpt-grupo{width:100%}.mrpt-b{flex:1;justify-content:center}}
 .period-row label{font-size:.5rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-family:var(--font-head);}
 .period-row input,.period-row select{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:var(--font-body);font-size:.68rem;padding:5px 8px;border-radius:4px;outline:none;}
 .period-row input:focus,.period-row select:focus{border-color:var(--accent);}
@@ -728,15 +740,19 @@ html:not([data-zelo-theme="dark"]) .save-bar{height:60px;background:rgba(255,255
           <p>Preencha e exporte o mapa mensal de laboratório</p>
         </div>
       </div>
-      <div class="period-row">
-        <label>Mês</label>
-        <input type="month" id="mrpt-month" onchange="mrptMonthChanged()">
-        <button class="btn-load" onclick="autoFillMonthly()"><span class="icon-svg" data-icon="refresh"></span> Carregar dados do mês</button>
-        <button class="btn-h btn-save" style="font-size:.62rem;padding:6px 13px;" onclick="saveMonthlyReport()"><span class="icon-svg" data-icon="save"></span> Guardar Mês</button>
-        <button class="btn-load sec" onclick="exportMonthlyPDF()"><span class="icon-svg" data-icon="download"></span> Guardar PDF</button>
-        <button class="btn-load mail" onclick="sendMonthlyEmail()" title="Enviar o resumo do relatório mensal para estatisticahp@gmail.com"><span class="icon-svg" data-icon="mail"></span> Enviar à Estatística</button>
-        <button class="btn-load sec" onclick="zeloNarrarRelatorioMensal()">🔊 Ler em voz</button>
-        <span id="mrpt-savestat" style="font-family:var(--font-body);font-size:.6rem;color:var(--muted);margin-left:4px;"></span>
+      <div class="mrpt-barra">
+        <div class="mrpt-grupo">
+          <label for="mrpt-month">Mês</label>
+          <input type="month" id="mrpt-month" onchange="mrptMonthChanged()">
+          <button class="mrpt-b pri" onclick="autoFillMonthly()" title="Soma de novo todos os dias registados do mês (também os gravados noutros computadores)"><span class="icon-svg" data-icon="refresh"></span> Atualizar com todos os dias</button>
+        </div>
+        <div class="mrpt-grupo">
+          <button class="mrpt-b" onclick="saveMonthlyReport()"><span class="icon-svg" data-icon="save"></span> Guardar mês</button>
+          <button class="mrpt-b" onclick="exportMonthlyPDF()"><span class="icon-svg" data-icon="download"></span> PDF</button>
+          <button class="mrpt-b" onclick="sendMonthlyEmail()" title="Enviar o resumo do relatório mensal para estatisticahp@gmail.com"><span class="icon-svg" data-icon="mail"></span> Enviar à Estatística</button>
+          <button class="mrpt-b" onclick="zeloNarrarRelatorioMensal()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg> Ler em voz</button>
+        </div>
+        <span id="mrpt-savestat" class="mrpt-estado"></span>
       </div>
       <div id="mrpt-aviso"></div>
       <div id="mrpt-content">
@@ -3024,7 +3040,7 @@ function mrptRenderDias(){
   let gBu=0, gInt=0; MRPT_ALL.forEach(e=>{ gBu += +(mrptData[e]?.bu||0); gInt += +(mrptData[e]?.int||0); });
   if(aviso){
     aviso.innerHTML = (comDados.length && (gBu!==tBu || gInt!==tInt))
-      ? '<div class="mrd-aviso"><b>Os registos diários deste mês somam '+(tBu+tInt)+' exames e o relatório mostra '+(gBu+gInt)+'.</b> Carregue em «Carregar dados do mês» para atualizar com todos os dias.</div>'
+      ? '<div class="mrd-aviso"><b>Os registos diários deste mês somam '+(tBu+tInt)+' exames e o relatório mostra '+(gBu+gInt)+'.</b> Carregue em «Atualizar com todos os dias».</div>'
       : '';
   }
 }
@@ -3217,6 +3233,20 @@ function loadMonthlyReport(m, silent) {
 }
 
 function mrptMonthChanged() {
+  // Ao mudar de mês: soma sempre todos os dias registados (antes mostrava o relatório
+  // guardado, que podia estar desatualizado, ou ficava vazio).
+  if (document.getElementById('mrpt-month').value) { autoFillMonthly(true); return; }
+  return mrptMonthChangedAntigo();
+}
+function mrptAbrirEditado() {
+  const m = document.getElementById('mrpt-month').value, raw = m && LS.getItem(skM(m)+'_editado');
+  if(!raw){ showToast('info', 'Não há outro relatório guardado para este mês'); return; }
+  try{ const p = JSON.parse(raw); mrptData = p.mrptData||{}; mrptPosData = p.mrptPosData||{}; MRPT_POS_LIST = Array.isArray(p.mrptPosList) ? p.mrptPosList : allPositivos(); }catch(e){ return; }
+  buildMonthlyForm();
+  const stat = document.getElementById('mrpt-savestat');
+  if(stat) stat.innerHTML = 'A mostrar o <b>relatório guardado antes</b> de '+fmtMonth(m)+' · <a href="#" onclick="autoFillMonthly();return false;">voltar a somar todos os dias</a>';
+}
+function mrptMonthChangedAntigo() {
   const m = document.getElementById('mrpt-month').value;
   const stat = document.getElementById('mrpt-savestat');
   if(!m) return;
@@ -3224,7 +3254,7 @@ function mrptMonthChanged() {
   if(!loaded){
     mrptData = {}; mrptPosData = {}; MRPT_POS_LIST = allPositivos();
     if(stat) stat.textContent = '';
-    showToast('info', 'Ainda não há relatório guardado para '+fmtMonth(m)+' — use «Carregar dados do mês» ou introduza os dados manualmente');
+    showToast('info', 'Ainda não há relatório guardado para '+fmtMonth(m)+' — use «Atualizar com todos os dias» ou introduza os dados manualmente');
   } else {
     if(stat) stat.textContent = 'Relatório guardado carregado';
     (function(){
@@ -3239,6 +3269,10 @@ function mrptMonthChanged() {
 }
 
 function openMonthlySection() {
+  if (document.getElementById('mrpt-month').value) { autoFillMonthly(true); return; }
+  return openMonthlySectionAntigo();
+}
+function openMonthlySectionAntigo() {
   const m = document.getElementById('mrpt-month').value;
   const stat = document.getElementById('mrpt-savestat');
   if(m && loadMonthlyReport(m)){
@@ -3249,17 +3283,33 @@ function openMonthlySection() {
   buildMonthlyForm();
 }
 
-async function autoFillMonthly() {
+async function autoFillMonthly(silencioso) {
   const m = document.getElementById('mrpt-month').value;
-  if(!m){ showToast('warning', 'Seleccione primeiro o mês do relatório'); return; }
+  if(!m){ if(!silencioso) showToast('warning', 'Seleccione primeiro o mês do relatório'); return; }
+  const stat = document.getElementById('mrpt-savestat');
+  if(stat) stat.innerHTML = 'A carregar todos os dias de <b>'+fmtMonth(m)+'</b> (também os gravados noutros computadores)…';
   // Primeiro vai buscar ao servidor os dias registados noutros computadores.
-  showToast('info', 'A carregar os registos de '+fmtMonth(m)+'…', 2000);
+  // Meses com mais de ~2 meses: a leitura normal só traz os últimos 60 dias — pede o histórico completo.
+  if(!silencioso) showToast('info', 'A carregar os registos de '+fmtMonth(m)+'…', 2000);
+  try{
+    const ini = new Date(m+'-01T00:00:00');
+    if(Date.now() - ini.getTime() > 55*86400000 && window.zeloLerHistorico && window.zeloLerHistorico.completo){
+      try{ localStorage.removeItem('zeloLeituraTotal_registos_sistemas_locais/laboratorio'); }catch(e){}
+      await window.zeloLerHistorico.completo('registos_sistemas_locais/laboratorio');
+    }
+  }catch(e){}
   try{ await _labPuxarTodosDias(); }catch(e){}
   mrptIncluirDosDias(getSavedDays().filter(d => d.startsWith(m)));
   mrptData = {};
   const posAgg = {};
   const days = getSavedDays().filter(d => d.startsWith(m));
-  if(!days.length){ showToast('info', 'Não há registos diários guardados em '+fmtMonth(m)); mrptPosData={}; MRPT_POS_LIST=[]; buildMonthlyForm(); return; }
+  if(!days.length){
+    // Sem dias registados: mostra o relatório guardado (se houver), não o apaga.
+    if(loadMonthlyReport(m)){ if(stat) stat.innerHTML = 'Sem registos diários em <b>'+fmtMonth(m)+'</b> — a mostrar o relatório guardado.'; buildMonthlyForm(); return; }
+    if(!silencioso) showToast('info', 'Não há registos diários guardados em '+fmtMonth(m));
+    if(stat) stat.innerHTML = 'Não há registos diários em <b>'+fmtMonth(m)+'</b>.';
+    mrptPosData={}; MRPT_POS_LIST=[]; buildMonthlyForm(); return;
+  }
   days.forEach(d => {
     const raw = LS.getItem(sk(d));
     if(!raw) return;
@@ -3282,8 +3332,17 @@ async function autoFillMonthly() {
   Object.keys(posAgg).forEach(e => { if(!order.includes(e)) order.push(e); });
   MRPT_POS_LIST = order;
   mrptPosData = posAgg;
+  // O relatório guardado antes (pode ter sido editado à mão) não se perde: fica à parte.
+  try{ const ant = LS.getItem(skM(m)); if(ant){ const a = JSON.parse(ant); if(!a.calculadoDosDias) LS.setItem(skM(m)+'_editado', ant); } }catch(e){}
   buildMonthlyForm();
   saveMonthlyReport(true);
+  try{ const g = JSON.parse(LS.getItem(skM(m))||'null'); if(g){ g.calculadoDosDias = true; LS.setItem(skM(m), JSON.stringify(g)); } }catch(e){}
+  if(stat){
+    const ed = LS.getItem(skM(m)+'_editado');
+    stat.innerHTML = 'Calculado a partir de <b>'+days.length+' dia(s)</b> registados em '+fmtMonth(m)+' · atualizado às '+new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}) +
+      (ed ? ' · <a href="#" onclick="mrptAbrirEditado();return false;">abrir o relatório guardado antes</a>' : '');
+  }
+  if(silencioso) return;
   (function(){
     const restamM = monthDaysRemaining(m);
     const notaM = (restamM !== null && restamM >= 0)
