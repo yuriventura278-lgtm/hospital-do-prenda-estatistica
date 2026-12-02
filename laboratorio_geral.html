@@ -1523,6 +1523,12 @@ function renderPosBody() {
   const body = document.getElementById('pos-body');
   if(!body) return;
   body.innerHTML = '';
+  // Positivos com valores neste dia que não estejam na lista passam a aparecer.
+  try {
+    const lista = new Set(allPositivos()); let mudou = false;
+    Object.keys((cd && cd.positivos) || {}).forEach(e => { const v = cd.positivos[e]; if (v && !lista.has(e) && ((+v.bu||0) + (+v.int||0)) > 0){ _extraPositivos.push(e); lista.add(e); mudou = true; } });
+    if (mudou) saveExtras();
+  } catch(e){}
 
   allPositivos().forEach((e, idx) => {
     const buV  = cd.positivos[e]?.bu;
@@ -1838,10 +1844,11 @@ function addPositivo() {
 }
 
 function removePositivo(name) {
+  // Nunca apaga valores guardados: um positivo com valores neste dia não sai da lista.
+  const v = cd.positivos && cd.positivos[name];
+  if (v && ((+v.bu||0) + (+v.int||0)) > 0){ showToast('warning', 'O exame "'+name+'" tem positivos registados neste dia — não pode ser removido da lista'); return; }
   POSITIVOS = POSITIVOS.filter(e=>e!==name);
   _extraPositivos = _extraPositivos.filter(e=>e!==name);
-  // Limpar dados do dia para este exame
-  if(cd.positivos[name]) delete cd.positivos[name];
   saveExtras();
   renderPosBody();
   recalcPosGrand();
