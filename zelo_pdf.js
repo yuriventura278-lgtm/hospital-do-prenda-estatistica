@@ -501,7 +501,12 @@
     }
     if (tipoCol[0] !== 't') return null;
     var series = [];
-    for (c = 1; c < nC; c++) if ((tipoCol[c] === 'n' || tipoCol[c] === 'pc') && !/^(n\.?\s?º|#|idade|cid|ano|c[oó]digo)$/i.test(nomes[c])) series.push(c);
+    // coluna que é só numeração (1, 2, 3…) não é um valor
+    var numeracao = function(c){ var v = dados.map(function(l){ var x = numC(l[c]); return x ? x.v : null; }); return v.every(function(x, i){ return x === i + 1; }); };
+    for (c = 1; c < nC; c++) if ((tipoCol[c] === 'n' || tipoCol[c] === 'pc') && !/^(#|idade|cid|ano|c[oó]digo)$/i.test(nomes[c]) && !numeracao(c)) series.push(c);
+    // médias e taxas não se misturam com contagens no mesmo gráfico
+    var contag = series.filter(function(c){ return !/m[eé]dia|taxa|%|\/dia|por dia/i.test(nomes[c]); });
+    if (contag.length) series = contag;
     if (!series.length || series.length > 8) return null;
     var contagens = series.filter(function(c){ return tipoCol[c] === 'n'; });
     if (contagens.length) series = contagens;                       // contagens antes das percentagens
@@ -519,7 +524,7 @@
       if (t3 === 'rosca' && (itens.length > 8 || neg || tipoCol[series[0]] === 'pc')) t3 = 'horizontal';
       if (t3 === 'barras' && itens.length > 12) t3 = 'horizontal';
       tipo = t3;
-    } else tipo = (neg || n % 2) ? 'agrupadas' : 'empilhadas';
+    } else tipo = (neg || n % 2 || series.some(function(c){ return /antes|anterior|previsto|meta/i.test(nomes[c]); })) ? 'agrupadas' : 'empilhadas'; // comparação de períodos: lado a lado
     if (tipo === 'agrupadas' && itens.length * series.length > 36) tipo = 'empilhadas';
     var g = dims(d), mg = margem || {}, x0 = mg.left != null ? mg.left : g.M, W = g.W - x0 - (mg.right != null ? mg.right : g.M);
     var alt = tipo === 'horizontal' || (tipo === 'empilhadas' && itens.length > 10) ? Math.min(95, itens.length * 6.2 + 20) : tipo === 'rosca' ? 52 : 62;

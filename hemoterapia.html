@@ -10,7 +10,7 @@
 <script>window.ZELO_ITEM='hemoterapia';</script>
 <script src="zelo_indexeddb.js"></script>
 <script src="zelo_sync.js?v=6"></script>
-<script src="zelo_pdf.js?v=4"></script>
+<script src="zelo_pdf.js?v=5"></script>
 <script src="zelo_estudo.js?v=1" defer></script>
 <!-- Sincronização entre dispositivos (Firebase Realtime Database) -->
 <script type="module">
@@ -2272,7 +2272,7 @@ function _desenharMapaPDF(doc,mapa,store,startY,colunaValor){
   return doc.lastAutoTable.finalY;
 }
 
-function exportDayPDF(){
+async function exportDayPDF(){
   const { jsPDF }=window.jspdf; if(!jsPDF){ toast("Biblioteca PDF não carregada","error"); return; }
   const doc=ZeloPDF.padronizar(new window.jspdf.jsPDF()); const d=currentData;
   const t=d.transfusoes||{}; const p=d.provas||{}; const doa=d.doadores||{}; const s=d.serologia||{};
@@ -2310,6 +2310,15 @@ function exportDayPDF(){
     const startY=(doc.lastAutoTable?doc.lastAutoTable.finalY:cy)+8;
     _desenharMapaPDF(doc,mapa,store,startY,"Valor");
   });
+  // Estudo do dia (comparação com o dia anterior)
+  try{
+    if(window.ZeloEstudo && d.date){
+      const ant=ZeloEstudo.datasAnteriores([d.date]); const recAnt=await getDataForDates(ant);
+      const fd=x=>x.slice(8,10)+'/'+x.slice(5,7)+'/'+x.slice(0,4);
+      ZeloEstudo.pdf(doc,(doc.lastAutoTable?doc.lastAutoTable.finalY:20)+8,{ titulo:'Estudo da Hemoterapia', unidade:'registos', itens:_hemoItensEstudo([d]), ant:_hemoItensEstudo(recAnt),
+        diasReg:1, diasCal:1, rotulo:fd(d.date), rotuloAnt:'o dia anterior ('+fd(ant[0])+')' });
+    }
+  }catch(e){ console.warn('ZELO estudo PDF', e); }
   addPDFFooter(doc,d.date||todayKey(),_registadoPorTxtAtual());
   const _nomePdf="hemoterapia_"+(d.date||todayKey())+".pdf";
   doc.save(_nomePdf);
@@ -2340,7 +2349,7 @@ function _hemoItensEstudo(records){
   return it;
 }
 async function _hemoInfoEstudo(period,dates){
-  if(!window.ZeloEstudo || !dates || dates.length<2) return null;
+  if(!window.ZeloEstudo || !dates || !dates.length) return null;
   const ant=ZeloEstudo.datasAnteriores(dates);
   const rec=await getDataForDates(dates), recAnt=await getDataForDates(ant);
   const fd=s=>s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4);

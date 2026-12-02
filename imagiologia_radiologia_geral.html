@@ -11,7 +11,7 @@
 <script src="zelo_indexeddb.js"></script>
 <script src="zelo_armazem.js?v=1"></script>
 <script src="zelo_sync.js?v=6"></script>
-<script src="zelo_pdf.js?v=4"></script>
+<script src="zelo_pdf.js?v=5"></script>
 <script src="zelo_estudo.js?v=1" defer></script>
 <script src="zelo_merge.js"></script>
 <script src="zelo_auto_backup.js"></script>
@@ -2721,12 +2721,12 @@ function _imgItensEstudo(dates, allData){
   return itens;
 }
 function _imgInfoEstudo(dates, allData){
-  if(!window.ZeloEstudo || !dates || dates.length<2) return null;
+  if(!window.ZeloEstudo || !dates || !dates.length) return null;
   const ant=ZeloEstudo.datasAnteriores(dates);
   return { titulo:'Estudo dos exames', unidade:'exames', partesNomes:['Urg.','Aut.','Int.'],
     itens:_imgItensEstudo(dates,allData), ant:_imgItensEstudo(ant,allData),
     diasReg: dates.filter(d=>allData[d]).length, diasCal: ZeloEstudo.diasCalendario(dates),
-    rotulo: fmtDate(dates[0])+' — '+fmtDate(dates[dates.length-1]), rotuloAnt: ZeloEstudo.rotuloAnterior(dates) };
+    rotulo: dates.length===1 ? fmtDate(dates[0]) : fmtDate(dates[0])+' — '+fmtDate(dates[dates.length-1]), rotuloAnt: dates.length===1 ? 'o dia anterior' : ZeloEstudo.rotuloAnterior(dates) };
 }
 
 function _aggregate(dates,allData){
