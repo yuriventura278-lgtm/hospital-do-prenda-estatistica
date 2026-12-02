@@ -272,6 +272,12 @@
   // compara «o que há aqui» com «o que veio do servidor» (para reenviar dias
   // que só existem neste computador) só deve comparar a partir deste dia.
   window.zeloLerHistorico.desde = {};
+  // Relatórios: a próxima leitura deste caminho traz de novo os últimos 60 dias
+  // (não só os 7 dias), para os números saírem certos.
+  window.zeloLerHistorico.forcar60 = function (caminho) {
+    try { localStorage.removeItem('zeloLeitura60_' + caminho); } catch (e) {}
+    delete _ultimaLeitura[caminho];
+  };
   var _emCursoLeitura = {}, _emCursoCompleto = {};
   // Relatórios: garantem que este computador tem TODOS os dias. Se a última
   // leitura completa deste caminho tem mais de 24 h, lê tudo agora (em segundo
@@ -284,7 +290,7 @@
     if (typeof window.__fbGet !== 'function') return Promise.resolve(null);
     var p = comLimite(window.__fbGet(caminho), 30000).then(function (v) {
       var agora = Date.now();
-      try { localStorage.setItem(chave, String(agora)); } catch (e) {}
+      try { localStorage.setItem(chave, String(agora)); localStorage.setItem('zeloLeitura60_' + caminho, String(agora)); } catch (e) {}
       window.zeloLerHistorico.desde[caminho] = '';
       _ultimaLeitura[caminho] = { ts: agora, v: v };
       return v || {};
@@ -298,12 +304,19 @@
     try { total = Number(localStorage.getItem(chave)) || 0; } catch (e) {}
     var v;
     if (total && agora - total < 30 * 86400000 && typeof window.__fbGetRange === 'function') {
-      var desde = new Date(agora - 60 * 86400000).toISOString().slice(0, 10);
+      // Últimos 60 dias no máximo de 2 em 2 horas (lembrado neste computador);
+      // entre essas leituras, só os últimos 7 dias. Os dias trazidos JUNTAM-SE aos
+      // que já estão aqui — nenhum dia guardado deixa de aparecer.
+      var k60 = 'zeloLeitura60_' + caminho, ult60 = 0;
+      try { ult60 = Number(localStorage.getItem(k60)) || 0; } catch (e) {}
+      var nDias = (ult60 && agora - ult60 >= 0 && agora - ult60 < 2 * 3600000) ? 7 : 60;
+      var desde = new Date(agora - nDias * 86400000).toISOString().slice(0, 10);
       v = await comLimite(window.__fbGetRange(caminho, desde, '9999'), 20000);
+      if (nDias === 60) { try { localStorage.setItem(k60, String(agora)); } catch (e) {} }
       window.zeloLerHistorico.desde[caminho] = desde;
     } else {
       v = await comLimite(window.__fbGet(caminho), 30000);
-      try { localStorage.setItem(chave, String(agora)); } catch (e) {}
+      try { localStorage.setItem(chave, String(agora)); localStorage.setItem('zeloLeitura60_' + caminho, String(agora)); } catch (e) {}
       window.zeloLerHistorico.desde[caminho] = '';
     }
     _ultimaLeitura[caminho] = { ts: agora, v: v };

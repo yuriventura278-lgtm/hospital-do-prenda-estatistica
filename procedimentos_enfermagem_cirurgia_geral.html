@@ -11,7 +11,7 @@
 <script type="module" src="zelo_pagegate.js?v=2"></script>
 <script src="zelo_pagegate_watchdog.js"></script>
 <script src="zelo_indexeddb.js"></script>
-<script src="zelo_sync.js?v=6"></script>
+<script src="zelo_sync.js?v=7"></script>
 <script src="zelo_pdf.js?v=5"></script>
 <script src="zelo_feriados.js"></script>
 <script src="zelo_auto_backup.js"></script>
@@ -990,7 +990,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
 if(!window.ZELO_PROC_MODELO){document.write('<p style="padding:20px;font:600 15px Arial;color:#991B1B">Não foi possível carregar a página. Verifique a internet e recarregue.</p>');return;}
 var o=[];window.ZELO_PROC_MODELO.split('\n').forEach(function(l){var m=/^@@S(\d+)@@$/.exec(l);if(m)Array.prototype.push.apply(o,S[+m[1]]);else o.push(l);});var c=o.join('\n');
 var e=document.createElement('script');e.text=c;(document.currentScript&&document.currentScript.parentNode||document.head).appendChild(e);})();</script>
-<script src="zelo_proc_historico.js?v=2"></script>
+<script src="zelo_proc_historico.js?v=3"></script>
 <script src="zelo_proc_quem.js?v=5"></script>
 <script src="zelo_proc_bloqueio.js?v=2"></script>
 <script>
