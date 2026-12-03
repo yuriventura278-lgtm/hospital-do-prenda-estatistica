@@ -495,18 +495,83 @@ function esperarFirebase(){
 // meses/anos de registos diários faria isso demorar muito e transferir
 // vários MB desnecessários só para mostrar, por exemplo, o mês corrente.
 const _fbCacheRaiz = {};
+// ── Cópia local do Painel (IndexedDB) ──
+// O Painel só LÊ dados. Guarda neste computador o que leu de cada período e, nas
+// aberturas seguintes, pede ao servidor só o que pode ter mudado: os últimos 7 dias
+// (dados por dia) ou os registos criados desde a última leitura (Psicologia,
+// Reprografia). A leitura completa do período faz-se no máximo de 2 em 2 horas.
+// Sem internet mostra os últimos números guardados (em vez de ficar vazio).
+const PAINEL_JANELA = 2 * 3600000;
+let _painelDB = null;
+function _painelAbrir(){
+  if (_painelDB) return _painelDB;
+  _painelDB = new Promise(function(res){
+    try{
+      const r = indexedDB.open('zelo_painel_cache', 1);
+      r.onupgradeneeded = function(){ if (!r.result.objectStoreNames.contains('c')) r.result.createObjectStore('c'); };
+      r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ res(null); }; r.onblocked = function(){ res(null); };
+      setTimeout(function(){ res(null); }, 4000);
+    }catch(e){ res(null); }
+  });
+  return _painelDB;
+}
+async function _painelLer(k){
+  const db = await _painelAbrir(); if (!db) return null;
+  return new Promise(function(res){ try{ const q = db.transaction('c', 'readonly').objectStore('c').get(k); q.onsuccess = function(){ res(q.result || null); }; q.onerror = function(){ res(null); }; }catch(e){ res(null); } });
+}
+async function _painelGravar(k, v){
+  const db = await _painelAbrir(); if (!db) return;
+  try{ db.transaction('c', 'readwrite').objectStore('c').put(v, k); }catch(e){}
+}
+// Pedido ao servidor com prazo: sem resposta em 10 s e com números guardados, usa os guardados.
+function _painelPrazo(p, guardado){
+  if (!guardado) return p;
+  return new Promise(function(res, rej){
+    const t = setTimeout(function(){ rej(new Error('sem-resposta')); }, 10000);
+    Promise.resolve(p).then(function(v){ clearTimeout(t); res(v); }, function(e){ clearTimeout(t); rej(e); });
+  });
+}
+function _painelISO(ms){ const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 async function lerHistoricoCompleto(path, minDate, maxDate){
   const chave = path + '|' + (minDate||'') + '|' + (maxDate||'');
   if (_fbCacheRaiz[chave]) return _fbCacheRaiz[chave];
+  const guardado = await _painelLer(chave).catch(function(){ return null; });
   const pronto = await esperarFirebase();
-  if (!pronto || !window.__fbGet) return {};
+  if (!pronto || !window.__fbGet) return guardado ? guardado.v : {};
   try{
-    const tudo = (minDate && maxDate && window.__fbGetRange)
-      ? await window.__fbGetRange(path, minDate, maxDate)
-      : await window.__fbGet(path);
-    _fbCacheRaiz[chave] = tudo || {};
-    return _fbCacheRaiz[chave];
-  }catch(e){ console.warn('ZELO Dashboard: falha ao ler', path, e); return {}; }
+    const agora = Date.now();
+    const recente = guardado && guardado.todos && agora - guardado.todos >= 0 && agora - guardado.todos < PAINEL_JANELA && guardado.v && typeof window.__fbGetRange === 'function';
+    let tudo, todos = agora;
+    if (minDate && maxDate){
+      if (recente){
+        // só os últimos 7 dias do período (o resto não mudou desde a leitura completa)
+        const d7 = _painelISO(agora - 7 * 86400000), de = d7 > minDate ? d7 : minDate;
+        tudo = Object.assign({}, guardado.v);
+        if (de <= maxDate){
+          const novo = await _painelPrazo(window.__fbGetRange(path, de, maxDate), guardado) || {};
+          Object.keys(tudo).forEach(function(k){ if (k >= de && k <= maxDate && !(k in novo)) delete tudo[k]; });
+          Object.assign(tudo, novo);
+        }
+        todos = guardado.todos;
+      } else {
+        tudo = await _painelPrazo(window.__fbGetRange ? window.__fbGetRange(path, minDate, maxDate) : window.__fbGet(path), guardado) || {};
+      }
+    } else if (recente){
+      // registos com número que começa pela hora de criação: só os criados desde a última leitura completa
+      const desde = (guardado.todos - 10 * 60000).toString(36);
+      const novo = await _painelPrazo(window.__fbGetRange(path, desde, '\uf8ff'), guardado) || {};
+      tudo = Object.assign({}, guardado.v, novo);
+      todos = guardado.todos;
+    } else {
+      tudo = await _painelPrazo(window.__fbGet(path), guardado) || {};
+    }
+    _fbCacheRaiz[chave] = tudo;
+    _painelGravar(chave, { v: tudo, todos: todos, em: agora });
+    return tudo;
+  }catch(e){
+    console.warn('ZELO Dashboard: falha ao ler', path, e);
+    return guardado ? guardado.v : {};
+  }
 }
 
 const _charts = {};
@@ -1368,7 +1433,7 @@ let _ultimoPeriodo = null;
 // deixava o botão preso em "A carregar…" para sempre, com o Dashboard
 // vazio, mesmo que a maioria dos dados tivesse sido lida com sucesso.
 function _protegido(promessa, nome, id){
-  return promessa.catch(function(e){
+  const p = promessa.catch(function(e){
     console.warn('ZELO Dashboard: falha na secção', nome, e);
     // Sem isto, uma secção cuja leitura falhasse a meio ficava presa no
     // "A carregar…" inicial para sempre (nem gráfico nem mensagem de
@@ -1376,6 +1441,12 @@ function _protegido(promessa, nome, id){
     // secção específica parecia simplesmente ter desaparecido.
     if (id) renderSecaoVazia(id, 'Não foi possível carregar os dados desta secção. Tente novamente.');
   });
+  // Uma secção sem resposta (ex.: sem internet) não prende o resto do Painel:
+  // ao fim de 15 s o resumo aparece com as outras; quando esta chegar, atualiza-se.
+  let atrasada = false;
+  const prazo = new Promise(function(res){ setTimeout(function(){ atrasada = true; res(); }, 15000); });
+  p.then(function(){ if (atrasada && window._zeloDashPronto) { try { atualizarResumoGeral(); } catch (e) {} } });
+  return Promise.race([p, prazo]);
 }
 // Uma linha só com o número mais importante de cada serviço — dá uma
 // leitura instantânea do período em vista, sem ter de percorrer as 7
