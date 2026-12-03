@@ -1,6 +1,8 @@
 // ── ZELO — Controlo de Pacientes: janela «Novo Paciente» melhorada ──
 // Partilhado pelas páginas de Controlo de Pacientes (proposta aprovada).
-// • Três blocos — Identificação, Internamento e Clínico — com os passos no topo.
+// • Proposta 2 (aprovada): janela larga com três cartões — Doente, Internamento e
+//   Clínico — sem passos, e à direita o «Resumo do doente» e as camas do serviço.
+//   No telemóvel fica tudo numa coluna (o resumo no fim).
 // • Data de nascimento OPCIONAL: se for preenchida, a idade é calculada sozinha
 //   (à data de entrada); se não, escreve-se a idade diretamente, como antes.
 // • Género e Proveniência em botões (um clique). As listas originais continuam
@@ -48,11 +50,59 @@
     '.cpv-msg{color:#B91C1C;font:700 12px Inter,Arial,sans-serif;margin-top:4px}' +
     '.cpv-rasc{margin-right:auto;font:700 12px Inter,Arial,sans-serif;color:#15803D;display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
     '.cpv-rasc button{border:0;background:none;color:#B91C1C;font:700 12px Inter,Arial,sans-serif;text-decoration:underline;cursor:pointer;padding:0}' +
-    '@media(max-width:700px){#novoModal .modal-footer{flex-wrap:wrap}.cpv-rasc{width:100%;margin:0 0 4px}.cpv-rasc:empty{display:none}.cpv-g2,.cpv-g4,.cpv-gi{grid-template-columns:1fr}.cpv-passos{padding:8px 12px}.cpv-passos button{font-size:12px}.cpv-bl{padding:12px 12px 4px}}' +
+    '@media(max-width:700px){#novoModal .modal-footer{flex-wrap:wrap}.cpv-rasc{width:100%;margin:0 0 4px}.cpv-rasc:empty{display:none}.cpv-g2,.cpv-g4,.cpv-gi,.cpv-g3,.cpv-g2b{grid-template-columns:1fr}.cpv-passos{padding:8px 12px}.cpv-passos button{font-size:12px}.cpv-bl{padding:12px 12px 4px}}' +
     'html[data-zelo-theme="dark"] .cpv-passos{background:#16213A;border-color:#22304A}html[data-zelo-theme="dark"] .cpv-bl{background:#111A2B;border-color:#22304A}' +
     'html[data-zelo-theme="dark"] .cpv-bl>h3{color:#E6ECF5}html[data-zelo-theme="dark"] .cpv-chips button{background:#16213A;border-color:#2A3A55;color:#E6ECF5}' +
     'html[data-zelo-theme="dark"] .cpv-chips button.on{background:#5B9BE0;border-color:#5B9BE0;color:#0B1220}html[data-zelo-theme="dark"] input.cpv-auto{background:#16263C!important;color:#93C5FD!important}' +
-    'html[data-zelo-theme="dark"] .field.cpv-erro input{background:#2A1620}html[data-zelo-theme="dark"] .cpv-passos .at{color:#93C5FD}';
+    'html[data-zelo-theme="dark"] .field.cpv-erro input{background:#2A1620}html[data-zelo-theme="dark"] .cpv-passos .at{color:#93C5FD}' +
+    // ── Proposta 2 ──
+    '#novoModal.cpv2 .modal-card{max-width:min(1180px,calc(100% - 32px))!important;width:min(1180px,calc(100% - 32px))!important}' +
+    '#novoModal.cpv2 .modal-header{background:#fff!important;color:#0F1B2D!important;border-bottom:1px solid #E3E8EF!important}#novoModal.cpv2 .modal-header .icon{background:#EAF2FB!important;color:#0B5CAD}' +
+    '#novoModal.cpv2 .modal-header h2{color:#0F1B2D;font:800 20px "Plus Jakarta Sans",Inter,Arial,sans-serif!important;margin:0}' +
+    '#novoModal.cpv2 .modal-close{background:#fff!important;color:#475569!important;border:1px solid #E3E8EF!important}' +
+    '.cpv-g3{grid-template-columns:1fr .7fr 1.3fr}.cpv-g2b{grid-template-columns:1fr 1fr}[data-z="2c"]{margin-top:12px}' +
+    '#novoModal.cpv2 .cpn-res:empty{display:none}' +
+    '.cpv-sub{display:block;font:500 13px Inter,Arial,sans-serif;color:#64748B;margin-top:2px}' +
+    '.cpv-serv{margin-left:auto;margin-right:12px;background:#0B5CAD;color:#fff!important;border-radius:999px;padding:7px 14px;font:700 13px Inter,Arial,sans-serif;white-space:nowrap}' +
+    '#novoModal.cpv2 .modal-body{display:grid!important;grid-template-columns:minmax(0,1fr) 290px;gap:16px 22px;align-items:start;align-content:start}' +
+    '#novoModal.cpv2 .modal-body>*:not(#cpv-resumo){grid-column:1}' +
+    '#cpv-resumo{grid-column:2;grid-row:1/span 40;position:sticky;top:0;align-self:start;display:flex;flex-direction:column;gap:12px}' +
+    '.cpv-passos{display:none!important}' +
+    '#novoModal.cpv2 .cpn-procura{display:flex;align-items:center;gap:14px;border-style:dashed;border-color:#9CC1E8;background:#F2F7FD}' +
+    '#novoModal.cpv2 .cpn-procura>label{margin:0;text-transform:none;letter-spacing:0;font:600 13px Inter,Arial,sans-serif;color:#0B5CAD;flex:0 1 auto}' +
+    '#novoModal.cpv2 .cpn-procura>input{flex:1;min-width:0}#novoModal.cpv2 .cpn-procura>.cpn-res{flex-basis:100%}#novoModal.cpv2 .cpn-procura{flex-wrap:wrap}' +
+    '#novoModal.cpv2 .cpv-bl{border-radius:16px;padding:18px 20px 8px;box-shadow:0 1px 2px rgba(15,27,45,.04)}' +
+    '.cpv-bl>h3 .cpv-ok{margin-left:auto;font:700 12px Inter,Arial,sans-serif;color:#15803D;display:none}.cpv-bl.ok>h3 .cpv-ok{display:inline}' +
+    '.cpv-chips.cpv-gen{background:#F1F5F9;border-radius:12px;padding:4px;gap:4px;flex-wrap:nowrap}.cpv-chips.cpv-gen button{border:0;background:transparent;color:#334155}' +
+    '.cpv-chips.cpv-gen button.on{background:#0B5CAD;color:#fff;box-shadow:0 2px 6px rgba(11,92,173,.3)}' +
+    '.cpv-pc{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}' +
+    '.cpv-pc>.c{position:relative;border:1.5px solid #E3E8EF;border-radius:12px;padding:10px 12px;background:#fff;cursor:pointer;text-align:left;font:700 14px Inter,Arial,sans-serif;color:#0F1B2D;min-width:0}' +
+    '.cpv-pc>.c small{display:block;font:500 12px Inter,Arial,sans-serif;color:#64748B;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.cpv-pc>.c:hover{border-color:#0B5CAD}.cpv-pc>.c.on{border-color:#0B5CAD;background:#EEF5FD;color:#0B5CAD}' +
+    '.cpv-pc>.c select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;font-size:16px}' +
+    '.cpv-dq{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}.cpv-dq small{width:100%;font:600 12px Inter,Arial,sans-serif;color:#64748B}' +
+    '.cpv-dq button{border:1px solid #CBD5E1;background:#fff;border-radius:999px;padding:6px 12px;font:600 13px Inter,Arial,sans-serif;color:#0F1B2D;cursor:pointer}.cpv-dq button:hover{border-color:#0B5CAD;color:#0B5CAD}' +
+    '.cpv-rs{background:#F8FAFC;border:1px solid #E3E8EF;border-radius:16px;padding:16px}' +
+    '.cpv-rs h4{margin:0 0 12px;font:800 11px Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#64748B}' +
+    '.cpv-pess{text-align:center;background:#fff;border:1px solid #E3E8EF;border-radius:14px;padding:14px 10px}' +
+    '.cpv-av{width:56px;height:56px;border-radius:50%;margin:0 auto 8px;background:#0B5CAD;color:#fff;display:flex;align-items:center;justify-content:center;font:800 20px Inter,Arial,sans-serif}' +
+    '.cpv-pess b{display:block;font:800 15px Inter,Arial,sans-serif;color:#0F1B2D;word-break:break-word}.cpv-pess span{font:500 12.5px Inter,Arial,sans-serif;color:#64748B}' +
+    '.cpv-ln{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #EEF2F6;font:500 13px Inter,Arial,sans-serif;color:#64748B}.cpv-ln:last-child{border-bottom:0}' +
+    '.cpv-ln b{color:#0F1B2D;font-weight:700;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%}.cpv-ln b.falta{color:#DC2626}' +
+    '.cpv-lst{background:#fff;border:1px solid #E3E8EF;border-radius:14px;padding:4px 14px}' +
+    '.cpv-cm{display:flex;gap:8px}.cpv-cm div{flex:1;background:#fff;border:1px solid #E3E8EF;border-radius:10px;padding:8px;text-align:center}' +
+    '.cpv-cm b{display:block;font:800 20px Inter,Arial,sans-serif;color:#0F1B2D}.cpv-cm span{font:500 12px Inter,Arial,sans-serif;color:#64748B}' +
+    '.cpv-cheio{margin-top:8px;font:700 12px Inter,Arial,sans-serif;color:#B91C1C}' +
+    '#novoModal.cpv2 #cpf-novo{background:none;border:0;padding:0;margin:0}#novoModal.cpv2 #cpf-novo>label,#novoModal.cpv2 #cpf-lot{display:none}' +
+    '@media(max-width:1000px){#novoModal.cpv2 .modal-body{grid-template-columns:minmax(0,1fr)!important}#cpv-resumo{grid-column:1;grid-row:auto;position:static}.cpv-serv{display:none}}' +
+    '@media(max-width:700px){#novoModal.cpv2 .cpv-g{grid-template-columns:minmax(0,1fr)!important}#novoModal.cpv2 .modal-header h2{font-size:18px!important}#novoModal.cpv2 .cpn-procura{display:block}#novoModal.cpv2 .cpn-procura>label{margin-bottom:6px}.cpv-pc{grid-template-columns:1fr 1fr}}' +
+    'html[data-zelo-theme="dark"] #novoModal.cpv2 .modal-header{background:#111A2B!important;color:#E6ECF5!important;border-color:#22304A!important}html[data-zelo-theme="dark"] #novoModal.cpv2 .modal-header h2{color:#E6ECF5}html[data-zelo-theme="dark"] #novoModal.cpv2 .modal-header .icon{background:#16263C!important;color:#93C5FD}' +
+    'html[data-zelo-theme="dark"] #novoModal.cpv2 .modal-close{background:#16213A!important;color:#CBD5E1!important;border-color:#2A3A55!important}' +
+    'html[data-zelo-theme="dark"] #novoModal.cpv2 .cpn-procura{background:#13223A;border-color:#2A4A72}html[data-zelo-theme="dark"] #novoModal.cpv2 .cpn-procura>label{color:#93C5FD}' +
+    'html[data-zelo-theme="dark"] .cpv-chips.cpv-gen{background:#16213A}html[data-zelo-theme="dark"] .cpv-chips.cpv-gen button{background:transparent;color:#CBD5E1}html[data-zelo-theme="dark"] .cpv-chips.cpv-gen button.on{background:#5B9BE0;color:#0B1220}' +
+    'html[data-zelo-theme="dark"] .cpv-pc>.c,html[data-zelo-theme="dark"] .cpv-dq button{background:#16213A;border-color:#2A3A55;color:#E6ECF5}html[data-zelo-theme="dark"] .cpv-pc>.c.on{background:#13284A;border-color:#5B9BE0;color:#93C5FD}' +
+    'html[data-zelo-theme="dark"] .cpv-rs{background:#0E1626;border-color:#22304A}html[data-zelo-theme="dark"] .cpv-pess,html[data-zelo-theme="dark"] .cpv-lst,html[data-zelo-theme="dark"] .cpv-cm div{background:#111A2B;border-color:#22304A}' +
+    'html[data-zelo-theme="dark"] .cpv-pess b,html[data-zelo-theme="dark"] .cpv-ln b,html[data-zelo-theme="dark"] .cpv-cm b{color:#E6ECF5}html[data-zelo-theme="dark"] .cpv-ln{border-color:#1C2A42}html[data-zelo-theme="dark"] .cpv-ln b.falta{color:#F87171}';
   (document.head || document.documentElement).appendChild(css);
 
   var OBRIG = [
@@ -88,6 +138,56 @@
     return { sincronizar: sincronizar };
   }
 
+  // ── Proveniência em cartões (proposta 2) ──
+  // Cada opção simples da lista é um cartão; cada grupo («Transferência entre
+  // serviços») é um cartão com a escolha do serviço; o Bloco Operatório (dentro
+  // do grupo) tem cartão próprio. Os valores são os da lista original.
+  var SUB = { 'Banco de Urgência': 'Entrada pela urgência', 'Bloco Operatório': 'Pós-cirurgia', 'Consulta Externa': 'Vem da consulta' };
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function provCartoes(sel) {
+    var box = document.createElement('div'); box.className = 'cpv-chips cpv-prov cpv-pc';
+    var grupos = [];
+    function desenhar() {
+      var h = ''; grupos = [];
+      [].slice.call(sel.children).forEach(function (c) {
+        if (c.tagName === 'OPTION' && c.value) h += '<button type="button" class="c" data-v="' + esc(c.value) + '">' + esc(c.textContent) + '<small>' + esc(SUB[c.textContent.trim()] || ' ') + '</small></button>';
+        else if (c.tagName === 'OPTGROUP') {
+          var ops = [].slice.call(c.children).filter(function (o) { return o.tagName === 'OPTION' && o.value; });
+          var bloco = ops.filter(function (o) { return /bloco/i.test(o.textContent); });
+          var resto = ops.filter(function (o) { return bloco.indexOf(o) < 0; });
+          var gi = grupos.length; grupos.push(resto.map(function (o) { return o.value; }));
+          if (resto.length) h += '<div class="c" data-g="' + gi + '">Transferência<small data-gs>Escolhe o serviço ▾</small><select data-gsel="' + gi + '" aria-label="' + esc(c.label) + '"><option value="">Escolhe o serviço…</option>' +
+            resto.map(function (o) { return '<option value="' + esc(o.value) + '">' + esc(o.textContent) + '</option>'; }).join('') + '</select></div>';
+          bloco.forEach(function (o) { h += '<button type="button" class="c" data-v="' + esc(o.value) + '">' + esc(o.textContent) + '<small>' + esc(SUB[o.textContent.trim()] || 'Transferência') + '</small></button>'; });
+        }
+      });
+      box.innerHTML = h; sincronizar();
+    }
+    function sincronizar() {
+      var v = sel.value;
+      [].forEach.call(box.querySelectorAll('button[data-v]'), function (b) { b.classList.toggle('on', b.dataset.v === v); });
+      [].forEach.call(box.querySelectorAll('[data-g]'), function (c) {
+        var l = grupos[+c.dataset.g] || [], dentro = l.indexOf(v) >= 0, s = c.querySelector('select'), sm = c.querySelector('[data-gs]');
+        c.classList.toggle('on', dentro);
+        if (s && s.value !== (dentro ? v : '')) s.value = dentro ? v : '';
+        if (sm) sm.textContent = dentro ? (s.options[s.selectedIndex] || {}).text + ' ▾' : 'Escolhe o serviço ▾';
+      });
+    }
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-v]'); if (!b) return;
+      sel.value = b.dataset.v === sel.value ? '' : b.dataset.v; // clicar de novo tira (a proveniência pode ficar vazia)
+      disparar(sel); sincronizar();
+    });
+    box.addEventListener('change', function (e) {
+      var s = e.target.closest('select[data-gsel]'); if (!s) return;
+      sel.value = s.value; disparar(sel); sincronizar();
+    });
+    sel.addEventListener('change', sincronizar);
+    sel.classList.add('cpv-oculto'); sel.parentNode.insertBefore(box, sel.nextSibling);
+    desenhar();
+    return { sincronizar: sincronizar };
+  }
+
   // ── Data de nascimento → idade ──
   function anos(dn, ref) {
     var a = dn.split('-').map(Number), r = ref.split('-').map(Number);
@@ -98,14 +198,14 @@
     var v = dn.value, ref = String(($('fDataEntrada') || {}).value || '').slice(0, 10) || hojeISO();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) {
       if (id.readOnly && id.classList.contains('cpv-auto')) { id.readOnly = false; id.classList.remove('cpv-auto'); }
-      if (dica) dica.textContent = 'Escreva a idade, ou preencha a data de nascimento e é calculada sozinha.';
+      if (dica) dica.textContent = 'Ou preencha a data de nascimento.';
       return;
     }
     var n = anos(v, ref);
     if (n < 0 || n > 130) { if (dica) dica.textContent = 'A data de nascimento não está certa (depois da entrada ou demasiado antiga).'; return; }
     if (String(id.value) !== String(n)) { id.value = n; disparar(id); }
     id.readOnly = true; id.classList.add('cpv-auto');
-    if (dica) dica.textContent = 'Calculada pela data de nascimento. Para escrever à mão, apague a data.';
+    if (dica) dica.textContent = 'Calculada pela data';
   }
 
   // ── Montagem (uma vez) e arrumação dos campos (a cada abertura) ──
@@ -114,20 +214,34 @@
     var m = $('novoModal'), corpo = m && m.querySelector('.modal-body');
     if (!corpo || !$('fNome') || !$('fIdade') || !$('fGenero') || !$('fDiagnostico')) return false;
     if (montado) return true; montado = true;
-    // Passos
-    var passos = document.createElement('div'); passos.className = 'cpv-passos'; passos.id = 'cpv-passos';
-    passos.innerHTML = '<button type="button" data-b="1"><em>1</em>Identificação</button><button type="button" data-b="2"><em>2</em>Internamento</button><button type="button" data-b="3"><em>3</em>Clínico</button>';
-    corpo.parentNode.insertBefore(passos, corpo);
-    passos.addEventListener('click', function (e) { var b = e.target.closest('button[data-b]'); if (b && bl[b.dataset.b]) try { bl[b.dataset.b].scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) {} });
-    // Blocos
+    m.classList.add('cpv2');
+    // Cabeçalho: «Registar entrada», data de hoje e o serviço
+    try {
+      var h2 = m.querySelector('.modal-header h2');
+      if (h2 && !$('cpv-sub')) {
+        [].forEach.call(h2.childNodes, function (n) { if (n.nodeType === 3 && /Novo Paciente/i.test(n.textContent)) n.textContent = n.textContent.replace(/Novo Paciente/i, 'Registar entrada'); });
+        var sub = document.createElement('small'); sub.className = 'cpv-sub'; sub.id = 'cpv-sub'; h2.appendChild(sub);
+        var serv = String(document.title || '').split(/\s+[—–-]\s+/).pop();
+        var hd = m.querySelector('.modal-header'), x = hd && hd.querySelector('.modal-close');
+        if (hd && serv && !/controlo/i.test(serv)) { var sv = document.createElement('span'); sv.className = 'cpv-serv'; sv.id = 'cpv-serv'; sv.textContent = serv; hd.insertBefore(sv, x); }
+      }
+    } catch (e) {}
+    // Cartões (sem passos)
     var wrap = document.createElement('div'); wrap.id = 'cpv-wrap';
+    var ok = '<span class="cpv-ok">✓ completo</span>';
     wrap.innerHTML =
-      '<section class="cpv-bl" data-b="1"><h3><em>1</em>Identificação</h3><div class="cpv-g cpv-g2" data-z="1a"></div><div class="cpv-g cpv-g4" data-z="1b"></div></section>' +
-      '<section class="cpv-bl" data-b="2"><h3><em>2</em>Internamento</h3><div class="cpv-g cpv-gi" data-z="2a"></div><div data-z="2b"></div></section>' +
-      '<section class="cpv-bl" data-b="3"><h3><em>3</em>Clínico</h3><div data-z="3a"></div></section>';
+      '<section class="cpv-bl" data-b="1"><h3>Doente' + ok + '</h3><div class="cpv-g cpv-g2" data-z="1a"></div><div class="cpv-g cpv-g3" data-z="1b"></div></section>' +
+      '<section class="cpv-bl" data-b="2"><h3>Internamento' + ok + '</h3><div class="cpv-g cpv-g2b" data-z="2a"></div><div data-z="2c"></div><div data-z="2b"></div></section>' +
+      '<section class="cpv-bl" data-b="3"><h3>Clínico' + ok + '</h3><div data-z="3a"></div></section>';
     [1, 2, 3].forEach(function (i) { bl[i] = wrap.querySelector('[data-b="' + i + '"]'); });
     var ref = $('cpn-procura') || corpo.querySelector('.cpu-modal-tag');
     corpo.insertBefore(wrap, ref ? ref.nextSibling : corpo.firstChild);
+    // Resumo do doente (à direita; no telemóvel, no fim)
+    var rs = document.createElement('aside'); rs.id = 'cpv-resumo';
+    rs.innerHTML = '<div class="cpv-rs"><h4>Resumo do doente</h4><div class="cpv-pess"><div class="cpv-av" id="cpv-av">+</div><b id="cpv-rn">Novo doente</b><span id="cpv-rd">—</span></div>' +
+      '<div class="cpv-lst" style="margin-top:12px" id="cpv-rl"></div></div>' +
+      '<div class="cpv-rs" id="cpv-rcamas" style="display:none"><h4>Camas do serviço</h4><div class="cpv-cm"><div><b id="cpv-rc1">—</b><span>Camas</span></div><div><b id="cpv-rc2">—</b><span>Internados</span></div></div><div class="cpv-cheio" id="cpv-rc3"></div></div>';
+    corpo.appendChild(rs);
     // Data de nascimento (opcional)
     var fi = campo('fIdade');
     var dnF = document.createElement('div'); dnF.className = 'field';
@@ -140,12 +254,13 @@
     var lbl = fi.querySelector('label'); if (lbl && !/anos/i.test(lbl.textContent)) lbl.firstChild.textContent = 'Idade (anos) ';
     // Botões
     try { var sg = $('fGenero'); sg.required = true; g = chips(sg, 'cpv-gen'); } catch (e) { $('fGenero').classList.remove('cpv-oculto'); }
-    try { var sp = $('fProveniencia'); if (sp) p = chips(sp, 'cpv-prov'); } catch (e) { $('fProveniencia').classList.remove('cpv-oculto'); }
+    try { var sp = $('fProveniencia'); if (sp) p = provCartoes(sp); } catch (e) { $('fProveniencia').classList.remove('cpv-oculto'); }
     // Erros no próprio campo: desaparecem ao corrigir
     corpo.addEventListener('input', limparErro, true); corpo.addEventListener('change', limparErro, true);
     // Rascunho + passos
-    corpo.addEventListener('input', function () { agendarRascunho(); passosEstado(); });
-    corpo.addEventListener('change', function () { agendarRascunho(); passosEstado(); });
+    corpo.addEventListener('input', function () { agendarRascunho(); passosEstado(); resumo(); });
+    corpo.addEventListener('change', function () { agendarRascunho(); passosEstado(); resumo(); });
+    corpo.addEventListener('click', function () { setTimeout(resumo, 0); });
     // Rodapé
     var pe = m.querySelector('.modal-footer');
     if (pe) {
@@ -162,26 +277,71 @@
     var corpo = $('novoModal').querySelector('.modal-body'), wrap = $('cpv-wrap');
     var z = function (k) { return wrap.querySelector('[data-z="' + k + '"]'); };
     mover(campo('fNome'), z('1a')); mover(campo('fNUP'), z('1a'));
-    mover($('fDataNasc').closest('.field'), z('1b')); mover(campo('fIdade'), z('1b')); mover(campo('fGenero'), z('1b')); mover(campo('fCama'), z('1b'));
-    mover(campo('fDataEntrada'), z('2a')); mover(campo('fProveniencia'), z('2a')); mover($('cpf-novo'), z('2b'));
+    mover($('fDataNasc').closest('.field'), z('1b')); mover(campo('fIdade'), z('1b')); mover(campo('fGenero'), z('1b'));
+    mover(campo('fDataEntrada'), z('2a')); mover(campo('fCama'), z('2a')); mover(campo('fProveniencia'), z('2c')); mover($('cpf-novo'), z('2b'));
     // Clínico: a linha do diagnóstico (com o CID) e TUDO o que vem a seguir na janela
     // (mais diagnósticos, alergias e o que outros módulos acrescentarem) — nada fica escondido.
     var dl = campo('fDiagnostico'), linha = dl && dl.parentNode;
     if (linha && linha.parentNode === corpo) mover(linha, z('3a'));
     else if (dl && !z('3a').contains(dl)) mover(dl, z('3a'));
     var resto = [].slice.call(corpo.children).filter(function (c) {
-      return c !== wrap && c.id !== 'cpn-procura' && !c.classList.contains('cpu-modal-tag') && !(c.classList.contains('form-row') && !c.children.length);
+      return c !== wrap && c.id !== 'cpn-procura' && c.id !== 'cpv-resumo' && !c.classList.contains('cpu-modal-tag') && !(c.classList.contains('form-row') && !c.children.length);
     });
     resto.forEach(function (c) { if (c.compareDocumentPosition(wrap) & Node.DOCUMENT_POSITION_PRECEDING) mover(c, z('3a')); });
     // Linhas originais que ficaram vazias (os campos passaram para os blocos)
     [].forEach.call(corpo.querySelectorAll(':scope > .form-row'), function (r) { if (!r.children.length) r.classList.add('cpv-oculto'); else r.classList.remove('cpv-oculto'); });
     if (g) g.sincronizar(); if (p) p.sincronizar();
-    calcIdade(); passosEstado();
+    diagRapidos(dl);
+    var rs = $('cpv-resumo'); if (rs && corpo.lastElementChild !== rs) corpo.appendChild(rs);
+    var sub = $('cpv-sub'); if (sub) { try { sub.textContent = 'Novo doente no serviço · ' + new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) {} }
+    calcIdade(); passosEstado(); resumo();
+  }
+
+  // ── Diagnósticos frequentes deste serviço (um clique preenche) ──
+  function diagRapidos(dl) {
+    var d = $('fDiagnostico'); if (!d || !dl) return;
+    var box = $('cpv-dq');
+    if (!box) { box = document.createElement('div'); box.className = 'cpv-dq'; box.id = 'cpv-dq'; var lin = dl.parentNode && dl.parentNode.classList.contains('form-row') ? dl.parentNode : dl; lin.parentNode.insertBefore(box, lin.nextSibling);
+      box.addEventListener('click', function (e) { var b = e.target.closest('button[data-d]'); if (!b) return; d.value = b.dataset.d; disparar(d); try { d.focus(); } catch (x) {} }); }
+    var c = {}, nome = {};
+    pacientes().forEach(function (q) { var t = String(q.diagnostico || '').trim(); if (!t || t.length > 60) return; var k = t.toLowerCase(); c[k] = (c[k] || 0) + 1; if (!nome[k]) nome[k] = t; });
+    var top = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).slice(0, 4);
+    box.innerHTML = top.length ? '<small>Mais frequentes no serviço</small>' + top.map(function (k) { return '<button type="button" data-d="' + esc(nome[k]) + '">' + esc(nome[k]) + '</button>'; }).join('') : '';
+    box.style.display = top.length ? '' : 'none';
+  }
+
+  // ── Resumo do doente ──
+  function v(id) { var e = $(id); return e ? String(e.value || '').trim() : ''; }
+  function fmtEntrada(t) { var m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(t || ''); return m ? m[3] + '/' + m[2] + (m[4] ? ' · ' + m[4] + ':' + m[5] : '') : '—'; }
+  function resumo() {
+    if (!$('cpv-rl')) return;
+    var nome = v('fNome'), ini = nome.split(/\s+/).filter(Boolean), idade = v('fIdade'), gen = v('fGenero'), nup = v('fNUP');
+    $('cpv-av').textContent = ini.length ? (ini[0][0] + (ini.length > 1 ? ini[ini.length - 1][0] : '')).toUpperCase() : '+';
+    $('cpv-rn').textContent = nome || 'Novo doente';
+    $('cpv-rd').textContent = [gen, idade !== '' ? idade + ' anos' : '', nup ? 'NUP ' + nup : ''].filter(Boolean).join(' · ') || '—';
+    var prov = v('fProveniencia').replace(/^Transferência - /, 'Transf. · ');
+    var al = document.querySelector('#cpa-novo .cpa-est button.on'), alt = al ? al.textContent.trim().replace(/^Sem alergias conhecidas$/, 'Sem alergias') : '—';
+    var dg = v('fDiagnostico');
+    $('cpv-rl').innerHTML =
+      '<div class="cpv-ln">Entrada<b>' + esc(fmtEntrada(v('fDataEntrada'))) + '</b></div>' +
+      '<div class="cpv-ln">Proveniência<b>' + esc(prov || '—') + '</b></div>' +
+      '<div class="cpv-ln">Cama<b>' + esc(v('fCama') || '—') + '</b></div>' +
+      '<div class="cpv-ln">Diagnóstico<b' + (dg ? ' title="' + esc(dg) + '">' + esc(dg) : ' class="falta">Falta') + '</b></div>' +
+      '<div class="cpv-ln">Alergias<b>' + esc(alt) + '</b></div>';
+    // Camas do serviço: os números do módulo das camas (só camas e internados)
+    var lt = ($('cpf-lot') || {}).textContent || '', mm = /(\d+)\s*camas\s*·\s*(\d+)\s*internados/.exec(lt), bx = $('cpv-rcamas');
+    if (bx) {
+      bx.style.display = mm ? '' : 'none';
+      if (mm) { $('cpv-rc1').textContent = mm[1]; $('cpv-rc2').textContent = mm[2]; $('cpv-rc3').textContent = +mm[2] >= +mm[1] ? 'Lotação completa — o sistema pergunta onde fica o doente.' : ''; }
+    }
   }
 
   // ── Passos ──
   function cheio(id) { var e = $(id); return !!(e && String(e.value || '').trim()); }
   function passosEstado() {
+    var okc = { 1: true, 2: true, 3: true };
+    OBRIG.forEach(function (o) { if (!cheio(o[0])) okc[o[2]] = false; });
+    [1, 2, 3].forEach(function (i) { if (bl[i]) bl[i].classList.toggle('ok', okc[i]); });
     var b = document.querySelectorAll('#cpv-passos button'); if (!b.length) return;
     var ok = { 1: true, 2: true, 3: true };
     OBRIG.forEach(function (o) { if (!cheio(o[0])) ok[o[2]] = false; });
@@ -285,7 +445,7 @@
   // preenchem-nas, p.ex. o regresso de um doente pelo processo clínico).
   setInterval(function () {
     var m = $('novoModal'); if (!m || !m.classList.contains('active')) return;
-    if (g) g.sincronizar(); if (p) p.sincronizar();
+    if (g) g.sincronizar(); if (p) p.sincronizar(); resumo();
   }, 500);
 
   // Os outros módulos também envolvem addPaciente/openModal: verifica-se durante
