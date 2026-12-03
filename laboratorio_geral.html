@@ -2636,17 +2636,20 @@ function _construirCamposTsLaboratorio(prevCamposTs, prevData, novoData, ts){
 // um dia registado noutro computador só chegava cá quando alguém abria essa
 // data. Agora, ao abrir a página, os dias do Firebase juntam-se aos locais
 // (campo a campo, com a mesma mesclagem da sincronização) — nada é apagado.
-async function _labPuxarTodosDias(){
+function FBL_DIA(date){ return 'registos_sistemas_locais/laboratorio/' + date; }
+async function _labPuxarTodosDias(completo){
   const pronto = await _fbEsperarPronto();
   if (!pronto) return 0;
   let todos = null;
   try{
-    todos = typeof window.zeloLerHistorico === 'function'
+    todos = completo ? await window.__fbGet('registos_sistemas_locais/laboratorio')
+      : typeof window.zeloLerHistorico === 'function'
       ? await window.zeloLerHistorico('registos_sistemas_locais/laboratorio')
       : await window.__fbGet('registos_sistemas_locais/laboratorio');
-  }catch(e){ console.warn('ZELO: não foi possível ler os dias do Laboratório no Firebase', e); return 0; }
-  if (!todos || typeof todos !== 'object') return 0;
+  }catch(e){ console.warn('ZELO: não foi possível ler os dias do Laboratório no Firebase', e); return -1; }
+  if (!todos || typeof todos !== 'object') todos = {};
   let novos = 0;
+  const _paraEnviar = []; // dias com dados que o servidor ainda não tem
   Object.keys(todos).forEach(function(date){
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
     const remoto = todos[date];
@@ -2657,6 +2660,8 @@ async function _labPuxarTodosDias(){
       let localSavedAt = null;
       try{ localSavedAt = localStorage.getItem(_FB_LAB_SAVEDAT_PREFIX + date); }catch(e){}
       const mesclado = localRaw ? _mesclarDadosLaboratorio(localRaw, remoto.snapshot) : remoto.snapshot;
+      // Este computador tem dados deste dia que o servidor não tem: envia a junção.
+      if (localRaw && _labConteudo(mesclado) !== _labConteudo(remoto.snapshot)) _paraEnviar.push([date, mesclado]);
       // Nada de novo neste dia: não grava nem mexe no ecrã.
       if (localRaw && _labConteudo(mesclado) === _labConteudo(localRaw)) { addSavedDay(date); return; }
       LS.setItem(sk(date), JSON.stringify(mesclado));
@@ -2671,6 +2676,38 @@ async function _labPuxarTodosDias(){
       addSavedDay(date);
     }catch(e){ console.warn('ZELO: falha ao juntar o dia ' + date + ' do Laboratório', e); }
   });
+  // Dias guardados só neste computador (de antes da sincronização, ou gravados
+  // sem internet) passam a existir no servidor — assim aparecem em todos os
+  // computadores. Só se compara a partir do dia que a leitura cobriu; cada dia
+  // é lido de novo e junto campo a campo antes de enviar (nunca se apaga nada).
+  try{
+    const FBL = 'registos_sistemas_locais/laboratorio';
+    const desde = completo ? '' : ((window.zeloLerHistorico && window.zeloLerHistorico.desde && window.zeloLerHistorico.desde[FBL]) || '');
+    getSavedDays().forEach(function(date){
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < desde || todos[date]) return;
+      let localRaw = null;
+      try{ const r = LS.getItem(sk(date)); localRaw = r ? JSON.parse(r) : null; }catch(e){}
+      if (localRaw && _labConteudo(localRaw) !== _labConteudo({})) _paraEnviar.push([date, null]);
+    });
+  }catch(e){}
+  if (_paraEnviar.length){
+    (async function(){
+      for (const par of _paraEnviar){
+        const date = par[0];
+        if (date === currentDate && _labEdicaoPendente) continue; // a gravação em curso já envia
+        try{
+          if (par[1]){
+            if (typeof zeloQueueWrite !== 'function') continue;
+            const savedAt = _labAgoraISO(); _fbUltimoEnvioSavedAt[date] = savedAt;
+            await zeloQueueWrite(FBL_DIA(date), { savedAt: savedAt, snapshot: par[1] });
+            try{ localStorage.setItem(_FB_LAB_SAVEDAT_PREFIX + date, savedAt); }catch(e){}
+          } else {
+            const r = LS.getItem(sk(date)); if (r) await _fbSyncLaboratorio(date, JSON.parse(r));
+          }
+        }catch(e){ console.warn('ZELO: não foi possível enviar o dia ' + date + ' do Laboratório', e); }
+      }
+    })();
+  }
   // Atualiza o que estiver aberto.
   try{
     const ativo = document.querySelector('.section.active');
@@ -4403,7 +4440,13 @@ document.addEventListener('DOMContentLoaded', async ()=>{
       renderForm();
       _fbEscutarDia(currentDate);
       _fbCarregarExtras();
-      _labPuxarTodosDias();
+      // Uma vez em cada computador: compara TODOS os dias com o servidor, para
+      // os registos antigos guardados só aqui passarem a aparecer nos outros.
+      Promise.resolve(_labPuxarTodosDias()).then(function(){
+        let feito = null; try{ feito = localStorage.getItem('lab_envio_antigos_v1'); }catch(e){}
+        if (feito) return;
+        return _labPuxarTodosDias(true).then(function(r){ if (r >= 0) { try{ localStorage.setItem('lab_envio_antigos_v1', new Date().toISOString()); }catch(e){} } });
+      }).catch(function(){});
       // Lembrete de cópia de segurança (>7 dias sem backup)
       setTimeout(function(){
         try{
