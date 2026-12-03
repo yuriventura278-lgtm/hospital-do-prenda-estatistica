@@ -26,6 +26,8 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
     window.__fbGet = (path)=>get(ref(db,path)).then(snap=>snap.exists()?snap.val():null);
     window.__fbListen = (path,cb)=>onValue(ref(db,path), snap=>cb(snap.exists()?snap.val():null));
     window.__fbGetRange = (path,de,ate)=>get(query(ref(db,path), orderByKey(), startAt(de), endAt(ate))).then(snap=>snap.exists()?snap.val():null);
+    // Diferença entre o relógio deste computador e o do servidor (não gasta leituras).
+    try{ onValue(ref(db,'.info/serverTimeOffset'), snap=>{ const v = Number(snap && snap.val()); window.__fbDesvio = isFinite(v) ? v : 0; }); }catch(e){}
     window.__fbReady = true;
   }catch(e){
     console.warn('Firebase indisponível — o registo fica guardado neste computador.', e);
@@ -171,7 +173,7 @@ window.VIH_CFG = { mod: 'vih_laboratorio', titulo: 'Testagem de VIH — Laborat�
   </div>
 </div>
 <div class="toast" id="toast"></div>
-<script src="zelo_vih.js?v=5"></script>
+<script src="zelo_vih.js?v=6"></script>
 <script src="zelo_servicos_menu.js?v=10"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
 <script src="zelo_theme.js"></script>

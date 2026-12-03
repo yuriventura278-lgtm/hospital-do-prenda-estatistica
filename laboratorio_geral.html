@@ -39,6 +39,9 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
     window.__fbGet = (path)=>get(ref(db,path)).then(snap=>snap.exists()?snap.val():null);
     window.__fbListen = (path,cb)=>onValue(ref(db,path), snap=>cb(snap.exists()?snap.val():null));
     window.__fbGetRange = (path,de,ate)=>get(query(ref(db,path), orderByKey(), startAt(de), endAt(ate))).then(snap=>snap.exists()?snap.val():null);
+    // Diferença entre o relógio deste computador e o do servidor (não gasta leituras):
+    // os carimbos de hora do Laboratório ficam iguais em todos os computadores.
+    try{ onValue(ref(db,'.info/serverTimeOffset'), snap=>{ const v = Number(snap && snap.val()); window.__fbDesvio = isFinite(v) ? v : 0; }); }catch(e){}
     window.__fbReady = true;
   }catch(e){
     console.warn('Firebase indisponível — a sincronização entre dispositivos fica desactivada, mas o registo local continua a funcionar normalmente.', e);
@@ -2443,6 +2446,23 @@ function sendReportEmail() {
 // offline.
 const _FB_LAB_SAVEDAT_PREFIX = 'lab_fb_savedAt_';
 const _fbUltimoEnvioSavedAt = {};
+// Hora acertada pelo relógio do servidor (computadores com a hora errada
+// deixam de fazer perder as alterações dos outros).
+function _labAgora(){ return Date.now() + (Number(window.__fbDesvio) || 0); }
+function _labAgoraISO(){ return new Date(_labAgora()).toISOString(); }
+// Conteúdo do dia (só os dados, por ordem fixa) — para saber se dois registos
+// são realmente diferentes. Antes comparava-se o texto inteiro do objeto, que
+// mudava só pela ordem dos campos: dois computadores no mesmo dia ficavam a
+// regravar um ao outro sem parar, e o que se escrevia nesse instante perdia-se.
+function _labConteudo(d){
+  if (!d) return '';
+  const ord = function(v){
+    if (Array.isArray(v)) return v.map(ord);
+    if (v && typeof v === 'object'){ const o = {}; Object.keys(v).sort().forEach(function(k){ if (v[k] !== null && v[k] !== undefined && v[k] !== '') o[k] = ord(v[k]); }); return o; }
+    return v;
+  };
+  return JSON.stringify(ord({ exames: d.exames || {}, positivos: d.positivos || {}, notas: d.notas || '', techs: (d.techs || []).filter(function(t){ return t; }), chefeEquipa: d.chefeEquipa || '' }));
+}
 async function _fbSyncLaboratorio(date, data){
   if (typeof zeloQueueWrite !== 'function' || !date) return;
   try{
@@ -2453,15 +2473,19 @@ async function _fbSyncLaboratorio(date, data){
         const remoto = await window.__fbGet('registos_sistemas_locais/laboratorio/' + date);
         if (remoto && remoto.snapshot){
           const mesclado = _mesclarDadosLaboratorio(data, remoto.snapshot);
-          if (JSON.stringify(mesclado) !== JSON.stringify(data)){
+          if (_labConteudo(mesclado) !== _labConteudo(data)){
             data = mesclado;
-            LS.setItem(sk(date), JSON.stringify(mesclado));
-            if (date === currentDate){ cd = {...newData(date), ...mesclado}; renderForm(); }
+            // Se a pessoa já está a escrever outra vez, não se mexe no ecrã nem
+            // no registo local: a próxima gravação junta tudo de novo.
+            if (!(date === currentDate && _labEdicaoPendente)){
+              LS.setItem(sk(date), JSON.stringify(mesclado));
+              if (date === currentDate){ cd = {...newData(date), ...mesclado}; renderForm(); }
+            }
           }
         }
       }catch(e){ console.warn('ZELO: não foi possível ler o Laboratório antes de enviar', e); }
     }
-    const savedAt = new Date().toISOString();
+    const savedAt = _labAgoraISO();
     _fbUltimoEnvioSavedAt[date] = savedAt; // é a nossa própria gravação — não avisar sobre ela
     await zeloQueueWrite('registos_sistemas_locais/laboratorio/' + date, {
       savedAt: savedAt,
@@ -2632,8 +2656,9 @@ async function _labPuxarTodosDias(){
       try{ const r = LS.getItem(sk(date)); localRaw = r ? JSON.parse(r) : null; }catch(e){}
       let localSavedAt = null;
       try{ localSavedAt = localStorage.getItem(_FB_LAB_SAVEDAT_PREFIX + date); }catch(e){}
-      if (localRaw && localSavedAt && remoto.savedAt && localSavedAt >= remoto.savedAt) { addSavedDay(date); return; }
       const mesclado = localRaw ? _mesclarDadosLaboratorio(localRaw, remoto.snapshot) : remoto.snapshot;
+      // Nada de novo neste dia: não grava nem mexe no ecrã.
+      if (localRaw && _labConteudo(mesclado) === _labConteudo(localRaw)) { addSavedDay(date); return; }
       LS.setItem(sk(date), JSON.stringify(mesclado));
       // O dia aberto no ecrã também mostra o que veio do servidor. (Antes ficava
       // vazio: a escuta em tempo real julgava-se atualizada e não o aplicava.)
@@ -2670,10 +2695,13 @@ async function _fbEscutarDia(date){
     if (!savedAt || !remoto.snapshot){ primeira = false; return; }
     if (savedAt === _fbUltimoEnvioSavedAt[date]){ primeira = false; return; }
     primeira = false;
-    let localSavedAt = null;
-    try{ localSavedAt = localStorage.getItem(_FB_LAB_SAVEDAT_PREFIX + date); }catch(e){}
-    if (localSavedAt && localSavedAt >= savedAt) return;
     if (date !== currentDate) return;
+    // A pessoa está a escrever: a gravação que vem a seguir lê o servidor e junta
+    // tudo campo a campo (assim não se apaga o que está a ser escrito).
+    if (_labEdicaoPendente) return;
+    // (Já não se compara a hora local com a hora do outro computador: com
+    // relógios diferentes, as alterações dos outros eram ignoradas. A junção
+    // campo a campo é segura e não grava nada se não houver diferenças.)
     // Mescla sempre os dados vindos doutro dispositivo com os que já
     // estavam gravados localmente — campo a campo, nunca o dia inteiro —
     // e aplica-os de imediato, sem aviso (a pedido: sincronização
@@ -2683,6 +2711,10 @@ async function _fbEscutarDia(date){
       let localRaw = null;
       try{ const rawStr = LS.getItem(sk(date)); localRaw = rawStr ? JSON.parse(rawStr) : null; }catch(e){}
       const mesclado = _mesclarDadosLaboratorio(localRaw, remoto.snapshot);
+      if (localRaw && _labConteudo(mesclado) === _labConteudo(localRaw) && _labConteudo(mesclado) === _labConteudo(cd)) {
+        try{ localStorage.setItem(_FB_LAB_SAVEDAT_PREFIX + date, savedAt); }catch(e){}
+        return; // nada de novo
+      }
       LS.setItem(sk(date), JSON.stringify(mesclado));
       try{ localStorage.setItem(_FB_LAB_SAVEDAT_PREFIX + date, savedAt); }catch(e){}
       if (date === currentDate){
@@ -2693,8 +2725,8 @@ async function _fbEscutarDia(date){
       // Se a mesclagem recuperou campos que o Firebase não tinha (o outro
       // dispositivo guardou com menos exames preenchidos), reenvia a
       // versão mesclada para que essa recuperação fique disponível a todos.
-      if (localRaw && typeof zeloQueueWrite === 'function' && JSON.stringify(mesclado) !== JSON.stringify(remoto.snapshot)) {
-        const curaSavedAt = new Date().toISOString();
+      if (localRaw && typeof zeloQueueWrite === 'function' && _labConteudo(mesclado) !== _labConteudo(remoto.snapshot)) {
+        const curaSavedAt = _labAgoraISO();
         _fbUltimoEnvioSavedAt[date] = curaSavedAt;
         zeloQueueWrite('registos_sistemas_locais/laboratorio/' + date, {savedAt: curaSavedAt, snapshot: mesclado});
         try{ localStorage.setItem(_FB_LAB_SAVEDAT_PREFIX + date, curaSavedAt); }catch(e){}
@@ -2716,8 +2748,8 @@ function saveAll(opts) {
   let prevData = null;
   try{ const raw = LS.getItem(sk(currentDate)); prevData = raw ? JSON.parse(raw) : null; }catch(e){}
   cd.date = currentDate;
-  cd.camposTs = _construirCamposTsLaboratorio(prevData && prevData.camposTs, prevData, cd, Date.now());
-  cd._ts = Date.now();
+  cd.camposTs = _construirCamposTsLaboratorio(prevData && prevData.camposTs, prevData, cd, _labAgora());
+  cd._ts = _labAgora();
   cd.criadoPor = { nome: sessionStorage.getItem('zeloNome') || null, email: sessionStorage.getItem('zeloEmail') || null };
   LS.setItem(sk(currentDate), JSON.stringify(cd));
   addSavedDay(currentDate);
