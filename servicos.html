@@ -206,6 +206,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 function num(e){return e&&e.tagName==='INPUT'&&e.type==='number';}
 document.addEventListener('wheel',function(e){var t=e.target;if(num(t)&&document.activeElement===t)t.blur();},{passive:true});
 document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&!e.defaultPrevented)e.preventDefault();});})();</script>
+<script src="zelo_sem_guardar_senha.js?v=1"></script>
 </head>
 <body>
 <div id="splash" style="position:fixed;inset:0;background:linear-gradient(145deg,#0a1628 0%,#0D1B3E 45%,#122754 100%);z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px;">
@@ -559,7 +560,8 @@ window.hasModuleAccess = hasModuleAccess;
       btnLabel.innerHTML='<span class="zaf-spin"></span> A iniciar sessão…';
       await setPersistence(auth, rememberInput.checked ? browserLocalPersistence : browserSessionPersistence);
       var credenciais = await signInWithEmailAndPassword(auth, email, pass);
-      if(window.PasswordCredential){ try{ navigator.credentials.store(new PasswordCredential({ id:email, password:pass, name:'ZELO' })); }catch(e2){} }
+      // Segurança: o ZELO NÃO pede ao navegador para guardar a palavra-passe (em computadores
+      // partilhados, «Gerir palavras-passe» do navegador mostrava as de outras pessoas).
       btnLabel.innerHTML='<span class="zaf-spin"></span> A carregar dados…';
       await completarLogin(credenciais.user);
     }catch(e2){
