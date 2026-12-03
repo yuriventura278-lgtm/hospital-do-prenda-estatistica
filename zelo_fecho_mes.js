@@ -573,7 +573,11 @@
     var its = t === 'mhg' ? SERV_MHG : [item()];
     // O Movimento fecha primeiro (antes de recalcular com alterações feitas depois do prazo).
     fechosAutomaticos(its).then(function () {
-      if (t === 'mhg') quadroMHG(); else { mostrarFaixa(); avisoVoz(); pedidoDoPrazo(); }
+      // Os avisos do prazo (faixa no topo, janela que abre sozinha e aviso em voz) foram
+      // desligados a pedido do utilizador. O fecho automático, a cópia dos números e as
+      // retificações continuam a funcionar; as funções ficam no código (mostrarFaixa,
+      // avisoVoz, pedidoDoPrazo) para poderem voltar a ser ligadas.
+      if (t === 'mhg') quadroMHG();
       // Aberto a partir do Controlo de Pacientes com ?pdf=AAAA-MM: gera o PDF do Movimento desse mês.
       var pm = (location.search.match(/[?&]pdf=(\d{4}-\d{2})/) || [])[1];
       if (t === 'mov' && pm) setTimeout(function () { pdfNoMovimento(pm); }, 2500);
