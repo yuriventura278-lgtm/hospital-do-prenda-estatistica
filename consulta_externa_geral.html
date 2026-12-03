@@ -1896,12 +1896,11 @@ CE.Registo = (function(){
         '<div class="field"><label>Consultório / Sala</label><input type="text" class="m-sala" placeholder="Ex: 3"></div>' +
       '</div>') +
       (simplesHD ?
-        '<div class="row3">' +
+        // Hospital de Dia: só o nº de consultas (a idade -15/15+ deixou de ser pedida, a
+        // pedido; os registos que já a têm guardada continuam com ela nos relatórios).
+        '<div class="row">' +
           '<div class="field"><label>Nº de Consultas do Dia *</label><input type="number" min="0" inputmode="numeric" class="m-realizadas" placeholder="—"></div>' +
-          '<div class="field"><label>Doentes com -15 anos *</label><input type="number" min="0" inputmode="numeric" class="m-hd-menor15" placeholder="—"></div>' +
-          '<div class="field"><label>Doentes com 15+ anos *</label><input type="number" min="0" inputmode="numeric" class="m-hd-maior15" placeholder="—"></div>' +
         '</div>' +
-        '<p class="field-hint" style="margin:-4px 0 10px">A soma de -15 anos e 15+ anos tem de ser igual ao nº de consultas do dia.</p>' +
         '<input type="hidden" class="m-agendados" value="0">' +
         '<input type="hidden" class="m-canceladas" value="0">' +
         '<input type="hidden" class="m-sala" value="">'
@@ -4206,7 +4205,16 @@ CE.Relatorio = (function(){
       var menores = doEsp.reduce(function(a,x){ var h = hdDe(x.sessao); return a + totalPorFiltroFaixa(x.t, function(f){ return faixasMenor15.indexOf(f) > -1; }) + (h ? (h.menor15 || 0) : 0); }, 0);
       var maiores = doEsp.reduce(function(a,x){ var h = hdDe(x.sessao); return a + totalPorFiltroFaixa(x.t, function(f){ return faixasMaior15.indexOf(f) > -1; }) + (h ? (h.maior15 || 0) : 0); }, 0);
       // Sem idade registada: à parte (antes ia para «>15»). Nada fica de fora do total.
-      var semIdade = doEsp.reduce(function(a,x){ return a + totalPorFiltroFaixa(x.t, function(f){ return faixasMenor15.indexOf(f) === -1 && faixasMaior15.indexOf(f) === -1; }); }, 0);
+      var semIdade = doEsp.reduce(function(a,x){
+        var naoFaixa = totalPorFiltroFaixa(x.t, function(f){ return faixasMenor15.indexOf(f) === -1 && faixasMaior15.indexOf(f) === -1; });
+        if (hdDe(x.sessao)) return a + naoFaixa;
+        // Registos sem idade/género (não entram nas faixas) e Hospital de Dia sem a
+        // idade (-15/15+ deixou de ser pedida): contam em «Sem idade» — nada fica de fora.
+        var falta = Math.max(0, (x.t.total || 0) - totalPorFiltroFaixa(x.t, function(){ return true; }));
+        if (!x.t.total && /Hospital de Dia/i.test(x.sessao.especialidade || ''))
+          falta = x.sessao.realizadas != null ? Number(x.sessao.realizadas) || 0 : (x.sessao.medicos || []).reduce(function(b,m){ return b + (Number(m.realizadas) || 0); }, 0);
+        return a + naoFaixa + falta;
+      }, 0);
       var total = menores + maiores + semIdade;
       return { especialidade: e, menor15: menores, maior15: maiores, semIdade: semIdade, total: total, pct: totalDoentesGeral ? (total/totalDoentesGeral*100) : 0 };
     });
