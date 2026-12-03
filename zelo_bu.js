@@ -46,7 +46,7 @@
     'Hospital Municipal do Cazenga', 'Hospital Municipal do Sambizanga', 'Divina Providência', 'Lucrécia Paim', 'Pedalé', 'IACC', 'Aconchego de Menezes', 'IONA', 'TAAG', 'Bombeiros', 'Hospital Municipal 4 de Fevereiro'];
   var UN_EF = ['CETEP', 'Oncologia', 'Cardeal', 'Pedalé', 'Psiquiatria', 'Ngangula', 'Josina Machel', 'Dom Emílio'];
   var ESP_TRANSF = ['Cirurgia geral', 'Maxilo-facial + ORL', 'Medicina interna', 'Neurocirurgia', 'Ortopedia'];
-  var ESP_MED = ['Medicina Interna', 'Cirurgia Geral', 'Ortopedia e Traumatologia', 'Maxilo-Facial', 'ORL', 'Neurocirurgia', 'Oftalmologia'];
+  var ESP_MED = ['Medicina Interna', 'Cirurgia Geral', 'Ortopedia e Traumatologia', 'Maxilo-Facial', 'ORL', 'Neurocirurgia', 'Oftalmologia', 'Bloco Operatório', 'Imagiologia', 'UCI'];
   var DIAG_SUG = ['Malária', 'Malária grave', 'Hipertensão arterial', 'Acidente vascular cerebral', 'Gastroenterite aguda', 'Pneumonia', 'Traumatismo crânio-encefálico', 'Politraumatismo', 'Apendicite aguda', 'Anemia', 'Diabetes mellitus descompensada', 'Insuficiência cardíaca'];
   // Diagnósticos: casos por género (M/F) e faixa etária
   var FX = ['0–14', '15–24', '25–44', '45–64', '65+'];
