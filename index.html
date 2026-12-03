@@ -546,6 +546,7 @@ html:not([data-zelo-theme="dark"]) .zr-meta svg{stroke:#7A889C !important;}
 html:not([data-zelo-theme="dark"]) .zr-versao{background:transparent !important;border-color:#CBD5E1 !important;color:#4A5A70 !important;}
 @media(max-width:860px){ html:not([data-zelo-theme="dark"]) .zr-rodape{margin-left:0 !important;} }
 </style>
+<script src="zelo_sem_guardar_senha.js?v=1"></script>
 </head>
 <body>
 <div id="splash" style="position:fixed;inset:0;background:linear-gradient(145deg,#0E141C 0%,#16222F 45%,#2B415E 100%);z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px;">
@@ -702,6 +703,8 @@ html:not([data-zelo-theme="dark"]) .zr-versao{background:transparent !important;
   #zeloAuthGate .zaq-other a:hover{text-decoration:underline;}
   #zeloAuthGate .zaq-active{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #CBD5E1;border-radius:12px;background:#F8FAFC;margin-top:22px;}
   #zeloAuthGate .zaq-active .zaq-avatar{width:36px;height:36px;font-size:.84rem;}
+  #zeloAuthGate .zaq-com-foto{overflow:hidden;}
+  #zeloAuthGate .zaq-com-foto img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%;}
   #zeloAuthGate .zaq-active-name{font-size:.88rem;font-weight:700;color:#0F172A;}
   #zeloAuthGate .zaq-active-role{font-size:.7rem;color:#64748B;}
   #zeloAuthGate .zaq-swap{margin-left:auto;background:none;border:none;font-family:inherit;font-size:.74rem;font-weight:700;color:#3E5C87;cursor:pointer;text-decoration:underline;white-space:nowrap;padding:0;}
@@ -1034,7 +1037,7 @@ html body #zeloAuthGate #zeloAuthBtn,html body #zeloAuthGate #zeloAuthBtn{width:
         <label for="zeloAuthEmail">Email</label>
         <div class="zaf-wrap">
           <svg class="zaf-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-          <input id="zeloAuthEmail" name="email" type="email" placeholder="nome@hospitaldoprenda.ao" autocomplete="email" required/>
+          <input id="zeloAuthEmail" name="email" type="email" placeholder="nome@hospitaldoprenda.ao" autocomplete="off" required/>
         </div>
       </div>
 
@@ -1042,7 +1045,7 @@ html body #zeloAuthGate #zeloAuthBtn,html body #zeloAuthGate #zeloAuthBtn{width:
         <label for="zeloAuthPass">Password</label>
         <div class="zaf-wrap">
           <svg class="zaf-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <input id="zeloAuthPass" name="password" type="password" placeholder="••••••••" autocomplete="current-password" required/>
+          <input id="zeloAuthPass" name="password" type="password" placeholder="••••••••" autocomplete="off" required/>
           <button type="button" class="zaf-toggle" id="zeloAuthToggle" aria-label="Mostrar password">
             <svg id="zeloAuthEyeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
@@ -1291,11 +1294,41 @@ window.__zeloEscapeHtml = escapeHtml;
   function saveRecentUsers(list){
     try{ localStorage.setItem(QUICK_KEY, JSON.stringify(list.slice(0,6))); }catch(e){}
   }
-  function recordRecentUser(email, nome, role){
+  function recordRecentUser(email, nome, role, foto){
     if(!email) return;
+    var antigo=getRecentUsers().filter(function(u){ return u.email===email; })[0];
     var list=getRecentUsers().filter(function(u){ return u.email!==email; });
-    list.unshift({ email:email, nome:nome||email, role:role||'funcionario', ts:Date.now() });
+    var item={ email:email, nome:nome||email, role:role||'funcionario', ts:Date.now() };
+    // Foto da lista de entrada: miniatura pequena (só se a pessoa tiver foto no perfil).
+    if(foto===undefined && antigo && antigo.foto) item.foto=antigo.foto;
+    list.unshift(item);
     saveRecentUsers(list);
+    if(foto) miniFoto(foto, function(m){
+      if(!m) return;
+      var l=getRecentUsers(); l.forEach(function(u){ if(u.email===email) u.foto=m; }); saveRecentUsers(l);
+      if(formMode==='quick') renderQuickChips();
+    });
+  }
+  function miniFoto(src, cb){
+    try{
+      var img=new Image();
+      img.onload=function(){
+        try{
+          var t=96, c=document.createElement('canvas'); c.width=t; c.height=t;
+          var lado=Math.min(img.naturalWidth, img.naturalHeight); if(!lado){ cb(null); return; }
+          c.getContext('2d').drawImage(img, (img.naturalWidth-lado)/2, (img.naturalHeight-lado)/2, lado, lado, 0, 0, t, t);
+          cb(c.toDataURL('image/jpeg', 0.8));
+        }catch(e){ cb(null); }
+      };
+      img.onerror=function(){ cb(null); };
+      img.src=src;
+    }catch(e){ cb(null); }
+  }
+  function avatarHtml(u){
+    var ini=escapeHtml(initialsFor(u.nome)), cor=colorFor(u.email);
+    if(u.foto && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u.foto))
+      return '<span class="zaq-avatar zaq-com-foto" style="background:'+cor+';"><img src="'+u.foto+'" alt="'+ini+'"></span>';
+    return '<span class="zaq-avatar" style="background:'+cor+';">'+ini+'</span>';
   }
   function forgetRecentUser(email){
     saveRecentUsers(getRecentUsers().filter(function(u){ return u.email!==email; }));
@@ -1341,9 +1374,8 @@ window.__zeloEscapeHtml = escapeHtml;
       chip.type='button';
       chip.className='zaq-chip';
       chip.dataset.role=u.role;
-      var color=colorFor(u.email);
       chip.innerHTML=
-        '<span class="zaq-avatar" style="background:'+color+';">'+escapeHtml(initialsFor(u.nome))+'</span>'+
+        avatarHtml(u)+
         '<span><span class="zaq-name">'+escapeHtml(u.nome)+'</span><br><span class="zaq-role">'+escapeHtml(roleLabel(u.role))+'</span></span>'+
         '<button type="button" class="zaq-forget" title="'+escapeHtml(langDict[currentLang].quickForget)+'" aria-label="'+escapeHtml(langDict[currentLang].quickForget)+'">'+
           '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'+
@@ -1392,9 +1424,8 @@ window.__zeloEscapeHtml = escapeHtml;
     backToChipsRow.style.display = getRecentUsers().length ? 'flex' : 'none';
     activeUserBar.style.display='flex';
     activeUserBar.dataset.role=u.role;
-    var color=colorFor(u.email);
     activeUserBar.innerHTML=
-      '<span class="zaq-avatar" style="background:'+color+';">'+escapeHtml(initialsFor(u.nome))+'</span>'+
+      avatarHtml(u)+
       '<span><span class="zaq-active-name">'+escapeHtml(u.nome)+'</span><br><span class="zaq-active-role">'+escapeHtml(roleLabel(u.role))+'</span></span>'+
       '<button type="button" class="zaq-swap"></button>';
     activeUserBar.querySelector('.zaq-swap').addEventListener('click', function(){
@@ -1520,7 +1551,7 @@ window.__zeloEscapeHtml = escapeHtml;
     // Esta página não recarrega ao entrar — a tentativa automática do Zelo já
     // correu antes de haver sessão, por isso repete-se agora que já existe.
     if(typeof window.zeloTentarSaudarEntrada === 'function') window.zeloTentarSaudarEntrada();
-    recordRecentUser(user.email, perfil.nome, perfil.role);
+    recordRecentUser(user.email, perfil.nome, perfil.role, perfil.foto || '');
     // A conta que entrou passa a ser a «última conta» deste computador (as outras
     // páginas abrem logo com ela; sem isto ficavam com a conta de quem usou antes).
     try{ localStorage.setItem('zeloUltimoUid', user.uid); }catch(e){}
@@ -1662,7 +1693,8 @@ window.__zeloEscapeHtml = escapeHtml;
       btnLabel.innerHTML='<span class="zaf-spin"></span> A iniciar sessão…';
       await comPrazo(setPersistence(auth, rememberInput.checked ? browserLocalPersistence : browserSessionPersistence), 10000).catch(function(){});
       var credenciais = await comPrazo(signInWithEmailAndPassword(auth, email, pass), 30000);
-      if(window.PasswordCredential){ try{ navigator.credentials.store(new PasswordCredential({ id:email, password:pass, name:'ZELO' })); }catch(e2){} }
+      // Segurança: o ZELO NÃO pede ao navegador para guardar a palavra-passe (em computadores
+      // partilhados, «Gerir palavras-passe» do navegador mostrava as de outras pessoas).
       // ── 4. Sessão criada — carrega os dados e arranca o sistema; a partir daqui
       //       (dentro de completarLogin/startInactivityWatch) as verificações
       //       passam a ser periódicas em segundo plano, não mais contínuas. ──
