@@ -1507,8 +1507,12 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
       </div>
       <div class="form-row" id="diagnosticoFinalRow" style="display: none;">
         <div class="field">
-          <label>Diagnóstico Final</label>
-          <input type="text" id="fDiagnosticoFinal" placeholder="Diagnóstico final (opcional)">
+          <label id="fDiagnosticoFinalLabel">Diagnóstico de saída</label>
+          <input type="text" id="fDiagnosticoFinal" placeholder="Diagnóstico de saída (se for diferente do de entrada)" list="diagnosticosList" autocomplete="off">
+          <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:#64748B">
+            <button type="button" class="btn btn-secondary" style="padding:4px 10px;font-size:12px" onclick="cpUsarDiagEntrada()">Usar o diagnóstico de entrada</button>
+            <span>Sem preencher, conta o diagnóstico de entrada.</span>
+          </div>
         </div>
       </div>
     </div>
@@ -2422,10 +2426,8 @@ function addSaida() {
     : tipoSaida === 'Transferência' ? subtipoTransferencia()
     : document.getElementById('fSubtipo').value;
   
-  // Guardar diagnóstico final se for óbito
-  const diagnosticoFinal = tipoSaida === 'Óbito' 
-    ? document.getElementById('fDiagnosticoFinal').value.trim()
-    : null;
+  // Diagnóstico de saída (qualquer tipo de saída; vazio = conta o de entrada)
+  const diagnosticoFinal = document.getElementById('fDiagnosticoFinal').value.trim() || null;
   
   paciente.status = 'saido';
   paciente.dataSaida = dataSaida;
@@ -2441,6 +2443,7 @@ function addSaida() {
   document.getElementById('saidaInfoDiv').style.display = 'none';
   document.getElementById('obitoClassificacaoRow').style.display = 'none';
   document.getElementById('diagnosticoFinalRow').style.display = 'none';
+  { const _df = document.getElementById('fDiagnosticoFinal'); if (_df) delete _df.dataset.paciente; }
   document.getElementById('subtipoRow').style.display = '';
   destinoTransferencia(false);
   showFeedback('Saída registada com sucesso', 'success');
@@ -2484,8 +2487,11 @@ function updateSaidaInfo() {
   document.getElementById('saidaInfo').innerHTML = `
     <b>${escapeHTML(p.nome)}</b>
     NUP: ${escapeHTML(p.nup)} | Idade: ${p.idade}${p.genero ? ' | ' + escapeHTML(p.genero) : ''}${p.cama ? ' | Cama/Sala: ' + escapeHTML(p.cama) : ''} | Entrada: ${formatDate(p.dataEntrada)}
+    <div style="margin-top:6px"><span style="color:#64748B">Diagnóstico de entrada:</span> <b>${escapeHTML(p.diagnostico || '—')}</b>${p.cid ? ' <small>(CID-10 ' + escapeHTML(p.cid) + ')</small>' : ''}${(function(){ let o = []; try { const a = typeof p.outrosDiagnosticos === 'string' ? JSON.parse(p.outrosDiagnosticos || '[]') : (p.outrosDiagnosticos || []); o = (Array.isArray(a) ? a : []).map(x => (x && x.nome) || x).filter(x => x && String(x).trim()); } catch (e) { o = p.outrosDiagnosticos ? [String(p.outrosDiagnosticos)] : []; } return o.length ? '<br><span style="color:#64748B">Outros diagnósticos:</span> ' + escapeHTML(o.join(', ')) : ''; })()}</div>
   `;
   document.getElementById('saidaInfoDiv').style.display = 'block';
+  document.getElementById('diagnosticoFinalRow').style.display = '';
+  const _df = document.getElementById('fDiagnosticoFinal'); if (_df && _df.dataset.paciente !== String(p.n)) { _df.value = p.diagnosticoFinal || ''; _df.dataset.paciente = String(p.n); }
   updateObitoClassificacao();
 }
 
@@ -2542,14 +2548,25 @@ function updateSubtipoOptions() {
   } else {
     subtipoRow.style.display = '';
     obitoRow.style.display = 'none';
-    diagFinalRow.style.display = 'none';
+    diagFinalRow.style.display = document.getElementById('fSaidaPaciente').value ? '' : 'none';
     subtipoSel.innerHTML = '<option value="">Selecionar...</option>' + (tipo === 'Transferência' ? opcoesTransferencia() : (opts[tipo] || []).map(o => `<option>${o}</option>`).join(''));
     const lbl = document.getElementById('fSubtipoLabel');
     if (lbl) lbl.innerHTML = tipo === 'Alta Vivo' ? 'Tipo de Alta <span class="required">*</span>' : tipo === 'Transferência' ? 'Tipo de transferência <span class="required">*</span>' : 'Detalhes';
   }
   destinoTransferencia(tipo === 'Transferência');
+  cpRotuloDiagSaida();
 }
 
+// Diagnóstico de saída: copia o diagnóstico de entrada do paciente escolhido.
+function cpUsarDiagEntrada() {
+  const p = data.patients.find(x => x.n === parseInt(document.getElementById('fSaidaPaciente').value));
+  const df = document.getElementById('fDiagnosticoFinal');
+  if (p && df) { df.value = p.diagnostico || ''; df.focus(); }
+}
+function cpRotuloDiagSaida() {
+  const l = document.getElementById('fDiagnosticoFinalLabel');
+  if (l) l.textContent = document.getElementById('fTipoSaida').value === 'Óbito' ? 'Diagnóstico de saída (causa do óbito)' : 'Diagnóstico de saída';
+}
 function updateObitoClassificacao() {
   const n = document.getElementById('fSaidaPaciente').value;
   const paciente = data.patients.find(x => x.n === parseInt(n));
@@ -3377,9 +3394,9 @@ function exportRelatorioPDF() {
 <script src="zelo_cid_carregar.js?v=1"></script>
 <script src="zelo_cid_busca.js?v=3"></script>
 <script src="zelo_diag.js?v=2"></script>
-<script src="zelo_cp_relatorio.js?v=15"></script>
+<script src="zelo_cp_relatorio.js?v=16"></script>
 <script src="zelo_cp_listas.js?v=9"></script>
-<script src="zelo_cp_processo.js?v=9"></script>
+<script src="zelo_cp_processo.js?v=10"></script>
 <script src="zelo_cp_nup.js?v=12"></script>
 <script src="zelo_cp_alergias.js?v=2"></script>
 <script src="zelo_cp_dados_pessoais.js?v=3"></script>

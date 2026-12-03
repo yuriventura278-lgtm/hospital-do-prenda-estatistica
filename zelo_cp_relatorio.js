@@ -195,13 +195,13 @@
     if (document.getElementById('fCid')) return;
     var dl = document.createElement('datalist'); dl.id = 'cpCidList'; document.body.appendChild(dl);
     var dl2 = document.createElement('datalist'); dl2.id = 'cpDiagFinalList'; document.body.appendChild(dl2);
-    [['fDiagnostico', 'fCid', 'CID-10'], ['eDiagnostico', 'eCid', 'CID-10'], ['fDiagnosticoFinal', 'fCidFinal', 'CID-10 (óbito)'], ['eDiagnosticoFinal', 'eCidFinal', 'CID-10 (óbito)']].forEach(function (t) {
+    [['fDiagnostico', 'fCid', 'CID-10'], ['eDiagnostico', 'eCid', 'CID-10'], ['fDiagnosticoFinal', 'fCidFinal', 'CID-10'], ['eDiagnosticoFinal', 'eCidFinal', 'CID-10']].forEach(function (t) {
       var inp = document.getElementById(t[0]); if (!inp) return;
       var campo = inp.closest('.field'), linha = campo && campo.parentNode;
       if (!linha) return;
       linha.appendChild(campoCid(t[1], t[2]));
       linha.classList.add('cp-linha-diag');
-      if (/Final/.test(t[0])) { inp.setAttribute('list', 'cpDiagFinalList'); inp.placeholder = 'Causa / diagnóstico final'; }
+      if (/Final/.test(t[0])) { inp.setAttribute('list', 'cpDiagFinalList'); inp.placeholder = t[0] === 'fDiagnosticoFinal' ? 'Diagnóstico de saída (se for diferente do de entrada)' : 'Diagnóstico de saída / causa do óbito'; }
       ligarPar(t[0], t[1]);
     });
     blocoExtras('f'); blocoExtras('e');
@@ -252,7 +252,7 @@
       var p = lista().filter(function (x) { return x.n === c.n; })[0];
       if (!p) return;
       p.cid = c.cid || cidDe(p.diagnostico) || '';
-      if (p.tipoSaida === 'Óbito') p.cidFinal = c.cidF || cidDe(p.diagnosticoFinal) || '';
+      if (p.tipoSaida === 'Óbito' || p.diagnosticoFinal) p.cidFinal = c.cidF || cidDe(p.diagnosticoFinal) || '';
       lembrar(p.diagnostico, p.cid); if (p.diagnosticoFinal) lembrar(p.diagnosticoFinal, p.cidFinal);
       var novo = c.extras.length ? JSON.stringify(c.extras) : '';
       if (novo || p.outrosDiagnosticos) p.outrosDiagnosticos = novo;
@@ -263,7 +263,8 @@
       return { n: parseInt((document.getElementById('fSaidaPaciente') || {}).value, 10), cidF: normCid((document.getElementById('fCidFinal') || {}).value) };
     }, function (c) {
       var p = lista().filter(function (x) { return x.n === c.n; })[0];
-      if (!p || p.status !== 'saido' || p.tipoSaida !== 'Óbito') return;
+      // CID do diagnóstico de saída: nos óbitos e em qualquer saída com diagnóstico de saída.
+      if (!p || p.status !== 'saido' || (p.tipoSaida !== 'Óbito' && !p.diagnosticoFinal)) return;
       p.cidFinal = c.cidF || cidDe(p.diagnosticoFinal) || '';
       if (p.diagnosticoFinal) lembrar(p.diagnosticoFinal, p.cidFinal);
       gravar();
