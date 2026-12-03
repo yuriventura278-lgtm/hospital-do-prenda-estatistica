@@ -1898,7 +1898,10 @@ CE.Registo = (function(){
       (simplesHD ?
         '<div class="row3">' +
           '<div class="field"><label>Nº de Consultas do Dia *</label><input type="number" min="0" inputmode="numeric" class="m-realizadas" placeholder="—"></div>' +
+          '<div class="field"><label>Doentes com -15 anos *</label><input type="number" min="0" inputmode="numeric" class="m-hd-menor15" placeholder="—"></div>' +
+          '<div class="field"><label>Doentes com 15+ anos *</label><input type="number" min="0" inputmode="numeric" class="m-hd-maior15" placeholder="—"></div>' +
         '</div>' +
+        '<p class="field-hint" style="margin:-4px 0 10px">A soma de -15 anos e 15+ anos tem de ser igual ao nº de consultas do dia.</p>' +
         '<input type="hidden" class="m-agendados" value="0">' +
         '<input type="hidden" class="m-canceladas" value="0">' +
         '<input type="hidden" class="m-sala" value="">'
@@ -2164,7 +2167,22 @@ CE.Registo = (function(){
       return false;
     }
     if (simplesHD){
-      // Hospital de Dia só regista o nº de consultas — sem agendadas/ausentes/equipa/faixa etária/proveniência/diagnóstico
+      // Hospital de Dia: nº de consultas e a idade (-15 / 15+) — nenhum doente sem idade (a partir de agora).
+      var m15 = pagina.querySelector('.m-hd-menor15'), M15 = pagina.querySelector('.m-hd-maior15');
+      if (m15 && M15){
+        [m15, M15].forEach(function(el){ el.classList.remove('field-err'); });
+        if (m15.value === '' || M15.value === ''){
+          (m15.value === '' ? m15 : M15).classList.add('field-err');
+          itemErro(pagina, 'Indique quantos doentes tinham -15 anos e quantos 15+ anos (pode ser 0).');
+          return false;
+        }
+        var somaIdade = Number(m15.value || 0) + Number(M15.value || 0);
+        if (somaIdade !== Number(realizadasInp.value || 0)){
+          m15.classList.add('field-err'); M15.classList.add('field-err');
+          itemErro(pagina, 'Indicou ' + Number(realizadasInp.value || 0) + ' consulta(s), mas -15 anos + 15+ anos dá ' + somaIdade + '. Os números têm de ser iguais.');
+          return false;
+        }
+      }
       agendadosInp.value = realizadasInp.value;
       pagina.querySelector('.m-canceladas').value = 0;
       itemLimparErro(pagina);
@@ -2575,10 +2593,14 @@ CE.Registo = (function(){
       var famDados = collectMiniGrid(pagina.querySelector('.fe-m-grid'), 'fam');
       var fafDados = collectMiniGrid(pagina.querySelector('.fe-f-grid'), 'faf');
       if (!nome && !sala && !enfermeiras.length && !agendados && !realizadas) return;
-      list.push({ nome: nome, sala: sala, enfermeiras: enfermeiras, agendados: agendados, realizadas: realizadas,
+      var hdM = pagina.querySelector('.m-hd-menor15'), hdX = pagina.querySelector('.m-hd-maior15');
+      var item = { nome: nome, sala: sala, enfermeiras: enfermeiras, agendados: agendados, realizadas: realizadas,
         canceladas: canceladas, procedimentos: procedimentos, materiais: materiais,
         faixaMasculino: famDados, faixaFeminino: fafDados,
-        proveniencia: proveniciaPorMedico[mid] || {}, diagnosticos: diagnosticoPorMedico[mid] || {}, diagnosticosGF: diagGFPorMedico[mid] || {} });
+        proveniencia: proveniciaPorMedico[mid] || {}, diagnosticos: diagnosticoPorMedico[mid] || {}, diagnosticosGF: diagGFPorMedico[mid] || {} };
+      // Hospital de Dia: idade em -15 / 15+ (sem género)
+      if (hdM && hdX && (hdM.value !== '' || hdX.value !== '')) item.idadeHD = { menor15: Number(hdM.value || 0), maior15: Number(hdX.value || 0) };
+      list.push(item);
     });
     return list;
   }
@@ -2609,6 +2631,7 @@ CE.Registo = (function(){
         pagina.querySelector('.m-sala').value = m.sala || '';
         pagina.querySelector('.m-agendados').value = (m.agendados != null ? m.agendados : '');
         pagina.querySelector('.m-realizadas').value = (m.realizadas != null ? m.realizadas : '');
+        if (m.idadeHD && pagina.querySelector('.m-hd-menor15')){ pagina.querySelector('.m-hd-menor15').value = m.idadeHD.menor15; pagina.querySelector('.m-hd-maior15').value = m.idadeHD.maior15; }
         (m.enfermeiras || []).forEach(function(nomeEnf){ addEnfermeiraChip(pagina, nomeEnf); });
         var procGrid = pagina.querySelector('.proc-grid-medico');
         if (procGrid && m.procedimentos) setMiniGrid(procGrid, 'proc', m.procedimentos, CE.procedimentosPara(especialidade));
@@ -3122,8 +3145,10 @@ CE.Registo = (function(){
       var _dgm = CE.unificarDiag(m.diagnosticos||{}); Object.keys(_dgm).forEach(function(k){ diagnosticos[k] = (diagnosticos[k]||0) + _dgm[k]; });
     });
 
+    var idadeHD = null;
+    medicos.forEach(function(m){ if (m.idadeHD){ idadeHD = idadeHD || { menor15: 0, maior15: 0 }; idadeHD.menor15 += m.idadeHD.menor15; idadeHD.maior15 += m.idadeHD.maior15; } });
     var sessao = {
-      especialidade: especialidade, medicos: medicos, data: data, turno: turno,
+      especialidade: especialidade, medicos: medicos, data: data, turno: turno, idadeHD: idadeHD,
       agendados: agendados, realizadas: realizadas, canceladas: canceladas, obs: obs,
       procedimentos: procedimentos, materiais: materiais,
       faixaMasculino: faixaMasculino, faixaFeminino: faixaFeminino,
@@ -4176,13 +4201,17 @@ CE.Relatorio = (function(){
     }
     var idadeTabela = especialidadesParaTabela.map(function(e){
       var doEsp = tallysPorSessao.filter(function(x){ return x.sessao.especialidade === e; });
-      var menores = doEsp.reduce(function(a,x){ return a + totalPorFiltroFaixa(x.t, function(f){ return faixasMenor15.indexOf(f) > -1; }); }, 0);
-      var maiores = doEsp.reduce(function(a,x){ return a + totalPorFiltroFaixa(x.t, function(f){ return faixasMaior15.indexOf(f) > -1; }); }, 0);
+      // Hospital de Dia: -15 / 15+ registados sem género (idadeHD da sessão ou dos médicos)
+      var hdDe = function(s){ if (s.idadeHD) return s.idadeHD; var o = null; (s.medicos || []).forEach(function(m){ if (m.idadeHD){ o = o || { menor15: 0, maior15: 0 }; o.menor15 += m.idadeHD.menor15 || 0; o.maior15 += m.idadeHD.maior15 || 0; } }); return o; };
+      var menores = doEsp.reduce(function(a,x){ var h = hdDe(x.sessao); return a + totalPorFiltroFaixa(x.t, function(f){ return faixasMenor15.indexOf(f) > -1; }) + (h ? (h.menor15 || 0) : 0); }, 0);
+      var maiores = doEsp.reduce(function(a,x){ var h = hdDe(x.sessao); return a + totalPorFiltroFaixa(x.t, function(f){ return faixasMaior15.indexOf(f) > -1; }) + (h ? (h.maior15 || 0) : 0); }, 0);
       // Sem idade registada: à parte (antes ia para «>15»). Nada fica de fora do total.
       var semIdade = doEsp.reduce(function(a,x){ return a + totalPorFiltroFaixa(x.t, function(f){ return faixasMenor15.indexOf(f) === -1 && faixasMaior15.indexOf(f) === -1; }); }, 0);
       var total = menores + maiores + semIdade;
       return { especialidade: e, menor15: menores, maior15: maiores, semIdade: semIdade, total: total, pct: totalDoentesGeral ? (total/totalDoentesGeral*100) : 0 };
     });
+    // % sobre o total da própria tabela (inclui o Hospital de Dia) — a coluna soma 100%.
+    (function(){ var tt = idadeTabela.reduce(function(a, p){ return a + p.total; }, 0); idadeTabela.forEach(function(p){ p.pct = tt ? p.total / tt * 100 : 0; }); })();
 
     // ---- Gráfico: top3 especialidades por realizadas + Outros ----
     var ordenadoPorRealizadas = produtividade.slice().sort(function(a,b){ return b.realizadas - a.realizadas; });
