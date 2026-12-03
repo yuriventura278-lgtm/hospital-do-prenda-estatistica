@@ -376,7 +376,7 @@
   }
   function preencherNovo(p) {
     var set = function (id, v) { var e = document.getElementById(id); if (e && v != null && v !== '') { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); } };
-    set('fNome', p.nome); set('fNUP', nupN(p.nup)); set('fGenero', p.genero); set('fIdade', idadeAtual(p));
+    set('fNome', p.nome); set('fNUP', nupN(p.nup)); set('fGenero', p.genero); set('fIdade', idadeAtual(p)); set('fDataNasc', p.dataNascimento);
     // Saiu do último internamento por transferência: a proveniência é esse serviço
     // (confirmado no servidor — o índice pode ser de antes da saída).
     var provDe = function (u) {

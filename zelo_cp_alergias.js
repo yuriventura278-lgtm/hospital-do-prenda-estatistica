@@ -265,7 +265,9 @@
       novo = Componente('cpa-novo');
       if (!inserir('novoModal', novo)) novo = null;
       else {
-        observar('novoModal', function () { novo.definir(null); setTimeout(trazerDoProcesso, 300); });
+        // Por defeito vem marcado «Sem alergias conhecidas» (muda-se só se for preciso); no
+        // regresso de um doente, as alergias do processo substituem este valor.
+        observar('novoModal', function () { novo.definir({ estado: 'nenhuma' }, 'Já vem marcado «Sem alergias conhecidas». Só muda se for preciso.'); setTimeout(trazerDoProcesso, 300); });
         var f = document.getElementById('fNUP');
         if (f) f.addEventListener('input', function () { clearTimeout(tNup); tNup = setTimeout(trazerDoProcesso, 500); });
       }
