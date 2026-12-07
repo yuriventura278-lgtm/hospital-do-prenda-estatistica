@@ -1912,6 +1912,7 @@ CE.Registo = (function(){
 
   function addMedicoNomeChip(pagina, nome){
     var container = pagina.querySelector('.medico-nome-chips');
+    if (!container) return; // Hospital de Dia: sem campo de nomes de médicos
     var chip = document.createElement('span');
     chip.className = 'enf-chip';
     chip.dataset.nome = nome;
@@ -3226,16 +3227,19 @@ CE.Registo = (function(){
       clearDraft();
       _mostrarHoraGuardado(sessao.criadoPor.nome, sessao.createdAt);
       carregarCachePatologias();
-      if (window.zeloGuardarComFeedback) window.zeloGuardarComFeedback('#btn-guardar-especialidade', 'Especialidade do dia guardada com ' + totalDoentes + ' doente(s)');
-      else toast('✓ Especialidade do dia guardada com ' + totalDoentes + ' doente(s).');
+      if (window.zeloGuardarComFeedback) window.zeloGuardarComFeedback('#btn-guardar-especialidade', 'Especialidade do dia guardada com ' + totalDoentes + ' doente(s). Para outro médico neste dia: «+ Adicionar Médico»');
+      else toast('✓ Especialidade do dia guardada com ' + totalDoentes + ' doente(s). Para outro médico neste dia: «+ Adicionar Médico».');
       _fbSyncConsultaExterna(sessao.data, { esp: sessao.especialidade });
       if (CE.atualizarIndicadoresEspecialidades) CE.atualizarIndicadoresEspecialidades();
       sessaoAtualId = null;
       carregandoSessaoExistente = true;
       limparFormulario(especialidade);
-      document.getElementById('f-data').value = todayISO();
-      ceGuardarUltimoDiaVisto(todayISO());
-      _fbEscutarDia(todayISO());
+      // Fica no MESMO dia que acabou de ser guardado (antes saltava para hoje e o médico
+      // seguinte ia parar a outro dia — o 1.º parecia ter desaparecido). O registo gravado
+      // volta a abrir e «+ Adicionar Médico» acrescenta o próximo médico a esse dia.
+      document.getElementById('f-data').value = data;
+      ceGuardarUltimoDiaVisto(data);
+      _fbEscutarDia(data);
       carregandoSessaoExistente = false;
       verificarSessaoExistente();
     }catch(err){
