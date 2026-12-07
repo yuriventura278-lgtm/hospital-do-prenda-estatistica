@@ -41,12 +41,12 @@
   var ESP_IDADE = [['medicina', 'Medicina interna'], ['cirurgia', 'Cirurgia geral'], ['ortotrauma', 'Ortopedia e traumatologia'], ['maxilo', 'Maxilo-facial'], ['orl', 'ORL'], ['neurocirurgia', 'Neurocirurgia'], ['oftalmologia', 'Oftalmologia']];
   var MOV = [['observados', 'Doentes observados'], ['vindos', 'Vindos de outros hospitais'], ['transfInt', 'Transferidos para internamento'], ['altas', 'Altas'], ['falecidos', 'Falecidos'], ['transfOutras', 'Transferidos para outras unidades']];
   var SINIS = [['agressao', 'Agressão física'], ['trabalho', 'Acidente de trabalho'], ['domestico', 'Acidente doméstico'], ['desportivo', 'Acidente desportivo'], ['escolar', 'Acidente escolar'], ['atropelamento', 'Atropelamento'], ['pessoal', 'Acidente pessoal'],
-    ['queimadura', 'Queimadura'], ['violacao', 'Violação'], ['armaBranca', 'Ferimentos por arma branca'], ['armaFogo', 'Ferimentos por arma de fogo'], ['afogamento', 'Afogamento'], ['quedas', 'Quedas'], ['viacao', 'Acidente de viação']];
+    ['queimadura', 'Queimadura'], ['violacao', 'Violação'], ['armaBranca', 'Ferimentos por arma branca'], ['armaFogo', 'Ferimentos por arma de fogo'], ['afogamento', 'Afogamento'], ['quedas', 'Quedas'], ['viacao', 'Acidente de viação'], ['posTrauma', 'Pós-trauma']];
   var UN_REC = ['CETEP', 'Cardeal Dom Alexandre do Nascimento', 'Casa Militar', 'Centro de Saúde da Samba', 'Clínica Caridade', 'Clínica do Exército', 'Hospital dos Cajueiros', 'Neves Bendinha', 'Josina Machel',
     'Hospital Municipal do Cazenga', 'Hospital Municipal do Sambizanga', 'Divina Providência', 'Lucrécia Paim', 'Pedalé', 'IACC', 'Aconchego de Menezes', 'IONA', 'TAAG', 'Bombeiros', 'Hospital Municipal 4 de Fevereiro'];
   var UN_EF = ['CETEP', 'Oncologia', 'Cardeal', 'Pedalé', 'Psiquiatria', 'Ngangula', 'Josina Machel', 'Dom Emílio'];
   var ESP_TRANSF = ['Cirurgia geral', 'Maxilo-facial + ORL', 'Medicina interna', 'Neurocirurgia', 'Ortopedia'];
-  var ESP_MED = ['Medicina Interna', 'Cirurgia Geral', 'Ortopedia e Traumatologia', 'Maxilo-Facial', 'ORL', 'Neurocirurgia', 'Oftalmologia'];
+  var ESP_MED = ['Medicina Interna', 'Cirurgia Geral', 'Ortopedia e Traumatologia', 'Maxilo-Facial', 'ORL', 'Neurocirurgia', 'Oftalmologia', 'Bloco Operatório', 'Imagiologia', 'UCI'];
   var DIAG_SUG = ['Malária', 'Malária grave', 'Hipertensão arterial', 'Acidente vascular cerebral', 'Gastroenterite aguda', 'Pneumonia', 'Traumatismo crânio-encefálico', 'Politraumatismo', 'Apendicite aguda', 'Anemia', 'Diabetes mellitus descompensada', 'Insuficiência cardíaca'];
   // Diagnósticos: casos por género (M/F) e faixa etária
   var FX = ['0–14', '15–24', '25–44', '45–64', '65+'];
@@ -71,6 +71,7 @@
   }
   function svg(d, cls) { return '<svg class="' + (cls || 'bu-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
   var IC_SIN = {
+    posTrauma: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
     agressao: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
     trabalho: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>',
     domestico: '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
