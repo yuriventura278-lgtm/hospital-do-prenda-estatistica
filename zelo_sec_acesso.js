@@ -8,6 +8,8 @@
  * Sem _secretaria guardado (todas as pessoas até agora) ou com papel de
  * administrador → acesso a tudo, exactamente como antes.
  *
+ * Definições: só Chefe de Serviço ou Administrador (para todas as pessoas).
+ *
  * Esta camada SÓ MOSTRA/ESCONDE: nunca altera, apaga nem filtra os dados
  * guardados (getDocs/saveDocs continuam a ver todos os documentos).
  */
@@ -24,27 +26,29 @@
     enfermagem: ['Direccao de Enfermagem'],
     administrativa: ['Direccao Administrativa']
   };
-  var SECCAO_DIR = { 'sec-dg': 'dg', 'sec-despacho': 'dg', 'sec-stats': 'dg', 'sec-definicoes': 'dg', 'sec-rh': 'rh', 'sec-pesquisa': '*' };
+  var SECCAO_DIR = { 'sec-dg': 'dg', 'sec-despacho': 'dg', 'sec-stats': 'dg', 'sec-definicoes': 'def', 'sec-rh': 'rh', 'sec-pesquisa': '*' };
 
+  var ROLES_DEFINICOES = ['admin', 'chefe_servico'];
   function lerAcesso(role, p) {
     p = p || {};
-    var s = p && p._secretaria;
-    if (role === 'admin' || !s || typeof s !== 'object' || s.tudo === true) return { tudo: true, areas: {} };
-    if (s.restrito !== true && (!s.areas || typeof s.areas !== 'object')) return { tudo: true, areas: {} };
+    var s = p && p._secretaria, def = ROLES_DEFINICOES.indexOf(role) !== -1;
+    if (role === 'admin' || !s || typeof s !== 'object' || s.tudo === true) return { tudo: true, areas: {}, def: def };
+    if (s.restrito !== true && (!s.areas || typeof s.areas !== 'object')) return { tudo: true, areas: {}, def: def };
     var areas = {}, lista = (s.areas && typeof s.areas === 'object') ? s.areas : {};
     Object.keys(lista).forEach(function (k) { if (lista[k] === true) areas[k] = true; });
-    return { tudo: false, areas: areas };
+    return { tudo: false, areas: areas, def: def };
   }
 
-  var A = { tudo: true, areas: {} }, aplicado = false;
+  var A = { tudo: true, areas: {}, def: true }, aplicado = false;
   window.zeloSecAcesso = function () { return A; };
 
-  function pode(dir) { return A.tudo || dir === '*' || !!A.areas[dir]; }
+  function pode(dir) { if (dir === 'def') return !!A.def; return A.tudo || dir === '*' || !!A.areas[dir]; }
   function docVisivel(d) {
     if (A.tudo || A.areas.dg) return true;
-    if (!d || !d.despacho) return false;
-    var a = d.despacho.area;
-    return Object.keys(A.areas).some(function (k) { return (NOMES[k] || []).indexOf(a) !== -1; });
+    if (!d) return false;
+    // Destino actual e direcções por onde o documento já passou (reencaminhado).
+    var passou = (d.despacho ? [d.despacho.area] : []).concat((Array.isArray(d.encaminhamentos) ? d.encaminhamentos : []).map(function (e) { return e && e.de; }));
+    return Object.keys(A.areas).some(function (k) { return (NOMES[k] || []).some(function (n) { return passou.indexOf(n) !== -1; }); });
   }
   window.zeloSecDocVisivel = docVisivel;
 
@@ -67,6 +71,28 @@
     main.appendChild(sec);
   }
 
+  // Pessoa com acesso a tudo mas sem ser Chefe de Serviço/Administrador:
+  // só as Definições ficam fechadas.
+  function bloquearDefinicoes() {
+    var n = document.querySelector('.sidebar .nav-item[data-section="sec-definicoes"]');
+    if (n) {
+      n.style.display = 'none';
+      var l = n.previousElementSibling;
+      if (l && l.classList.contains('nav-section-lbl')) {
+        var v = false, el = l.nextElementSibling;
+        while (el && !el.classList.contains('nav-section-lbl')) { if (el.classList.contains('nav-item') && el.style.display !== 'none') v = true; el = el.nextElementSibling; }
+        if (!v) l.style.display = 'none';
+      }
+    }
+    var showSection0 = window.showSection;
+    window.showSection = function (id) {
+      if (id === 'sec-definicoes') { if (typeof window.toast === 'function') window.toast('As Definições são só para o Chefe de Serviço ou o Administrador', 'err'); return showSection0.call(this, 'sec-dg'); }
+      return showSection0.apply(this, arguments);
+    };
+    var sd = document.getElementById('sec-definicoes');
+    if (sd && sd.classList.contains('active')) window.showSection('sec-dg');
+  }
+
   function esconderHistorico(n) {
     var M = window.ZeloMenuPagina;
     if (!M || typeof M.adicionar !== 'function') { if (n < 40) setTimeout(function () { esconderHistorico(n + 1); }, 250); return; }
@@ -81,8 +107,9 @@
   }
 
   function aplicar() {
-    if (A.tudo || aplicado) return;
+    if (aplicado) return;
     aplicado = true;
+    if (A.tudo) { if (!A.def) bloquearDefinicoes(); return; }
     document.body.classList.add('sec-restrito');
     if (!A.areas.dg) document.body.classList.add('sec-sem-dg');
 
@@ -103,7 +130,7 @@
     var showSection0 = window.showSection, showArea0 = window.showArea;
     window.showSection = function (id) {
       var dir = SECCAO_DIR[id] || '*';
-      if (!pode(dir)) { if (ir) ir(); else semAcessoNenhum(); return; }
+      if (!pode(dir)) { if (dir === 'def' && typeof window.toast === 'function') window.toast('As Definições são só para o Chefe de Serviço ou o Administrador', 'err'); if (ir) ir(); else semAcessoNenhum(); return; }
       return showSection0.apply(this, arguments);
     };
     window.showArea = function (k) {
