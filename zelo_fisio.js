@@ -69,15 +69,18 @@
   function bloqueado() { return !!window.__zeloAcessoBloqueado || (typeof window.zeloTemAcessoEdicao === 'function' && !window.zeloTemAcessoEdicao()); }
 
   // ── Dados do dia ──
-  function vazio(d) { var r = { data: d, resp: '', int: {}, ext: {}, prof: null, obs: '', diag: {} }; INT.forEach(function (x) { r.int[x[0]] = null; }); EXT.forEach(function (x) { r.ext[x[0]] = null; }); return r; }
+  function vazio(d) { var r = { data: d, resp: '', int: {}, ext: {}, consG: { m: null, f: null }, altas: { m: null, f: null }, prof: null, obs: '', diag: {} }; INT.forEach(function (x) { r.int[x[0]] = null; }); EXT.forEach(function (x) { r.ext[x[0]] = null; }); return r; }
   function normalizar(snap, d) {
     var r = vazio(d);
-    Object.keys(snap || {}).forEach(function (k) { if ((k === 'int' || k === 'ext' || k === 'diag') && snap[k] && typeof snap[k] === 'object') Object.assign(r[k], snap[k]); else r[k] = snap[k]; });
+    Object.keys(snap || {}).forEach(function (k) { if ((k === 'int' || k === 'ext' || k === 'diag' || k === 'consG' || k === 'altas') && snap[k] && typeof snap[k] === 'object') Object.assign(r[k], snap[k]); else r[k] = snap[k]; });
     r.data = d; return r;
   }
   function somaO(o) { return Object.keys(o || {}).reduce(function (a, k) { return a + num(o[k]); }, 0); }
   function totInt(r) { return INT.reduce(function (a, x) { return a + num(r.int[x[0]]); }, 0); }
   function totExt(r) { return EXT.reduce(function (a, x) { return a + num(r.ext[x[0]]); }, 0); }
+  function somaMF(o) { return num(o && o.m) + num(o && o.f); }
+  function temMF(o) { return !!o && ((o.m != null && o.m !== '') || (o.f != null && o.f !== '')); }
+  function vMF(v) { return v == null || v === '' ? '' : num(v); }
   function somaG(g) { return GCOL.reduce(function (a, c) { return a + num(g && g[c]); }, 0); }
   function listaDiag(r) { return Object.keys(r.diag || {}).map(function (k) { var x = r.diag[k] || {}; return { k: k, nome: x.nome, cid: x.cid || '', g: x.g || {}, n: somaG(x.g) }; }).filter(function (x) { return x.nome && x.n; }).sort(function (a, b) { return b.n - a.n || a.nome.localeCompare(b.nome, 'pt'); }); }
 
@@ -132,15 +135,33 @@
   function cartao(n, titulo, corpo, nota) { return '<section class="fs-sec"><header class="fs-sh"><i>' + n + '</i><h3>' + esc(titulo) + '</h3>' + (nota ? '<small>' + nota + '</small>' : '') + '</header><div class="fs-corpo">' + corpo + '</div></section>'; }
   function desenharRegisto() {
     var r = cur, h = '';
-    h += '<label class="fs-resp"><span>Fisioterapeuta responsável</span><input type="text" data-top="resp" value="' + esc(r.resp || '') + '" placeholder="Nome do fisioterapeuta responsável" autocomplete="name"></label>';
+    h += '<label class="fs-resp"><span>Fisioterapeuta responsável</span><input type="text" data-top="resp" list="fs-resp-dl" value="' + esc(r.resp || '') + '" placeholder="Nome do fisioterapeuta responsável — escreva ou escolha" autocomplete="off"><datalist id="fs-resp-dl">' + nomesResp().map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('') + '</datalist></label>';
     h += cartao(1, 'Doentes atendidos · internos', '<div class="fs-grade">' + INT.map(function (x, i) { return '<label class="fs-c' + (num(r.int[x[0]]) ? ' on' : '') + '"><span><em>' + (i + 1) + '</em>' + esc(x[1]) + '</span>' + inp('int.' + x[0], r.int[x[0]]) + '</label>'; }).join('') + '</div><p class="fs-tot">Total de internos: <output id="fs-t-int">' + n0(totInt(r)) + '</output></p>', 'por serviço de origem');
-    h += '<div class="fs-duas">' + cartao(2, 'Doentes atendidos · externos', '<div class="fs-grade g2">' + EXT.map(function (x, i) { return '<label class="fs-c' + (num(r.ext[x[0]]) ? ' on' : '') + '"><span><em>' + (i + 1) + '</em>' + esc(x[1]) + '</span>' + inp('ext.' + x[0], r.ext[x[0]]) + '</label>'; }).join('') + '</div><p class="fs-tot">Total de externos: <output id="fs-t-ext">' + n0(totExt(r)) + '</output></p>', 'tipo de atendimento') +
+    h += '<div class="fs-duas">' + cartao(2, 'Doentes atendidos · externos', '<div class="fs-grade g2">' + EXT.map(function (x, i) { return '<label class="fs-c' + (num(r.ext[x[0]]) ? ' on' : '') + '"><span><em>' + (i + 1) + '</em>' + esc(x[1]) + '</span>' + inp('ext.' + x[0], r.ext[x[0]]) + '</label>'; }).join('') + '</div>' + blocoMF('consG', 'Consultas por género', 'quantos masculinos e femininos', r.consG) + '<div id="fs-cg-av"></div>' + blocoMF('altas', 'Altas por género', 'doentes com alta da fisioterapia', r.altas) + '<p class="fs-tot">Total de altas: <output id="fs-t-alt">' + n0(somaMF(r.altas)) + '</output></p><p class="fs-tot">Total de externos: <output id="fs-t-ext">' + n0(totExt(r)) + '</output></p>', 'tipo de atendimento') +
       cartao(3, 'Resumo do dia', '<div class="fs-res"><div class="a"><b id="fs-r-int">' + n0(totInt(r)) + '</b><small>Total de internos</small></div><div class="a"><b id="fs-r-ext">' + n0(totExt(r)) + '</b><small>Total de externos</small></div><div class="a"><b id="fs-r-tot">' + n0(totInt(r) + totExt(r)) + '</b><small>Total geral de doentes atendidos</small></div>' +
         '<label><input type="number" min="0" inputmode="numeric" data-top="prof" value="' + (r.prof == null ? '' : esc(r.prof)) + '" placeholder="—"><small>N.º de profissionais em serviço</small></label></div>', 'totais automáticos') + '</div>';
     h += cartao(4, 'Diagnósticos dos doentes atendidos', tabelaDiag() + '<div id="fs-diag-av"></div>', 'diagnóstico + género + faixa etária + n.º de casos');
     h += cartao(5, 'Observações', '<textarea data-top="obs" rows="3" placeholder="Ocorrências e observações do dia">' + esc(r.obs || '') + '</textarea>');
     $('fs-form').innerHTML = h;
     atualizarTotais();
+  }
+  function blocoMF(chave, titulo, nota, o) {
+    o = o || {};
+    return '<div class="fs-mf"><p class="fs-mf-t"><b>' + esc(titulo) + '</b><small>' + esc(nota) + '</small></p><div class="fs-grade g2">' +
+      [['m', 'Masculino'], ['f', 'Feminino']].map(function (g) { return '<label class="fs-c' + (num(o[g[0]]) ? ' on' : '') + '"><span><em>' + g[0].toUpperCase() + '</em>' + g[1] + '</span>' + inp(chave + '.' + g[0], o[g[0]]) + '</label>'; }).join('') + '</div></div>';
+  }
+  // Fisioterapeutas já usados (em todos os dias guardados) + os lembrados neste computador.
+  var K_RESP = 'fisio_resp_lembrados';
+  function nomesResp() {
+    var vistos = {}, out = [];
+    function por(n) { n = String(n || '').trim().replace(/\s+/g, ' '); var k = n.toLowerCase(); if (n && !vistos[k]) { vistos[k] = 1; out.push(n); } }
+    datasGuardadas().slice().reverse().forEach(function (d) { var rr = lerRegisto(d); if (rr && rr.snapshot) por(rr.snapshot.resp); });
+    try { (JSON.parse(localStorage.getItem(K_RESP) || '[]') || []).forEach(por); } catch (e) {}
+    return out;
+  }
+  function lembrarResp(n) {
+    n = String(n || '').trim().replace(/\s+/g, ' '); if (!n) return;
+    try { var l = JSON.parse(localStorage.getItem(K_RESP) || '[]') || []; l = [n].concat(l.filter(function (x) { return String(x).toLowerCase() !== n.toLowerCase(); })).slice(0, 30); localStorage.setItem(K_RESP, JSON.stringify(l)); } catch (e) {}
   }
   var selDiag = { sx: 'm', fx: '2' };
   function tabelaDiag() {
@@ -176,7 +197,9 @@
   }
   function atualizarTotais() {
     var r = cur, s = function (id, v) { var e = $(id); if (e) e.textContent = n0(v); };
-    s('fs-t-int', totInt(r)); s('fs-t-ext', totExt(r)); s('fs-r-int', totInt(r)); s('fs-r-ext', totExt(r)); s('fs-r-tot', totInt(r) + totExt(r));
+    s('fs-t-int', totInt(r)); s('fs-t-ext', totExt(r)); s('fs-t-alt', somaMF(r.altas));
+    var cg = $('fs-cg-av'), nc = num(r.ext.consultas), ng = somaMF(r.consG);
+    if (cg) cg.innerHTML = temMF(r.consG) && ng !== nc ? '<div class="fs-aviso">' + svg('<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>') + 'Masculino + Feminino (' + ng + ') ≠ Consultas (' + nc + '). Confirme os números.</div>' : ''; s('fs-r-int', totInt(r)); s('fs-r-ext', totExt(r)); s('fs-r-tot', totInt(r) + totExt(r));
     var l = listaDiag(r); l.forEach(function (x) { s('fs-dt-' + x.k, x.n); }); GCOL.forEach(function (c) { s('fs-dc-' + c, l.reduce(function (a, x) { return a + num(x.g[c]); }, 0)); });
     var td = l.reduce(function (a, x) { return a + x.n; }, 0); s('fs-dtot', td);
     var av = $('fs-diag-av'), tg = totInt(r) + totExt(r);
@@ -190,7 +213,7 @@
     if (!dataAtual || !cur) return;
     if (bloqueado()) { if (!silencioso) toast('Sem permissão para gravar nesta página.', 'erro'); return; }
     var d = dataAtual, rec = porCima(lerRegisto(d), d);
-    rec.criadoPor = quem(); gravarLocal(d, rec);
+    rec.criadoPor = quem(); gravarLocal(d, rec); lembrarResp(rec.snapshot && rec.snapshot.resp);
     cur = normalizar(clone(rec.snapshot), d); base = normalizar(clone(rec.snapshot), d); baseTs = tsDoRegisto(rec); sujo = false;
     var h = new Date(); estado('Guardado às ' + pad(h.getHours()) + ':' + pad(h.getMinutes()), 'ok'); mostrarAutor(rec); estado('Guardado às ' + pad(h.getHours()) + ':' + pad(h.getMinutes()), 'ok');
     if (!silencioso) toast('✓ Movimento de ' + fmtD(d) + ' guardado.', 'ok');
@@ -264,10 +287,11 @@
   function agregar(per) {
     var dias = datasGuardadas().filter(function (d) { return d >= per.inicio && d <= per.fim; });
     var regs = dias.map(function (d) { return normalizar(lerRegisto(d).snapshot, d); });
-    var T = { int: {}, ext: {}, diag: {}, prof: 0, profDias: 0 };
+    var T = { int: {}, ext: {}, consG: { m: 0, f: 0 }, altas: { m: 0, f: 0 }, diag: {}, prof: 0, profDias: 0 };
     INT.forEach(function (x) { T.int[x[0]] = 0; }); EXT.forEach(function (x) { T.ext[x[0]] = 0; });
     regs.forEach(function (r) {
       INT.forEach(function (x) { T.int[x[0]] += num(r.int[x[0]]); }); EXT.forEach(function (x) { T.ext[x[0]] += num(r.ext[x[0]]); });
+      ['m', 'f'].forEach(function (g) { T.consG[g] += num(r.consG && r.consG[g]); T.altas[g] += num(r.altas && r.altas[g]); });
       if (r.prof != null && r.prof !== '') { T.prof += num(r.prof); T.profDias++; }
       listaDiag(r).forEach(function (x) { var nm = nomeDiag(x.nome), k = chaveNome(nm), o = T.diag[k] = T.diag[k] || { nome: nm, cid: '', g: {}, n: 0 }; if (x.cid && !o.cid) o.cid = x.cid; GCOL.forEach(function (c) { o.g[c] = num(o.g[c]) + num(x.g[c]); }); o.n += x.n; });
     });
@@ -317,11 +341,12 @@
   }
   function tabelaEstudo(R, R0) {
     var L = [['Doentes atendidos (total)', function (r) { return totInt(r) + totExt(r); }]].concat([['Internos', totInt]]).concat(INT.map(function (x) { return ['Internos · ' + x[1], function (r) { return num(r.int[x[0]]); }]; }))
-      .concat([['Externos', totExt]]).concat(EXT.map(function (x) { return ['Externos · ' + x[1], function (r) { return num(r.ext[x[0]]); }]; })).concat([['Profissionais em serviço', function (r) { return r.prof == null || r.prof === '' ? null : num(r.prof); }, 1]]);
+      .concat([['Externos', totExt]]).concat(EXT.map(function (x) { return ['Externos · ' + x[1], function (r) { return num(r.ext[x[0]]); }]; }))
+      .concat([['Consultas · Masculino', function (r) { return temMF(r.consG) ? num(r.consG.m) : null; }], ['Consultas · Feminino', function (r) { return temMF(r.consG) ? num(r.consG.f) : null; }], ['Altas', function (r) { return temMF(r.altas) ? somaMF(r.altas) : null; }], ['Altas · Masculino', function (r) { return temMF(r.altas) ? num(r.altas.m) : null; }], ['Altas · Feminino', function (r) { return temMF(r.altas) ? num(r.altas.f) : null; }]]).concat([['Profissionais em serviço', function (r) { return r.prof == null || r.prof === '' ? null : num(r.prof); }, 1]]);
     return '<div class="fs-wrap"><table class="fs-t fs-est"><thead><tr><th>Indicador</th><th>Total</th><th>%</th><th>Média/dia</th><th>Mínimo</th><th>Máximo</th><th>Moda</th><th>Desvio-padrão</th><th>Vs anterior</th></tr></thead><tbody>' +
       L.map(function (l) {
         var v = R.regs.map(l[1]).filter(function (x) { return x != null; }), e = estV(v), v0 = R0 ? R0.regs.map(l[1]).filter(function (x) { return x != null; }) : [], e0 = estV(v0), stock = l[2];
-        var grupo = /^(Doentes|Internos$|Externos$)/.test(l[0]);
+        var grupo = /^(Doentes|Internos$|Externos$|Altas$)/.test(l[0]);
         return '<tr' + (grupo ? ' class="g"' : '') + '><td>' + esc(l[0]) + '</td><td><b>' + (stock ? '—' : n0(e ? e.soma : 0)) + '</b></td><td>' + (stock || l[0] === 'Doentes atendidos (total)' ? '' : pct(e ? e.soma : 0, R.total)) + '</td><td>' + (e ? n1(e.media) : '—') + '</td><td>' + (e ? n0(e.min) : '—') + '</td><td>' + (e ? n0(e.max) : '—') + '</td><td>' + (e ? n0(e.moda) : '—') + '</td><td>' + (e ? n1(e.dp) : '—') + '</td><td>' + (e && e0 ? varTxt(e.media, e0.media) : '—') + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="fs-nota">Estatísticas por dia com registo (' + R.nDias + ' dia(s)). Variação: média por dia face ao período anterior' + (R0 && R0.nDias ? ' (' + R0.nDias + ' dia(s))' : ' (sem registos)') + '.</p>';
   }
@@ -391,6 +416,33 @@
     if (ok()) return fn();
     var t = window.ZeloPdfTardio; (t && t.carregar ? t.carregar() : Promise.resolve(false)).then(function (r) { if (r || ok()) fn(); else toast('O gerador de PDF não carregou. Verifique a ligação e tente de novo.', 'erro'); });
   }
+  // Diagnósticos no PDF: cada faixa etária com colunas M e F separadas, totais por género e quadro-resumo.
+  function pdfDiag(doc, Z, y, lista, rel) {
+    var tot = lista.reduce(function (a, x) { return a + x.n; }, 0);
+    var mS = function (x) { return FX.reduce(function (a, f, i) { return a + num(x.g['m' + i]); }, 0); };
+    var cel = function (v) { return v ? v : '–'; };
+    var h1 = (rel ? [{ content: 'N.º', rowSpan: 2 }] : []).concat([{ content: 'Diagnóstico', rowSpan: 2 }, { content: 'CID', rowSpan: 2 }])
+      .concat(FX.map(function (f) { return { content: f + ' anos', colSpan: 2, styles: { halign: 'center' } }; }))
+      .concat([{ content: 'Total', colSpan: rel ? 4 : 3, styles: { halign: 'center' } }]);
+    var h2 = []; FX.forEach(function () { h2.push('M', 'F'); }); h2.push('M', 'F', 'Total'); if (rel) h2.push('%');
+    var body = lista.map(function (x, i) { var m = mS(x); return (rel ? [i + 1] : []).concat([x.nome, x.cid || '—']).concat(GCOL.map(function (c) { return cel(num(x.g[c])); })).concat([m, x.n - m, x.n]).concat(rel ? [pct(x.n, tot)] : []); });
+    var M = lista.reduce(function (a, x) { return a + mS(x); }, 0);
+    var n0c = rel ? 3 : 2;
+    body.push([{ content: 'TOTAL', colSpan: n0c }].concat(GCOL.map(function (c) { return lista.reduce(function (a, x) { return a + num(x.g[c]); }, 0); })).concat([M, tot - M, tot]).concat(rel ? ['100%'] : []));
+    var cs = {}, fs = rel ? 8.5 : 8.5;
+    for (var c = n0c; c < n0c + GCOL.length + 3 + (rel ? 1 : 0); c++) cs[c] = { halign: 'center', cellWidth: rel ? 11 : 9.5 };
+    for (var c2 = n0c + GCOL.length; c2 < n0c + GCOL.length + 3; c2++) cs[c2] = { halign: 'center', cellWidth: rel ? 12 : 10.5, fontStyle: 'bold' };
+    if (rel) cs[0] = { halign: 'center', cellWidth: 9 };
+    cs[n0c - 1] = { halign: 'center', cellWidth: rel ? 16 : 14 };
+    y = Z.autoTable(doc, { startY: y, head: [h1, h2], body: body, tamanhoExato: true, styles: { fontSize: fs, cellPadding: 1.6 }, headStyles: { halign: 'center', valign: 'middle' }, columnStyles: cs,
+      didParseCell: function (dt) { if (dt.section === 'body' && dt.cell.raw === '–') dt.cell.styles.textColor = [160, 160, 160]; } });
+    // Quadro-resumo por faixa etária e género.
+    var fxM = FX.map(function (f, i) { return lista.reduce(function (a, x) { return a + num(x.g['m' + i]); }, 0); }), fxF = FX.map(function (f, i) { return lista.reduce(function (a, x) { return a + num(x.g['f' + i]); }, 0); });
+    var b2 = FX.map(function (f, i) { var t = fxM[i] + fxF[i]; return [f + ' anos', fxM[i], pct(fxM[i], t), fxF[i], pct(fxF[i], t), t, pct(t, tot)]; });
+    b2.push(['TOTAL', M, pct(M, tot), tot - M, pct(tot - M, tot), tot, '100%']);
+    y = Z.secao(doc, y, (rel ? '5.1' : '4.1') + ' Casos por faixa etária e género');
+    return Z.autoTable(doc, { startY: y, head: [['Faixa etária', 'Masculino', '% M', 'Feminino', '% F', 'Total', '% do total']], body: b2, tamanhoExato: true, styles: { fontSize: rel ? 9.5 : 9, cellPadding: 1.6 }, columnStyles: { 1: { halign: 'center' }, 2: { halign: 'center' }, 3: { halign: 'center' }, 4: { halign: 'center' }, 5: { halign: 'center', fontStyle: 'bold' }, 6: { halign: 'center' } } });
+  }
   function pdfDia(d) {
     if (d === dataAtual && sujo) gravar(true);
     var rec = lerRegisto(d); if (!rec) { toast('Este dia ainda não tem registo.', 'erro'); return; }
@@ -401,11 +453,12 @@
       y = Z.autoTable(doc, { startY: y, head: [['N.º', 'Serviço de origem', 'N.º de doentes']], body: INT.map(function (x, i) { return [i + 1, x[1], s.int[x[0]] == null || s.int[x[0]] === '' ? '' : num(s.int[x[0]])]; }).concat([['', 'Total de internos', totInt(s)]]), columnStyles: { 0: { halign: 'center', cellWidth: 12 }, 2: { halign: 'center' } } });
       y = Z.secao(doc, y, '2. Doentes atendidos · externos');
       y = Z.autoTable(doc, { startY: y, head: [['N.º', 'Tipo de atendimento', 'N.º de doentes']], body: EXT.map(function (x, i) { return [i + 1, x[1], s.ext[x[0]] == null || s.ext[x[0]] === '' ? '' : num(s.ext[x[0]])]; }).concat([['', 'Total de externos', totExt(s)]]), columnStyles: { 0: { halign: 'center', cellWidth: 12 }, 2: { halign: 'center' } } });
+      y = Z.autoTable(doc, { startY: y, head: [['Indicador', 'Masculino', 'Feminino', 'Total']], body: [['Consultas', vMF(s.consG.m), vMF(s.consG.f), temMF(s.consG) ? somaMF(s.consG) : ''], ['Altas', vMF(s.altas.m), vMF(s.altas.f), temMF(s.altas) ? somaMF(s.altas) : '']], columnStyles: { 1: { halign: 'center' }, 2: { halign: 'center' }, 3: { halign: 'center', fontStyle: 'bold' } } });
       y = Z.secao(doc, y, '3. Resumo do dia');
       y = Z.autoTable(doc, { startY: y, head: [['Total de internos', 'Total de externos', 'Total geral de doentes atendidos', 'N.º de profissionais em serviço']], body: [[totInt(s), totExt(s), totInt(s) + totExt(s), s.prof == null || s.prof === '' ? '—' : num(s.prof)]], styles: { halign: 'center' } });
       var ld = listaDiag(s);
       y = Z.secao(doc, y, '4. Diagnósticos');
-      y = ld.length ? Z.autoTable(doc, { startY: y, head: [['Diagnóstico', 'CID'].concat(FX.map(function (f) { return f + ' M/F'; })).concat(['Total'])], body: ld.map(function (x) { return [x.nome, x.cid || '—'].concat(FX.map(function (f, i) { return num(x.g['m' + i]) + '/' + num(x.g['f' + i]); })).concat([x.n]); }), styles: { fontSize: 8 } }) : Z.texto(doc, y, '', 'Sem diagnósticos registados.');
+      y = ld.length ? pdfDiag(doc, Z, y, ld, false) : Z.texto(doc, y, '', 'Sem diagnósticos registados.');
       y = Z.secao(doc, y, '5. Observações');
       Z.texto(doc, y, '', s.obs || '—');
       Z.rodape(doc, quem().nome ? 'Exportado por: ' + quem().nome : '');
@@ -424,13 +477,15 @@
       y = Z.autoTable(doc, { startY: y, head: [['Serviço de origem', 'Doentes', '% dos internos', 'Média/dia']], body: INT.map(function (x) { return [x[1], R.T.int[x[0]], pct(R.T.int[x[0]], R.tInt), n1(R.T.int[x[0]] / nd)]; }).sort(function (a, b) { return b[1] - a[1]; }).concat([['Total de internos', R.tInt, '100%', n1(R.tInt / nd)]]) });
       y = Z.secao(doc, y, '3. Externos');
       y = Z.autoTable(doc, { startY: y, head: [['Tipo de atendimento', 'Doentes', '% dos externos', 'Média/dia']], body: EXT.map(function (x) { return [x[1], R.T.ext[x[0]], pct(R.T.ext[x[0]], R.tExt), n1(R.T.ext[x[0]] / nd)]; }).concat([['Total de externos', R.tExt, '100%', n1(R.tExt / nd)]]) });
+      var cG = R.T.consG, aG = R.T.altas, tc = cG.m + cG.f, ta = aG.m + aG.f;
+      y = Z.autoTable(doc, { startY: y, head: [['Indicador', 'Masculino', '% M', 'Feminino', '% F', 'Total', 'Média/dia']], body: [['Consultas', cG.m, pct(cG.m, tc), cG.f, pct(cG.f, tc), tc, n1(tc / nd)], ['Altas', aG.m, pct(aG.m, ta), aG.f, pct(aG.f, ta), ta, n1(ta / nd)]], columnStyles: { 1: { halign: 'center' }, 2: { halign: 'center' }, 3: { halign: 'center' }, 4: { halign: 'center' }, 5: { halign: 'center', fontStyle: 'bold' }, 6: { halign: 'center' } } });
       y = Z.secao(doc, y, '4. Estudo estatístico (por dia)');
       var L = [['Doentes atendidos', function (r) { return totInt(r) + totExt(r); }], ['Internos', totInt], ['Externos', totExt]];
       y = Z.autoTable(doc, { startY: y, head: [['Indicador', 'Total', 'Média/dia', 'Mínimo', 'Máximo', 'Moda', 'Desvio-padrão', 'Vs anterior']], body: L.map(function (l) { var e = estV(R.regs.map(l[1])), e0 = R0 && R0.nDias ? estV(R0.regs.map(l[1])) : null; return [l[0], e.soma, n1(e.media), e.min, e.max, e.moda, n1(e.dp), e0 ? varTxt(e.media, e0.media).replace(/<[^>]+>/g, '').replace(/[▲▼] ?/, '') : '—']; }) });
       y = Z.secao(doc, y, '5. Diagnósticos por género e faixa etária');
-      y = R.diag.length ? Z.autoTable(doc, { startY: y, head: [['N.º', 'Diagnóstico', 'CID', 'Casos', '%'].concat(FX.map(function (f) { return f + ' M/F'; }))], body: R.diag.map(function (x, i) { var tot = R.diag.reduce(function (a, q) { return a + q.n; }, 0); return [i + 1, x.nome, x.cid || '—', x.n, pct(x.n, tot)].concat(FX.map(function (f, j) { return num(x.g['m' + j]) + '/' + num(x.g['f' + j]); })); }), styles: { fontSize: 8 } }) : Z.texto(doc, y, '', 'Sem diagnósticos no período.');
+      y = R.diag.length ? pdfDiag(doc, Z, y, R.diag, true) : Z.texto(doc, y, '', 'Sem diagnósticos no período.');
       y = Z.secao(doc, y, '6. Por dia');
-      Z.autoTable(doc, { startY: y, head: [['Data', 'Internos', 'Externos', 'Total', 'Profissionais', 'Responsável']], body: R.regs.map(function (r) { return [fmtD(r.data), totInt(r), totExt(r), totInt(r) + totExt(r), r.prof == null || r.prof === '' ? '—' : num(r.prof), r.resp || '—']; }) });
+      Z.autoTable(doc, { startY: y, head: [['Data', 'Internos', 'Externos', 'Total', 'Consultas M/F', 'Altas M/F', 'Profissionais', 'Responsável']], body: R.regs.map(function (r) { return [fmtD(r.data), totInt(r), totExt(r), totInt(r) + totExt(r), temMF(r.consG) ? num(r.consG.m) + ' / ' + num(r.consG.f) : '—', temMF(r.altas) ? num(r.altas.m) + ' / ' + num(r.altas.f) : '—', r.prof == null || r.prof === '' ? '—' : num(r.prof), r.resp || '—']; }) });
       Z.rodape(doc, quem().nome ? 'Exportado por: ' + quem().nome : '');
       doc.save('Fisioterapia_Relatorio_' + R.periodo.tipo + '_' + R.periodo.inicio + '_a_' + R.periodo.fim + '.pdf');
     });

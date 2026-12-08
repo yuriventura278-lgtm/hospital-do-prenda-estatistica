@@ -198,3 +198,125 @@ body.ceb #pagina-resumo .sec{border-radius:14px}
   body.ceb .pagina-medico.ativa{padding:0 12px 14px}
   .ceb-stabs{margin:0 -12px 6px}
 }
+
+/* ═════════════ Modelo A (Controlo de Pacientes) ═════════════
+   Menu lateral em LISTA, sempre visível no computador; no telemóvel abre no botão «Menu». */
+body.ceb{--nav-w:248px}
+@media(min-width:861px){
+  body.ceb .sidebar.ceb-side{left:0;box-shadow:none;width:var(--nav-w)}
+  body.ceb .main-content{margin-left:var(--nav-w)}
+  body.ceb #btn-menu{display:none}
+  body.ceb #sb-overlay.on{display:none}
+}
+body.ceb .ceb-side{background:var(--cb-card);border-right:1px solid var(--cb-bd);padding:6px 0 24px}
+body.ceb .ceb-side .sb-hdr{background:var(--cb-card);border-color:var(--cb-bd)}
+body.ceb .ceb-side .sb-hdr span{font:800 10.5px 'Inter',sans-serif;letter-spacing:.16em;color:var(--cb-tx3)}
+body.ceb .ceb-side .sb-sec{font:800 10.5px 'Inter',sans-serif;letter-spacing:.16em;color:var(--cb-tx3);padding:12px 18px 6px}
+body.ceb .ceb-side .sb-divider{border-color:var(--cb-bd);margin:8px 14px}
+body.ceb .ceb-side .nav-list{padding:4px 10px}
+body.ceb .ceb-side .nav-item{padding:8px 11px;border-radius:9px}
+body.ceb .ceb-side .ni-label{font:500 14px 'Inter',sans-serif;color:var(--cb-tx2)}
+body.ceb .ceb-side .ni-icon{color:var(--cb-tx3)}
+body.ceb .ceb-side .nav-item:hover{background:var(--cb-soft)}
+body.ceb .ceb-side .nav-item.active{background:var(--cb-az2);border-color:transparent;box-shadow:inset 0 0 0 1px rgba(11,92,173,.22)}
+body.ceb .ceb-side .nav-item.active .ni-label{color:var(--cb-az);font-weight:700}
+body.ceb .ceb-side .nav-item.active .ni-icon{color:var(--cb-az)}
+body.ceb .ceb-side .ceb-vazio-esc{display:none!important}
+/* partes da ficha por baixo de «Registo diário» */
+.ceb-sub{margin:2px 0 6px 22px;border-left:2px solid var(--cb-bd);padding-left:6px;display:none}
+body.ceb-em-registo .ceb-sub:not(:empty){display:block}
+.ceb-si{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:6px 10px;border-radius:7px;font:500 13px 'Inter',sans-serif;color:var(--cb-tx2);cursor:pointer;text-align:left;position:relative}
+.ceb-si span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ceb-si:hover{background:var(--cb-soft);color:var(--cb-tx)}
+.ceb-si.on{color:var(--cb-az);font-weight:700}
+.ceb-si.on:before{content:'';position:absolute;left:-8px;top:6px;bottom:6px;width:2px;border-radius:2px;background:var(--cb-az)}
+.ceb-si i{font-style:normal;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--cb-soft);color:var(--cb-tx2);flex-shrink:0}
+.ceb-si i.ok{background:var(--cb-vd2);color:var(--cb-vd)}
+.ceb-si i.pe{background:var(--cb-am2);color:var(--cb-am)}
+/* Especialidades: abre e fecha */
+.ceb-esp-t{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.ceb-esp-t span{flex:1}
+.ceb-esp-t em{font-style:normal;font-size:10px;background:var(--cb-soft);border-radius:999px;padding:1px 7px;letter-spacing:0}
+.ceb-esp-t svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;transition:transform .15s}
+.ceb-esp-t.aberta svg{transform:rotate(180deg)}
+#nav-especialidades.ceb-fechada > .nav-item:not(.active){display:none}
+/* a barra de separadores antiga já não é usada; os atalhos da ficha ficam no menu lateral */
+@media(min-width:861px){ body.ceb .ceb-stabs{display:none} }
+
+/* faixa azul do registo */
+.ceb-hero{background:linear-gradient(110deg,#0B5CAD 0%,#0E6FC4 55%,#1499B8 100%);border-radius:16px;color:#fff;padding:18px 22px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.ceb-hr-l{min-width:0}
+.ceb-hr-l small{font-size:11px;font-weight:700;letter-spacing:.1em;opacity:.85;text-transform:uppercase}
+.ceb-hr-dt{font:600 18px ui-monospace,'JetBrains Mono',Menlo,monospace;margin-top:4px}
+.ceb-hr-in{display:flex;align-items:center;gap:8px 10px;margin-top:12px;font-size:13px;font-weight:600;flex-wrap:wrap}
+.ceb-hr-ch{background:#fff;color:#0F1E33;border:0;border-radius:9px;padding:6px 11px;font:700 13px 'Inter',sans-serif;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.ceb-hr-ch.fixo{cursor:default}
+.ceb-hr-ch svg,.ceb-acts svg,.ceb-srch-w svg,.ceb-tr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.ceb-hr-k{display:flex;margin-left:auto;flex-wrap:wrap}
+.ceb-hr-k div{padding:0 15px;border-left:1px solid rgba(255,255,255,.25);text-align:center}
+.ceb-hr-k b{display:block;font:700 26px ui-monospace,'JetBrains Mono',Menlo,monospace}
+.ceb-hr-k em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.08em;opacity:.88;text-transform:uppercase}
+.ceb-acts{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.ceb-btn.big{height:42px;padding:0 18px;font-size:14px;border-radius:10px}
+.ceb-btn.big:not(.pri){color:var(--cb-az)}
+/* identificação mais compacta por baixo da faixa */
+body.ceb #view-registo .sec.ceb-ident{margin-bottom:14px}
+body.ceb #btn-ir-resumo{display:none}
+
+/* cartão «Médicos do dia · Diagnósticos · Proveniência» */
+.ceb-dia{margin-bottom:14px}
+.ceb-abas{display:flex;gap:4px;padding:10px 12px 0;border-bottom:1px solid var(--cb-bd);overflow-x:auto;scrollbar-width:none}
+.ceb-abas button{background:none;border:1px solid transparent;border-bottom:0;padding:10px 16px;font:700 14px 'Inter',sans-serif;color:var(--cb-tx3);cursor:pointer;display:flex;gap:8px;align-items:center;white-space:nowrap;border-radius:10px 10px 0 0;margin-bottom:-1px}
+.ceb-abas button.on{color:var(--cb-az);background:var(--cb-card);border-color:var(--cb-bd)}
+.ceb-abas i{font:700 11px ui-monospace,Menlo,monospace;font-style:normal;background:var(--cb-az2);color:var(--cb-az);border-radius:6px;padding:1px 7px}
+.ceb-abas button.on i{background:var(--cb-az);color:#fff}
+.ceb-srch-w{display:flex;align-items:center;gap:10px;margin:12px;height:42px;border:1.5px solid var(--cb-bd);border-radius:10px;padding:0 12px;color:var(--cb-tx3);background:var(--cb-card)}
+.ceb-srch-w input{flex:1;border:0;outline:0;background:none;font:500 14px 'Inter',sans-serif;color:var(--cb-tx);min-width:0;height:100%;padding:0;box-shadow:none}
+.ceb-tr{display:grid;grid-template-columns:36px minmax(0,1.8fr) .7fr .7fr .7fr minmax(120px,1fr) 24px;align-items:center;gap:10px;padding:11px 16px;border-top:1px solid var(--cb-bd2);font-size:14px;color:var(--cb-tx)}
+.ceb-tr[data-ceb-pag]{cursor:pointer}
+.ceb-tr[data-ceb-pag]:hover{background:var(--cb-soft)}
+.ceb-tr.h{font-size:10.5px;font-weight:800;color:var(--cb-tx3);letter-spacing:.08em;text-transform:uppercase;background:var(--cb-soft);border-top:1px solid var(--cb-bd)}
+.ceb-tr.sel{background:var(--cb-az2);box-shadow:inset 3px 0 0 var(--cb-az)}
+.ceb-tr .n{font-variant-numeric:tabular-nums;font-family:ui-monospace,Menlo,monospace}
+.ceb-tr.h .n{font-family:'Inter',sans-serif}
+.ceb-tr .av{width:34px;height:34px;border-radius:50%;background:var(--cb-az2);color:var(--cb-az);display:grid;place-items:center;font-weight:800;font-size:12px}
+.ceb-tr.sel .av{background:var(--cb-az);color:#fff}
+.ceb-tr .nm{min-width:0}
+.ceb-tr .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ceb-tr .nm small{display:block;color:var(--cb-tx3);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ceb-tr .ta{display:inline-block;margin-left:6px;font-size:10px;font-weight:800;color:var(--cb-or);background:var(--cb-or2);border-radius:4px;padding:1px 5px;vertical-align:1px}
+.ceb-tr .ch{color:var(--cb-tx3)}
+.ceb-tr.rs{background:var(--cb-soft)}
+.ceb-tr.rs.sel{background:var(--cb-az2)}
+.ceb-badge.nn{background:var(--cb-soft);color:var(--cb-tx2)}
+.ceb-tr.dg{grid-template-columns:36px minmax(0,2fr) 60px 60px 70px minmax(0,1.2fr)}
+.ceb-tr.pv{grid-template-columns:36px minmax(0,2fr) 90px minmax(0,1.4fr)}
+.ceb-tr .m{color:#1D4ED8}.ceb-tr .f{color:#BE185D}
+.ceb-tr .md{color:var(--cb-tx3);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ceb-tr.tot{background:var(--cb-soft);font-weight:800}
+.ceb-tr .nº{color:var(--cb-tx3);font-weight:700;text-align:center}
+.ceb-reg-main{min-width:0}
+html[data-zelo-theme="dark"] .ceb-hero{background:linear-gradient(110deg,#0A3E78 0%,#0B4F92 55%,#0E6F86 100%)}
+html[data-zelo-theme="dark"] .ceb-tr .m{color:#93C5FD}html[data-zelo-theme="dark"] .ceb-tr .f{color:#F9A8D4}
+html[data-zelo-theme="dark"] .ceb-hr-ch{background:#E8EEF7}
+
+@media(max-width:860px){
+  body.ceb .ceb-side{width:min(300px,86vw);left:-110vw}
+  body.ceb .ceb-side.open{left:0}
+  .ceb-sub{display:none}
+  body.ceb-em-registo .ceb-sub:not(:empty){display:block}
+  .ceb-hero{padding:14px 14px;gap:12px}
+  .ceb-hr-k{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(3,1fr);row-gap:10px}
+  .ceb-hr-k div{padding:0 6px}
+  .ceb-hr-k div:nth-child(3n+1){border-left:0}
+  .ceb-hr-k b{font-size:21px}
+  .ceb-acts .ceb-btn{flex:1 1 auto}
+  .ceb-tr,.ceb-tr.dg,.ceb-tr.pv{grid-template-columns:34px minmax(0,1fr) auto;row-gap:6px;padding:10px 12px}
+  .ceb-tr.h{display:none}
+  .ceb-tr > .n{grid-column:auto}
+  .ceb-tr > .n::before{content:attr(data-r) ' ';font:700 10px 'Inter',sans-serif;color:var(--cb-tx3);letter-spacing:.04em;text-transform:uppercase}
+  .ceb-tr > span:nth-child(n+3){grid-column:2 / -1}
+  .ceb-tr > .ch{display:none}
+  .ceb-tr > .n{display:inline-block}
+  .ceb-tr .md{white-space:normal}
+}
