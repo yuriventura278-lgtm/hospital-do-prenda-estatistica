@@ -38,6 +38,7 @@ body.ceb #sb-overlay.on{position:fixed;inset:0;top:var(--hdr-h);background:rgba(
 body.ceb .main-content{margin-left:0;padding:18px 22px 90px}
 body.ceb .main-content > .view, body.ceb .main-content > .app-footer{max-width:1080px}
 body.ceb .main-content > #view-dashboard, body.ceb .main-content > #view-registo{max-width:1320px}
+body.ceb .main-content{min-width:0}
 @media(max-width:860px){body.ceb .main-content{padding:12px 12px 90px}}
 
 /* ── Elementos comuns ── */
