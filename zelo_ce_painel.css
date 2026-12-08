@@ -1,0 +1,200 @@
+/* ZELO — Consulta Externa · design «Painel Profissional» (modelo B)
+   Só aparência: todos os IDs, botões e funções da página continuam os mesmos.
+   Ativado pela classe body.ceb (zelo_ce_painel.js). O PDF não é afetado. */
+@font-face{font-family:'Inter';src:url(fonts/inter-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Inter';src:url(fonts/inter-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Inter';src:url(fonts/inter-600.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Inter';src:url(fonts/inter-700.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Inter';src:url(fonts/inter-800.woff2) format('woff2');font-weight:800;font-display:swap}
+
+body.ceb{
+  --cb-bg:#EEF2F7;--cb-card:#fff;--cb-bd:#DCE3EC;--cb-bd2:#EEF2F6;--cb-tx:#0F2340;--cb-tx2:#52627A;--cb-tx3:#8795A8;
+  --cb-nv:#0A2A4F;--cb-az:#0B5CAD;--cb-az2:#E7F0FA;--cb-vd:#0F8A5F;--cb-vd2:#E3F4EC;--cb-am:#B86E00;--cb-am2:#FFF3DF;
+  --cb-rs:#C2334D;--cb-rs2:#FCE8EC;--cb-or:#E66C37;--cb-or2:#FFF1E8;--cb-soft:#F7F9FC;--cb-pbi:#118DFF;--cb-pbi2:#A0D1FF;
+  background:var(--cb-bg);font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--cb-tx);
+}
+html[data-zelo-theme="dark"] body.ceb{
+  --cb-bg:#0B1220;--cb-card:#111A2B;--cb-bd:#22304A;--cb-bd2:#1A263B;--cb-tx:#EAF0F8;--cb-tx2:#A9B6C8;--cb-tx3:#7C8BA1;
+  --cb-az:#5AA6F0;--cb-az2:#14304F;--cb-vd:#34D399;--cb-vd2:#0F3328;--cb-am:#FBBF24;--cb-am2:#3A2C0E;--cb-rs:#F87171;--cb-rs2:#3B1720;
+  --cb-or:#FB923C;--cb-or2:#3A2414;--cb-soft:#0F1828;--cb-pbi2:#1F4F80;
+}
+
+/* ── Barra superior azul-marinho com separadores ── */
+.ceb-tabs{display:flex;position:sticky;top:58px;z-index:90;height:46px;gap:2px;padding:0 18px;background:var(--cb-nv);
+  overflow-x:auto;scrollbar-width:none;box-shadow:0 2px 8px rgba(5,20,45,.18)}
+.ceb-tabs::-webkit-scrollbar{display:none}
+.ceb-tab{background:none;border:0;border-bottom:3px solid transparent;color:rgba(255,255,255,.72);font:600 13.5px 'Inter',sans-serif;
+  padding:0 16px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;transition:color .12s,border-color .12s}
+.ceb-tab:hover{color:#fff}
+.ceb-tab.on{color:#fff;border-bottom-color:#4EA3F5}
+body.ceb #btn-menu .ceb-menu-txt{display:none}
+@media(min-width:1024px){body.ceb #btn-menu .ceb-menu-txt{display:inline}}
+@media(max-width:760px){.ceb-tabs{padding:0 6px;height:42px}.ceb-tab{padding:0 11px;font-size:13px}}
+
+/* ── Menu lateral passa a gaveta (abre no botão «Especialidades») ── */
+body.ceb .sidebar{left:calc(-1 * var(--nav-w) - 20px);transition:left .22s;box-shadow:none}
+body.ceb .sidebar.open{left:0;box-shadow:8px 0 24px rgba(0,0,0,.18)}
+body.ceb #sb-overlay.on{position:fixed;inset:0;top:var(--hdr-h);background:rgba(11,31,58,.35);z-index:140}
+body.ceb .main-content{margin-left:0;padding:18px 22px 90px}
+body.ceb .main-content > .view, body.ceb .main-content > .app-footer{max-width:1080px}
+body.ceb .main-content > #view-dashboard, body.ceb .main-content > #view-registo{max-width:1320px}
+body.ceb .main-content{min-width:0}
+@media(max-width:860px){body.ceb .main-content{padding:12px 12px 90px}}
+
+/* ── Elementos comuns ── */
+.ceb-bc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--cb-tx2);margin:0 0 12px}
+.ceb-bc b{color:var(--cb-tx)}
+.ceb-bc .ceb-bc-acts{margin-left:auto;display:flex;gap:8px}
+.ceb-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:9px;
+  font:700 13px 'Inter',sans-serif;cursor:pointer;border:1px solid var(--cb-bd);background:var(--cb-card);color:var(--cb-tx);white-space:nowrap}
+.ceb-btn:hover{border-color:var(--cb-az);color:var(--cb-az)}
+.ceb-btn.pri{background:var(--cb-az);border-color:var(--cb-az);color:#fff}
+.ceb-btn.pri:hover{filter:brightness(1.08);color:#fff}
+.ceb-pn{background:var(--cb-card);border:1px solid var(--cb-bd);border-radius:14px;min-width:0;overflow:hidden}
+.ceb-ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--cb-bd)}
+.ceb-ph h3{font:800 14.5px 'Inter',sans-serif;margin:0;color:var(--cb-tx)}
+.ceb-ph span{font-size:12px;color:var(--cb-tx2)}
+.ceb-pb{padding:14px 16px}
+.ceb-vazio{padding:22px 16px;text-align:center;color:var(--cb-tx3);font-size:13px}
+.ceb-badge{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:6px;white-space:nowrap}
+.ceb-badge.ok{background:var(--cb-vd2);color:var(--cb-vd)}
+.ceb-badge.pe{background:var(--cb-am2);color:var(--cb-am)}
+.ceb-badge.ta{background:var(--cb-or2);color:var(--cb-or)}
+.ceb-up{color:var(--cb-vd)}.ceb-dn{color:var(--cb-rs)}.ceb-wa{color:var(--cb-am)}
+
+/* ── Início: faixa de indicadores ── */
+.ceb-kstrip{display:grid;grid-template-columns:repeat(5,1fr);background:var(--cb-card);border:1px solid var(--cb-bd);border-radius:14px;margin-bottom:16px;overflow:hidden}
+.ceb-ks{padding:15px 18px;border-right:1px solid var(--cb-bd);min-width:0}
+.ceb-ks:last-child{border-right:0}
+.ceb-ks span{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--cb-tx2);font-weight:700}
+.ceb-ks b{display:block;font-size:26px;font-weight:800;margin:4px 0 2px;letter-spacing:-.02em;color:var(--cb-tx)}
+.ceb-ks em{font-style:normal;font-size:12px;font-weight:600}
+.ceb-spark{height:26px;display:flex;align-items:flex-end;gap:3px;margin-top:6px}
+.ceb-spark i{flex:1;background:var(--cb-pbi2);border-radius:2px;min-height:2px}
+.ceb-spark i:last-child{background:var(--cb-pbi)}
+
+/* ── Início: grelhas ── */
+.ceb-lay{display:grid;grid-template-columns:280px minmax(0,1fr);grid-template-rows:auto 1fr;gap:16px;align-items:start;margin-bottom:16px}
+.ceb-lay>.ceb-esp{grid-row:1 / span 2}
+.ceb-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.ceb-g2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+
+.ceb-srch{margin:12px 12px 8px;height:36px;width:calc(100% - 24px);border-radius:9px;border:1px solid var(--cb-bd);background:var(--cb-soft);
+  padding:0 12px;font:500 13px 'Inter',sans-serif;color:var(--cb-tx);box-sizing:border-box}
+.ceb-flt{display:flex;gap:6px;padding:0 12px 10px}
+.ceb-flt button{font:700 12px 'Inter',sans-serif;padding:5px 10px;border-radius:7px;background:var(--cb-soft);color:var(--cb-tx2);border:1px solid var(--cb-bd);cursor:pointer}
+.ceb-flt button.on{background:var(--cb-nv);color:#fff;border-color:var(--cb-nv)}
+.ceb-elist{max-height:640px;overflow-y:auto}
+.ceb-er{display:flex;align-items:center;gap:10px;padding:9px 16px;font-size:13.5px;border-top:1px solid var(--cb-bd2);cursor:pointer;width:100%;
+  background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:var(--cb-tx);font-family:'Inter',sans-serif}
+.ceb-er:hover{background:var(--cb-az2)}
+.ceb-er .sg{width:30px;height:24px;border-radius:6px;background:var(--cb-soft);font-size:10.5px;font-weight:800;display:grid;place-items:center;color:var(--cb-tx2);flex-shrink:0}
+.ceb-er .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ceb-er em{font-style:normal;font-size:11.5px;font-weight:700;flex-shrink:0}
+
+.ceb-tb{width:100%;border-collapse:collapse;font-size:13.5px}
+.ceb-tb th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--cb-tx2);text-align:left;padding:10px 14px;background:var(--cb-soft);border-bottom:1px solid var(--cb-bd);white-space:nowrap}
+.ceb-tb td{padding:10px 14px;border-bottom:1px solid var(--cb-bd2);color:var(--cb-tx)}
+.ceb-tb tr.cl{cursor:pointer}
+.ceb-tb tr.cl:hover td{background:var(--cb-az2)}
+.ceb-tb .n{text-align:right;font-variant-numeric:tabular-nums}
+.ceb-mini{height:8px;border-radius:4px;background:var(--cb-bd2);overflow:hidden;width:80px;display:inline-block;vertical-align:middle;margin-right:8px}
+.ceb-mini i{display:block;height:100%;background:var(--cb-pbi)}
+.ceb-tbw{overflow-x:auto}
+.ceb-nota{padding:10px 16px 14px;font-size:12.5px;color:var(--cb-tx2)}
+.ceb-nota b{color:var(--cb-tx)}
+.ceb-talist .r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--cb-bd2);font-size:13px}
+.ceb-talist .r:last-child{border-bottom:0}
+.ceb-talist .av{width:30px;height:30px;border-radius:8px;background:var(--cb-or2);color:var(--cb-or);font-weight:800;font-size:11px;display:grid;place-items:center;flex-shrink:0}
+.ceb-talist .r div{flex:1;min-width:0}
+.ceb-talist small{display:block;color:var(--cb-tx2);font-size:11.5px}
+.ceb-talist em{font-style:normal;font-weight:800;color:var(--cb-or)}
+
+/* Partes antigas do Início continuam na página (escondidas) — os mesmos dados aparecem no painel novo */
+body.ceb #view-dashboard > .ceb-legado{display:none!important}
+
+@media(max-width:900px){.ceb-g3{grid-template-columns:1fr 1fr}.ceb-g3>:last-child{grid-column:1 / -1}.ceb-g2{grid-template-columns:1fr}}
+@media(max-width:760px){
+  .ceb-kstrip{grid-template-columns:1fr 1fr}
+  .ceb-ks{border-bottom:1px solid var(--cb-bd)}
+  .ceb-ks:nth-child(2n){border-right:0}
+  .ceb-ks:last-child{grid-column:1 / -1}
+  .ceb-ks b{font-size:22px}
+  .ceb-lay,.ceb-g3{grid-template-columns:1fr}
+  .ceb-lay>.ceb-esp{grid-row:auto}
+  .ceb-g3>:last-child{grid-column:auto}
+  .ceb-elist{max-height:300px}
+  .ceb-bc .ceb-bc-acts{margin-left:0;width:100%}
+  .ceb-bc .ceb-bc-acts .ceb-btn{flex:1}
+  .ceb-tb th,.ceb-tb td{padding:8px 9px}
+  .ceb-tb .ceb-mini{width:44px}
+}
+
+/* ── Registo diário ── */
+.ceb-reg-lay{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+.ceb-reg-main{min-width:0}
+.ceb-meds{position:sticky;top:calc(var(--hdr-h) + 12px)}
+.ceb-mr{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--cb-bd2);font-size:13.5px;cursor:pointer;width:100%;
+  background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:var(--cb-tx);font-family:'Inter',sans-serif}
+.ceb-mr:first-child{border-top:0}
+.ceb-mr:hover{background:var(--cb-soft)}
+.ceb-mr.on{background:var(--cb-az2);box-shadow:inset 3px 0 0 var(--cb-az);font-weight:700}
+.ceb-mr .a{width:34px;height:34px;border-radius:9px;background:var(--cb-az2);color:var(--cb-az);font-weight:800;font-size:12px;display:grid;place-items:center;flex-shrink:0}
+.ceb-mr.on .a{background:var(--cb-az);color:#fff}
+.ceb-mr .t{flex:1;min-width:0}
+.ceb-mr .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:inherit}
+.ceb-mr small{display:block;color:var(--cb-tx2);font-size:12px;font-weight:500}
+.ceb-mr em{font-style:normal;font-size:12px;font-weight:700;flex-shrink:0}
+.ceb-mr .ta{display:inline-block;margin-left:4px;font-size:10px;font-weight:800;color:var(--cb-or);background:var(--cb-or2);border-radius:4px;padding:1px 5px;vertical-align:1px}
+.ceb-meds-add{padding:10px 14px;border-top:1px solid var(--cb-bd)}
+.ceb-meds-add .ceb-btn{width:100%}
+.ceb-meds-tot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 14px 14px;border-top:1px solid var(--cb-bd);background:var(--cb-soft)}
+.ceb-meds-tot div{text-align:center}
+.ceb-meds-tot b{display:block;font-size:17px;font-weight:800;color:var(--cb-tx)}
+.ceb-meds-tot span{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--cb-tx2);font-weight:700}
+.ceb-rail{display:none;gap:8px;overflow-x:auto;padding:2px 0 10px;margin-bottom:6px;scrollbar-width:thin}
+.ceb-rail button{white-space:nowrap;font:700 12.5px 'Inter',sans-serif;padding:7px 11px;border-radius:8px;border:1px solid var(--cb-bd);background:var(--cb-card);color:var(--cb-tx);cursor:pointer;flex-shrink:0}
+.ceb-rail button.on{background:var(--cb-az);color:#fff;border-color:var(--cb-az)}
+
+/* Cabeçalho da ficha (identificação) */
+body.ceb #view-registo .sec.ceb-ident{border-radius:14px;border-color:var(--cb-bd);box-shadow:none}
+body.ceb #view-registo .sec.ceb-ident .sec-h{display:none}
+body.ceb #view-registo .sec.ceb-ident .sec-b-wrap{display:block!important;grid-template-rows:1fr!important}
+body.ceb #view-registo .sec.ceb-ident .sec-b-inner{overflow:visible}
+body.ceb #view-registo .sec.ceb-ident .sec-b{display:grid;grid-template-columns:minmax(200px,1.2fr) minmax(0,2fr);gap:4px 16px;align-items:end;padding:14px 18px}
+body.ceb #view-registo .sec.ceb-ident .sec-b > *{grid-column:1 / -1}
+body.ceb #view-registo .sec.ceb-ident #especialidade-locked,
+body.ceb #view-registo .sec.ceb-ident #especialidade-select-wrap{grid-column:1}
+body.ceb #view-registo .sec.ceb-ident .row{grid-column:2;margin-top:0!important}
+body.ceb #view-registo .sec.ceb-ident .field-hint{display:none}
+body.ceb #especialidade-locked .esp-locked-txt b{font:800 20px 'Inter',sans-serif;letter-spacing:-.01em}
+body.ceb #turno-toggle{border-radius:9px}
+@media(max-width:760px){
+  body.ceb #view-registo .sec.ceb-ident .sec-b{grid-template-columns:1fr}
+  body.ceb #view-registo .sec.ceb-ident .row,
+  body.ceb #view-registo .sec.ceb-ident #especialidade-locked,
+  body.ceb #view-registo .sec.ceb-ident #especialidade-select-wrap{grid-column:1}
+}
+
+/* Página do médico em cartão, com atalhos das secções */
+body.ceb .pagina-medico.ativa{background:var(--cb-card);border:1px solid var(--cb-bd);border-radius:14px;padding:0 18px 18px;overflow:visible}
+.ceb-stabs{position:sticky;top:var(--hdr-h);z-index:5;display:flex;gap:2px;overflow-x:auto;margin:0 -18px 6px;padding:0 10px;
+  background:var(--cb-card);border-bottom:1px solid var(--cb-bd);border-radius:14px 14px 0 0;scrollbar-width:thin}
+.ceb-stabs button{background:none;border:0;border-bottom:2.5px solid transparent;padding:12px 12px;font:600 13px 'Inter',sans-serif;color:var(--cb-tx2);
+  cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.ceb-stabs button:hover,.ceb-stabs button.on{color:var(--cb-az);border-bottom-color:var(--cb-az)}
+.ceb-stabs i{font-style:normal;font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:5px;background:var(--cb-soft);color:var(--cb-tx2)}
+.ceb-stabs i.ok{background:var(--cb-vd2);color:var(--cb-vd)}
+.ceb-stabs i.pe{background:var(--cb-am2);color:var(--cb-am)}
+body.ceb .pagina-medico .lista-enfermeiras{scroll-margin-top:calc(var(--hdr-h) + 56px)}
+body.ceb .pagina-medico .la-head b{font-family:'Inter',sans-serif;font-weight:800}
+body.ceb #medico-pager{border-radius:12px}
+body.ceb #pagina-resumo .sec{border-radius:14px}
+
+@media(max-width:900px){
+  .ceb-reg-lay{grid-template-columns:1fr}
+  .ceb-meds{display:none}
+  .ceb-rail{display:flex}
+  body.ceb .pagina-medico.ativa{padding:0 12px 14px}
+  .ceb-stabs{margin:0 -12px 6px}
+}

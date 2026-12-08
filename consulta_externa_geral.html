@@ -3,8 +3,9 @@
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
-<script src="zelo_espera.js?v=28"></script>
+<script src="zelo_espera.js?v=29"></script>
 <script src="zelo_pbi.js?v=5"></script>
+<link rel="stylesheet" href="zelo_ce_painel.css?v=2">
 <script defer src="zelo_cabecalho.js?v=5"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
@@ -434,6 +435,19 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .lista-qtd-item .lq-del{background:#FEF2F2;color:var(--danger);border:1.5px solid #FECACA;border-radius:7px;
   width:26px;height:26px;flex-shrink:0;cursor:pointer;font-size:14px;line-height:1;transition:all .15s}
 .lista-qtd-item .lq-del:hover{background:var(--danger);color:#fff}
+.lista-qtd-item .lq-edit,.dgm-edit{background:#EEF4FB;color:#0B5CAD;border:1.5px solid #CFE0F3;border-radius:7px;width:26px;height:26px;flex-shrink:0;cursor:pointer;display:inline-grid;place-items:center;padding:0;transition:all .15s}
+.lista-qtd-item .lq-edit:hover,.dgm-edit:hover{background:#0B5CAD;color:#fff;border-color:#0B5CAD}
+.dgm-edit{width:28px;height:28px;margin-left:2px}
+.lista-qtd-item.lq-a-editar{flex-wrap:wrap;gap:8px}
+.lq-ed-nome{flex:1 1 200px}
+.lq-ed-in,.lq-ed-qtd,.dgm-ed-in{height:34px;border:1.5px solid #0B5CAD;border-radius:8px;padding:0 10px;font:inherit;font-size:13px;background:#fff;color:var(--txt)}
+.lq-ed-in{width:100%}.lq-ed-qtd{width:74px;text-align:center}
+.lq-ok,.lq-cancel{height:34px;border-radius:8px;padding:0 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.lq-ok{background:#0B5CAD;color:#fff;border:0}.lq-cancel{background:transparent;color:var(--mut);border:1px solid var(--line)}
+.dgm-ed{display:flex;gap:6px;flex:1;min-width:0;flex-wrap:wrap}.dgm-ed-in{flex:1 1 180px;min-width:0}
+.dgm-card.a-editar .dgm-edit,.dgm-card.a-editar .dgm-tot{display:none}
+html[data-zelo-theme="dark"] .lista-qtd-item .lq-edit,html[data-zelo-theme="dark"] .dgm-edit{background:#14304F;color:#9CC3FF;border-color:#24496F}
+html[data-zelo-theme="dark"] .lq-ed-in,html[data-zelo-theme="dark"] .lq-ed-qtd,html[data-zelo-theme="dark"] .dgm-ed-in,html[data-zelo-theme="dark"] .enf-chip-input{background:#0F1828;color:#E5ECF5;border-color:#3B82F6}
 .lista-qtd-total{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--navy3);
   margin-top:8px;padding-top:8px;border-top:1.5px solid var(--line)}
 
@@ -462,6 +476,71 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 /* ===== Turno — botão único ===== */
 #turno-toggle[data-ativo="1"]{background:var(--navy3);color:#fff;border-color:var(--navy3)}
 
+/* ===== Proveniência: pesquisa ===== */
+.prov-busca-wrap{position:relative;flex:3;min-width:200px}
+.prov-busca-wrap input{width:100%}
+.prov-sug{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--card,#fff);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(15,35,64,.16);overflow:hidden;max-height:340px;overflow-y:auto}
+.prov-sug.on{display:block}
+.ps-gh{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:7px 12px;background:var(--surface2,#F7F9FC)}
+.ps-it{display:flex;align-items:center;gap:10px;padding:9px 12px;font-size:13.5px;cursor:pointer;border-top:1px solid var(--line)}
+.ps-it:first-child{border-top:0}
+.ps-it.on,.ps-it:hover{background:#E7F0FA}
+.ps-n{flex:1;min-width:0}
+.ps-it small{font-size:11.5px;color:var(--mut);white-space:nowrap}
+.ps-ty{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:2px 7px;border-radius:5px;background:#F1F4F8;color:#52627A;min-width:86px;text-align:center;flex-shrink:0}
+.ps-m{background:#E7F0FA;color:#0B5CAD}.ps-c{background:#EDE9FE;color:#5B21B6}.ps-z{background:#E3F4EC;color:#0F8A5F}
+.ps-p{background:#FFF3DF;color:#B86E00}.ps-g,.ps-n0{background:#FFF1E8;color:#E66C37}
+.ps-novo .ps-n{color:#E66C37;font-weight:700}
+html[data-zelo-theme="dark"] .prov-sug{background:#111A2B;border-color:#24324A;box-shadow:0 12px 28px rgba(0,0,0,.5)}
+html[data-zelo-theme="dark"] .ps-it{color:#E5ECF5;border-color:#24324A}
+html[data-zelo-theme="dark"] .ps-gh{background:#0F1828;color:#8FA3BF}
+html[data-zelo-theme="dark"] .ps-it.on,html[data-zelo-theme="dark"] .ps-it:hover{background:#14304F}
+@media(max-width:600px){.ps-it small{display:none}.ps-ty{min-width:0}}
+
+/* ===== Diagnóstico × género × faixa etária ===== */
+.diag-matriz-lista{margin-top:10px}
+.dgm-card{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden;background:var(--card,#fff)}
+.dgm-head{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--surface2,#F7F9FC);border-bottom:1px solid var(--line)}
+.dgm-head b{font-size:.92rem}
+.dgm-tot{margin-left:auto;font-style:normal;font-size:.8rem;font-weight:800;color:#0F8A5F}
+.dgm-del{border:1px solid var(--line);background:transparent;border-radius:7px;width:28px;height:28px;display:grid;place-items:center;color:var(--mut);cursor:pointer}
+.dgm-del:hover{color:var(--danger);border-color:#FECACA}
+.dgm-fx{display:grid;grid-template-columns:86px repeat(7,minmax(0,1fr)) 46px;gap:6px;padding:6px 12px;align-items:center}
+.dgm-h{font-size:.68rem;font-weight:800;color:var(--mut);text-align:center;padding-bottom:0}
+.dgm-fx input.dgm-in{width:100%;min-width:0;height:34px;padding:0 4px;text-align:center;font-weight:700;border-radius:8px}
+.dgm-lb{font-size:.78rem;font-weight:800}
+.dgm-lb.m{color:#1D4ED8}.dgm-lb.f{color:#BE185D}
+.dgm-fx input.dgm-in[data-g="M"]:not(:placeholder-shown){background:#EFF5FF;border-color:#C9DBFF;color:#1D4ED8}
+.dgm-fx input.dgm-in[data-g="F"]:not(:placeholder-shown){background:#FDF0F6;border-color:#F6C9DD;color:#BE185D}
+.dgm-t{text-align:center;font-weight:800}
+.dgm-sem,.fe-legado-nota{font-size:.76rem;color:#B86E00;background:#FFF3DF;border-radius:8px;padding:7px 10px;margin:4px 12px 10px}
+.fe-legado-nota{margin:8px 0}
+html[data-zelo-theme="dark"] .dgm-card{background:#111A2B}
+html[data-zelo-theme="dark"] .dgm-head{background:#0F1828}
+html[data-zelo-theme="dark"] .dgm-fx input.dgm-in[data-g="M"]:not(:placeholder-shown){background:#14304F;color:#9CC3FF}
+html[data-zelo-theme="dark"] .dgm-fx input.dgm-in[data-g="F"]:not(:placeholder-shown){background:#3B1730;color:#F9A8D4}
+@media(max-width:600px){.dgm-fx{grid-template-columns:58px repeat(7,minmax(0,1fr));gap:3px;padding:5px 8px}.dgm-fx>.dgm-t,.dgm-h>span:last-child{display:none}.dgm-fx input.dgm-in{height:32px;font-size:12px;padding:0 1px}.dgm-lb{font-size:.7rem}}
+
+/* ===== Trabalho acrescido (por médico) ===== */
+.ta-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#F8FAFC;transition:background .15s,border-color .15s}
+.ta-box:has(.m-acrescido:checked){background:#FFF7ED;border-color:#FDBA74}
+.ta-chk{display:flex;align-items:center;gap:10px;flex:1;min-width:220px;margin:0;cursor:pointer}
+.ta-chk input{width:20px;height:20px;accent-color:#E66C37;flex-shrink:0;margin:0}
+.ta-txt{display:flex;flex-direction:column;line-height:1.25}
+.ta-txt b{font-size:.9rem}
+.ta-txt small{font-size:.74rem;color:var(--muted,#64748B);font-weight:500}
+.ta-horas{display:flex;align-items:center;gap:8px}
+.ta-horas label{margin:0;white-space:nowrap;font-size:.78rem}
+.ta-horas input{width:80px}
+.ta-box:not(:has(.m-acrescido:checked)) .ta-horas{opacity:.45}
+.ta-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:12px}
+.ta-kpis>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.ta-kpis b{display:block;font-size:1.25rem;color:#E66C37}
+.ta-kpis span{font-size:.72rem;color:var(--muted,#64748B);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+html[data-zelo-theme="dark"] .ta-box{background:#0F1B2D}
+html[data-zelo-theme="dark"] .ta-box:has(.m-acrescido:checked){background:#3A2414;border-color:#9A4A1C}
+html[data-zelo-theme="dark"] .ta-kpis>div{background:#0F1B2D}
+
 /* ===== Enfermeiras deste turno ===== */
 .lista-enfermeiras{margin-top:16px;padding-top:14px;border-top:1.5px dashed var(--line)}
 .enf-add-row{display:flex;gap:8px;margin-bottom:10px}
@@ -474,6 +553,10 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .enf-chip-remove{background:none;border:none;color:var(--mut);font-size:14px;cursor:pointer;line-height:1;
   width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;transition:all .15s}
 .enf-chip-remove:hover{background:var(--danger);color:#fff}
+.enf-chip-edit{background:none;border:none;color:var(--mut);cursor:pointer;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:all .15s}
+.enf-chip-edit:hover{background:#0B5CAD;color:#fff}
+.enf-chip.a-editar .enf-chip-edit{display:none}
+.enf-chip-input{border:1px solid var(--accent-ring);border-radius:12px;padding:2px 8px;font:inherit;font-size:12.5px;min-width:90px;max-width:220px;background:#fff;color:var(--txt)}
 
 /* ===== Pré-visualização em tempo real (renderview) ===== */
 .preview-card{background:linear-gradient(160deg,var(--navy3) 0%,var(--accent) 100%);border-radius:14px;
@@ -1900,12 +1983,50 @@ CE.Registo = (function(){
     if (!pagina) return [];
     return Array.from(pagina.querySelectorAll('.enf-chips[data-chips="equipa"] .enf-chip')).map(function(c){ return c.dataset.nome; });
   }
+  /* ---------- editar (lápis) ao lado do × ---------- */
+  var ICO_LAPIS = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  var BTN_EDITAR_CHIP = '<button type="button" class="enf-chip-edit" title="Editar" aria-label="Editar">' + ICO_LAPIS + '</button>';
+  // Troca o nome do chip por uma caixa de texto; Enter ou sair grava, Esc cancela.
+  function ligarEditarChip(chip, aoMudar){
+    chip.querySelector('.enf-chip-edit').addEventListener('click', function(){
+      if (chip.classList.contains('a-editar')) return;
+      var span = chip.querySelector('.enf-chip-nome'), antigo = chip.dataset.nome;
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.className = 'enf-chip-input'; inp.value = antigo;
+      inp.style.width = Math.max(8, antigo.length + 2) + 'ch';
+      chip.classList.add('a-editar'); span.replaceWith(inp); inp.focus(); inp.select();
+      var feito = false;
+      function fim(gravar){
+        if (feito) return; feito = true;
+        var novo = gravar ? CE.paraNomeProprio(inp.value) : '';
+        var sp = document.createElement('span'); sp.className = 'enf-chip-nome';
+        if (novo && novo !== antigo){ chip.dataset.nome = novo; sp.textContent = novo; inp.replaceWith(sp); chip.classList.remove('a-editar'); aoMudar(); }
+        else { sp.textContent = antigo; inp.replaceWith(sp); chip.classList.remove('a-editar'); }
+      }
+      inp.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); fim(true); } else if (e.key === 'Escape'){ e.preventDefault(); fim(false); } });
+      inp.addEventListener('blur', function(){ fim(true); });
+    });
+  }
+  // Muda o nome de uma chave num mapa {nome: qtd}, mantendo a ordem; se o novo nome já existir, junta.
+  function renomearChave(mapa, antigo, novo, juntar){
+    var out = {};
+    Object.keys(mapa).forEach(function(k){
+      if (k === antigo){ out[novo] = out.hasOwnProperty(novo) ? juntar(out[novo], mapa[k]) : mapa[k]; }
+      else if (k === novo && out.hasOwnProperty(novo)){ out[novo] = juntar(out[novo], mapa[k]); }
+      else out[k] = mapa[k];
+    });
+    return out;
+  }
+  function somarGF(a, b){ var o = {}; [a || {}, b || {}].forEach(function(m){ Object.keys(m).forEach(function(c){ o[c] = (o[c] || 0) + (Number(m[c]) || 0); }); }); return o; }
+
   function addEnfermeiraChip(pagina, nome){
     var container = pagina.querySelector('.enf-chips[data-chips="equipa"]');
     var chip = document.createElement('span');
     chip.className = 'enf-chip';
     chip.dataset.nome = nome;
-    chip.innerHTML = '<svg class="svc-icon"><use href="#i-check-circle"/></svg>' + nome + '<button type="button" class="enf-chip-remove" title="Remover">×</button>';
+    chip.innerHTML = '<svg class="svc-icon"><use href="#i-check-circle"/></svg><span class="enf-chip-nome"></span>' + BTN_EDITAR_CHIP + '<button type="button" class="enf-chip-remove" title="Remover">×</button>';
+    chip.querySelector('.enf-chip-nome').textContent = nome;
+    ligarEditarChip(chip, function(){ scheduleDraftSave(); });
     chip.querySelector('.enf-chip-remove').addEventListener('click', function(){ chip.remove(); scheduleDraftSave(); });
     container.appendChild(chip);
   }
@@ -1916,7 +2037,9 @@ CE.Registo = (function(){
     var chip = document.createElement('span');
     chip.className = 'enf-chip';
     chip.dataset.nome = nome;
-    chip.innerHTML = '<svg class="svc-icon"><use href="#i-check-circle"/></svg>' + nome + '<button type="button" class="enf-chip-remove" title="Remover">×</button>';
+    chip.innerHTML = '<svg class="svc-icon"><use href="#i-check-circle"/></svg><span class="enf-chip-nome"></span>' + BTN_EDITAR_CHIP + '<button type="button" class="enf-chip-remove" title="Remover">×</button>';
+    chip.querySelector('.enf-chip-nome').textContent = nome;
+    ligarEditarChip(chip, function(){ itemLimparErro(pagina); scheduleDraftSave(); });
     chip.querySelector('.enf-chip-remove').addEventListener('click', function(){ chip.remove(); scheduleDraftSave(); itemLimparErro(pagina); });
     container.appendChild(chip);
   }
@@ -1967,6 +2090,13 @@ CE.Registo = (function(){
           '<div class="field"><label>Consultas Agendadas *</label><input type="number" min="0" inputmode="numeric" class="m-agendados" placeholder="—"></div>' +
           '<div class="field"><label>Consultas Realizadas *</label><input type="number" min="0" inputmode="numeric" class="m-realizadas" placeholder="—"></div>' +
           '<div class="field"><label>Ausentes <span class="tag-auto">automático</span></label><input type="number" class="m-canceladas" value="0" disabled></div>' +
+        '</div>' +
+        // Trabalho acrescido: marca este médico (e a equipa da página) como tendo trabalhado
+        // em horas acrescidas. Fica na mesma sessão, por isso conta nos totais do mês.
+        '<div class="ta-box">' +
+          '<label class="ta-chk"><input type="checkbox" class="m-acrescido">' +
+            '<span class="ta-txt"><b>Trabalho acrescido</b><small>Este médico e a equipa trabalharam em horas acrescidas</small></span></label>' +
+          '<div class="ta-horas"><label>Nº de horas</label><input type="number" min="0" inputmode="numeric" class="m-acrescido-horas" placeholder="—"></div>' +
         '</div>'
       ) +
       (simplesHD ? '' :
@@ -1989,41 +2119,33 @@ CE.Registo = (function(){
           '<button type="button" class="btn btn-navy small btn-add-material-medico" style="margin-top:10px;"><svg class="svc-icon"><use href="#i-plus"/></svg>Adicionar Material</button>' +
         '</div>' : '') +
       (simplesHD ? '' :
+      // A grelha Faixa Etária/Género deixou de ser preenchida à mão: é calculada a partir dos
+      // diagnósticos (M/F por faixa) e fica escondida, a servir o resumo, o PDF e a validação.
+      // Registos antigos: a parte da faixa etária sem diagnóstico detalhado mantém-se (aviso visível).
+      '<div class="fe-genero-cols fe-calculada" style="display:none" aria-hidden="true">' +
+        '<div class="fe-col"><div class="mini-grid fe-m-grid"></div></div>' +
+        '<div class="fe-col"><div class="mini-grid fe-f-grid"></div></div>' +
+      '</div>' +
       '<div class="lista-enfermeiras">' +
-        '<div class="la-head"><b>Doentes Observados — por Faixa Etária e Género</b></div>' +
+        '<div class="la-head"><b>Diagnósticos — por Género e Faixa Etária *</b></div>' +
         '<div class="bpm-progresso" data-mid-prog="' + mid + '"></div>' +
-        '<div class="fe-genero-cols">' +
-          '<div class="fe-col"><div class="fe-col-titulo">Masculino</div><div class="mini-grid fe-m-grid"></div></div>' +
-          '<div class="fe-col"><div class="fe-col-titulo">Feminino</div><div class="mini-grid fe-f-grid"></div></div>' +
+        '<div class="prov-add-row">' +
+          '<div class="diag-busca-wrap"><input type="text" class="diag-busca-input" placeholder="Pesquisar diagnóstico (CID-10)…"><div class="pat-sugestoes"></div></div>' +
+          '<button type="button" class="btn btn-navy small btn-add-diagnostico"><svg class="svc-icon"><use href="#i-plus"/></svg>Adicionar</button>' +
         '</div>' +
+        '<div class="fe-legado-nota" style="display:none"></div>' +
+        '<div class="diag-lista diag-matriz-lista"></div>' +
       '</div>' +
       '<div class="lista-enfermeiras">' +
         '<div class="la-head"><b>Proveniência</b></div>' +
         '<div class="prov-add-row">' +
-          '<select class="prov-select"><option value="">Selecione o município…</option>' +
-            '<optgroup label="Luanda">' +
-              CE.MUNICIPIOS_LUANDA.map(function(m){ return '<option value="' + m + '">' + m + '</option>'; }).join('') +
-            '</optgroup>' +
-            '<optgroup label="Outras Províncias">' +
-              CE.OUTRAS_PROVINCIAS.map(function(m){ return '<option value="' + m + '">' + m + '</option>'; }).join('') +
-            '</optgroup>' +
-            '<option value="__outro__">Outro (especificar)</option>' +
-          '</select>' +
-          '<input type="text" class="prov-outro-input" placeholder="Especifique a zona" style="display:none;">' +
+          '<div class="prov-busca-wrap"><input type="text" class="prov-busca-input" autocomplete="off" placeholder="Pesquisar município, comuna, centralidade ou bairro…"><div class="prov-sug"></div></div>' +
           '<input type="number" min="1" class="prov-qtd-input" placeholder="Qtd">' +
           '<button type="button" class="btn btn-navy small btn-add-provincia"><svg class="svc-icon"><use href="#i-plus"/></svg>Adicionar</button>' +
         '</div>' +
         '<div class="lista-qtd-wrap prov-lista"></div>' +
       '</div>' +
-      '<div class="lista-enfermeiras">' +
-        '<div class="la-head"><b>Diagnóstico</b></div>' +
-        '<div class="prov-add-row">' +
-          '<div class="diag-busca-wrap"><input type="text" class="diag-busca-input" placeholder="Pesquisar diagnóstico…"><div class="pat-sugestoes"></div></div>' +
-          '<input type="number" min="1" class="diag-qtd-input" placeholder="Qtd">' +
-          '<button type="button" class="btn btn-navy small btn-add-diagnostico"><svg class="svc-icon"><use href="#i-plus"/></svg>Adicionar</button>' +
-        '</div>' +
-        '<div class="lista-qtd-wrap diag-lista"></div>' +
-      '</div>') +
+      '') +
       '<div class="row-actions" style="margin-top:6px;">' +
         (simplesHD ? '' : (mid !== '1' ? '<button type="button" class="btn btn-err btn-del-medico">Eliminar este Médico</button>' : '')) +
         (simplesHD ? '' : '<button type="button" class="btn btn-out btn-duplicar-medico"><svg class="svc-icon"><use href="#i-plus"/></svg>Duplicar Médico</button>') +
@@ -2053,23 +2175,28 @@ CE.Registo = (function(){
     buildMiniGrid(famContainer, CE.FAIXAS_ORDEM, 'fam');
     buildMiniGrid(fafContainer, CE.FAIXAS_ORDEM, 'faf');
 
-    // Proveniência (município + quantidade)
-    var provSelect = pagina.querySelector('.prov-select');
-    var provOutro = pagina.querySelector('.prov-outro-input');
-    provSelect.addEventListener('change', function(){
-      provOutro.style.display = provSelect.value === '__outro__' ? 'block' : 'none';
-    });
+    // Proveniência: pesquisa (municípios, comunas, centralidades, bairros de Luanda e províncias).
+    // Um local que não está na lista é aceite, fica guardado neste computador e, por ir no
+    // registo sincronizado, passa a ser sugerido também nos outros computadores.
+    var provInput = pagina.querySelector('.prov-busca-input');
+    var provSug = pagina.querySelector('.prov-sug');
+    CE.ligarPesquisaLocal(provInput, provSug, function(){ pagina.querySelector('.prov-qtd-input').focus(); });
     pagina.querySelector('.btn-add-provincia').addEventListener('click', function(){
-      var nome = provSelect.value === '__outro__' ? CE.paraNomeProprio(provOutro.value) : provSelect.value;
+      var nome = CE.nomeLocal(provInput.value);
       var qtd = Number(pagina.querySelector('.prov-qtd-input').value || 0);
-      if (!nome){ toast('Escolha o município.'); return; }
+      if (!nome){ toast('Escreva ou escolha o local de proveniência.'); provInput.focus(); return; }
       if (qtd <= 0){ toast('Indique uma quantidade válida.'); return; }
+      CE.lembrarLocal(nome);
       proveniciaPorMedico[mid] = proveniciaPorMedico[mid] || {};
       proveniciaPorMedico[mid][nome] = (proveniciaPorMedico[mid][nome] || 0) + qtd;
       renderListaQtd(pagina, 'prov-lista', proveniciaPorMedico[mid], mid, 'prov');
-      provSelect.value = ''; provOutro.value = ''; provOutro.style.display = 'none';
+      provInput.value = ''; provSug.classList.remove('on');
       pagina.querySelector('.prov-qtd-input').value = '';
+      provInput.focus();
       scheduleDraftSave();
+    });
+    pagina.querySelector('.prov-qtd-input').addEventListener('keydown', function(e){
+      if (e.key === 'Enter'){ e.preventDefault(); pagina.querySelector('.btn-add-provincia').click(); }
     });
     renderListaQtd(pagina, 'prov-lista', proveniciaPorMedico[mid] || {}, mid, 'prov');
 
@@ -2080,20 +2207,25 @@ CE.Registo = (function(){
     diagInput.addEventListener('blur', function(){
       setTimeout(function(){ pagina.querySelector('.pat-sugestoes').classList.remove('on'); }, 200);
     });
+    // Diagnóstico: escolhe-se o nome e depois os doentes por género (M/F) e faixa etária.
     pagina.querySelector('.btn-add-diagnostico').addEventListener('click', function(){
       var nome = CE.nomeDiag(diagInput.value, listaSugestoesBase(especialidade));
-      var qtd = Number(pagina.querySelector('.diag-qtd-input').value || 0);
-      if (!nome){ toast('Escreva ou escolha um diagnóstico.'); return; }
-      if (qtd <= 0){ toast('Indique uma quantidade válida.'); return; }
-      // O diagnóstico regista-se só com o nome e a quantidade (o género e a idade ficam na grelha
-      // Faixa Etária/Género). O que já foi guardado com género/faixa (diagGFPorMedico) mantém-se.
+      if (!nome){ toast('Escreva ou escolha um diagnóstico.'); diagInput.focus(); return; }
       diagnosticoPorMedico[mid] = diagnosticoPorMedico[mid] || {};
-      diagnosticoPorMedico[mid][nome] = (diagnosticoPorMedico[mid][nome] || 0) + qtd;
+      diagGFPorMedico[mid] = diagGFPorMedico[mid] || {};
+      if (diagnosticoPorMedico[mid][nome] == null) diagnosticoPorMedico[mid][nome] = 0;
+      diagGFPorMedico[mid][nome] = diagGFPorMedico[mid][nome] || {};
       renderListaQtd(pagina, 'diag-lista', diagnosticoPorMedico[mid], mid, 'diag');
-      diagInput.value = ''; pagina.querySelector('.diag-qtd-input').value = '';
+      diagInput.value = '';
       pagina.querySelector('.pat-sugestoes').classList.remove('on');
+      var card = Array.prototype.filter.call(pagina.querySelectorAll('.dgm-card'), function(c){ return c.getAttribute('data-diag') === nome; })[0];
+      if (card){ card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); var p1 = card.querySelector('.dgm-in'); if (p1) p1.focus({ preventScroll: true }); }
       scheduleDraftSave();
     });
+    diagInput.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' && !pagina.querySelector('.pat-sugestoes.on .on')){ e.preventDefault(); pagina.querySelector('.btn-add-diagnostico').click(); }
+    });
+    ligarDiagMatriz(pagina, mid);
     renderListaQtd(pagina, 'diag-lista', diagnosticoPorMedico[mid] || {}, mid, 'diag');
     }
 
@@ -2152,6 +2284,7 @@ CE.Registo = (function(){
 
   /* Renderiza uma lista de {nome: quantidade} com botão de remover e total, reutilizada por Proveniência e Diagnóstico. */
   function renderListaQtd(pagina, containerClass, dados, mid, tipo){
+    if (tipo === 'diag' && pagina.querySelector('.diag-matriz-lista')){ renderDiagMatriz(pagina, mid); return; }
     var container = pagina.querySelector('.' + containerClass);
     if (!container) return;
     var chaves = Object.keys(dados);
@@ -2169,8 +2302,43 @@ CE.Registo = (function(){
         det = '<small class="lq-gf">' + (sGF ? '<b class="m">' + porG.M + ' M</b> · <b class="f">' + porG.F + ' F</b>' + (fxs ? ' — ' + fxs : '') : '') + (sem > 0 && sGF ? ' · <span class="lq-sem">' + sem + ' sem género/idade</span>' : '') + '</small>';
       }
       return '<div class="lista-qtd-item"><span class="lq-nome">' + k + det + '</span><span class="lq-qtd">' + dados[k] + '</span>' +
+        '<button type="button" class="lq-edit" data-chave="' + k.replace(/"/g,'&quot;') + '" title="Editar" aria-label="Editar">' + ICO_LAPIS + '</button>' +
         '<button type="button" class="lq-del" data-chave="' + k.replace(/"/g,'&quot;') + '" title="Remover">×</button></div>';
     }).join('') + '<div class="lista-qtd-total"><span>Total</span><span>' + total + '</span></div>';
+    container.querySelectorAll('.lq-edit').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var mapa = tipo === 'prov' ? proveniciaPorMedico : diagnosticoPorMedico;
+        var antigo = btn.dataset.chave, item = btn.closest('.lista-qtd-item');
+        item.classList.add('lq-a-editar');
+        item.innerHTML = '<div class="prov-busca-wrap lq-ed-nome"><input type="text" class="lq-ed-in" autocomplete="off"><div class="prov-sug"></div></div>' +
+          '<input type="number" min="1" inputmode="numeric" class="lq-ed-qtd" aria-label="Quantidade">' +
+          '<button type="button" class="lq-ok" title="Guardar alteração">Guardar</button><button type="button" class="lq-cancel" title="Cancelar">Cancelar</button>';
+        var inN = item.querySelector('.lq-ed-in'), inQ = item.querySelector('.lq-ed-qtd');
+        inN.value = antigo; inQ.value = mapa[mid][antigo];
+        if (tipo === 'prov') CE.ligarPesquisaLocal(inN, item.querySelector('.prov-sug'), function(){ inQ.focus(); inQ.select(); });
+        inN.focus(); inN.select();
+        var sugEd = item.querySelector('.prov-sug'); if (sugEd) sugEd.classList.remove('on'); // só abre ao escrever
+        function gravar(){
+          var novo = tipo === 'prov' ? CE.nomeLocal(inN.value) : CE.nomeDiag(inN.value);
+          var qtd = Number(inQ.value || 0);
+          if (!novo){ toast('Escreva o nome.'); inN.focus(); return; }
+          if (qtd <= 0){ toast('Indique uma quantidade válida.'); inQ.focus(); return; }
+          var m = Object.assign({}, mapa[mid]); m[antigo] = qtd;
+          if (novo !== antigo){
+            if (m.hasOwnProperty(novo) && !confirm('«' + novo + '» já está na lista. Juntar as quantidades?')) return;
+            m = renomearChave(m, antigo, novo, function(a, b){ return a + b; });
+            if (tipo === 'prov') CE.lembrarLocal(novo);
+          }
+          mapa[mid] = m;
+          renderListaQtd(pagina, containerClass, mapa[mid], mid, tipo);
+          atualizarProgressoBloco(mid); itemLimparErro(pagina); scheduleDraftSave();
+        }
+        item.querySelector('.lq-ok').addEventListener('click', gravar);
+        item.querySelector('.lq-cancel').addEventListener('click', function(){ renderListaQtd(pagina, containerClass, mapa[mid], mid, tipo); });
+        inQ.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); gravar(); } else if (e.key === 'Escape') item.querySelector('.lq-cancel').click(); });
+        inN.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !item.querySelector('.prov-sug.on')) item.querySelector('.lq-cancel').click(); });
+      });
+    });
     container.querySelectorAll('.lq-del').forEach(function(btn){
       btn.addEventListener('click', function(){
         var mapa = tipo === 'prov' ? proveniciaPorMedico : diagnosticoPorMedico;
@@ -2180,6 +2348,129 @@ CE.Registo = (function(){
         atualizarProgressoBloco(mid);
         scheduleDraftSave();
       });
+    });
+  }
+
+  /* ---------- diagnóstico × género × faixa etária ---------- */
+  var legadoFaixaPorMedico = {};    // { mid: { fam: {faixa: n}, faf: {...} } } — faixa etária antiga sem diagnóstico detalhado
+  function renderDiagMatriz(pagina, mid){
+    var cont = pagina.querySelector('.diag-matriz-lista');
+    var dados = diagnosticoPorMedico[mid] || {}, gfs = diagGFPorMedico[mid] || {};
+    var chaves = Object.keys(dados);
+    var fx = CE.FAIXAS_ORDEM;
+    if (!chaves.length){
+      cont.innerHTML = '<p class="empty">Ainda sem diagnósticos. Pesquise acima e carregue em «Adicionar».</p>';
+    } else {
+      cont.innerHTML = chaves.map(function(k){
+        var gf = gfs[k] || {}, sGF = CE.somaGF(gf), sem = Math.max(0, (Number(dados[k]) || 0) - sGF);
+        var cab = '<div class="dgm-fx dgm-h"><span></span>' + fx.map(function(f){ return '<span>' + f.replace(' anos', '') + '</span>'; }).join('') + '<span>Total</span></div>';
+        var linha = function(g, rot){
+          var t = 0;
+          var cel = fx.map(function(f){ var v = Number(gf[g + '|' + f]) || 0; t += v;
+            return '<input type="number" min="0" inputmode="numeric" class="dgm-in" data-g="' + g + '" data-f="' + f + '" value="' + (v || '') + '" placeholder="—" aria-label="' + rot + ' ' + f + '">'; }).join('');
+          return '<div class="dgm-fx"><span class="dgm-lb ' + g.toLowerCase() + '">' + rot + '</span>' + cel + '<span class="dgm-t" data-tg="' + g + '">' + t + '</span></div>';
+        };
+        return '<div class="dgm-card" data-diag="' + CE.escAttr(k) + '">' +
+          '<div class="dgm-head"><b class="dgm-nome">' + k + '</b><em class="dgm-tot">' + (Number(dados[k]) || 0) + ' doente(s)</em>' +
+          '<button type="button" class="dgm-edit" title="Editar o nome do diagnóstico" aria-label="Editar">' + ICO_LAPIS + '</button>' +
+          '<button type="button" class="dgm-del" title="Remover este diagnóstico" aria-label="Remover"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>' +
+          cab + linha('M', 'Masculino') + linha('F', 'Feminino') +
+          (sem ? '<div class="dgm-sem">Registo antigo: ' + sem + ' doente(s) sem género/idade (mantidos no total).</div>' : '') +
+        '</div>';
+      }).join('');
+    }
+    var nota = pagina.querySelector('.fe-legado-nota'), leg = legadoFaixaPorMedico[mid];
+    var nLeg = leg ? totalMapa(leg.fam) + totalMapa(leg.faf) : 0;
+    if (nota){
+      nota.style.display = nLeg ? '' : 'none';
+      nota.innerHTML = nLeg ? '<b>Registo antigo:</b> ' + nLeg + ' doente(s) com faixa etária sem diagnóstico detalhado — mantidos nos totais (' +
+        fx.filter(function(f){ return (leg.fam[f] || 0) + (leg.faf[f] || 0); }).map(function(f){ return f.replace(' anos','') + ': ' + (leg.fam[f] ? leg.fam[f] + 'M' : '') + (leg.fam[f] && leg.faf[f] ? ' ' : '') + (leg.faf[f] ? leg.faf[f] + 'F' : ''); }).join(' · ') + ').' : '';
+    }
+    recalcularFaixaPorDiag(pagina, mid);
+  }
+  // A grelha (escondida) = soma das caixas M/F de todos os diagnósticos + a parte antiga sem diagnóstico.
+  function recalcularFaixaPorDiag(pagina, mid){
+    var gm = pagina.querySelector('.fe-m-grid'), gfm = pagina.querySelector('.fe-f-grid');
+    if (!gm || !gfm || !pagina.querySelector('.diag-matriz-lista')) return;
+    var leg = legadoFaixaPorMedico[mid] || { fam: {}, faf: {} };
+    var m = {}, f = {};
+    var gfs = diagGFPorMedico[mid] || {};
+    Object.keys(gfs).forEach(function(k){ Object.keys(gfs[k] || {}).forEach(function(c){
+      var p = c.split('|'), v = Number(gfs[k][c]) || 0; if (p[0] === 'M') m[p[1]] = (m[p[1]] || 0) + v; else if (p[0] === 'F') f[p[1]] = (f[p[1]] || 0) + v; }); });
+    CE.FAIXAS_ORDEM.forEach(function(fx){
+      var vm = (m[fx] || 0) + (Number(leg.fam[fx]) || 0), vf = (f[fx] || 0) + (Number(leg.faf[fx]) || 0);
+      var im = gm.querySelector('.fam-input[data-item="' + fx + '"]'), iff = gfm.querySelector('.faf-input[data-item="' + fx + '"]');
+      if (im) im.value = vm ? vm : ''; if (iff) iff.value = vf ? vf : '';
+    });
+    atualizarProgressoBloco(mid);
+  }
+  // Ao abrir um registo: o que está na grelha e não vem dos diagnósticos é a parte antiga.
+  function calcularLegadoFaixa(pagina, mid){
+    var gfs = diagGFPorMedico[mid] || {}, m = {}, f = {};
+    Object.keys(gfs).forEach(function(k){ Object.keys(gfs[k] || {}).forEach(function(c){
+      var p = c.split('|'), v = Number(gfs[k][c]) || 0; if (p[0] === 'M') m[p[1]] = (m[p[1]] || 0) + v; else if (p[0] === 'F') f[p[1]] = (f[p[1]] || 0) + v; }); });
+    var gm = collectMiniGrid(pagina.querySelector('.fe-m-grid'), 'fam'), gf = collectMiniGrid(pagina.querySelector('.fe-f-grid'), 'faf');
+    var leg = { fam: {}, faf: {} };
+    CE.FAIXAS_ORDEM.forEach(function(fx){
+      var a = (gm[fx] || 0) - (m[fx] || 0), b = (gf[fx] || 0) - (f[fx] || 0);
+      if (a > 0) leg.fam[fx] = a; if (b > 0) leg.faf[fx] = b;
+    });
+    legadoFaixaPorMedico[mid] = leg;
+  }
+  function ligarDiagMatriz(pagina, mid){
+    var cont = pagina.querySelector('.diag-matriz-lista'); if (!cont) return;
+    cont.addEventListener('input', function(e){
+      var inp = e.target; if (!inp.classList.contains('dgm-in')) return;
+      e.stopPropagation();
+      var limpo = inp.value.replace(/[^0-9]/g, ''); if (limpo !== inp.value) inp.value = limpo;
+      var card = inp.closest('.dgm-card'), k = card.getAttribute('data-diag');
+      diagGFPorMedico[mid] = diagGFPorMedico[mid] || {}; diagnosticoPorMedico[mid] = diagnosticoPorMedico[mid] || {};
+      var gf = diagGFPorMedico[mid][k] = diagGFPorMedico[mid][k] || {};
+      var sem = Math.max(0, (Number(diagnosticoPorMedico[mid][k]) || 0) - CE.somaGF(gf));
+      var chave = inp.dataset.g + '|' + inp.dataset.f, v = Number(inp.value) || 0;
+      if (v) gf[chave] = v; else delete gf[chave];
+      diagnosticoPorMedico[mid][k] = sem + CE.somaGF(gf);
+      card.querySelector('.dgm-tot').textContent = diagnosticoPorMedico[mid][k] + ' doente(s)';
+      ['M', 'F'].forEach(function(g){ var t = 0; card.querySelectorAll('.dgm-in[data-g="' + g + '"]').forEach(function(x){ t += Number(x.value) || 0; }); card.querySelector('[data-tg="' + g + '"]').textContent = t; });
+      recalcularFaixaPorDiag(pagina, mid);
+      itemLimparErro(pagina);
+      scheduleDraftSave();
+    });
+    cont.addEventListener('click', function(e){
+      var ed = e.target.closest('.dgm-edit');
+      if (ed){
+        var card = ed.closest('.dgm-card'), antigo = card.getAttribute('data-diag'), nomeEl = card.querySelector('.dgm-nome');
+        if (card.classList.contains('a-editar')) return;
+        card.classList.add('a-editar');
+        var wrap = document.createElement('span'); wrap.className = 'dgm-ed';
+        wrap.innerHTML = '<input type="text" class="dgm-ed-in" autocomplete="off"><button type="button" class="lq-ok">Guardar</button><button type="button" class="lq-cancel">Cancelar</button>';
+        nomeEl.replaceWith(wrap);
+        var inp = wrap.querySelector('input'); inp.value = antigo; inp.focus(); inp.select();
+        var cancelar = function(){ renderDiagMatriz(pagina, mid); };
+        var gravar = function(){
+          var esp = (document.getElementById('f-especialidade') || {}).value || '';
+          var novo = CE.nomeDiag(inp.value, typeof listaSugestoesBase === 'function' ? listaSugestoesBase(esp) : undefined);
+          if (!novo){ toast('Escreva o diagnóstico.'); inp.focus(); return; }
+          if (novo !== antigo){
+            var d = diagnosticoPorMedico[mid] || {};
+            if (d.hasOwnProperty(novo) && !confirm('«' + novo + '» já está na lista. Juntar os doentes dos dois?')) return;
+            diagnosticoPorMedico[mid] = renomearChave(d, antigo, novo, function(a, b){ return (Number(a) || 0) + (Number(b) || 0); });
+            diagGFPorMedico[mid] = renomearChave(diagGFPorMedico[mid] || {}, antigo, novo, somarGF);
+            scheduleDraftSave();
+          }
+          renderDiagMatriz(pagina, mid);
+        };
+        wrap.querySelector('.lq-ok').addEventListener('click', gravar);
+        wrap.querySelector('.lq-cancel').addEventListener('click', cancelar);
+        inp.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); gravar(); } else if (ev.key === 'Escape'){ ev.preventDefault(); cancelar(); } });
+        return;
+      }
+      var b = e.target.closest('.dgm-del'); if (!b) return;
+      var k = b.closest('.dgm-card').getAttribute('data-diag');
+      if ((Number((diagnosticoPorMedico[mid] || {})[k]) || 0) > 0 && !confirm('Remover o diagnóstico «' + k + '» e os doentes indicados?')) return;
+      delete (diagnosticoPorMedico[mid] || {})[k]; delete (diagGFPorMedico[mid] || {})[k];
+      renderDiagMatriz(pagina, mid);
+      scheduleDraftSave();
     });
   }
 
@@ -2248,7 +2539,7 @@ CE.Registo = (function(){
     var totalFE = totalFaixaGenero(mid);
     if (realizadas !== totalFE){
       realizadasInp.classList.add('field-err');
-      itemErro(pagina, 'Indicou ' + realizadas + ' consulta(s) realizada(s), mas a soma da Faixa Etária/Género dá ' + totalFE + '. Os números têm de ser iguais.');
+      itemErro(pagina, 'Indicou ' + realizadas + ' consulta(s) realizada(s), mas a soma dos Diagnósticos (género × faixa etária) dá ' + totalFE + '. Os números têm de ser iguais.');
       return false;
     }
     var totalProv = totalMapa(proveniciaPorMedico[mid]);
@@ -2294,7 +2585,7 @@ CE.Registo = (function(){
     var completo = atual === meta;
     var pct = meta > 0 ? Math.min(100, Math.round((atual/meta)*100)) : (atual > 0 ? 100 : 0);
     slot.innerHTML =
-      '<div class="bpm-prog-txt ' + (completo?'completo':'incompleto') + '"><span>' + atual + ' de ' + meta + ' doente(s) contado(s) (Faixa Etária/Género)</span>' +
+      '<div class="bpm-prog-txt ' + (completo?'completo':'incompleto') + '"><span>' + atual + ' de ' + meta + ' doente(s) contado(s) nos diagnósticos (género × faixa)</span>' +
       '<span>' + (completo ? '✓ Completo' : (atual > meta ? 'A mais: ' + (atual-meta) : 'Faltam ' + (meta-atual))) + '</span></div>' +
       '<div class="bpm-prog-bar"><div class="bpm-prog-fill ' + (completo?'completo':'incompleto') + '" style="width:' + pct + '%;"></div></div>';
   }
@@ -2359,7 +2650,7 @@ CE.Registo = (function(){
 
   function eliminarMedico(mid){
     if (!confirm('Eliminar este médico e todos os seus dados?')) return;
-    delete faixaGeneroPorMedico[mid];
+    delete faixaGeneroPorMedico[mid]; delete legadoFaixaPorMedico[mid];
     delete proveniciaPorMedico[mid];
     delete diagnosticoPorMedico[mid]; delete diagGFPorMedico[mid];
     var pagina = document.querySelector('.pagina-medico[data-mid="' + mid + '"]');
@@ -2635,6 +2926,8 @@ CE.Registo = (function(){
         faixaMasculino: famDados, faixaFeminino: fafDados,
         proveniencia: proveniciaPorMedico[mid] || {}, diagnosticos: diagnosticoPorMedico[mid] || {}, diagnosticosGF: diagGFPorMedico[mid] || {} };
       // Hospital de Dia: idade em -15 / 15+ (sem género)
+      var taChk = pagina.querySelector('.m-acrescido'), taH = pagina.querySelector('.m-acrescido-horas');
+      if (taChk && taChk.checked){ item.acrescido = true; if (taH && taH.value !== '') item.acrescidoHoras = Number(taH.value) || 0; }
       if (hdM && hdX && (hdM.value !== '' || hdX.value !== '')) item.idadeHD = { menor15: Number(hdM.value || 0), maior15: Number(hdX.value || 0) };
       list.push(item);
     });
@@ -2653,7 +2946,7 @@ CE.Registo = (function(){
   function setMedicos(arr, atendimentos){
     document.getElementById('paginas-medicos').innerHTML = '';
     medicoCounter = 0;
-    faixaGeneroPorMedico = {};
+    faixaGeneroPorMedico = {}; legadoFaixaPorMedico = {};
     proveniciaPorMedico = {};
     diagnosticoPorMedico = {}; diagGFPorMedico = {};
     var especialidade = document.getElementById('f-especialidade').value;
@@ -2668,6 +2961,7 @@ CE.Registo = (function(){
         pagina.querySelector('.m-sala').value = m.sala || '';
         pagina.querySelector('.m-agendados').value = (m.agendados != null ? m.agendados : '');
         pagina.querySelector('.m-realizadas').value = (m.realizadas != null ? m.realizadas : '');
+        if (m.acrescido && pagina.querySelector('.m-acrescido')){ pagina.querySelector('.m-acrescido').checked = true; pagina.querySelector('.m-acrescido-horas').value = (m.acrescidoHoras != null ? m.acrescidoHoras : ''); }
         if (m.idadeHD && pagina.querySelector('.m-hd-menor15')){ pagina.querySelector('.m-hd-menor15').value = m.idadeHD.menor15; pagina.querySelector('.m-hd-maior15').value = m.idadeHD.maior15; }
         (m.enfermeiras || []).forEach(function(nomeEnf){ addEnfermeiraChip(pagina, nomeEnf); });
         var procGrid = pagina.querySelector('.proc-grid-medico');
@@ -2683,6 +2977,7 @@ CE.Registo = (function(){
         diagnosticoPorMedico[mid] = CE.unificarDiag(m.diagnosticos || (dadosExtra && dadosExtra.diagnosticos) || {});
         diagGFPorMedico[mid] = CE.unificarDiagGF(m.diagnosticosGF || (dadosExtra && dadosExtra.diagnosticosGF) || {});
         renderListaQtd(pagina, 'prov-lista', proveniciaPorMedico[mid], mid, 'prov');
+        if (pagina.querySelector('.diag-matriz-lista')) calcularLegadoFaixa(pagina, mid);
         renderListaQtd(pagina, 'diag-lista', diagnosticoPorMedico[mid], mid, 'diag');
         atualizarCanceladas(mid);
         atualizarProgressoBloco(mid);
@@ -2752,7 +3047,7 @@ CE.Registo = (function(){
 
   function limparCamposMedicosEDoentes(){
     _vistosCE = [];
-    faixaGeneroPorMedico = {};
+    faixaGeneroPorMedico = {}; legadoFaixaPorMedico = {};
     proveniciaPorMedico = {};
     diagnosticoPorMedico = {}; diagGFPorMedico = {};
     medicoCounter = 0;
@@ -3454,7 +3749,7 @@ CE.Registo = (function(){
 
   return {
     init: init, lockEspecialidade: lockEspecialidade, unlockEspecialidade: unlockEspecialidade,
-    abrirSessaoPorId: abrirSessaoPorId, guardarEspecialidadeDia: guardarEspecialidadeDia,
+    abrirSessaoPorId: abrirSessaoPorId, guardarEspecialidadeDia: guardarEspecialidadeDia, irParaPagina: irParaPagina,
     sincronizarTudo: _fbSincronizarTudo, sincronizarDia: _fbSyncConsultaExterna, documentoExportadoPorTxtAtual: _documentoExportadoPorTxtAtual,
     eliminarSessoes: eliminarSessoes
   };
@@ -3765,7 +4060,8 @@ CE.Historico = (function(){
           '<div class="item-head">' +
             '<div>' +
               '<span class="pill">' + s.data + '</span> ' +
-              '<span class="badge-turno ' + badgeClass + '">' + s.turno + '</span><br>' +
+              '<span class="badge-turno ' + badgeClass + '">' + s.turno + '</span>' +
+              ((s.medicos || []).some(function(m){ return m && m.acrescido; }) ? ' <span class="badge-turno badge-tarde" title="Há médico(s) com trabalho acrescido">Trab. acrescido</span>' : '') + '<br>' +
               '<span style="font-size:12px;color:#3a4a58;">' + medicosTxt + '</span>' +
             '</div>' +
             '<div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;">' +
@@ -4351,20 +4647,27 @@ CE.Relatorio = (function(){
     var faixasFixas = faixaEtariaGenero.map(function(x){ return [x.faixa, x.total]; });
 
     // ---- Médicos e Enfermeiras/Técnicos que fizeram Horas Extra / Turno da Tarde, e em que dias ----
+    // Conta quem trabalhou em horas acrescidas: a sessão inteira marcada como «Tarde / Horas
+    // Extra» (registos antigos) OU o médico marcado com «Trabalho acrescido» na sua página.
+    // «Vezes» = nº de dias × especialidade diferentes; as horas somam-se quando indicadas.
     var horasExtraPorPessoa = {};
+    function _contaAcrescido(nome, funcao, s, horas){
+      var p = horasExtraPorPessoa[nome] = horasExtraPorPessoa[nome] || { funcao: funcao, especialidades: {}, dias: {}, vezes: {}, horas: 0 };
+      p.especialidades[s.especialidade] = true;
+      p.dias[s.data] = true;
+      var chave = s.data + '|' + s.especialidade;
+      if (!p.vezes[chave]){ p.vezes[chave] = true; p.horas += (Number(horas) || 0); }
+    }
     sessoes.forEach(function(s){
-      if (s.turno !== 'Tarde / Horas Extra') return;
+      var sessaoToda = s.turno === 'Tarde / Horas Extra';
       (s.medicos || []).forEach(function(m){
-        if (m.nome){
-          horasExtraPorPessoa[m.nome] = horasExtraPorPessoa[m.nome] || { funcao: 'Médico', especialidades: {}, dias: {} };
-          horasExtraPorPessoa[m.nome].especialidades[s.especialidade] = true;
-          horasExtraPorPessoa[m.nome].dias[s.data] = true;
-        }
+        if (!sessaoToda && !m.acrescido) return;
+        var horas = m.acrescido ? m.acrescidoHoras : 0;
+        String(m.nome || '').split(',').map(function(x){ return x.trim(); }).filter(Boolean).forEach(function(nomeMed){
+          _contaAcrescido(nomeMed, 'Médico', s, horas);
+        });
         (m.enfermeiras || []).forEach(function(nomeEnf){
-          var funcao = CE.rotuloEquipaApoio(s.especialidade);
-          horasExtraPorPessoa[nomeEnf] = horasExtraPorPessoa[nomeEnf] || { funcao: funcao, especialidades: {}, dias: {} };
-          horasExtraPorPessoa[nomeEnf].especialidades[s.especialidade] = true;
-          horasExtraPorPessoa[nomeEnf].dias[s.data] = true;
+          _contaAcrescido(nomeEnf, CE.rotuloEquipaApoio(s.especialidade), s, horas);
         });
       });
     });
@@ -4374,7 +4677,8 @@ CE.Relatorio = (function(){
       return {
         nome: nome, funcao: info.funcao,
         especialidades: Object.keys(info.especialidades).join(', '),
-        numDias: dias.length, dias: dias.join(', ')
+        numDias: dias.length, dias: dias.join(', '),
+        numVezes: Object.keys(info.vezes).length, horas: info.horas
       };
     }).sort(function(a,b){ return b.numDias - a.numDias || a.nome.localeCompare(b.nome); });
 
@@ -4796,14 +5100,20 @@ CE.Relatorio = (function(){
       html += secClose();
     }
 
-    html += secOpen('Médicos e Enfermeiras/Técnicos — Turno da Tarde / Horas Extra');
-    html += '<p class="field-hint" style="margin-bottom:10px;">Mostra quem fez horas extra ou atendeu à tarde, e em que dias.</p>';
+    html += secOpen('Trabalho Acrescido — Horas Acrescidas (Médicos e Enfermeiras/Técnicos)');
+    html += '<p class="field-hint" style="margin-bottom:10px;">Quem trabalhou em horas acrescidas, quantas vezes e em que dias. Estas consultas já estão incluídas nos totais do período.</p>';
     if (r.equipaHorasExtra.length){
-      html += tableWrap('<tr><th>Nome</th><th>Função</th><th>Especialidade(s)</th><th>Nº de Dias</th><th>Dias</th></tr>' +
+      var _taVezes = r.equipaHorasExtra.reduce(function(a,e){ return a + (e.numVezes || e.numDias); }, 0);
+      var _taHoras = r.equipaHorasExtra.reduce(function(a,e){ return a + (e.horas || 0); }, 0);
+      var _taMed = r.equipaHorasExtra.filter(function(e){ return e.funcao === 'Médico'; }).length;
+      html += '<div class="ta-kpis"><div><b>' + r.equipaHorasExtra.length + '</b><span>Pessoas</span></div><div><b>' + _taMed + '</b><span>Médicos</span></div>' +
+        '<div><b>' + (r.equipaHorasExtra.length - _taMed) + '</b><span>Equipa de apoio</span></div><div><b>' + _taVezes + '</b><span>Vezes (total)</span></div>' +
+        '<div><b>' + (_taHoras || '—') + '</b><span>Horas registadas</span></div></div>';
+      html += tableWrap('<tr><th>Nome</th><th>Função</th><th>Especialidade(s)</th><th>Nº de Vezes</th><th>Nº de Dias</th><th>Horas</th><th>Dias</th></tr>' +
         r.equipaHorasExtra.map(function(e){
-          return '<tr><td>'+e.nome+'</td><td>'+e.funcao+'</td><td>'+e.especialidades+'</td><td>'+e.numDias+'</td><td>'+e.dias+'</td></tr>';
+          return '<tr><td>'+e.nome+'</td><td>'+e.funcao+'</td><td>'+e.especialidades+'</td><td><b>'+(e.numVezes || e.numDias)+'</b></td><td>'+e.numDias+'</td><td>'+(e.horas || '—')+'</td><td>'+e.dias.split(', ').map(function(d){ return d.split('-').reverse().join('/'); }).join(', ')+'</td></tr>';
         }).join(''));
-    } else { html += '<p class="empty">Ninguém fez horas extra ou turno da tarde neste período.</p>'; }
+    } else { html += '<p class="empty">Ninguém fez trabalho acrescido (horas acrescidas) neste período.</p>'; }
     html += secClose();
 
     // Tabela de Produtividade por Especialidade
@@ -5513,7 +5823,9 @@ CE.Backup = (function(){
 
 <script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-4.2.1.min.js" data-at="nenhum"></script>
 
+<script src="zelo_ce_locais.js?v=2"></script>
 <script src="zelo_ce_escala.js?v=2"></script>
+<script src="zelo_ce_painel.js?v=2"></script>
 <script src="zelo_pptx_produtividade.js?v=4"></script>
 <script src="zelo_servicos_menu.js?v=10"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
