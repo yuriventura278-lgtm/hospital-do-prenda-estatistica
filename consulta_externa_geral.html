@@ -548,6 +548,20 @@ html[data-zelo-theme="dark"] .med-por-medico .mpm-i{background:#13233A}
 .ce-obs-equipa ul{margin:4px 0 0 18px;padding:0}
 html[data-zelo-theme="dark"] .ce-obs-equipa{background:#3A2A0C;border-color:#92400E;color:#FDE68A}
 html[data-zelo-theme="dark"] .data-table tr.total-row td{background:#14304F;color:#F1F5F9;border-top-color:#3B82F6}
+/* Tema escuro no relatório (fichas, cartões e blocos): as cores próprias da página passam a escuras só aqui. */
+html[data-zelo-theme="dark"] #view-relatorio,html[data-zelo-theme="dark"] #relatorio-output{--surface:#111A2B;--surface2:#0F1828;--card:#111A2B;--border:#24324A;--line:#24324A;
+  --text:#E5ECF5;--txt:#E5ECF5;--muted:#9AA8BC;--mut:#9AA8BC;--accent-tint:#14304F;--accent-ring:#24496F;color:#E5ECF5}
+html[data-zelo-theme="dark"] #view-relatorio .periodo-chip:not(.checked){background:#111A2B;border-color:#24324A;color:#9AA8BC}
+html[data-zelo-theme="dark"] #view-relatorio .periodo-chip.checked{color:#9CC3FF;border-color:#3B82F6}
+html[data-zelo-theme="dark"] #relatorio-output details.rep-block summary{color:#9CC3FF}
+html[data-zelo-theme="dark"] #relatorio-output details.rep-block{background:#111A2B;border-color:#24324A}
+html[data-zelo-theme="dark"] #relatorio-output details.rep-block[open]{background:#0F1828}
+html[data-zelo-theme="dark"] #relatorio-output [style*="background:#fff"],
+html[data-zelo-theme="dark"] #relatorio-output [style*="background:#fbfcfe"]{background:#111A2B !important;border-color:#24324A !important}
+html[data-zelo-theme="dark"] #relatorio-output [style*="background:#eef2f7"],
+html[data-zelo-theme="dark"] #relatorio-output [style*="background:#eef7f6"]{background:#1E293B !important}
+html[data-zelo-theme="dark"] #relatorio-output tr[style*="background:#FFFBEB"],html[data-zelo-theme="dark"] #relatorio-output tr[style*="background:#FFFBEB"] td{background:#3A2A0C !important;color:#FDE68A}
+html[data-zelo-theme="dark"] #relatorio-output tr[style*="background:#F8FAFC"],html[data-zelo-theme="dark"] #relatorio-output tr[style*="background:#F8FAFC"] td{background:#14304F !important;color:#F1F5F9}
 /* ===== Desfazer (Ctrl+Z) ===== */
 #ce-desfazer{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:9000;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);
   background:#0F172A;color:#fff;border-radius:12px;padding:9px 10px 9px 16px;box-shadow:0 10px 30px rgba(2,6,23,.35);font-size:.85rem;transition:transform .2s;pointer-events:none}
