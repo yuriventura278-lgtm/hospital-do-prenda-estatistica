@@ -3447,7 +3447,8 @@ CE.Registo = (function(){
     conteudo.style.display = 'block';
   }
 
-  function verificarSessaoExistente(){
+  function verificarSessaoExistente(opcoes){
+    opcoes = opcoes || {};
     if (carregandoSessaoExistente) return;
     var especialidade = document.getElementById('f-especialidade').value;
     var data = document.getElementById('f-data').value;
@@ -3473,6 +3474,7 @@ CE.Registo = (function(){
         });
       } else {
         sessaoAtualId = null;
+        if (opcoes.soAbrirExistente) return; // escolher a especialidade sem registo: fica como antes
         limparCamposMedicosEDoentes();
         mostrarGate();
         _esconderHoraGuardado();
@@ -4038,7 +4040,7 @@ CE.Registo = (function(){
       especialidadeGridAtual = null;
       limparCamposMedicosEDoentes();
       // O registo já guardado desta especialidade e dia abre logo (nunca fica oculto).
-      verificarSessaoExistente();
+      verificarSessaoExistente({ soAbrirExistente: true });
     });
     document.getElementById('registo-form-conteudo').addEventListener('input', function(e){
       if (e.target.type === 'number'){
