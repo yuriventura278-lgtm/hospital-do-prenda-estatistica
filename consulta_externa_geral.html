@@ -461,6 +461,7 @@ html[data-zelo-theme="dark"] .lq-ed-in,html[data-zelo-theme="dark"] .lq-ed-qtd,h
 .bpm-prog-txt.incompleto{color:#92610a}
 .row-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .row-actions .btn{flex:1;min-width:150px}
+.ce-acoes-medico .btn{justify-content:center}
 .la-icon-btn:hover{border-color:var(--cyan-d);color:var(--cyan-d);background:var(--accent-tint)}
 .la-icon-btn.la-del:hover{border-color:var(--danger);color:var(--danger);background:#FEF2F2}
 .la-icon-btn .svc-icon{width:13px;height:13px}
@@ -886,7 +887,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
           <div class="sec-b-wrap"><div class="sec-b-inner"><div class="sec-b" id="resumo-diagnostico"></div></div></div>
         </div>
         <button type="button" class="btn btn-navy block" id="btn-guardar-especialidade" style="margin-top:6px;">
-          <svg class="svc-icon"><use href="#i-save"/></svg><span>Guardar Especialidade do Dia</span>
+          <svg class="svc-icon"><use href="#i-save"/></svg><span>Guardar registo</span>
         </button>
         <div id="last-saved-status" style="display:none;font-size:.72rem;color:#64748B;text-align:center;margin-top:6px;">· Última alteração: <span id="last-saved-name">—</span> às <span id="last-saved-time">—</span></div>
         <button type="button" class="btn btn-out block" id="btn-pdf-especialidade-dia" style="margin-top:10px;">
@@ -2146,16 +2147,15 @@ CE.Registo = (function(){
         '<div class="lista-qtd-wrap prov-lista"></div>' +
       '</div>' +
       '') +
-      '<div class="row-actions" style="margin-top:6px;">' +
-        (simplesHD ? '' : (mid !== '1' ? '<button type="button" class="btn btn-err btn-del-medico">Eliminar este Médico</button>' : '')) +
-        // «Duplicar Médico» retirado a pedido (a função duplicarMedico mantém-se, sem botão).
-        (simplesHD ? '' : '<button type="button" class="btn btn-out small btn-pdf-medico"><svg class="svc-icon"><use href="#i-pdf"/></svg>PDF deste Médico</button>') +
-        (simplesHD ? '' : '<button type="button" class="btn btn-navy btn-medico-seguinte">+ Adicionar Médico (guarda este e avança)</button>') +
+      // Botões da ficha: Guardar registo · Adicionar outro médico (grava este primeiro) · PDF deste médico.
+      // («Duplicar Médico» retirado a pedido; a função duplicarMedico mantém-se, sem botão.)
+      '<div class="row-actions ce-acoes-medico" style="margin-top:6px;">' +
+        '<button type="button" class="btn btn-navy btn-guardar-aqui"><svg class="svc-icon"><use href="#i-save"/></svg>Guardar registo</button>' +
+        (simplesHD ? '' : '<button type="button" class="btn btn-out btn-medico-seguinte"><svg class="svc-icon"><use href="#i-plus"/></svg>Adicionar outro médico</button>') +
+        (simplesHD ? '' : '<button type="button" class="btn btn-out btn-pdf-medico"><svg class="svc-icon"><use href="#i-pdf"/></svg>PDF deste médico</button>') +
       '</div>' +
-      '<button type="button" class="btn btn-navy block btn-guardar-aqui" style="margin-top:10px;">' +
-        '<svg class="svc-icon"><use href="#i-save"/></svg>Guardar Especialidade do Dia' +
-      '</button>' +
-      '<p class="field-hint" style="text-align:center;">Guarda todos os médicos já preenchidos (não só este).</p>';
+      (simplesHD ? '' : (mid !== '1' ? '<div class="row-actions" style="margin-top:8px;"><button type="button" class="btn btn-err btn-del-medico">Eliminar este Médico</button></div>' : '')) +
+      '<p class="field-hint" style="text-align:center;">' + (simplesHD ? '«Guardar registo» grava o dia.' : '«Guardar registo» grava todos os médicos deste dia. «Adicionar outro médico» grava primeiro este médico e depois abre uma ficha nova.') + '</p>';
 
     if (mostrarProc){
       var procContainer = pagina.querySelector('.proc-grid-medico');
@@ -2629,7 +2629,9 @@ CE.Registo = (function(){
     document.getElementById('mp-seguinte').disabled = false;
   }
 
-  function avancarParaNovoMedico(){
+  var _aAvancar = false;
+  async function avancarParaNovoMedico(){
+    if (_aAvancar) return;
     var mids = listaMids();
     var midAtual = mids[paginaAtual];
     if (midAtual && !validarMedico(midAtual)){
@@ -2637,6 +2639,12 @@ CE.Registo = (function(){
       if (pagina && pagina.scrollIntoView) pagina.scrollIntoView({ behavior:'smooth', block:'start' });
       return;
     }
+    // Antes de abrir a ficha do próximo médico, os registos deste ficam gravados.
+    _aAvancar = true;
+    var gravado = false;
+    try { gravado = await guardarEspecialidadeDia({ aposGuardar: true }); } finally { _aAvancar = false; }
+    if (!gravado) return;
+    medicoCounter = Math.max(medicoCounter, listaMids().reduce(function(a, m){ return Math.max(a, Number(m) || 0); }, 0));
     medicoCounter++;
     var mid = String(medicoCounter);
     var especialidade = document.getElementById('f-especialidade').value;
@@ -2645,7 +2653,7 @@ CE.Registo = (function(){
     atualizarProgressoBloco(mid);
     irParaPagina(listaMids().length - 1);
     scheduleDraftSave();
-    toast('Médico guardado. Preencha os dados do próximo.');
+    toast('Registo do médico anterior guardado. Preencha os dados do próximo médico.');
   }
 
   function eliminarMedico(mid){
@@ -3124,7 +3132,7 @@ CE.Registo = (function(){
     var especialidade = document.getElementById('f-especialidade').value;
     var data = document.getElementById('f-data').value;
     if (!especialidade || !data) return;
-    CE.Store.getAllSessoes().then(function(todas){
+    return CE.Store.getAllSessoes().then(function(todas){
       var existente = todas.find(function(s){ return s.especialidade === especialidade && s.data === data; });
       if (existente){
         if (existente.id === sessaoAtualId) return;
@@ -3449,22 +3457,23 @@ CE.Registo = (function(){
   }
 
   /* ---------- Guardar Especialidade do Dia (só no Resumo) ---------- */
-  async function guardarEspecialidadeDia(){
+  async function guardarEspecialidadeDia(opcoes){
+    opcoes = (opcoes && opcoes.aposGuardar) ? opcoes : {};
     var especialidade = document.getElementById('f-especialidade').value;
     var data = document.getElementById('f-data').value;
     var turno = getTurno();
     var obs = document.getElementById('f-obs').value.trim();
     var mids = listaMids();
 
-    if (!especialidade){ toast('Escolha a especialidade.'); return; }
-    if (!data){ toast('Indique a data.'); return; }
-    if (!mids.length){ toast('Indique pelo menos um médico.'); return; }
+    if (!especialidade){ toast('Escolha a especialidade.'); return false; }
+    if (!data){ toast('Indique a data.'); return false; }
+    if (!mids.length){ toast('Indique pelo menos um médico.'); return false; }
 
     for (var i = 0; i < mids.length; i++){
       if (!validarMedico(mids[i])){
         irParaPagina(i);
         toast('Verifique os dados do médico ' + (i+1) + ' antes de guardar.');
-        return;
+        return false;
       }
     }
 
@@ -3480,7 +3489,7 @@ CE.Registo = (function(){
         }, 0);
     if (!totalDoentes){
       toast('Não é possível guardar um dia sem doentes registados.');
-      return;
+      return false;
     }
 
     var sessao = CE.agregarSessao({
@@ -3522,8 +3531,10 @@ CE.Registo = (function(){
       clearDraft();
       _mostrarHoraGuardado(sessao.criadoPor.nome, sessao.createdAt);
       carregarCachePatologias();
-      if (window.zeloGuardarComFeedback) window.zeloGuardarComFeedback('#btn-guardar-especialidade', 'Especialidade do dia guardada com ' + totalDoentes + ' doente(s). Para outro médico neste dia: «+ Adicionar Médico»');
-      else toast('✓ Especialidade do dia guardada com ' + totalDoentes + ' doente(s). Para outro médico neste dia: «+ Adicionar Médico».');
+      if (!opcoes.aposGuardar){
+        if (window.zeloGuardarComFeedback) window.zeloGuardarComFeedback('#btn-guardar-especialidade', 'Registo guardado com ' + totalDoentes + ' doente(s). Para outro médico neste dia: «Adicionar outro médico»');
+        else toast('Registo guardado com ' + totalDoentes + ' doente(s). Para outro médico neste dia: «Adicionar outro médico».');
+      }
       _fbSyncConsultaExterna(sessao.data, { esp: sessao.especialidade });
       if (CE.atualizarIndicadoresEspecialidades) CE.atualizarIndicadoresEspecialidades();
       sessaoAtualId = null;
@@ -3536,10 +3547,13 @@ CE.Registo = (function(){
       ceGuardarUltimoDiaVisto(data);
       _fbEscutarDia(data);
       carregandoSessaoExistente = false;
-      verificarSessaoExistente();
+      var reaberto = verificarSessaoExistente();
+      if (opcoes.aposGuardar && reaberto && reaberto.then) await reaberto;
+      return true;
     }catch(err){
       console.error(err);
       toast('Erro ao guardar. Os dados ficam no rascunho local — tente novamente.');
+      return false;
     }
   }
 
