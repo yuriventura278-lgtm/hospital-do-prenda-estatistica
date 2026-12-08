@@ -773,3 +773,24 @@
     gestoRecente: function (ms) { return Date.now() - ultimoGesto < (ms || 4000); }
   };
 })();
+
+/* ZELO — caixas de números sem setas, e sem mudar o valor com a roda do rato ou as setas do
+   teclado (em todo o sistema). Igual ao bloco «zelo-sem-setas» que muitas páginas já têm;
+   não faz nada duas vezes. As páginas que usam as setas para andar entre células continuam
+   a funcionar (o seu próprio tratamento corre primeiro). */
+(function () {
+  try {
+    if (!document.getElementById('zelo-sem-setas')) {
+      var st = document.createElement('style');
+      st.id = 'zelo-sem-setas';
+      st.textContent = 'input[type=number]{-moz-appearance:textfield !important;appearance:textfield !important}' +
+        'input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none !important;appearance:none !important;margin:0 !important;display:none !important}';
+      (document.head || document.documentElement).appendChild(st);
+    }
+    if (window.__zeloSemSetas) return;
+    window.__zeloSemSetas = 1;
+    var num = function (e) { return e && e.tagName === 'INPUT' && e.type === 'number'; };
+    document.addEventListener('wheel', function (e) { var t = e.target; if (num(t) && document.activeElement === t) t.blur(); }, { passive: true });
+    document.addEventListener('keydown', function (e) { if (num(e.target) && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.defaultPrevented) e.preventDefault(); });
+  } catch (e) {}
+})();
