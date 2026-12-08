@@ -435,6 +435,19 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .lista-qtd-item .lq-del{background:#FEF2F2;color:var(--danger);border:1.5px solid #FECACA;border-radius:7px;
   width:26px;height:26px;flex-shrink:0;cursor:pointer;font-size:14px;line-height:1;transition:all .15s}
 .lista-qtd-item .lq-del:hover{background:var(--danger);color:#fff}
+.lista-qtd-item .lq-edit,.dgm-edit{background:#EEF4FB;color:#0B5CAD;border:1.5px solid #CFE0F3;border-radius:7px;width:26px;height:26px;flex-shrink:0;cursor:pointer;display:inline-grid;place-items:center;padding:0;transition:all .15s}
+.lista-qtd-item .lq-edit:hover,.dgm-edit:hover{background:#0B5CAD;color:#fff;border-color:#0B5CAD}
+.dgm-edit{width:28px;height:28px;margin-left:2px}
+.lista-qtd-item.lq-a-editar{flex-wrap:wrap;gap:8px}
+.lq-ed-nome{flex:1 1 200px}
+.lq-ed-in,.lq-ed-qtd,.dgm-ed-in{height:34px;border:1.5px solid #0B5CAD;border-radius:8px;padding:0 10px;font:inherit;font-size:13px;background:#fff;color:var(--txt)}
+.lq-ed-in{width:100%}.lq-ed-qtd{width:74px;text-align:center}
+.lq-ok,.lq-cancel{height:34px;border-radius:8px;padding:0 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.lq-ok{background:#0B5CAD;color:#fff;border:0}.lq-cancel{background:transparent;color:var(--mut);border:1px solid var(--line)}
+.dgm-ed{display:flex;gap:6px;flex:1;min-width:0;flex-wrap:wrap}.dgm-ed-in{flex:1 1 180px;min-width:0}
+.dgm-card.a-editar .dgm-edit,.dgm-card.a-editar .dgm-tot{display:none}
+html[data-zelo-theme="dark"] .lista-qtd-item .lq-edit,html[data-zelo-theme="dark"] .dgm-edit{background:#14304F;color:#9CC3FF;border-color:#24496F}
+html[data-zelo-theme="dark"] .lq-ed-in,html[data-zelo-theme="dark"] .lq-ed-qtd,html[data-zelo-theme="dark"] .dgm-ed-in,html[data-zelo-theme="dark"] .enf-chip-input{background:#0F1828;color:#E5ECF5;border-color:#3B82F6}
 .lista-qtd-total{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--navy3);
   margin-top:8px;padding-top:8px;border-top:1.5px solid var(--line)}
 
@@ -540,6 +553,10 @@ html[data-zelo-theme="dark"] .ta-kpis>div{background:#0F1B2D}
 .enf-chip-remove{background:none;border:none;color:var(--mut);font-size:14px;cursor:pointer;line-height:1;
   width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;transition:all .15s}
 .enf-chip-remove:hover{background:var(--danger);color:#fff}
+.enf-chip-edit{background:none;border:none;color:var(--mut);cursor:pointer;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:all .15s}
+.enf-chip-edit:hover{background:#0B5CAD;color:#fff}
+.enf-chip.a-editar .enf-chip-edit{display:none}
+.enf-chip-input{border:1px solid var(--accent-ring);border-radius:12px;padding:2px 8px;font:inherit;font-size:12.5px;min-width:90px;max-width:220px;background:#fff;color:var(--txt)}
 
 /* ===== Pré-visualização em tempo real (renderview) ===== */
 .preview-card{background:linear-gradient(160deg,var(--navy3) 0%,var(--accent) 100%);border-radius:14px;
@@ -1966,12 +1983,50 @@ CE.Registo = (function(){
     if (!pagina) return [];
     return Array.from(pagina.querySelectorAll('.enf-chips[data-chips="equipa"] .enf-chip')).map(function(c){ return c.dataset.nome; });
   }
+  /* ---------- editar (lápis) ao lado do × ---------- */
+  var ICO_LAPIS = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  var BTN_EDITAR_CHIP = '<button type="button" class="enf-chip-edit" title="Editar" aria-label="Editar">' + ICO_LAPIS + '</button>';
+  // Troca o nome do chip por uma caixa de texto; Enter ou sair grava, Esc cancela.
+  function ligarEditarChip(chip, aoMudar){
+    chip.querySelector('.enf-chip-edit').addEventListener('click', function(){
+      if (chip.classList.contains('a-editar')) return;
+      var span = chip.querySelector('.enf-chip-nome'), antigo = chip.dataset.nome;
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.className = 'enf-chip-input'; inp.value = antigo;
+      inp.style.width = Math.max(8, antigo.length + 2) + 'ch';
+      chip.classList.add('a-editar'); span.replaceWith(inp); inp.focus(); inp.select();
+      var feito = false;
+      function fim(gravar){
+        if (feito) return; feito = true;
+        var novo = gravar ? CE.paraNomeProprio(inp.value) : '';
+        var sp = document.createElement('span'); sp.className = 'enf-chip-nome';
+        if (novo && novo !== antigo){ chip.dataset.nome = novo; sp.textContent = novo; inp.replaceWith(sp); chip.classList.remove('a-editar'); aoMudar(); }
+        else { sp.textContent = antigo; inp.replaceWith(sp); chip.classList.remove('a-editar'); }
+      }
+      inp.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); fim(true); } else if (e.key === 'Escape'){ e.preventDefault(); fim(false); } });
+      inp.addEventListener('blur', function(){ fim(true); });
+    });
+  }
+  // Muda o nome de uma chave num mapa {nome: qtd}, mantendo a ordem; se o novo nome já existir, junta.
+  function renomearChave(mapa, antigo, novo, juntar){
+    var out = {};
+    Object.keys(mapa).forEach(function(k){
+      if (k === antigo){ out[novo] = out.hasOwnProperty(novo) ? juntar(out[novo], mapa[k]) : mapa[k]; }
+      else if (k === novo && out.hasOwnProperty(novo)){ out[novo] = juntar(out[novo], mapa[k]); }
+      else out[k] = mapa[k];
+    });
+    return out;
+  }
+  function somarGF(a, b){ var o = {}; [a || {}, b || {}].forEach(function(m){ Object.keys(m).forEach(function(c){ o[c] = (o[c] || 0) + (Number(m[c]) || 0); }); }); return o; }
+
   function addEnfermeiraChip(pagina, nome){
     var container = pagina.querySelector('.enf-chips[data-chips="equipa"]');
     var chip = document.createElement('span');
     chip.className = 'enf-chip';
     chip.dataset.nome = nome;
-    chip.innerHTML = '<svg class="svc-icon"><use href="#i-check-circle"/></svg>' + nome + '<button type="button" class="enf-chip-remove" title="Remover">×</button>';
+    chip.innerHTML = '<svg class="svc-icon"><use href="#i-check-circle"/></svg><span class="enf-chip-nome"></span>' + BTN_EDITAR_CHIP + '<button type="button" class="enf-chip-remove" title="Remover">×</button>';
+    chip.querySelector('.enf-chip-nome').textContent = nome;
+    ligarEditarChip(chip, function(){ scheduleDraftSave(); });
     chip.querySelector('.enf-chip-remove').addEventListener('click', function(){ chip.remove(); scheduleDraftSave(); });
     container.appendChild(chip);
   }
@@ -1982,7 +2037,9 @@ CE.Registo = (function(){
     var chip = document.createElement('span');
     chip.className = 'enf-chip';
     chip.dataset.nome = nome;
-    chip.innerHTML = '<svg class="svc-icon"><use href="#i-check-circle"/></svg>' + nome + '<button type="button" class="enf-chip-remove" title="Remover">×</button>';
+    chip.innerHTML = '<svg class="svc-icon"><use href="#i-check-circle"/></svg><span class="enf-chip-nome"></span>' + BTN_EDITAR_CHIP + '<button type="button" class="enf-chip-remove" title="Remover">×</button>';
+    chip.querySelector('.enf-chip-nome').textContent = nome;
+    ligarEditarChip(chip, function(){ itemLimparErro(pagina); scheduleDraftSave(); });
     chip.querySelector('.enf-chip-remove').addEventListener('click', function(){ chip.remove(); scheduleDraftSave(); itemLimparErro(pagina); });
     container.appendChild(chip);
   }
@@ -2245,8 +2302,43 @@ CE.Registo = (function(){
         det = '<small class="lq-gf">' + (sGF ? '<b class="m">' + porG.M + ' M</b> · <b class="f">' + porG.F + ' F</b>' + (fxs ? ' — ' + fxs : '') : '') + (sem > 0 && sGF ? ' · <span class="lq-sem">' + sem + ' sem género/idade</span>' : '') + '</small>';
       }
       return '<div class="lista-qtd-item"><span class="lq-nome">' + k + det + '</span><span class="lq-qtd">' + dados[k] + '</span>' +
+        '<button type="button" class="lq-edit" data-chave="' + k.replace(/"/g,'&quot;') + '" title="Editar" aria-label="Editar">' + ICO_LAPIS + '</button>' +
         '<button type="button" class="lq-del" data-chave="' + k.replace(/"/g,'&quot;') + '" title="Remover">×</button></div>';
     }).join('') + '<div class="lista-qtd-total"><span>Total</span><span>' + total + '</span></div>';
+    container.querySelectorAll('.lq-edit').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var mapa = tipo === 'prov' ? proveniciaPorMedico : diagnosticoPorMedico;
+        var antigo = btn.dataset.chave, item = btn.closest('.lista-qtd-item');
+        item.classList.add('lq-a-editar');
+        item.innerHTML = '<div class="prov-busca-wrap lq-ed-nome"><input type="text" class="lq-ed-in" autocomplete="off"><div class="prov-sug"></div></div>' +
+          '<input type="number" min="1" inputmode="numeric" class="lq-ed-qtd" aria-label="Quantidade">' +
+          '<button type="button" class="lq-ok" title="Guardar alteração">Guardar</button><button type="button" class="lq-cancel" title="Cancelar">Cancelar</button>';
+        var inN = item.querySelector('.lq-ed-in'), inQ = item.querySelector('.lq-ed-qtd');
+        inN.value = antigo; inQ.value = mapa[mid][antigo];
+        if (tipo === 'prov') CE.ligarPesquisaLocal(inN, item.querySelector('.prov-sug'), function(){ inQ.focus(); inQ.select(); });
+        inN.focus(); inN.select();
+        var sugEd = item.querySelector('.prov-sug'); if (sugEd) sugEd.classList.remove('on'); // só abre ao escrever
+        function gravar(){
+          var novo = tipo === 'prov' ? CE.nomeLocal(inN.value) : CE.nomeDiag(inN.value);
+          var qtd = Number(inQ.value || 0);
+          if (!novo){ toast('Escreva o nome.'); inN.focus(); return; }
+          if (qtd <= 0){ toast('Indique uma quantidade válida.'); inQ.focus(); return; }
+          var m = Object.assign({}, mapa[mid]); m[antigo] = qtd;
+          if (novo !== antigo){
+            if (m.hasOwnProperty(novo) && !confirm('«' + novo + '» já está na lista. Juntar as quantidades?')) return;
+            m = renomearChave(m, antigo, novo, function(a, b){ return a + b; });
+            if (tipo === 'prov') CE.lembrarLocal(novo);
+          }
+          mapa[mid] = m;
+          renderListaQtd(pagina, containerClass, mapa[mid], mid, tipo);
+          atualizarProgressoBloco(mid); itemLimparErro(pagina); scheduleDraftSave();
+        }
+        item.querySelector('.lq-ok').addEventListener('click', gravar);
+        item.querySelector('.lq-cancel').addEventListener('click', function(){ renderListaQtd(pagina, containerClass, mapa[mid], mid, tipo); });
+        inQ.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); gravar(); } else if (e.key === 'Escape') item.querySelector('.lq-cancel').click(); });
+        inN.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !item.querySelector('.prov-sug.on')) item.querySelector('.lq-cancel').click(); });
+      });
+    });
     container.querySelectorAll('.lq-del').forEach(function(btn){
       btn.addEventListener('click', function(){
         var mapa = tipo === 'prov' ? proveniciaPorMedico : diagnosticoPorMedico;
@@ -2279,7 +2371,8 @@ CE.Registo = (function(){
           return '<div class="dgm-fx"><span class="dgm-lb ' + g.toLowerCase() + '">' + rot + '</span>' + cel + '<span class="dgm-t" data-tg="' + g + '">' + t + '</span></div>';
         };
         return '<div class="dgm-card" data-diag="' + CE.escAttr(k) + '">' +
-          '<div class="dgm-head"><b>' + k + '</b><em class="dgm-tot">' + (Number(dados[k]) || 0) + ' doente(s)</em>' +
+          '<div class="dgm-head"><b class="dgm-nome">' + k + '</b><em class="dgm-tot">' + (Number(dados[k]) || 0) + ' doente(s)</em>' +
+          '<button type="button" class="dgm-edit" title="Editar o nome do diagnóstico" aria-label="Editar">' + ICO_LAPIS + '</button>' +
           '<button type="button" class="dgm-del" title="Remover este diagnóstico" aria-label="Remover"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>' +
           cab + linha('M', 'Masculino') + linha('F', 'Feminino') +
           (sem ? '<div class="dgm-sem">Registo antigo: ' + sem + ' doente(s) sem género/idade (mantidos no total).</div>' : '') +
@@ -2344,6 +2437,34 @@ CE.Registo = (function(){
       scheduleDraftSave();
     });
     cont.addEventListener('click', function(e){
+      var ed = e.target.closest('.dgm-edit');
+      if (ed){
+        var card = ed.closest('.dgm-card'), antigo = card.getAttribute('data-diag'), nomeEl = card.querySelector('.dgm-nome');
+        if (card.classList.contains('a-editar')) return;
+        card.classList.add('a-editar');
+        var wrap = document.createElement('span'); wrap.className = 'dgm-ed';
+        wrap.innerHTML = '<input type="text" class="dgm-ed-in" autocomplete="off"><button type="button" class="lq-ok">Guardar</button><button type="button" class="lq-cancel">Cancelar</button>';
+        nomeEl.replaceWith(wrap);
+        var inp = wrap.querySelector('input'); inp.value = antigo; inp.focus(); inp.select();
+        var cancelar = function(){ renderDiagMatriz(pagina, mid); };
+        var gravar = function(){
+          var esp = (document.getElementById('f-especialidade') || {}).value || '';
+          var novo = CE.nomeDiag(inp.value, typeof listaSugestoesBase === 'function' ? listaSugestoesBase(esp) : undefined);
+          if (!novo){ toast('Escreva o diagnóstico.'); inp.focus(); return; }
+          if (novo !== antigo){
+            var d = diagnosticoPorMedico[mid] || {};
+            if (d.hasOwnProperty(novo) && !confirm('«' + novo + '» já está na lista. Juntar os doentes dos dois?')) return;
+            diagnosticoPorMedico[mid] = renomearChave(d, antigo, novo, function(a, b){ return (Number(a) || 0) + (Number(b) || 0); });
+            diagGFPorMedico[mid] = renomearChave(diagGFPorMedico[mid] || {}, antigo, novo, somarGF);
+            scheduleDraftSave();
+          }
+          renderDiagMatriz(pagina, mid);
+        };
+        wrap.querySelector('.lq-ok').addEventListener('click', gravar);
+        wrap.querySelector('.lq-cancel').addEventListener('click', cancelar);
+        inp.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); gravar(); } else if (ev.key === 'Escape'){ ev.preventDefault(); cancelar(); } });
+        return;
+      }
       var b = e.target.closest('.dgm-del'); if (!b) return;
       var k = b.closest('.dgm-card').getAttribute('data-diag');
       if ((Number((diagnosticoPorMedico[mid] || {})[k]) || 0) > 0 && !confirm('Remover o diagnóstico «' + k + '» e os doentes indicados?')) return;
