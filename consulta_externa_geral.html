@@ -5036,7 +5036,13 @@ CE.Relatorio = (function(){
     // total do consultório («em equipa»). O total da especialidade não conta duas vezes.
     var produtividadeMedicos = (function(){
       var porEsp = {}, diagEsp = {}, individuaisEsp = {}, realEsp = {}, doeEsp = {};
-      function escalar(src, f){ var o = {}; Object.keys(src || {}).forEach(function(k){ var v = Math.round((Number(src[k]) || 0) * f); if (v) o[k] = v; }); return o; }
+      function escalar(src, f){
+        var ks = Object.keys(src || {}), tot = 0, base = {}, fr = [];
+        ks.forEach(function(k){ var x = (Number(src[k]) || 0) * f; tot += x; base[k] = Math.floor(x); fr.push([k, x - base[k]]); });
+        var falta = Math.round(tot) - ks.reduce(function(a, k){ return a + base[k]; }, 0);
+        fr.sort(function(a, b){ return b[1] - a[1]; }).slice(0, Math.max(falta, 0)).forEach(function(e){ base[e[0]]++; });
+        var o = {}; ks.forEach(function(k){ if (base[k]) o[k] = base[k]; }); return o;
+      }
       function somar(dst, src){ Object.keys(src || {}).forEach(function(k){ var v = Number(src[k]) || 0; if (v) dst[k] = (dst[k] || 0) + v; }); }
       sessoes.forEach(function(s){
         var meds = s.medicos || [];
@@ -5359,8 +5365,6 @@ CE.Relatorio = (function(){
             '<td style="color:' + (m.difMedia > 0.05 ? '#047857' : m.difMedia < -0.05 ? '#B91C1C' : 'inherit') + ';font-weight:700">' + difTxt(m) + '</td><td>' + m.totalDoentes + '</td><td>' + escHTMLRel(m.faixaPredominante) + '</td><td>' + (p0 ? escHTMLRel(p0.diagnostico) + ' (' + p0.n + ')' : '—') + '</td></tr>';
         }).join('') +
         '<tr class="total-row"><td></td><td>TOTAL · média por médico ' + n1(g.mediaPorMedico) + '</td><td>' + g.realizadas + '</td><td>100%</td><td>—</td><td>' + g.totalDoentes + '</td><td colspan="2"></td></tr>');
-      var obsEq = g.medicos.filter(function(m){ return m.obsEquipa; });
-      if (obsEq.length) h += '<div class="ce-obs-equipa"><b>* Obs. — trabalho em equipa:</b><ul>' + obsEq.map(function(m){ return '<li><b>' + escHTMLRel(m.nome) + '</b> — ' + escHTMLRel(m.obsEquipa) + '</li>'; }).join('') + '</ul></div>';
       h += '<details class="rep-block"><summary>Classificação dos diagnósticos — ' + escHTMLRel(g.especialidade) + '</summary>' +
         htmlClassificacao(g.classificacao, g.classificacao.reduce(function(a, x){ return a + x.total; }, 0)) + '</details>';
       g.medicos.forEach(function(m, i){
@@ -5376,8 +5380,11 @@ CE.Relatorio = (function(){
           m.faixas.map(function(x){ return '<tr' + (x.faixa === m.faixaPredominante ? ' style="font-weight:700;background:#FFFBEB"' : '') + '><td>' + escHTMLRel(x.faixa) + '</td><td>' + x.masculino + '</td><td>' + x.feminino + '</td><td><b>' + x.total + '</b></td><td>' + pct1(m.totalDoentes ? x.total / m.totalDoentes * 100 : 0) + '</td></tr>'; }).join('') +
           '<tr class="total-row"><td>TOTAL</td><td>' + m.totalM + ' (' + pct1(m.pctMasculino) + ')</td><td>' + m.totalF + ' (' + pct1(m.pctFeminino) + ')</td><td>' + m.totalDoentes + '</td><td>100%</td></tr>');
         h += '<b style="display:block;margin:12px 2px 4px;font-size:12.5px;">Classificação de todos os diagnósticos</b>' + htmlClassificacao(m.classificacao, m.totalDiagnosticos);
+        if (m.obsEquipa) h += '<p class="ce-obs-equipa"><b>Obs.:</b> ' + escHTMLRel(m.obsEquipa) + '</p>';
         h += '</details>';
       });
+      var obsEq = g.medicos.filter(function(m){ return m.obsEquipa; });
+      if (obsEq.length) h += '<div class="ce-obs-equipa"><b>* Obs. — trabalho em equipa:</b><ul>' + obsEq.map(function(m){ return '<li><b>' + escHTMLRel(m.nome) + '</b> — ' + escHTMLRel(m.obsEquipa) + '</li>'; }).join('') + '</ul></div>';
       h += '</div>';
     });
     h += '<p style="text-align:center;margin:16px 0 4px;font-size:12px;font-weight:700;color:var(--mut)">Serviço de Admissão e Arquivo Médico Estatístico · Hospital do Prenda</p>';
@@ -5764,10 +5771,6 @@ CE.Relatorio = (function(){
         d.setFont('helvetica','normal'); d.setFontSize(8.4); d.setTextColor(70, 70, 70);
         d.text(g.especialidade + ' · ' + m.dias + ' dia(s) · ' + posicaoTxt(m) + (m.partilhado ? '' : ' (' + difTxt(m) + ')'), M + CW - 4, y + 6.2, { align:'right' });
         y += 12;
-        if (m.obsEquipa){
-          d.setFont('helvetica','italic'); d.setFontSize(8.4); d.setTextColor(146, 64, 14);
-          d.splitTextToSize('Obs.: ' + m.obsEquipa, CW).forEach(function(l){ d.text(l, M, y); y += 3.8; }); y += 1.5;
-        }
         y = T.linhaCartoes(y, [[n0(m.agendadas), 'Agendadas', PDFC.bl], [n0(m.realizadas), 'Realizadas', PDFC.gr], [pct1(m.pctEspecialidade), 'Da especialidade', PDFC.gr], [n0(m.ausentes), 'Ausentes', PDFC.rd],
           [pct1(m.pct), 'Cumprimento', PDFC.cy], [n1(m.mediaPorMedicoEsp), 'Média p/ médico', PDFC.pu]], 17, 13);
         var yCol = y, wE = 74, xD = M + wE + 8, wD = CW - wE - 8;
@@ -5791,6 +5794,12 @@ CE.Relatorio = (function(){
         });
         var mudouPag = d.internal.getCurrentPageInfo().pageNumber !== pagIni;
         y = (mudouPag ? yy : Math.max(yEsq, yy)) + 4;
+        if (m.obsEquipa){ // observação no fim da ficha do médico
+          var lObs = (d.setFont('helvetica','italic'), d.setFontSize(8.4), d.splitTextToSize('Obs.: ' + m.obsEquipa, CW));
+          y = T.garantir(y, lObs.length * 3.8 + 3);
+          d.setFont('helvetica','italic'); d.setFontSize(8.4); d.setTextColor(146, 64, 14);
+          lObs.forEach(function(l){ d.text(l, M, y); y += 3.8; }); y += 2;
+        }
         d.setDrawColor(PDFC.linha); d.setLineWidth(0.4); d.line(M, y - 1.5, M + CW, y - 1.5);
         y += 4;
       });
