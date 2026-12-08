@@ -38,6 +38,13 @@
     n = String(n || '').replace(/^\s*(dr|dra|dr\(a\)|doutor|doutora)\.?\s+/i, '').trim();
     return (window.CE && CE.paraNomeProprio) ? CE.paraNomeProprio(n) : n;
   }
+  // Só se lembram/sugerem nomes que identificam o médico: pelo menos dois nomes e sem vírgulas.
+  function completo(n) {
+    if (/[,;]/.test(String(n || ''))) return false;
+    if (window.CE && CE.nomeMedicoCompleto) return CE.nomeMedicoCompleto(n);
+    return String(n || '').trim().split(/\s+/).length >= 2;
+  }
+  function separar(v) { return (window.CE && CE.separarNomesMedicos) ? CE.separarNomesMedicos(v) : String(v || '').split(/[,;]+/).map(function (x) { return nomeProprio(x.trim()); }).filter(Boolean); }
   function quem() { try { return sessionStorage.getItem('zeloNome') || ''; } catch (e) { return ''; } }
   function especialidades() { return (window.CE && CE.ESPECIALIDADES) ? CE.ESPECIALIDADES.slice() : []; }
 
@@ -103,6 +110,15 @@
     escrever(mes, esp, rec); enviar(mes, esp, k, rec.medicos[k]);
     return true;
   }
+  function renomear(mes, esp, k, novo) {
+    novo = nomeProprio(novo); var k2 = chaveNome(novo);
+    var rec = ler(mes, esp); var v = rec.medicos[k]; if (!v || !k2) return false;
+    if (k2 === k) { rec.medicos[k] = { nome: novo, em: Date.now(), por: quem() }; escrever(mes, esp, rec); enviar(mes, esp, k, rec.medicos[k]); return true; }
+    rec.medicos[k] = { nome: v.nome, em: Date.now(), por: quem(), removido: true };
+    rec.medicos[k2] = { nome: novo, em: Date.now(), por: quem() };
+    escrever(mes, esp, rec); enviar(mes, esp, k, rec.medicos[k]); enviar(mes, esp, k2, rec.medicos[k2]);
+    return true;
+  }
   function remover(mes, esp, k) {
     var rec = ler(mes, esp); var v = rec.medicos[k]; if (!v) return;
     rec.medicos[k] = { nome: v.nome, em: Date.now(), por: quem(), removido: true };
@@ -113,10 +129,11 @@
   var catalogoCache = null;
   function catalogo(esp) {
     var vistos = {}, daEsp = [], outros = [];
+    var push0 = function (arr, n) { if (completo(n)) arr.push(n); };
     store.keys().forEach(function (k) {
-      try { var r = JSON.parse(store.getItem(k)); Object.keys((r && r.medicos) || {}).forEach(function (c) { var v = r.medicos[c]; if (!v || v.removido || vistos[c]) return; vistos[c] = 1; (r.especialidade === esp ? daEsp : outros).push(v.nome); }); } catch (e) {}
+      try { var r = JSON.parse(store.getItem(k)); Object.keys((r && r.medicos) || {}).forEach(function (c) { var v = r.medicos[c]; if (!v || v.removido || vistos[c]) return; vistos[c] = 1; push0(r.especialidade === esp ? daEsp : outros, v.nome); }); } catch (e) {}
     });
-    (catalogoCache || []).forEach(function (x) { var c = chaveNome(x.nome); if (vistos[c]) return; vistos[c] = 1; (x.esp === esp ? daEsp : outros).push(x.nome); });
+    (catalogoCache || []).forEach(function (x) { var c = chaveNome(x.nome); if (vistos[c]) return; vistos[c] = 1; push0(x.esp === esp ? daEsp : outros, x.nome); });
     var ord = function (a, b) { return a.localeCompare(b, 'pt', { sensitivity: 'base' }); };
     return daEsp.sort(ord).concat(outros.sort(ord));
   }
@@ -145,6 +162,8 @@
     '.esc-card h4 small{font-weight:600;color:var(--mut);font-size:11.5px}',
     '.esc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:10px}',
     '.esc-chip{display:inline-flex;align-items:center;gap:6px;background:#EFF6FF;color:#1E3A8A;border:1px solid #BFDBFE;border-radius:999px;padding:4px 6px 4px 11px;font-size:12.5px;font-weight:700}',
+    '.esc-chip .esc-ed{background:transparent;width:20px;color:#3B82F6}',
+    '.esc-chip .esc-ed-in{font:inherit;font-size:12.5px;padding:1px 6px;border:1px solid #93C5FD;border-radius:6px;min-width:0}',
     '.esc-chip button{border:0;background:#DBEAFE;color:#1E3A8A;width:20px;height:20px;border-radius:50%;cursor:pointer;font-weight:800;line-height:1}',
     '.esc-add{display:flex;gap:6px}.esc-add input{flex:1;min-width:0}',
     '.esc-vazio{color:var(--mut);font-size:12px;margin:0 0 8px}',
@@ -175,8 +194,8 @@
       '<div class="esc-grid">' + lista.map(function (e) {
         var ns = nomes(mesEcra, e), rec = ler(mesEcra, e).medicos;
         return '<div class="esc-card" data-esp="' + esc(e) + '"><h4>' + esc(e) + '<small>' + ns.length + ' médico(s)</small></h4>' +
-          (ns.length ? '<div class="esc-chips">' + ns.map(function (n) { var k = chaveNome(n); return '<span class="esc-chip">' + esc(n) + '<button type="button" data-rem="' + esc(k) + '" title="Tirar da escala" aria-label="Tirar ' + esc(n) + ' da escala">×</button></span>'; }).join('') + '</div>' : '<p class="esc-vazio">Ainda sem médicos nesta escala.</p>') +
-          '<div class="esc-add"><input type="text" list="ce-escala-dl-todos" placeholder="Nome do(a) médico(a)" aria-label="Adicionar médico a ' + esc(e) + '"><button type="button" class="btn btn-navy small" data-add="1">Adicionar</button></div></div>';
+          (ns.length ? '<div class="esc-chips">' + ns.map(function (n) { var k = chaveNome(n); return '<span class="esc-chip"><span class="esc-nm">' + esc(n) + '</span><button type="button" class="esc-ed" data-ed="' + esc(k) + '" data-nome="' + esc(n) + '" title="Editar o nome" aria-label="Editar ' + esc(n) + '"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button type="button" data-rem="' + esc(k) + '" title="Tirar da escala" aria-label="Tirar ' + esc(n) + ' da escala">×</button></span>'; }).join('') + '</div>' : '<p class="esc-vazio">Ainda sem médicos nesta escala.</p>') +
+          '<div class="esc-add"><input type="text" list="ce-escala-dl-todos" placeholder="Nome e apelido (vários: separe por vírgulas)" aria-label="Adicionar médico a ' + esc(e) + '"><button type="button" class="btn btn-navy small" data-add="1">Adicionar</button></div></div>';
       }).join('') + '</div>';
     datalist('ce-escala-dl-todos', catalogo(''));
     var mesI = document.getElementById('esc-mes');
@@ -192,14 +211,41 @@
     root.querySelectorAll('.esc-card').forEach(function (card) {
       var esp = card.dataset.esp, inp = card.querySelector('input');
       function add() {
-        var v = inp.value.trim(); if (!v) return;
-        if (adicionar(mesEcra, esp, v)) { if (typeof toast === 'function') toast('✓ ' + nomeProprio(v) + ' na escala de ' + esp + '.'); }
-        else if (typeof toast === 'function') toast('Este médico já está na escala.');
+        var lista = separar(inp.value); if (!lista.length) return;
+        var maus = lista.filter(function (n) { return !completo(n); }), novos = [], ja = 0;
+        lista.filter(completo).forEach(function (n) { if (adicionar(mesEcra, esp, n)) novos.push(n); else ja++; });
+        if (typeof toast === 'function') {
+          if (maus.length) toast('«' + maus.join('», «') + '»: escreva pelo menos dois nomes (nome e apelido) para identificar o médico.');
+          else if (novos.length) toast('✓ ' + novos.join(', ') + ' na escala de ' + esp + '.');
+          else if (ja) toast('Este médico já está na escala.');
+        }
         render(); atualizarRegisto();
+        var novo0 = document.querySelector('.esc-card[data-esp="' + esp.replace(/"/g, '\\"') + '"] input'); if (novo0 && maus.length) novo0.value = maus.join(', ');
         var novo = document.querySelector('.esc-card[data-esp="' + esp.replace(/"/g, '\\"') + '"] input'); if (novo) novo.focus();
       }
       card.querySelector('[data-add]').addEventListener('click', add);
       inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); add(); } });
+      card.querySelectorAll('[data-ed]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var chip = b.closest('.esc-chip'); if (!chip || chip.classList.contains('a-editar')) return;
+          var nm = chip.querySelector('.esc-nm'), i = document.createElement('input');
+          i.type = 'text'; i.className = 'esc-ed-in'; i.value = b.dataset.nome; i.style.width = Math.max(10, b.dataset.nome.length + 2) + 'ch';
+          chip.classList.add('a-editar'); nm.replaceWith(i); i.focus(); i.select();
+          var feito = false;
+          function fim(gravar) {
+            if (feito) return; feito = true;
+            var lista = gravar ? separar(i.value) : [];
+            if (gravar && lista.length && (lista.length > 1 || !completo(lista[0]))) {
+              if (typeof toast === 'function') toast(lista.length > 1 ? 'Edite um médico de cada vez (sem vírgulas).' : '«' + lista[0] + '»: escreva pelo menos dois nomes (nome e apelido).');
+              lista = [];
+            }
+            if (lista.length && lista[0] !== b.dataset.nome) { renomear(mesEcra, esp, b.dataset.ed, lista[0]); if (typeof toast === 'function') toast('✓ Nome alterado para ' + lista[0] + '. Os registos já feitos não mudam.'); }
+            render(); atualizarRegisto();
+          }
+          i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); fim(true); } else if (ev.key === 'Escape') { ev.preventDefault(); fim(false); } });
+          i.addEventListener('blur', function () { fim(true); });
+        });
+      });
       card.querySelectorAll('[data-rem]').forEach(function (b) { b.addEventListener('click', function () { remover(mesEcra, esp, b.dataset.rem); render(); atualizarRegisto(); }); });
     });
   }
@@ -209,7 +255,7 @@
     var espEl = document.getElementById('f-especialidade'), dataEl = document.getElementById('f-data');
     if (!espEl) return;
     var esp = espEl.value, mes = mesDe((dataEl && dataEl.value) || '') || mesAtual();
-    var daEscala = esp ? nomes(mes, esp) : [];
+    var daEscala = esp ? nomes(mes, esp).filter(completo) : [];
     datalist('ce-escala-dl', daEscala.concat(catalogo(esp).filter(function (n) { return daEscala.indexOf(n) < 0; })));
     document.querySelectorAll('#paginas-medicos .pagina-medico').forEach(function (pg) {
       var inp = pg.querySelector('.medico-nome-input'), btn = pg.querySelector('.btn-add-medico-nome');
@@ -227,7 +273,7 @@
       var aviso = pg.querySelector('.ce-esc-aviso');
       if (ja.length > 1) {
         var chipsEl = pg.querySelector('.medico-nome-chips') || box; if (!aviso) { aviso = document.createElement('div'); aviso.className = 'ce-esc-aviso'; } if (aviso.previousSibling !== chipsEl) chipsEl.parentNode.insertBefore(aviso, chipsEl.nextSibling);
-        aviso.textContent = 'Dois ou mais médicos neste consultório: na produtividade ficam numa só linha conjunta. Para ver cada médico em separado, registe cada um na sua própria página («+ Adicionar Médico»).';
+        aviso.textContent = 'Médicos em equipa neste consultório: cada um aparece com o seu nome na produtividade. Pode indicar as consultas de cada médico (opcional).';
       } else if (aviso) aviso.remove();
     });
   }

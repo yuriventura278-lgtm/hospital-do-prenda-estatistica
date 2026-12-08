@@ -531,6 +531,24 @@ html[data-zelo-theme="dark"] .dgm-fx input.dgm-in[data-g="M"]:not(:placeholder-s
 html[data-zelo-theme="dark"] .dgm-fx input.dgm-in[data-g="F"]:not(:placeholder-shown){background:#3B1730;color:#F9A8D4}
 @media(max-width:600px){.dgm-fx{grid-template-columns:58px repeat(7,minmax(0,1fr));gap:3px;padding:5px 8px}.dgm-fx>.dgm-t,.dgm-h>span:last-child{display:none}.dgm-fx input.dgm-in{height:32px;font-size:12px;padding:0 1px}.dgm-lb{font-size:.7rem}}
 
+/* ===== Equipa: consultas de cada médico (opcional) ===== */
+.med-por-medico{margin-top:8px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:12px;background:#F8FAFC}
+.med-por-medico .mpm-t{font-size:.85rem;margin-bottom:6px}.med-por-medico .mpm-t small{color:var(--muted,#64748B);font-weight:500}
+.med-por-medico .mpm-l{display:flex;flex-wrap:wrap;gap:8px}
+.med-por-medico .mpm-i{display:flex;align-items:center;gap:8px;margin:0;font-size:.82rem;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 6px 5px 10px}
+.med-por-medico .mpm-i input{width:72px;margin:0}
+.med-por-medico .mpm-h{font-size:.74rem;color:var(--muted,#64748B);margin-top:6px}
+.med-por-medico.mau{border-color:#FCA5A5}.med-por-medico.mau .mpm-h{color:#B91C1C}
+.med-por-medico.bom{border-color:#86EFAC}.med-por-medico.bom .mpm-h{color:#15803D}
+html[data-zelo-theme="dark"] .med-por-medico{background:#0F1B2D}
+html[data-zelo-theme="dark"] .med-por-medico .mpm-i{background:#13233A}
+/* ===== Desfazer (Ctrl+Z) ===== */
+#ce-desfazer{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:9000;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);
+  background:#0F172A;color:#fff;border-radius:12px;padding:9px 10px 9px 16px;box-shadow:0 10px 30px rgba(2,6,23,.35);font-size:.85rem;transition:transform .2s;pointer-events:none}
+#ce-desfazer.on{transform:translate(-50%,0);pointer-events:auto}
+#ce-desfazer .cd-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#ce-desfazer .cd-b{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:9px;background:#FBBF24;color:#1F2937;font-weight:800;padding:7px 12px;cursor:pointer;white-space:nowrap}
+#ce-desfazer .cd-b small{font-weight:600;opacity:.7}
 /* ===== Trabalho acrescido (por médico) ===== */
 .ta-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#F8FAFC;transition:background .15s,border-color .15s}
 .ta-box:has(.m-acrescido:checked){background:#FFF7ED;border-color:#FDBA74}
@@ -1375,6 +1393,22 @@ CE.chaveNomeMedico = function(valor){
   return s.trim();
 };
 
+/* Nomes de médicos escritos numa só linha: a vírgula (ou ponto e vírgula) separa
+   médicos que trabalharam em equipa. "yuri matias, Alexandre Ventura" →
+   ["Yuri Matias", "Alexandre Ventura"] (nome próprio). */
+CE.separarNomesMedicos = function(texto){
+  return String(texto || '').split(/[,;\n]+/).map(function(n){
+    n = String(n).trim();
+    return n ? CE.paraNomeProprio(n) : '';
+  }).filter(Boolean);
+};
+/* Um médico identifica-se com pelo menos dois nomes (nome e apelido). As
+   preposições (de, da, dos…) não contam como nome. */
+CE.nomeMedicoCompleto = function(nome){
+  var palavras = CE.chaveNomeMedico(nome).split(' ').filter(function(w){ return w && ['de','da','do','das','dos','e'].indexOf(w) < 0; });
+  return palavras.length >= 2;
+};
+
 /* Moda de uma lista de números (o valor que mais se repete). Devolve
    { valores: [...], vezes } — valores vazio se nenhum valor se repete
    (lista amodal); mais de um valor se houver empate. */
@@ -2059,7 +2093,7 @@ CE.Registo = (function(){
   var ICO_LAPIS = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
   var BTN_EDITAR_CHIP = '<button type="button" class="enf-chip-edit" title="Editar" aria-label="Editar">' + ICO_LAPIS + '</button>';
   // Troca o nome do chip por uma caixa de texto; Enter ou sair grava, Esc cancela.
-  function ligarEditarChip(chip, aoMudar){
+  function ligarEditarChip(chip, aoMudar, validar){
     chip.querySelector('.enf-chip-edit').addEventListener('click', function(){
       if (chip.classList.contains('a-editar')) return;
       var span = chip.querySelector('.enf-chip-nome'), antigo = chip.dataset.nome;
@@ -2071,7 +2105,10 @@ CE.Registo = (function(){
       function fim(gravar){
         if (feito) return; feito = true;
         var novo = gravar ? CE.paraNomeProprio(inp.value) : '';
+        var extra = [];
+        if (novo && validar){ var vv = validar(inp.value, antigo); if (!vv || !vv.length) novo = ''; else { novo = vv[0]; extra = vv.slice(1); } }
         var sp = document.createElement('span'); sp.className = 'enf-chip-nome';
+        if (extra.length && chip.__aoExtra) chip.__aoExtra(extra);
         if (novo && novo !== antigo){ chip.dataset.nome = novo; sp.textContent = novo; inp.replaceWith(sp); chip.classList.remove('a-editar'); aoMudar(); }
         else { sp.textContent = antigo; inp.replaceWith(sp); chip.classList.remove('a-editar'); }
       }
@@ -2098,9 +2135,19 @@ CE.Registo = (function(){
     chip.dataset.nome = nome;
     chip.innerHTML = '<svg class="svc-icon"><use href="#i-check-circle"/></svg><span class="enf-chip-nome"></span>' + BTN_EDITAR_CHIP + '<button type="button" class="enf-chip-remove" title="Remover">×</button>';
     chip.querySelector('.enf-chip-nome').textContent = nome;
-    ligarEditarChip(chip, function(){ scheduleDraftSave(); });
-    chip.querySelector('.enf-chip-remove').addEventListener('click', function(){ chip.remove(); scheduleDraftSave(); });
+    chip.__aoExtra = function(lista){ lista.forEach(function(n){ if (!enfJaNaPagina(pagina, n)) addEnfermeiraChip(pagina, n); }); };
+    ligarEditarChip(chip, function(){ scheduleDraftSave(); }, function(texto){
+      var lista = CE.separarNomesMedicos(texto), maus = lista.filter(function(n){ return !CE.nomeMedicoCompleto(n); });
+      if (!lista.length) return null;
+      if (maus.length){ toast('«' + maus.join('», «') + '»: escreva pelo menos dois nomes (nome e apelido).'); return null; }
+      return lista.filter(function(n, i){ return i === 0 || !enfJaNaPagina(pagina, n); });
+    });
+    chip.querySelector('.enf-chip-remove').addEventListener('click', function(){ guardarParaDesfazer('nome «' + chip.dataset.nome + '»'); chip.remove(); scheduleDraftSave(); });
     container.appendChild(chip);
+  }
+  function enfJaNaPagina(pagina, nome){
+    var k = CE.chaveNomeMedico(nome);
+    return Array.prototype.some.call(pagina.querySelectorAll('.enf-chips[data-chips="equipa"] .enf-chip'), function(c){ return CE.chaveNomeMedico(c.dataset.nome) === k; });
   }
 
   function addMedicoNomeChip(pagina, nome){
@@ -2111,9 +2158,56 @@ CE.Registo = (function(){
     chip.dataset.nome = nome;
     chip.innerHTML = '<svg class="svc-icon"><use href="#i-check-circle"/></svg><span class="enf-chip-nome"></span>' + BTN_EDITAR_CHIP + '<button type="button" class="enf-chip-remove" title="Remover">×</button>';
     chip.querySelector('.enf-chip-nome').textContent = nome;
-    ligarEditarChip(chip, function(){ itemLimparErro(pagina); scheduleDraftSave(); });
-    chip.querySelector('.enf-chip-remove').addEventListener('click', function(){ chip.remove(); scheduleDraftSave(); itemLimparErro(pagina); });
+    chip.__aoExtra = function(lista){ lista.forEach(function(n){ if (!medicoJaNaPagina(pagina, n)) addMedicoNomeChip(pagina, n); }); };
+    ligarEditarChip(chip, function(){ itemLimparErro(pagina); renderConsultasPorMedico(pagina); scheduleDraftSave(); }, function(texto, antigo){
+      var lista = CE.separarNomesMedicos(texto), maus = lista.filter(function(n){ return !CE.nomeMedicoCompleto(n); });
+      if (!lista.length) return null;
+      if (maus.length){ toast('«' + maus.join('», «') + '»: escreva pelo menos dois nomes (nome e apelido) para identificar o médico.'); return null; }
+      return lista.filter(function(n, i){ return i === 0 || !medicoJaNaPagina(pagina, n); });
+    });
+    chip.querySelector('.enf-chip-remove').addEventListener('click', function(){ guardarParaDesfazer('nome «' + chip.dataset.nome + '»'); chip.remove(); renderConsultasPorMedico(pagina); scheduleDraftSave(); itemLimparErro(pagina); });
     container.appendChild(chip);
+    renderConsultasPorMedico(pagina);
+  }
+  function medicoJaNaPagina(pagina, nome){
+    var k = CE.chaveNomeMedico(nome);
+    return Array.prototype.some.call(pagina.querySelectorAll('.medico-nome-chips .enf-chip'), function(c){ return CE.chaveNomeMedico(c.dataset.nome) === k; });
+  }
+  /* Equipa no mesmo consultório: campo opcional com as consultas de cada médico.
+     Vazio → cada médico da equipa fica com o total do consultório («em equipa»). */
+  function renderConsultasPorMedico(pagina){
+    var chipsEl = pagina.querySelector('.medico-nome-chips'); if (!chipsEl) return;
+    var box = pagina.querySelector('.med-por-medico');
+    var nomes = Array.prototype.map.call(pagina.querySelectorAll('.medico-nome-chips .enf-chip'), function(c){ return c.dataset.nome; });
+    var guardado = pagina.__porMedico || {};
+    if (box) box.querySelectorAll('input[data-nome]').forEach(function(i){ if (i.value !== '') guardado[i.dataset.nome] = Number(i.value); else delete guardado[i.dataset.nome]; });
+    pagina.__porMedico = guardado;
+    if (nomes.length < 2){ if (box) box.remove(); return; }
+    if (!box){ box = document.createElement('div'); box.className = 'med-por-medico'; chipsEl.parentNode.insertBefore(box, chipsEl.nextSibling); }
+    var porChave = {}; Object.keys(guardado).forEach(function(n){ porChave[CE.chaveNomeMedico(n)] = guardado[n]; });
+    box.innerHTML = '<div class="mpm-t"><b>Consultas de cada médico</b> <small>(opcional)</small></div>' +
+      '<div class="mpm-l">' + nomes.map(function(n){ var v = porChave[CE.chaveNomeMedico(n)]; return '<label class="mpm-i"><span></span><input type="number" min="0" inputmode="numeric" placeholder="—" data-nome=""' + (v != null ? ' value="' + v + '"' : '') + '></label>'; }).join('') + '</div>' +
+      '<div class="mpm-h"></div>';
+    box.querySelectorAll('.mpm-i').forEach(function(l, i){ l.querySelector('span').textContent = nomes[i]; l.querySelector('input').dataset.nome = nomes[i]; });
+    function estado(){
+      var vals = Array.prototype.map.call(box.querySelectorAll('input[data-nome]'), function(i){ return i.value; });
+      var cheios = vals.filter(function(v){ return v !== ''; }), soma = cheios.reduce(function(a, v){ return a + Number(v); }, 0);
+      var re = Number((pagina.querySelector('.m-realizadas') || {}).value || 0), h = box.querySelector('.mpm-h');
+      box.classList.remove('mau', 'bom');
+      if (!cheios.length) h.textContent = 'Médicos em equipa. Se não preencher, cada médico fica com as ' + re + ' consulta(s) do consultório na sua produtividade (marcadas «em equipa»).';
+      else if (cheios.length < vals.length){ h.textContent = 'Preencha as consultas de todos os médicos da equipa (ou deixe todos vazios).'; box.classList.add('mau'); }
+      else if (soma !== re){ h.textContent = 'A soma (' + soma + ') tem de ser igual às Consultas Realizadas (' + re + ').'; box.classList.add('mau'); }
+      else { h.textContent = '✓ Cada médico fica com as suas consultas na produtividade.'; box.classList.add('bom'); }
+    }
+    box.querySelectorAll('input[data-nome]').forEach(function(i){ i.addEventListener('input', function(){ if (i.value !== '') pagina.__porMedico[i.dataset.nome] = Number(i.value); else delete pagina.__porMedico[i.dataset.nome]; estado(); scheduleDraftSave(); }); });
+    var reI = pagina.querySelector('.m-realizadas'); if (reI && !reI.__mpm){ reI.__mpm = 1; reI.addEventListener('input', function(){ var b = pagina.querySelector('.med-por-medico'); if (b) renderConsultasPorMedico(pagina); }); }
+    estado();
+  }
+  function consultasPorMedicoDaPagina(pagina){
+    var box = pagina.querySelector('.med-por-medico'); if (!box) return null;
+    var out = {}, n = 0;
+    box.querySelectorAll('input[data-nome]').forEach(function(i){ if (i.value !== ''){ out[i.dataset.nome] = Number(i.value) || 0; n++; } });
+    return n ? out : null;
   }
   function coletarMedicosNomeChips(mid){
     var pagina = document.querySelector('.pagina-medico[data-mid="' + mid + '"]');
@@ -2140,7 +2234,7 @@ CE.Registo = (function(){
       '<div class="lista-enfermeiras">' +
         '<div class="la-head"><b>Médico(s) deste Consultório *</b></div>' +
         '<div class="enf-add-row">' +
-          '<input type="text" class="medico-nome-input" placeholder="Nome do(a) médico(a)">' +
+          '<input type="text" class="medico-nome-input" placeholder="Nome e apelido · equipa: separe por vírgulas">' +
           '<button type="button" class="btn btn-navy small btn-add-medico-nome"><svg class="svc-icon"><use href="#i-plus"/></svg>Adicionar</button>' +
         '</div>' +
         '<div class="enf-chips medico-nome-chips" data-chips="medico"></div>' +
@@ -2175,7 +2269,7 @@ CE.Registo = (function(){
       '<div class="lista-enfermeiras">' +
         '<div class="la-head"><b>' + rotuloEquipa + 's deste Turno *</b></div>' +
         '<div class="enf-add-row">' +
-          '<input type="text" class="enf-nome-input" placeholder="Nome do(a) ' + rotuloEquipa.toLowerCase() + '(a)">' +
+          '<input type="text" class="enf-nome-input" placeholder="Nome e apelido · vários: separe por vírgulas">' +
           '<button type="button" class="btn btn-navy small btn-add-enfermeira"><svg class="svc-icon"><use href="#i-plus"/></svg>Adicionar</button>' +
         '</div>' +
         '<div class="enf-chips" data-chips="equipa"></div>' +
@@ -2311,9 +2405,15 @@ CE.Registo = (function(){
     if (!simplesHD){
     var medicoNomeInput = pagina.querySelector('.medico-nome-input');
     function tentarAdicionarMedicoNome(){
-      var nome = CE.paraNomeProprio(medicoNomeInput.value);
-      if (!nome) return;
-      addMedicoNomeChip(pagina, nome);
+      var lista = CE.separarNomesMedicos(medicoNomeInput.value);
+      if (!lista.length) return;
+      var maus = lista.filter(function(n){ return !CE.nomeMedicoCompleto(n); });
+      lista.filter(function(n){ return CE.nomeMedicoCompleto(n) && !medicoJaNaPagina(pagina, n); }).forEach(function(n){ addMedicoNomeChip(pagina, n); });
+      if (maus.length){
+        medicoNomeInput.value = maus.join(', ');
+        toast('«' + maus.join('», «') + '»: escreva pelo menos dois nomes (nome e apelido) para identificar o médico.');
+        medicoNomeInput.focus(); scheduleDraftSave(); return;
+      }
       medicoNomeInput.value = '';
       medicoNomeInput.focus();
       itemLimparErro(pagina);
@@ -2326,9 +2426,15 @@ CE.Registo = (function(){
     if (!simplesHD){
     var enfInput = pagina.querySelector('.enf-nome-input');
     function tentarAdicionarEnfermeira(){
-      var nome = CE.paraNomeProprio(enfInput.value);
-      if (!nome) return;
-      addEnfermeiraChip(pagina, nome);
+      var lista = CE.separarNomesMedicos(enfInput.value);
+      if (!lista.length) return;
+      var maus = lista.filter(function(n){ return !CE.nomeMedicoCompleto(n); });
+      lista.filter(function(n){ return CE.nomeMedicoCompleto(n) && !enfJaNaPagina(pagina, n); }).forEach(function(n){ addEnfermeiraChip(pagina, n); });
+      if (maus.length){
+        enfInput.value = maus.join(', ');
+        toast('«' + maus.join('», «') + '»: escreva pelo menos dois nomes (nome e apelido) para identificar a pessoa.');
+        enfInput.focus(); scheduleDraftSave(); return;
+      }
       enfInput.value = '';
       enfInput.focus();
       scheduleDraftSave();
@@ -2421,6 +2527,7 @@ CE.Registo = (function(){
     container.querySelectorAll('.lq-del').forEach(function(btn){
       btn.addEventListener('click', function(){
         var mapa = tipo === 'prov' ? proveniciaPorMedico : diagnosticoPorMedico;
+        guardarParaDesfazer((tipo === 'prov' ? 'proveniência' : 'diagnóstico') + ' «' + btn.dataset.chave + '»');
         delete mapa[mid][btn.dataset.chave];
         if (tipo === 'diag' && diagGFPorMedico[mid]) delete diagGFPorMedico[mid][btn.dataset.chave];
         renderListaQtd(pagina, containerClass, mapa[mid], mid, tipo);
@@ -2547,7 +2654,8 @@ CE.Registo = (function(){
       }
       var b = e.target.closest('.dgm-del'); if (!b) return;
       var k = b.closest('.dgm-card').getAttribute('data-diag');
-      if ((Number((diagnosticoPorMedico[mid] || {})[k]) || 0) > 0 && !confirm('Remover o diagnóstico «' + k + '» e os doentes indicados?')) return;
+      if ((Number((diagnosticoPorMedico[mid] || {})[k]) || 0) > 0 && !confirm('Remover o diagnóstico «' + k + '» e os doentes indicados?\n\nSe foi sem querer, carregue em Ctrl+Z (ou «Desfazer») para o repor.')) return;
+      guardarParaDesfazer('diagnóstico «' + k + '»');
       delete (diagnosticoPorMedico[mid] || {})[k]; delete (diagGFPorMedico[mid] || {})[k];
       renderDiagMatriz(pagina, mid);
       scheduleDraftSave();
@@ -2622,6 +2730,14 @@ CE.Registo = (function(){
       realizadasInp.classList.add('field-err');
       itemErro(pagina, 'Indicou ' + realizadas + ' consulta(s) realizada(s), mas a soma dos Diagnósticos (género × faixa etária) dá ' + totalFE + '. Os números têm de ser iguais.');
       return false;
+    }
+    var boxPM = pagina.querySelector('.med-por-medico');
+    if (boxPM){
+      var valsPM = Array.prototype.map.call(boxPM.querySelectorAll('input[data-nome]'), function(i){ return i.value; });
+      var cheiosPM = valsPM.filter(function(v){ return v !== ''; });
+      if (cheiosPM.length && cheiosPM.length < valsPM.length){ itemErro(pagina, 'Consultas de cada médico: preencha todos os médicos da equipa ou deixe todos vazios.'); return false; }
+      var somaPM = cheiosPM.reduce(function(a, v){ return a + Number(v); }, 0);
+      if (cheiosPM.length && somaPM !== realizadas){ itemErro(pagina, 'Consultas de cada médico: a soma (' + somaPM + ') tem de ser igual às Consultas Realizadas (' + realizadas + ').'); return false; }
     }
     var totalProv = totalMapa(proveniciaPorMedico[mid]);
     if (totalProv !== realizadas){
@@ -2748,7 +2864,8 @@ CE.Registo = (function(){
     if (sessaoAtualId){ try { gravada = (await CE.Store.getAllSessoes()).find(function(x){ return x.id === sessaoAtualId; }) || null; } catch(e){} }
     var uid = pagina.dataset.uid;
     var estaGravado = !!(gravada && (gravada.medicos || []).some(function(m, i){ return CE.uidMedico(m, i) === uid; }));
-    if (!confirm('Eliminar todo o registo ' + (nomes ? 'de «' + nomes + '»' : 'deste médico') + '?' + (estaGravado ? '\n\nO registo já gravado será apagado em todos os computadores. Esta ação não pode ser desfeita.' : ''))) return;
+    if (!confirm('Eliminar todo o registo ' + (nomes ? 'de «' + nomes + '»' : 'deste médico') + '?' + (estaGravado ? '\n\nO registo já gravado será apagado em todos os computadores.' : '') + '\n\nSe for sem querer, carregue em Ctrl+Z (ou «Desfazer») logo a seguir para o repor.')) return;
+    guardarParaDesfazer('registo ' + (nomes ? 'de «' + nomes + '»' : 'do médico'), estaGravado ? [uid] : null);
     if (estaGravado){
       var restantes = gravada.medicos.filter(function(m, i){ return CE.uidMedico(m, i) !== uid; });
       try {
@@ -2790,6 +2907,60 @@ CE.Registo = (function(){
     scheduleDraftSave();
   }
   // Depois de apagar um dado num registo já gravado: lembra que falta gravar.
+  /* ---------- Desfazer (Ctrl+Z): repõe o que foi eliminado sem querer ----------
+     Antes de cada eliminação guarda-se uma cópia da ficha; Ctrl+Z (ou o botão
+     «Desfazer») repõe-na. Se o eliminado já estava gravado, volta a gravar. */
+  var pilhaDesfazer = [], tBarraDesfazer = null;
+  function guardarParaDesfazer(rotulo, uidsGravados){
+    try {
+      pilhaDesfazer.push({ rotulo: rotulo, medicos: JSON.parse(JSON.stringify(collectMedicos())), pagina: paginaAtual,
+        esp: document.getElementById('f-especialidade').value, data: document.getElementById('f-data').value, gravados: uidsGravados || null });
+      if (pilhaDesfazer.length > 30) pilhaDesfazer.shift();
+      setTimeout(function(){ mostrarBarraDesfazer(rotulo); }, 0);
+    } catch(e){ console.warn('ZELO CE: cópia para desfazer falhou', e); }
+  }
+  function mostrarBarraDesfazer(rotulo){
+    var bar = document.getElementById('ce-desfazer');
+    if (!bar){
+      bar = document.createElement('div'); bar.id = 'ce-desfazer'; bar.setAttribute('role', 'status');
+      bar.innerHTML = '<span class="cd-t"></span><button type="button" class="cd-b"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Desfazer <small>Ctrl+Z</small></button>';
+      document.body.appendChild(bar);
+      bar.querySelector('.cd-b').addEventListener('click', function(){ desfazerEliminacao(); });
+    }
+    bar.querySelector('.cd-t').textContent = 'Eliminado: ' + rotulo;
+    bar.classList.add('on');
+    clearTimeout(tBarraDesfazer); tBarraDesfazer = setTimeout(function(){ bar.classList.remove('on'); }, 10000);
+  }
+  async function desfazerEliminacao(){
+    var c = pilhaDesfazer.pop();
+    var bar = document.getElementById('ce-desfazer'); if (bar) bar.classList.remove('on');
+    if (!c){ toast('Não há nada eliminado para repor.'); return; }
+    if (c.esp !== document.getElementById('f-especialidade').value || c.data !== document.getElementById('f-data').value){
+      toast('A cópia é de ' + c.esp + ' (' + c.data.split('-').reverse().join('/') + '). Abra esse dia para a repor.'); pilhaDesfazer.push(c); return;
+    }
+    var meds = c.medicos;
+    // Médico já gravado que foi eliminado em todos os computadores: volta com uma identificação nova.
+    if (c.gravados) meds = meds.map(function(m){ return c.gravados.indexOf(m.uid) > -1 ? Object.assign({}, m, { uid: CE.novoUidMedico() }) : m; });
+    setMedicos(meds);
+    if (paginaAtual !== c.pagina) irParaPagina(Math.min(c.pagina, listaMids().length - 1));
+    atualizarBadgeTotalPacientes();
+    scheduleDraftSave();
+    if (c.gravados){
+      var okG = await guardarEspecialidadeDia({ aposGuardar: true });
+      toast(okG === false ? '↶ Reposto: ' + c.rotulo + '. Carregue em «Guardar registo».' : '↶ Reposto e gravado de novo: ' + c.rotulo + '.');
+    } else toast('↶ Reposto: ' + c.rotulo + (sessaoAtualId ? '. Carregue em «Guardar registo» se já tinha gravado a remoção.' : '.'));
+  }
+  CE.desfazerEliminacao = desfazerEliminacao;
+  document.addEventListener('keydown', function(e){
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase() !== 'z') return;
+    var a = document.activeElement, tag = a && a.tagName;
+    // Dentro de um campo de texto, o Ctrl+Z normal desfaz o que se escreveu.
+    if (a && (tag === 'TEXTAREA' || a.isContentEditable || (tag === 'INPUT' && !/^(checkbox|radio|button|submit)$/i.test(a.type)))) return;
+    var vista = document.getElementById('view-registo');
+    if (!pilhaDesfazer.length || (vista && !vista.classList.contains('on'))) return;
+    e.preventDefault(); desfazerEliminacao();
+  });
+
   function avisarApagadoPorGravar(){
     if (sessaoAtualId) toast('Dado removido. Carregue em «Guardar registo» para o apagar também nos outros computadores.');
   }
@@ -3061,6 +3232,7 @@ CE.Registo = (function(){
         proveniencia: proveniciaPorMedico[mid] || {}, diagnosticos: diagnosticoPorMedico[mid] || {}, diagnosticosGF: diagGFPorMedico[mid] || {} };
       // Hospital de Dia: idade em -15 / 15+ (sem género)
       var taChk = pagina.querySelector('.m-acrescido'), taH = pagina.querySelector('.m-acrescido-horas');
+      var pm = consultasPorMedicoDaPagina(pagina); if (pm) item.porMedico = pm;
       if (taChk && taChk.checked){ item.acrescido = true; if (taChk.dataset.auto === '1') item.acrescidoTurno = true; if (taH && taH.value !== '') item.acrescidoHoras = Number(taH.value) || 0; }
       if (hdM && hdX && (hdM.value !== '' || hdX.value !== '')) item.idadeHD = { menor15: Number(hdM.value || 0), maior15: Number(hdX.value || 0) };
       list.push(item);
@@ -3091,10 +3263,12 @@ CE.Registo = (function(){
         var pagina = criarPaginaMedico(mid, especialidade);
         pagina.dataset.uid = CE.uidMedico(m, idx);
         document.getElementById('paginas-medicos').appendChild(pagina);
+        if (m.porMedico) pagina.__porMedico = Object.assign({}, m.porMedico);
         (m.nome || '').split(',').map(function(x){ return x.trim(); }).filter(Boolean).forEach(function(nomeUnico){ addMedicoNomeChip(pagina, nomeUnico); });
         pagina.querySelector('.m-sala').value = m.sala || '';
         pagina.querySelector('.m-agendados').value = (m.agendados != null ? m.agendados : '');
         pagina.querySelector('.m-realizadas').value = (m.realizadas != null ? m.realizadas : '');
+        renderConsultasPorMedico(pagina);
         if (m.acrescido && pagina.querySelector('.m-acrescido')){ pagina.querySelector('.m-acrescido').checked = true; if (m.acrescidoTurno) pagina.querySelector('.m-acrescido').dataset.auto = '1'; pagina.querySelector('.m-acrescido-horas').value = (m.acrescidoHoras != null ? m.acrescidoHoras : ''); }
         if (m.idadeHD && pagina.querySelector('.m-hd-menor15')){ pagina.querySelector('.m-hd-menor15').value = m.idadeHD.menor15; pagina.querySelector('.m-hd-maior15').value = m.idadeHD.maior15; }
         (m.enfermeiras || []).forEach(function(nomeEnf){ addEnfermeiraChip(pagina, nomeEnf); });
@@ -4852,11 +5026,14 @@ CE.Relatorio = (function(){
     }).sort(function(a,b){ return b.numDias - a.numDias || a.nome.localeCompare(b.nome); });
 
     // ---- Produtividade por Médico (por especialidade, sem nomes repetidos) ----
-    // Cada médico aparece uma só vez por especialidade: o mesmo nome escrito de
-    // formas diferentes (maiúsculas, acentos, "Dr.", espaços) junta-se. Num
-    // consultório com dois médicos fica numa só linha conjunta (sem contar duas vezes).
+    // Cada médico aparece uma só vez por especialidade, com o seu nome: o mesmo nome
+    // escrito de formas diferentes (maiúsculas, acentos, "Dr.", espaços) junta-se.
+    // Médicos em equipa (nomes separados por vírgula) têm cada um a sua linha: com as
+    // consultas de cada médico quando foram indicadas; sem elas, cada um fica com o
+    // total do consultório («em equipa»). O total da especialidade não conta duas vezes.
     var produtividadeMedicos = (function(){
-      var porEsp = {}, diagEsp = {}, individuaisEsp = {};
+      var porEsp = {}, diagEsp = {}, individuaisEsp = {}, realEsp = {}, doeEsp = {};
+      function escalar(src, f){ var o = {}; Object.keys(src || {}).forEach(function(k){ var v = Math.round((Number(src[k]) || 0) * f); if (v) o[k] = v; }); return o; }
       function somar(dst, src){ Object.keys(src || {}).forEach(function(k){ var v = Number(src[k]) || 0; if (v) dst[k] = (dst[k] || 0) + v; }); }
       sessoes.forEach(function(s){
         var meds = s.medicos || [];
@@ -4873,46 +5050,70 @@ CE.Relatorio = (function(){
                 : (meds.length === 1 ? tallysDaSessao(s) : { faixaMasculino: {}, faixaFeminino: {}, diagnosticos: {} });
           var esp = s.especialidade || '—';
           porEsp[esp] = porEsp[esp] || {};
-          // Sem duplicação: um consultório com mais de um médico fica numa só linha
-          // («Ana Costa e Yuri Matias»), para os doentes não contarem duas vezes.
+          realEsp[esp] = (realEsp[esp] || 0) + (Number(m.realizadas) || 0);
+          doeEsp[esp] = (doeEsp[esp] || 0) + [t.faixaMasculino, t.faixaFeminino].reduce(function(a, o){ return a + Object.keys(o || {}).reduce(function(b, k){ return b + (Number(o[k]) || 0); }, 0); }, 0);
           var limpar = function(n){ return CE.paraNomeProprio(String(n).replace(/^\s*(dr|dra|dr\(a\)|doutor|doutora)\.?\s+/i, '')); };
-          var entradas = nomes.length > 1
-            ? [{ nome: nomes.map(limpar).join(' e '), chave: nomes.map(CE.chaveNomeMedico).filter(Boolean).sort().join(' + '), partilhado: true, individuais: nomes.map(CE.chaveNomeMedico) }]
-            : [{ nome: nomes[0], chave: CE.chaveNomeMedico(nomes[0]), individuais: [CE.chaveNomeMedico(nomes[0])] }];
+          // Consultas de cada médico da equipa (opcional): só valem se todos tiverem número e a soma bater.
+          var re0 = Number(m.realizadas) || 0, divisao = null;
+          if (nomes.length > 1 && m.porMedico){
+            var pk = {}; Object.keys(m.porMedico).forEach(function(n){ pk[CE.chaveNomeMedico(n)] = Number(m.porMedico[n]) || 0; });
+            var vals = nomes.map(function(n){ return pk[CE.chaveNomeMedico(n)]; });
+            if (vals.every(function(v){ return v != null; }) && vals.reduce(function(a, v){ return a + v; }, 0) === re0) divisao = vals;
+          }
+          var entradas = nomes.map(function(n, i){
+            var f = nomes.length < 2 ? 1 : (divisao ? (re0 ? divisao[i] / re0 : 0) : 1);
+            return { nome: n, chave: CE.chaveNomeMedico(n), individuais: [CE.chaveNomeMedico(n)], equipa: nomes.length > 1, dividido: !!divisao, f: f, re: divisao ? divisao[i] : re0 };
+          });
           entradas.forEach(function(ent){
             var nome = ent.nome, chave = ent.chave;
             if (!chave) return;
             individuaisEsp[esp] = individuaisEsp[esp] || {};
             ent.individuais.forEach(function(c){ if (c) individuaisEsp[esp][c] = 1; });
             // Nomes longos com uma só letra de diferença (erro de escrita) contam como o mesmo médico.
-            if (!ent.partilhado && !porEsp[esp][chave] && chave.length >= 10){
+            if (!porEsp[esp][chave] && chave.length >= 10){
               var parecida = Object.keys(porEsp[esp]).filter(function(c){ return c.length >= 10 && CE.distanciaLevenshtein(c, chave) <= 1; })[0];
               if (parecida) chave = parecida;
             }
             var reg = porEsp[esp][chave] = porEsp[esp][chave] || { variantes: {}, dias: {}, consultorios: 0, partilhados: 0, agendadas: 0, realizadas: 0, ausentes: 0, porDia: {}, fm: {}, ff: {}, diag: {}, diagFaixa: {}, diagExato: {} };
-            var rotulo = ent.partilhado ? nome : limpar(nome);
-            reg.partilhado = !!ent.partilhado;
+            var rotulo = limpar(nome);
             reg.variantes[rotulo] = (reg.variantes[rotulo] || 0) + 1;
             reg.dias[s.data] = true; reg.consultorios++;
-            if (ent.partilhado) reg.partilhados++;
-            reg.agendadas += Number(m.agendados) || 0; reg.realizadas += Number(m.realizadas) || 0; reg.ausentes += Number(m.canceladas) || 0;
-            reg.porDia[s.data] = (reg.porDia[s.data] || 0) + (Number(m.realizadas) || 0);
-            somar(reg.fm, t.faixaMasculino); somar(reg.ff, t.faixaFeminino); somar(reg.diag, t.diagnosticos);
+            if (ent.equipa){ reg.partilhados++; if (!ent.dividido) reg.emEquipaSemDivisao = (reg.emEquipaSemDivisao || 0) + 1; }
+            var ag0 = Number(m.agendados) || 0;
+            var agE = ent.f === 1 ? ag0 : Math.round(ag0 * ent.f), reE = ent.re;
+            reg.agendadas += agE; reg.realizadas += reE; reg.ausentes += ent.f === 1 ? (Number(m.canceladas) || 0) : Math.max(agE - reE, 0);
+            reg.porDia[s.data] = (reg.porDia[s.data] || 0) + reE;
+            var tE = ent.f === 1 ? t : { faixaMasculino: escalar(t.faixaMasculino, ent.f), faixaFeminino: escalar(t.faixaFeminino, ent.f), diagnosticos: escalar(t.diagnosticos, ent.f) };
+            somar(reg.fm, tE.faixaMasculino); somar(reg.ff, tE.faixaFeminino); somar(reg.diag, tE.diagnosticos);
             // Faixa etária de cada diagnóstico: o registo guarda as contagens por faixa e por
             // diagnóstico em separado, por isso reparte-se cada diagnóstico pelas faixas
             // atendidas nesse consultório (exato quando só há um diagnóstico ou uma faixa).
             var fx = {}, nFx = 0;
-            Object.keys(t.faixaMasculino || {}).forEach(function(f){ fx[f] = (fx[f] || 0) + (Number(t.faixaMasculino[f]) || 0); });
-            Object.keys(t.faixaFeminino || {}).forEach(function(f){ fx[f] = (fx[f] || 0) + (Number(t.faixaFeminino[f]) || 0); });
+            Object.keys(tE.faixaMasculino || {}).forEach(function(f){ fx[f] = (fx[f] || 0) + (Number(tE.faixaMasculino[f]) || 0); });
+            Object.keys(tE.faixaFeminino || {}).forEach(function(f){ fx[f] = (fx[f] || 0) + (Number(tE.faixaFeminino[f]) || 0); });
             Object.keys(fx).forEach(function(f){ if (!fx[f]) delete fx[f]; else nFx += fx[f]; });
-            var dks = Object.keys(t.diagnosticos || {}).filter(function(k){ return Number(t.diagnosticos[k]) > 0; });
+            var dks = Object.keys(tE.diagnosticos || {}).filter(function(k){ return Number(tE.diagnosticos[k]) > 0; });
             if (nFx) dks.forEach(function(k){
-              var kk = CE.normalizarChave(k).toLowerCase(), c = Number(t.diagnosticos[k]) || 0;
+              var kk = CE.normalizarChave(k).toLowerCase(), c = Number(tE.diagnosticos[k]) || 0;
               var dst = reg.diagFaixa[kk] = reg.diagFaixa[kk] || {};
               Object.keys(fx).forEach(function(f){ dst[f] = (dst[f] || 0) + c * fx[f] / nFx; });
               if (dks.length === 1 || Object.keys(fx).length === 1) reg.diagExato[kk] = (reg.diagExato[kk] || 0) + c;
             });
           });
+        });
+      });
+      function juntarReg(d, o){
+        Object.keys(o.variantes).forEach(function(k){ d.variantes[k] = (d.variantes[k] || 0) + o.variantes[k]; });
+        Object.keys(o.dias).forEach(function(k){ d.dias[k] = true; });
+        ['consultorios','partilhados','agendadas','realizadas','ausentes','emEquipaSemDivisao'].forEach(function(k){ if (o[k]) d[k] = (d[k] || 0) + o[k]; });
+        somar(d.porDia, o.porDia); somar(d.fm, o.fm); somar(d.ff, o.ff); somar(d.diag, o.diag); somar(d.diagExato, o.diagExato);
+        Object.keys(o.diagFaixa).forEach(function(k){ d.diagFaixa[k] = d.diagFaixa[k] || {}; Object.keys(o.diagFaixa[k]).forEach(function(f){ d.diagFaixa[k][f] = (d.diagFaixa[k][f] || 0) + o.diagFaixa[k][f]; }); });
+      }
+      Object.keys(porEsp).forEach(function(esp){
+        var P = porEsp[esp];
+        Object.keys(P).filter(function(c){ return c.indexOf(' ') < 0; }).forEach(function(c){
+          var alvo = Object.keys(P).filter(function(o){ return o !== c && o.indexOf(' ') > 0 && o.split(' ').indexOf(c) > -1; });
+          if (alvo.length === 1){ juntarReg(P[alvo[0]], P[c]); delete P[c]; if (individuaisEsp[esp]) delete individuaisEsp[esp][c]; }
         });
       });
       return Object.keys(porEsp).sort(function(a, b){ return a.localeCompare(b, 'pt'); }).map(function(esp){
@@ -4925,7 +5126,7 @@ CE.Relatorio = (function(){
           var totalM = faixas.reduce(function(a, x){ return a + x.masculino; }, 0), totalF = faixas.reduce(function(a, x){ return a + x.feminino; }, 0);
           var diagnosticos = agregarMapasNormalizados([r0.diag], function(x){ return x; });
           return {
-            nome: nome, partilhado: !!r0.partilhado, dias: Object.keys(r0.dias).length, consultorios: r0.consultorios, partilhados: r0.partilhados,
+            nome: nome, partilhado: false, emEquipaSemDivisao: r0.emEquipaSemDivisao || 0, dias: Object.keys(r0.dias).length, consultorios: r0.consultorios, partilhados: r0.partilhados,
             agendadas: r0.agendadas, realizadas: r0.realizadas, ausentes: r0.ausentes, pct: r0.agendadas ? (r0.realizadas / r0.agendadas * 100) : 0,
             faixas: faixas, totalM: totalM, totalF: totalF, totalDoentes: totalM + totalF,
             dcnt: diagnosticos.filter(function(d){ return CE.classificarDiagnostico(d[0]) === 'dcnt'; }),
@@ -4945,8 +5146,9 @@ CE.Relatorio = (function(){
             principais: null
           };
         }).sort(function(a, b){ return a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' }); }); // ordem alfabética
-        var totalEsp = medicos.reduce(function(a, m){ return a + m.realizadas; }, 0);
-        var totalDoeEsp = medicos.reduce(function(a, m){ return a + m.totalDoentes; }, 0);
+        // Totais da especialidade: cada consultório conta uma só vez (equipas não duplicam).
+        var totalEsp = realEsp[esp] || 0;
+        var totalDoeEsp = doeEsp[esp] || 0;
         medicos.forEach(function(m){
           m.pctEspecialidade = totalEsp ? m.realizadas / totalEsp * 100 : 0;
           m.pctTotal = totalRealizadas ? m.realizadas / totalRealizadas * 100 : 0;
@@ -5112,7 +5314,7 @@ CE.Relatorio = (function(){
     if (!grupos || !grupos.length) return '<p class="empty">Sem médicos registados neste período.</p>';
     var h = '<p class="field-hint" style="margin-bottom:12px;">Médicos por ordem alfabética, cada um uma só vez por especialidade (o mesmo nome escrito de formas diferentes é juntado). ' +
       '<b>Média de atendimento por médico</b> = total de atendimentos da especialidade ÷ número de médicos; <b>Moda</b> = total de atendimentos que mais se repete entre os médicos. ' +
-      'Um consultório com mais de um médico aparece numa só linha («A e B»), para os doentes não contarem duas vezes; os totais somam exatamente o total da especialidade.</p>';
+      'Médicos em equipa (nomes separados por vírgula) têm cada um a sua linha: com as consultas de cada médico quando foram indicadas; sem elas, cada um conta o total do consultório (marcado «em equipa»). O total da especialidade conta cada consultório uma só vez.</p>';
     grupos.forEach(function(g){
       h += '<div style="border:1.5px solid var(--line);border-radius:16px;padding:16px;margin-bottom:18px;background:#fbfcfe">';
       h += '<h3 style="font-size:15.5px;margin:0 0 12px;color:var(--accent)">Produtividade por médicos de ' + escHTMLRel(g.especialidade) + '</h3>';
@@ -5129,7 +5331,7 @@ CE.Relatorio = (function(){
       h += tableWrap('<tr><th>Nº</th><th>Médico</th><th>Total de atendimentos</th><th style="min-width:120px">% da especialidade</th><th>Diferença p/ a média</th><th>Doentes</th><th>Faixa predominante</th><th>Principal diagnóstico</th></tr>' +
         g.medicos.map(function(m, i){
           var p0 = m.principais && m.principais[0];
-          return '<tr><td>' + (i + 1) + '</td><td><b>' + escHTMLRel(m.nome) + '</b></td><td><b>' + m.realizadas + '</b></td>' +
+          return '<tr><td>' + (i + 1) + '</td><td><b>' + escHTMLRel(m.nome) + '</b>' + (m.emEquipaSemDivisao ? ' <span class="badge-turno" title="Inclui ' + m.emEquipaSemDivisao + ' dia(s) em equipa sem as consultas de cada médico: conta o total do consultório">em equipa</span>' : '') + '</td><td><b>' + m.realizadas + '</b></td>' +
             '<td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;background:#eef2f7;border-radius:4px;height:10px;overflow:hidden"><div style="height:100%;width:' + Math.round(m.realizadas / max * 100) + '%;background:linear-gradient(90deg,#1A56DB,#22D3EE)"></div></div><span>' + pct1(m.pctEspecialidade) + '</span></div></td>' +
             '<td style="color:' + (m.difMedia > 0.05 ? '#047857' : m.difMedia < -0.05 ? '#B91C1C' : 'inherit') + ';font-weight:700">' + difTxt(m) + '</td><td>' + m.totalDoentes + '</td><td>' + escHTMLRel(m.faixaPredominante) + '</td><td>' + (p0 ? escHTMLRel(p0.diagnostico) + ' (' + p0.n + ')' : '—') + '</td></tr>';
         }).join('') +
@@ -5142,7 +5344,7 @@ CE.Relatorio = (function(){
           chip(m.realizadas, 'Total de atendimentos', '#059669') + chip(pct1(m.pctEspecialidade), 'Da especialidade', '#1A56DB') +
           chip(n1(m.mediaPorMedicoEsp), 'Média de atendimento por médico', '#7C3AED') + chip(difTxt(m), 'Diferença p/ a média (' + posicaoTxt(m) + ')', m.difMedia >= 0 ? '#047857' : '#B91C1C') +
           chip(m.totalDoentes, 'Doentes · ' + pct1(m.pctMasculino) + ' M / ' + pct1(m.pctFeminino) + ' F', '#0EA5E9') + chip(escHTMLRel(m.faixaPredominante), 'Faixa etária predominante (' + pct1(m.pctFaixaPredominante) + ')', '#D97706') + '</div>';
-        h += '<p class="field-hint">' + m.dias + ' dia(s) de consulta · ' + m.agendadas + ' agendadas · ' + m.ausentes + ' ausentes · cumprimento ' + pct1(m.pct) + (m.partilhados ? ' · ' + m.partilhados + ' consultório(s) partilhado(s)' : '') + '</p>';
+        h += '<p class="field-hint">' + m.dias + ' dia(s) de consulta · ' + m.agendadas + ' agendadas · ' + m.ausentes + ' ausentes · cumprimento ' + pct1(m.pct) + (m.partilhados ? ' · ' + m.partilhados + ' dia(s) em equipa' + (m.emEquipaSemDivisao ? ' (' + m.emEquipaSemDivisao + ' sem as consultas de cada médico: conta o total do consultório)' : '') : '') + '</p>';
         h += '<b style="display:block;margin:10px 2px 4px;font-size:12.5px;">Principais diagnósticos e faixa etária predominante</b>' + htmlPrincipais(m);
         h += '<b style="display:block;margin:12px 2px 4px;font-size:12.5px;">Atendimentos por género e faixa etária</b>';
         h += tableWrap('<tr><th>Faixa etária</th><th>Masculino</th><th>Feminino</th><th>Total</th><th>%</th></tr>' +
@@ -5491,7 +5693,7 @@ CE.Relatorio = (function(){
     var d = T.d, M = T.M, CW = T.CW, n0 = T.n0, corta = T.corta;
     y = T.seccao(y, num, 'Produtividade por Médico');
     d.setFont('helvetica','normal'); d.setFontSize(8.6); d.setTextColor(PDFC.tx2);
-    d.splitTextToSize('Médicos por especialidade e por ordem alfabética. Média de atendimento por médico = consultas realizadas da especialidade ÷ número de médicos. Um consultório com dois médicos aparece numa só linha, para os doentes não contarem duas vezes. Faixa etária de um diagnóstico com * = estimada (o registo guarda faixas e diagnósticos de cada consultório em separado).', CW).forEach(function(l){ d.text(l, M, y); y += 3.9; });
+    d.splitTextToSize('Médicos por especialidade e por ordem alfabética. Média de atendimento por médico = consultas realizadas da especialidade ÷ número de médicos. Médicos em equipa: cada um tem a sua linha (com as consultas de cada médico, quando indicadas; senão, o total do consultório, «em equipa»); o total da especialidade conta cada consultório uma só vez. Faixa etária de um diagnóstico com * = estimada (o registo guarda faixas e diagnósticos de cada consultório em separado).', CW).forEach(function(l){ d.text(l, M, y); y += 3.9; });
     y += 3;
     var marcas = [];
     if (!grupos || !grupos.length){ d.setTextColor(PDFC.mut); d.text('Sem médicos registados neste período.', M, y); return { y: y + 6, marcas: marcas }; }
@@ -5993,7 +6195,7 @@ CE.Backup = (function(){
 <script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-4.2.1.min.js" data-at="nenhum"></script>
 
 <script src="zelo_ce_locais.js?v=2"></script>
-<script src="zelo_ce_escala.js?v=2"></script>
+<script src="zelo_ce_escala.js?v=3"></script>
 <script src="zelo_ce_painel.js?v=5"></script>
 <script src="zelo_pptx_produtividade.js?v=4"></script>
 <script src="zelo_servicos_menu.js?v=10"></script>
