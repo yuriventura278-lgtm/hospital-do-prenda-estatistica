@@ -542,6 +542,13 @@ html[data-zelo-theme="dark"] .dgm-fx input.dgm-in[data-g="F"]:not(:placeholder-s
 .med-por-medico.bom{border-color:#86EFAC}.med-por-medico.bom .mpm-h{color:#15803D}
 html[data-zelo-theme="dark"] .med-por-medico{background:#0F1B2D}
 html[data-zelo-theme="dark"] .med-por-medico .mpm-i{background:#13233A}
+/* ===== Desfazer (Ctrl+Z) ===== */
+#ce-desfazer{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:9000;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);
+  background:#0F172A;color:#fff;border-radius:12px;padding:9px 10px 9px 16px;box-shadow:0 10px 30px rgba(2,6,23,.35);font-size:.85rem;transition:transform .2s;pointer-events:none}
+#ce-desfazer.on{transform:translate(-50%,0);pointer-events:auto}
+#ce-desfazer .cd-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#ce-desfazer .cd-b{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:9px;background:#FBBF24;color:#1F2937;font-weight:800;padding:7px 12px;cursor:pointer;white-space:nowrap}
+#ce-desfazer .cd-b small{font-weight:600;opacity:.7}
 /* ===== Trabalho acrescido (por médico) ===== */
 .ta-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#F8FAFC;transition:background .15s,border-color .15s}
 .ta-box:has(.m-acrescido:checked){background:#FFF7ED;border-color:#FDBA74}
@@ -2128,9 +2135,19 @@ CE.Registo = (function(){
     chip.dataset.nome = nome;
     chip.innerHTML = '<svg class="svc-icon"><use href="#i-check-circle"/></svg><span class="enf-chip-nome"></span>' + BTN_EDITAR_CHIP + '<button type="button" class="enf-chip-remove" title="Remover">×</button>';
     chip.querySelector('.enf-chip-nome').textContent = nome;
-    ligarEditarChip(chip, function(){ scheduleDraftSave(); });
-    chip.querySelector('.enf-chip-remove').addEventListener('click', function(){ chip.remove(); scheduleDraftSave(); });
+    chip.__aoExtra = function(lista){ lista.forEach(function(n){ if (!enfJaNaPagina(pagina, n)) addEnfermeiraChip(pagina, n); }); };
+    ligarEditarChip(chip, function(){ scheduleDraftSave(); }, function(texto){
+      var lista = CE.separarNomesMedicos(texto), maus = lista.filter(function(n){ return !CE.nomeMedicoCompleto(n); });
+      if (!lista.length) return null;
+      if (maus.length){ toast('«' + maus.join('», «') + '»: escreva pelo menos dois nomes (nome e apelido).'); return null; }
+      return lista.filter(function(n, i){ return i === 0 || !enfJaNaPagina(pagina, n); });
+    });
+    chip.querySelector('.enf-chip-remove').addEventListener('click', function(){ guardarParaDesfazer('nome «' + chip.dataset.nome + '»'); chip.remove(); scheduleDraftSave(); });
     container.appendChild(chip);
+  }
+  function enfJaNaPagina(pagina, nome){
+    var k = CE.chaveNomeMedico(nome);
+    return Array.prototype.some.call(pagina.querySelectorAll('.enf-chips[data-chips="equipa"] .enf-chip'), function(c){ return CE.chaveNomeMedico(c.dataset.nome) === k; });
   }
 
   function addMedicoNomeChip(pagina, nome){
@@ -2148,7 +2165,7 @@ CE.Registo = (function(){
       if (maus.length){ toast('«' + maus.join('», «') + '»: escreva pelo menos dois nomes (nome e apelido) para identificar o médico.'); return null; }
       return lista.filter(function(n, i){ return i === 0 || !medicoJaNaPagina(pagina, n); });
     });
-    chip.querySelector('.enf-chip-remove').addEventListener('click', function(){ chip.remove(); renderConsultasPorMedico(pagina); scheduleDraftSave(); itemLimparErro(pagina); });
+    chip.querySelector('.enf-chip-remove').addEventListener('click', function(){ guardarParaDesfazer('nome «' + chip.dataset.nome + '»'); chip.remove(); renderConsultasPorMedico(pagina); scheduleDraftSave(); itemLimparErro(pagina); });
     container.appendChild(chip);
     renderConsultasPorMedico(pagina);
   }
@@ -2252,7 +2269,7 @@ CE.Registo = (function(){
       '<div class="lista-enfermeiras">' +
         '<div class="la-head"><b>' + rotuloEquipa + 's deste Turno *</b></div>' +
         '<div class="enf-add-row">' +
-          '<input type="text" class="enf-nome-input" placeholder="Nome do(a) ' + rotuloEquipa.toLowerCase() + '(a)">' +
+          '<input type="text" class="enf-nome-input" placeholder="Nome e apelido · vários: separe por vírgulas">' +
           '<button type="button" class="btn btn-navy small btn-add-enfermeira"><svg class="svc-icon"><use href="#i-plus"/></svg>Adicionar</button>' +
         '</div>' +
         '<div class="enf-chips" data-chips="equipa"></div>' +
@@ -2409,9 +2426,15 @@ CE.Registo = (function(){
     if (!simplesHD){
     var enfInput = pagina.querySelector('.enf-nome-input');
     function tentarAdicionarEnfermeira(){
-      var nome = CE.paraNomeProprio(enfInput.value);
-      if (!nome) return;
-      addEnfermeiraChip(pagina, nome);
+      var lista = CE.separarNomesMedicos(enfInput.value);
+      if (!lista.length) return;
+      var maus = lista.filter(function(n){ return !CE.nomeMedicoCompleto(n); });
+      lista.filter(function(n){ return CE.nomeMedicoCompleto(n) && !enfJaNaPagina(pagina, n); }).forEach(function(n){ addEnfermeiraChip(pagina, n); });
+      if (maus.length){
+        enfInput.value = maus.join(', ');
+        toast('«' + maus.join('», «') + '»: escreva pelo menos dois nomes (nome e apelido) para identificar a pessoa.');
+        enfInput.focus(); scheduleDraftSave(); return;
+      }
       enfInput.value = '';
       enfInput.focus();
       scheduleDraftSave();
@@ -2504,6 +2527,7 @@ CE.Registo = (function(){
     container.querySelectorAll('.lq-del').forEach(function(btn){
       btn.addEventListener('click', function(){
         var mapa = tipo === 'prov' ? proveniciaPorMedico : diagnosticoPorMedico;
+        guardarParaDesfazer((tipo === 'prov' ? 'proveniência' : 'diagnóstico') + ' «' + btn.dataset.chave + '»');
         delete mapa[mid][btn.dataset.chave];
         if (tipo === 'diag' && diagGFPorMedico[mid]) delete diagGFPorMedico[mid][btn.dataset.chave];
         renderListaQtd(pagina, containerClass, mapa[mid], mid, tipo);
@@ -2630,7 +2654,8 @@ CE.Registo = (function(){
       }
       var b = e.target.closest('.dgm-del'); if (!b) return;
       var k = b.closest('.dgm-card').getAttribute('data-diag');
-      if ((Number((diagnosticoPorMedico[mid] || {})[k]) || 0) > 0 && !confirm('Remover o diagnóstico «' + k + '» e os doentes indicados?')) return;
+      if ((Number((diagnosticoPorMedico[mid] || {})[k]) || 0) > 0 && !confirm('Remover o diagnóstico «' + k + '» e os doentes indicados?\n\nSe foi sem querer, carregue em Ctrl+Z (ou «Desfazer») para o repor.')) return;
+      guardarParaDesfazer('diagnóstico «' + k + '»');
       delete (diagnosticoPorMedico[mid] || {})[k]; delete (diagGFPorMedico[mid] || {})[k];
       renderDiagMatriz(pagina, mid);
       scheduleDraftSave();
@@ -2839,7 +2864,8 @@ CE.Registo = (function(){
     if (sessaoAtualId){ try { gravada = (await CE.Store.getAllSessoes()).find(function(x){ return x.id === sessaoAtualId; }) || null; } catch(e){} }
     var uid = pagina.dataset.uid;
     var estaGravado = !!(gravada && (gravada.medicos || []).some(function(m, i){ return CE.uidMedico(m, i) === uid; }));
-    if (!confirm('Eliminar todo o registo ' + (nomes ? 'de «' + nomes + '»' : 'deste médico') + '?' + (estaGravado ? '\n\nO registo já gravado será apagado em todos os computadores. Esta ação não pode ser desfeita.' : ''))) return;
+    if (!confirm('Eliminar todo o registo ' + (nomes ? 'de «' + nomes + '»' : 'deste médico') + '?' + (estaGravado ? '\n\nO registo já gravado será apagado em todos os computadores.' : '') + '\n\nSe for sem querer, carregue em Ctrl+Z (ou «Desfazer») logo a seguir para o repor.')) return;
+    guardarParaDesfazer('registo ' + (nomes ? 'de «' + nomes + '»' : 'do médico'), estaGravado ? [uid] : null);
     if (estaGravado){
       var restantes = gravada.medicos.filter(function(m, i){ return CE.uidMedico(m, i) !== uid; });
       try {
@@ -2881,6 +2907,60 @@ CE.Registo = (function(){
     scheduleDraftSave();
   }
   // Depois de apagar um dado num registo já gravado: lembra que falta gravar.
+  /* ---------- Desfazer (Ctrl+Z): repõe o que foi eliminado sem querer ----------
+     Antes de cada eliminação guarda-se uma cópia da ficha; Ctrl+Z (ou o botão
+     «Desfazer») repõe-na. Se o eliminado já estava gravado, volta a gravar. */
+  var pilhaDesfazer = [], tBarraDesfazer = null;
+  function guardarParaDesfazer(rotulo, uidsGravados){
+    try {
+      pilhaDesfazer.push({ rotulo: rotulo, medicos: JSON.parse(JSON.stringify(collectMedicos())), pagina: paginaAtual,
+        esp: document.getElementById('f-especialidade').value, data: document.getElementById('f-data').value, gravados: uidsGravados || null });
+      if (pilhaDesfazer.length > 30) pilhaDesfazer.shift();
+      setTimeout(function(){ mostrarBarraDesfazer(rotulo); }, 0);
+    } catch(e){ console.warn('ZELO CE: cópia para desfazer falhou', e); }
+  }
+  function mostrarBarraDesfazer(rotulo){
+    var bar = document.getElementById('ce-desfazer');
+    if (!bar){
+      bar = document.createElement('div'); bar.id = 'ce-desfazer'; bar.setAttribute('role', 'status');
+      bar.innerHTML = '<span class="cd-t"></span><button type="button" class="cd-b"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Desfazer <small>Ctrl+Z</small></button>';
+      document.body.appendChild(bar);
+      bar.querySelector('.cd-b').addEventListener('click', function(){ desfazerEliminacao(); });
+    }
+    bar.querySelector('.cd-t').textContent = 'Eliminado: ' + rotulo;
+    bar.classList.add('on');
+    clearTimeout(tBarraDesfazer); tBarraDesfazer = setTimeout(function(){ bar.classList.remove('on'); }, 10000);
+  }
+  async function desfazerEliminacao(){
+    var c = pilhaDesfazer.pop();
+    var bar = document.getElementById('ce-desfazer'); if (bar) bar.classList.remove('on');
+    if (!c){ toast('Não há nada eliminado para repor.'); return; }
+    if (c.esp !== document.getElementById('f-especialidade').value || c.data !== document.getElementById('f-data').value){
+      toast('A cópia é de ' + c.esp + ' (' + c.data.split('-').reverse().join('/') + '). Abra esse dia para a repor.'); pilhaDesfazer.push(c); return;
+    }
+    var meds = c.medicos;
+    // Médico já gravado que foi eliminado em todos os computadores: volta com uma identificação nova.
+    if (c.gravados) meds = meds.map(function(m){ return c.gravados.indexOf(m.uid) > -1 ? Object.assign({}, m, { uid: CE.novoUidMedico() }) : m; });
+    setMedicos(meds);
+    if (paginaAtual !== c.pagina) irParaPagina(Math.min(c.pagina, listaMids().length - 1));
+    atualizarBadgeTotalPacientes();
+    scheduleDraftSave();
+    if (c.gravados){
+      var okG = await guardarEspecialidadeDia({ aposGuardar: true });
+      toast(okG === false ? '↶ Reposto: ' + c.rotulo + '. Carregue em «Guardar registo».' : '↶ Reposto e gravado de novo: ' + c.rotulo + '.');
+    } else toast('↶ Reposto: ' + c.rotulo + (sessaoAtualId ? '. Carregue em «Guardar registo» se já tinha gravado a remoção.' : '.'));
+  }
+  CE.desfazerEliminacao = desfazerEliminacao;
+  document.addEventListener('keydown', function(e){
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase() !== 'z') return;
+    var a = document.activeElement, tag = a && a.tagName;
+    // Dentro de um campo de texto, o Ctrl+Z normal desfaz o que se escreveu.
+    if (a && (tag === 'TEXTAREA' || a.isContentEditable || (tag === 'INPUT' && !/^(checkbox|radio|button|submit)$/i.test(a.type)))) return;
+    var vista = document.getElementById('view-registo');
+    if (!pilhaDesfazer.length || (vista && !vista.classList.contains('on'))) return;
+    e.preventDefault(); desfazerEliminacao();
+  });
+
   function avisarApagadoPorGravar(){
     if (sessaoAtualId) toast('Dado removido. Carregue em «Guardar registo» para o apagar também nos outros computadores.');
   }
