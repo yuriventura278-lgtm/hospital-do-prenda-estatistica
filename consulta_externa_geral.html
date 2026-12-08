@@ -482,7 +482,9 @@ html[data-zelo-theme="dark"] .lq-ed-in,html[data-zelo-theme="dark"] .lq-ed-qtd,h
 .remove-btn-mini:hover{background:var(--danger);color:#fff;border-color:var(--danger)}
 
 /* ===== Turno — botão único ===== */
-#turno-toggle[data-ativo="1"]{background:var(--navy3);color:#fff;border-color:var(--navy3)}
+#turno-toggle[data-ativo="1"]{background:#E66C37;color:#fff;border-color:#E66C37}
+#turno-toggle{flex-wrap:wrap;row-gap:0}
+#turno-toggle .turno-sub{display:block;flex-basis:100%;text-align:center;font-size:.7rem;font-weight:500;opacity:.8;margin-top:1px}
 
 /* ===== Proveniência: pesquisa ===== */
 .prov-busca-wrap{position:relative;flex:3;min-width:200px}
@@ -2024,6 +2026,28 @@ CE.Registo = (function(){
     var btn = document.getElementById('turno-toggle');
     if (!btn) return;
     btn.dataset.ativo = (valor === 'Tarde / Horas Extra' || valor === 'Tarde') ? '1' : '0';
+    aplicarTurnoAcrescido();
+  }
+  // Turno da Manhã = horário normal. Turno da Tarde = horas acrescidas: todos os médicos
+  // (e a equipa) do dia ficam marcados como «Trabalho acrescido». Voltar à Manhã só
+  // desmarca os que foram marcados pelo turno (os marcados à mão ficam como estão).
+  function aplicarTurnoAcrescido(){
+    var btn = document.getElementById('turno-toggle'); if (!btn) return;
+    var tarde = btn.dataset.ativo === '1';
+    btn.innerHTML = '<svg class="svc-icon"><use href="#i-clock"/></svg> ' + (tarde
+      ? 'Tarde · horas acrescidas <small class="turno-sub">carregue para mudar para Manhã</small>'
+      : 'Manhã · horário normal <small class="turno-sub">carregue para Tarde (horas acrescidas)</small>');
+    btn.title = tarde ? 'Turno da tarde: conta como horas acrescidas' : 'Turno da manhã: horário normal';
+    document.querySelectorAll('#paginas-medicos .m-acrescido').forEach(function(chk){
+      var txt = chk.closest('.ta-chk') && chk.closest('.ta-chk').querySelector('.ta-txt small');
+      if (tarde){
+        if (!chk.checked){ chk.checked = true; chk.dataset.auto = '1'; }
+        if (txt) txt.textContent = chk.dataset.auto === '1' ? 'Turno da tarde: este médico e a equipa contam em horas acrescidas' : 'Este médico e a equipa trabalharam em horas acrescidas';
+      } else {
+        if (chk.dataset.auto === '1'){ chk.checked = false; delete chk.dataset.auto; }
+        if (txt) txt.textContent = 'Este médico e a equipa trabalharam em horas acrescidas';
+      }
+    });
   }
 
   function coletarEnfermeiras(mid){
@@ -3037,7 +3061,7 @@ CE.Registo = (function(){
         proveniencia: proveniciaPorMedico[mid] || {}, diagnosticos: diagnosticoPorMedico[mid] || {}, diagnosticosGF: diagGFPorMedico[mid] || {} };
       // Hospital de Dia: idade em -15 / 15+ (sem género)
       var taChk = pagina.querySelector('.m-acrescido'), taH = pagina.querySelector('.m-acrescido-horas');
-      if (taChk && taChk.checked){ item.acrescido = true; if (taH && taH.value !== '') item.acrescidoHoras = Number(taH.value) || 0; }
+      if (taChk && taChk.checked){ item.acrescido = true; if (taChk.dataset.auto === '1') item.acrescidoTurno = true; if (taH && taH.value !== '') item.acrescidoHoras = Number(taH.value) || 0; }
       if (hdM && hdX && (hdM.value !== '' || hdX.value !== '')) item.idadeHD = { menor15: Number(hdM.value || 0), maior15: Number(hdX.value || 0) };
       list.push(item);
     });
@@ -3071,7 +3095,7 @@ CE.Registo = (function(){
         pagina.querySelector('.m-sala').value = m.sala || '';
         pagina.querySelector('.m-agendados').value = (m.agendados != null ? m.agendados : '');
         pagina.querySelector('.m-realizadas').value = (m.realizadas != null ? m.realizadas : '');
-        if (m.acrescido && pagina.querySelector('.m-acrescido')){ pagina.querySelector('.m-acrescido').checked = true; pagina.querySelector('.m-acrescido-horas').value = (m.acrescidoHoras != null ? m.acrescidoHoras : ''); }
+        if (m.acrescido && pagina.querySelector('.m-acrescido')){ pagina.querySelector('.m-acrescido').checked = true; if (m.acrescidoTurno) pagina.querySelector('.m-acrescido').dataset.auto = '1'; pagina.querySelector('.m-acrescido-horas').value = (m.acrescidoHoras != null ? m.acrescidoHoras : ''); }
         if (m.idadeHD && pagina.querySelector('.m-hd-menor15')){ pagina.querySelector('.m-hd-menor15').value = m.idadeHD.menor15; pagina.querySelector('.m-hd-maior15').value = m.idadeHD.maior15; }
         (m.enfermeiras || []).forEach(function(nomeEnf){ addEnfermeiraChip(pagina, nomeEnf); });
         var procGrid = pagina.querySelector('.proc-grid-medico');
@@ -3800,8 +3824,12 @@ CE.Registo = (function(){
     document.getElementById('turno-toggle').addEventListener('click', function(){
       var btn = document.getElementById('turno-toggle');
       btn.dataset.ativo = btn.dataset.ativo === '1' ? '0' : '1';
+      aplicarTurnoAcrescido();
       scheduleDraftSave();
     });
+    (function(){ var pm = document.getElementById('paginas-medicos'); if (pm) new MutationObserver(function(){ if (document.getElementById('turno-toggle').dataset.ativo === '1') aplicarTurnoAcrescido(); }).observe(pm, { childList: true }); })();
+    document.getElementById('paginas-medicos').addEventListener('change', function(e){ if (e.target && e.target.classList && e.target.classList.contains('m-acrescido')) delete e.target.dataset.auto; });
+    aplicarTurnoAcrescido();
     document.getElementById('f-data').addEventListener('change', function(){
       ceGuardarUltimoDiaVisto(document.getElementById('f-data').value);
       verificarSessaoExistente();
@@ -5966,7 +5994,7 @@ CE.Backup = (function(){
 
 <script src="zelo_ce_locais.js?v=2"></script>
 <script src="zelo_ce_escala.js?v=2"></script>
-<script src="zelo_ce_painel.js?v=4"></script>
+<script src="zelo_ce_painel.js?v=5"></script>
 <script src="zelo_pptx_produtividade.js?v=4"></script>
 <script src="zelo_servicos_menu.js?v=10"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>

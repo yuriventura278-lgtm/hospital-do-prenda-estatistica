@@ -677,7 +677,7 @@ const SECOES_TODAS = [
   { id:'hemo',  eyebrow:'Hemoterapia',      cor:'#A6467A', titulo:'Hemoterapia', modulo:'sistemas_independentes', item:'hemoterapia' },
   { id:'farm',  eyebrow:'Farmácia',         cor:'#6B7A3F', titulo:'Farmácia', modulo:'sistemas_independentes', item:'farmacia_central' },
   // Restantes serviços com registo diário (leitura genérica: dias com registo)
-  { id:'fisio', eyebrow:'Reabilitação',     cor:'#0F766E', titulo:'Fisioterapia', modulo:'servicos', item:'fisioterapia', atividade:{ path:'registos/fisioterapia_movimento' } },
+  { id:'fisio', eyebrow:'Reabilitação',     cor:'#0F766E', titulo:'Fisioterapia', modulo:'servicos', item:'fisioterapia' },
   { id:'oft',   eyebrow:'Especialidade',    cor:'#B91C1C', titulo:'Oftalmologia', modulo:'servicos', item:'oftalmologia', atividade:{ path:'registos/oftalmologia' } },
   { id:'otor',  eyebrow:'Especialidade',    cor:'#C2410C', titulo:'Otorrinolaringologia', modulo:'servicos', item:'otorrinolaringologia', atividade:{ path:'registos/otorrinolaringologia' } },
   { id:'psico', eyebrow:'Saúde Mental',     cor:'#7C3AED', titulo:'Psicologia Clínica', modulo:'sistemas_independentes', item:'psicologia_atendimento', atividade:{ path:'registos_sistemas_locais/psicologia_atendimento/atendimentos', porRegistos:true } },
@@ -1339,7 +1339,9 @@ async function carregarHemoterapia(periodo){
     Object.keys(sero).forEach(function(k){ sero[k] += (snap.serologia && snap.serologia[k]) || 0; });
   });
   const totalTransf = somaObj(transf), totalDoad = somaObj(doad), totalSero = somaObj(sero);
-  if (totalTransf === 0 && totalDoad === 0){ renderSecaoVazia('hemo'); _secaoDados.hemo=null; return; }
+  let provasHemo = 0, diasHemo = 0;
+  periodo.dates.forEach(function(d){ const sn = hist[d] && hist[d].snapshot; if (!sn) return; provasHemo += Number(sn.provas && sn.provas.total) || 0; if (_temAlgo(sn)) diasHemo++; });
+  if (totalTransf === 0 && totalDoad === 0 && totalSero === 0 && provasHemo === 0 && !diasHemo){ renderSecaoVazia('hemo'); _secaoDados.hemo=null; return; }
   const totalAnteriorHemo = await promAnterior;
   const tendencia = totalAnteriorHemo != null ? calcularTendencia(totalTransf, totalAnteriorHemo) : null;
   const transfLabels = {plaquetas:'Plaquetas', plasmas:'Plasmas', globulos:'Glóbulos', crio:'Crioprecipitado'};
@@ -1348,10 +1350,10 @@ async function carregarHemoterapia(periodo){
   const transfRows = ordenarDesc(Object.keys(transf).map(function(k){ return {nome:transfLabels[k], v:transf[k]}; }));
   const doadRows = ordenarDesc(Object.keys(doad).map(function(k){ return {nome:doadLabels[k], v:doad[k]}; }));
   const seroRows = ordenarDesc(Object.keys(sero).map(function(k){ return {nome:seroLabels[k], v:sero[k]}; }));
-  const charts = [ { title:'Transfusões por Tipo', canvasId:'chart-hemo-transf', config: barChartConfig(transfRows.map(r=>r.nome), transfRows.map(r=>r.v), {color:'#A6467A'}) } ];
-  if (doadRows.length) charts.push({ title:'Doadores por Tipo', canvasId:'chart-hemo-doad', config: barChartConfig(doadRows.map(r=>r.nome), doadRows.map(r=>r.v), {color:'#7A3A5A'}) });
-  if (seroRows.length) charts.push({ title:'Serologia Positiva', canvasId:'chart-hemo-sero', config: pieChartConfig(seroRows.map(r=>r.nome), seroRows.map(r=>r.v)) });
-  renderSecao('hemo', [ {val:totalTransf, lbl:'Total Transfusões', trend: tendencia}, {val:totalDoad, lbl:'Total Doadores'}, {val:totalSero, lbl:'Serologias Positivas'} ], charts, ultimaAtualizacao);
+  const charts = []; if (totalTransf) charts.push({ title:'Transfusões por Tipo', canvasId:'chart-hemo-transf', config: barChartConfig(transfRows.map(r=>r.nome), transfRows.map(r=>r.v), {color:'#A6467A'}) });
+  if (doadRows.length && totalDoad) charts.push({ title:'Doadores por Tipo', canvasId:'chart-hemo-doad', config: barChartConfig(doadRows.map(r=>r.nome), doadRows.map(r=>r.v), {color:'#7A3A5A'}) });
+  if (seroRows.length && totalSero) charts.push({ title:'Serologia Positiva', canvasId:'chart-hemo-sero', config: pieChartConfig(seroRows.map(r=>r.nome), seroRows.map(r=>r.v)) });
+  renderSecao('hemo', [ {val:totalTransf, lbl:'Total Transfusões', trend: tendencia}, {val:totalDoad, lbl:'Total Doadores'}, {val:totalSero, lbl:'Serologias Positivas'} ].concat(provasHemo ? [{val:provasHemo, lbl:'Provas de compatibilidade'}] : []), charts, ultimaAtualizacao);
   _secaoDados.hemo = { totalTransf, totalDoad, transfRows, doadRows, seroRows, periodoFalado: periodo.periodoFalado };
 }
 function narrarHemoterapia(){
@@ -1411,8 +1413,72 @@ function narrarFarmacia(){
   window.zeloFalar(txt);
 }
 
+/* ── Fisioterapia ──
+   registos/fisioterapia_movimento/{data}.snapshot = { int:{uci,medicina,...}, ext:{ambulatorio,consultas}, consG:{m,f}, altas:{m,f}, diag:{k:{nome,g:{m0,f0,...}}} } */
+const FISIO_INT = { uci:'UCI', medicina:'Medicina', cirurgia:'Cirurgia', nefrologia:'Nefrologia', ortopedia:'Ortopedia', neurocirurgia:'Neurocirurgia', urologia:'Urologia', neurologia:'Neurologia', maxilo:'Maxilo-facial', bu:'Banco de Urgência' };
+function _nF(v){ const n = Number(v); return isFinite(n) && n > 0 ? n : 0; }
+function _fisioTotais(hist, dates){
+  const T = { int:{}, ext:{ ambulatorio:0, consultas:0 }, cm:0, cf:0, am:0, af:0, diag:{}, porDia:{}, dias:0 };
+  Object.keys(FISIO_INT).forEach(function(k){ T.int[k] = 0; });
+  dates.forEach(function(d){
+    const sn = hist[d] && hist[d].snapshot; T.porDia[d] = 0;
+    if (!sn || !_temAlgo(sn)) return;
+    T.dias++;
+    let dia = 0;
+    Object.keys(sn.int || {}).forEach(function(k){ const v = _nF(sn.int[k]); if (T.int[k] === undefined) T.int[k] = 0; T.int[k] += v; dia += v; });
+    Object.keys(sn.ext || {}).forEach(function(k){ const v = _nF(sn.ext[k]); T.ext[k] = (T.ext[k] || 0) + v; dia += v; });
+    T.cm += _nF(sn.consG && sn.consG.m); T.cf += _nF(sn.consG && sn.consG.f);
+    T.am += _nF(sn.altas && sn.altas.m); T.af += _nF(sn.altas && sn.altas.f);
+    Object.keys(sn.diag || {}).forEach(function(k){
+      const x = sn.diag[k] || {}; if (!x.nome) return;
+      const n = Object.keys(x.g || {}).reduce(function(a, c){ return a + _nF(x.g[c]); }, 0); if (!n) return;
+      const ch = String(x.nome).trim().toLowerCase(); const o = T.diag[ch] = T.diag[ch] || { nome: String(x.nome).trim(), v: 0 }; o.v += n;
+    });
+    T.porDia[d] = dia;
+  });
+  T.tInt = Object.keys(T.int).reduce(function(a, k){ return a + T.int[k]; }, 0);
+  T.tExt = Object.keys(T.ext).reduce(function(a, k){ return a + T.ext[k]; }, 0);
+  T.total = T.tInt + T.tExt;
+  return T;
+}
+async function _totalFisioParaPeriodo(dates){
+  if (!dates || !dates.length) return 0;
+  const hist = await lerHistoricoCompleto('registos/fisioterapia_movimento', dates[0], dates[dates.length-1]);
+  return _fisioTotais(hist || {}, dates).total;
+}
+async function carregarFisioterapia(periodo){
+  const promAnterior = _iniciarTotalAnterior(periodo, _totalFisioParaPeriodo);
+  const hist = await lerHistoricoCompleto('registos/fisioterapia_movimento', periodo.dates[0], periodo.dates[periodo.dates.length-1]) || {};
+  const ultimaAtualizacao = _ultimaDoHist(hist, periodo.dates);
+  const T = _fisioTotais(hist, periodo.dates);
+  if (!T.dias){ renderSecaoVazia('fisio'); _secaoDados.fisio = null; return; }
+  const totalAnterior = await promAnterior;
+  const tendencia = totalAnterior != null ? calcularTendencia(T.total, totalAnterior) : null;
+  const kpis = [ {val:T.total, lbl:'Doentes atendidos', trend: tendencia}, {val:T.tInt, lbl:'Internos'}, {val:T.tExt, lbl:'Externos'} ];
+  if (T.cm + T.cf) kpis.push({val:T.cm, lbl:'Consultas · Masculino'}, {val:T.cf, lbl:'Consultas · Feminino'});
+  if (T.am + T.af) kpis.push({val:T.am + T.af, lbl:'Altas (M ' + T.am + ' · F ' + T.af + ')'});
+  kpis.push({val:T.dias, lbl:'Dias com registo'});
+  const intRows = ordenarDesc(Object.keys(T.int).map(function(k){ return {nome: FISIO_INT[k] || k, v: T.int[k]}; }));
+  const diagRows = ordenarDesc(Object.keys(T.diag).map(function(k){ return T.diag[k]; })).slice(0, 10);
+  const charts = [];
+  if (periodo.dates.length > 1) charts.push({ title:'Doentes atendidos por dia', canvasId:'chart-fisio-dia', config: barChartConfig(periodo.dates.map(function(d){ return d.slice(8,10)+'/'+d.slice(5,7); }), periodo.dates.map(function(d){ return T.porDia[d]; }), {color:'#0F766E'}) });
+  if (intRows.length) charts.push({ title:'Internos por serviço de origem', canvasId:'chart-fisio-int', config: barChartConfig(intRows.map(r=>r.nome), intRows.map(r=>r.v), {color:'#0F766E', horizontal:true}) });
+  if (T.cm + T.cf) charts.push({ title:'Consultas por género', canvasId:'chart-fisio-gen', config: pieChartConfig(['Masculino','Feminino'], [T.cm, T.cf]) });
+  if (diagRows.length) charts.push({ title:'Diagnósticos mais frequentes', canvasId:'chart-fisio-diag', config: barChartConfig(diagRows.map(r=>r.nome), diagRows.map(r=>r.v), {color:'#115E59', horizontal:true}) });
+  renderSecao('fisio', kpis, charts, ultimaAtualizacao);
+  _secaoDados.fisio = { total:T.total, tInt:T.tInt, tExt:T.tExt, cm:T.cm, cf:T.cf, altas:T.am + T.af, dias:T.dias, diagRows: diagRows, periodoFalado: periodo.periodoFalado };
+}
+function narrarFisioterapia(){
+  const d = _secaoDados.fisio;
+  if (!d){ window.zeloFalar('Ainda não há dados de fisioterapia para este período.'); return; }
+  let txt = 'Na '+d.periodoFalado+', a fisioterapia atendeu '+d.total+' doentes: '+d.tInt+' internos e '+d.tExt+' externos.';
+  if (d.cm + d.cf) txt += ' Consultas: '+d.cm+' do sexo masculino e '+d.cf+' do sexo feminino.';
+  if (d.altas) txt += ' Altas: '+d.altas+'.';
+  if (d.diagRows.length) txt += ' Diagnósticos mais frequentes: '+d.diagRows.slice(0,3).map(r=>r.nome+' com '+r.v).join(', ')+'.';
+  window.zeloFalar(txt);
+}
 /* ── Ligação ao botão "Ler em voz" de cada secção ── */
-const NARRADORES = { proc:narrarProcedimentos, bloco:narrarBloco, ce:narrarConsultaExterna, imag:narrarImagiologia, lab:narrarLaboratorio, hemo:narrarHemoterapia, farm:narrarFarmacia };
+const NARRADORES = { proc:narrarProcedimentos, bloco:narrarBloco, ce:narrarConsultaExterna, imag:narrarImagiologia, lab:narrarLaboratorio, hemo:narrarHemoterapia, farm:narrarFarmacia, fisio:narrarFisioterapia };
 window.narrarSecao = function(id){
   if (typeof window.zeloFalar !== 'function') return;
   const fn = NARRADORES[id];
@@ -1459,6 +1525,7 @@ const RESUMO_CONFIG = [
   { id:'imag', lbl:'Exames Imagiologia', valFn: function(d){ return d ? d.total : null; } },
   { id:'lab', lbl:'Exames Laboratório', valFn: function(d){ return d ? d.total : null; } },
   { id:'hemo', lbl:'Transfusões', valFn: function(d){ return d ? d.totalTransf : null; } },
+  { id:'fisio', lbl:'Fisioterapia (atendidos)', valFn: function(d){ return d ? d.total : null; } },
   { id:'farm', lbl:'Alertas de Stock', valFn: function(d){ return d ? (d.esgotados + d.baixo) : null; }, alerta: true },
 ];
 SECOES_TODAS.forEach(function(s){
@@ -1494,6 +1561,7 @@ const _CARREGADORES = {
   lab:   function(periodo){ return _protegido(carregarLaboratorio(periodo), 'Laboratório', 'lab'); },
   hemo:  function(periodo){ return _protegido(carregarHemoterapia(periodo), 'Hemoterapia', 'hemo'); },
   farm:  function(){ return _protegido(carregarFarmacia(), 'Farmácia', 'farm'); },
+  fisio: function(periodo){ return _protegido(carregarFisioterapia(periodo), 'Fisioterapia', 'fisio'); },
 };
 SECOES_TODAS.forEach(function(s){
   if (s.atividade) _CARREGADORES[s.id] = function(periodo){ return _protegido(carregarAtividade(s, periodo), s.titulo, s.id); };

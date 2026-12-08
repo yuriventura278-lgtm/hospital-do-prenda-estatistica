@@ -492,7 +492,7 @@
     var Pl = Object.keys(P).map(function (k) { return P[k]; }).sort(function (a, b) { return b.q - a.q || a.nome.localeCompare(b.nome, 'pt'); });
     // faixa azul
     if (heroEl) {
-      var turnoT = ($('turno-toggle') || {}).getAttribute && $('turno-toggle').getAttribute('data-ativo') === '1' ? 'Tarde / Horas extra' : 'Manhã';
+      var turnoT = ($('turno-toggle') || {}).getAttribute && $('turno-toggle').getAttribute('data-ativo') === '1' ? 'Tarde · horas acrescidas' : 'Manhã · normal';
       var dReg = ($('f-data') || {}).value, dTxt = dReg ? dReg.split('-').reverse().join('/') : '—';
       var k = function (v, t, c) { return '<div><b' + (c ? ' style="color:' + c + '"' : '') + '>' + v + '</b><em>' + t + '</em></div>'; };
       var h = '<div class="ceb-hr-l"><small>Data e hora atual</small><div class="ceb-hr-dt"></div>' +
