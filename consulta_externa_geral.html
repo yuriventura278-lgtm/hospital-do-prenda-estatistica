@@ -5,6 +5,7 @@
 <script src="zelo_consumo.js"></script>
 <script src="zelo_espera.js?v=29"></script>
 <script src="zelo_pbi.js?v=5"></script>
+<link rel="stylesheet" href="zelo_ce_painel.css?v=1">
 <script defer src="zelo_cabecalho.js?v=5"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
@@ -478,9 +479,9 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .ta-kpis>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
 .ta-kpis b{display:block;font-size:1.25rem;color:#E66C37}
 .ta-kpis span{font-size:.72rem;color:var(--muted,#64748B);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
-[data-theme="dark"] .ta-box{background:#0F1B2D}
-[data-theme="dark"] .ta-box:has(.m-acrescido:checked){background:#3A2414;border-color:#9A4A1C}
-[data-theme="dark"] .ta-kpis>div{background:#0F1B2D}
+html[data-zelo-theme="dark"] .ta-box{background:#0F1B2D}
+html[data-zelo-theme="dark"] .ta-box:has(.m-acrescido:checked){background:#3A2414;border-color:#9A4A1C}
+html[data-zelo-theme="dark"] .ta-kpis>div{background:#0F1B2D}
 
 /* ===== Enfermeiras deste turno ===== */
 .lista-enfermeiras{margin-top:16px;padding-top:14px;border-top:1.5px dashed var(--line)}
@@ -3484,7 +3485,7 @@ CE.Registo = (function(){
 
   return {
     init: init, lockEspecialidade: lockEspecialidade, unlockEspecialidade: unlockEspecialidade,
-    abrirSessaoPorId: abrirSessaoPorId, guardarEspecialidadeDia: guardarEspecialidadeDia,
+    abrirSessaoPorId: abrirSessaoPorId, guardarEspecialidadeDia: guardarEspecialidadeDia, irParaPagina: irParaPagina,
     sincronizarTudo: _fbSincronizarTudo, sincronizarDia: _fbSyncConsultaExterna, documentoExportadoPorTxtAtual: _documentoExportadoPorTxtAtual,
     eliminarSessoes: eliminarSessoes
   };
@@ -5559,6 +5560,7 @@ CE.Backup = (function(){
 <script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-4.2.1.min.js" data-at="nenhum"></script>
 
 <script src="zelo_ce_escala.js?v=2"></script>
+<script src="zelo_ce_painel.js?v=1"></script>
 <script src="zelo_pptx_produtividade.js?v=4"></script>
 <script src="zelo_servicos_menu.js?v=10"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
