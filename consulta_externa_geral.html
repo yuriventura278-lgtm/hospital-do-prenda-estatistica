@@ -1634,6 +1634,10 @@ CE.Store = (function(){
   }
 
   function lsGet(key){
+    if (_filaEspelho && _filaEspelho.length) _espelhoGravar(); // o espelho por gravar entra primeiro
+    return _lsLer(key);
+  }
+  function _lsLer(key){
     try{ return JSON.parse(localStorage.getItem(key) || "[]"); }catch(e){ return []; }
   }
   function lsSet(key, arr){
@@ -1649,19 +1653,61 @@ CE.Store = (function(){
   // para que nenhum registo desapareça só porque o IndexedDB ficou
   // indisponível numa sessão futura (outro separador aberto, modo privado,
   // quota esgotada, etc.).
+  // As alterações ao espelho juntam-se e gravam-se de uma vez (no máximo 250 ms
+  // depois, e sempre ao fechar ou esconder a página): antes, cada registo lia e
+  // reescrevia o espelho inteiro — com um histórico grande, minutos de espera.
+  var _filaEspelho = [], _timerEspelho = null;
+  function _espelhoAgendar(op){
+    _filaEspelho.push(op);
+    if (!_timerEspelho) _timerEspelho = setTimeout(_espelhoGravar, 250);
+  }
+  function _espelhoGravar(){
+    if (_timerEspelho){ clearTimeout(_timerEspelho); _timerEspelho = null; }
+    var ops = _filaEspelho; _filaEspelho = [];
+    if (!ops.length) return;
+    var arrs = {};
+    ops.forEach(function(op){
+      try{
+        var arr = arrs[op.key] || (arrs[op.key] = _lsLer(op.key));
+        if (op.t === 'up'){
+          var idx = arr.findIndex(function(x){ return x.id === op.item.id; });
+          if (idx > -1) arr[idx] = op.item; else arr.push(op.item);
+        } else if (op.t === 'del') arrs[op.key] = arr.filter(function(x){ return x.id !== op.id; });
+        else if (op.t === 'delSessao') arrs[op.key] = arr.filter(function(r){ return r.sessaoId !== op.sessaoId; });
+      }catch(e){}
+    });
+    Object.keys(arrs).forEach(function(k){ try{ lsSet(k, arrs[k]); }catch(e){} });
+  }
+  window.addEventListener('pagehide', _espelhoGravar);
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') _espelhoGravar(); });
   function _mirrorUpsert(key, item){
-    try{
-      var arr = lsGet(key);
-      var idx = arr.findIndex(function(x){ return x.id === item.id; });
-      if (idx > -1) arr[idx] = item; else arr.push(item);
-      lsSet(key, arr);
-    }catch(e){}
+    try{ _espelhoAgendar({ t: 'up', key: key, item: JSON.parse(JSON.stringify(item)) }); }catch(e){}
   }
   function _mirrorDelete(key, id){
-    try{ lsSet(key, lsGet(key).filter(function(x){ return x.id !== id; })); }catch(e){}
+    _espelhoAgendar({ t: 'del', key: key, id: id });
   }
   function _mirrorDeleteBySessao(sessaoId){
-    try{ lsSet(LS_KEY_REGISTOS, lsGet(LS_KEY_REGISTOS).filter(function(r){ return r.sessaoId !== sessaoId; })); }catch(e){}
+    _espelhoAgendar({ t: 'delSessao', key: LS_KEY_REGISTOS, sessaoId: sessaoId });
+  }
+
+  // Cópia em memória das sessões (só para leituras por dia, ex.: sincronização):
+  // evita ler a base inteira uma vez por cada dia do histórico. É actualizada em
+  // cada gravação deste separador e relida da base de 5 em 5 segundos (para ver
+  // também o que outro separador gravou).
+  var _cacheSessoes = null, _cacheTs = 0;
+  function _clonar(o){ try { return structuredClone(o); } catch(e){ return JSON.parse(JSON.stringify(o)); } }
+  function _cachePor(sessao){
+    if (!_cacheSessoes || !sessao) return;
+    var i = _cacheSessoes.findIndex(function(x){ return x.id === sessao.id; });
+    var c = CE.sessaoDiagNormal(_clonar(sessao));
+    if (i > -1) _cacheSessoes[i] = c; else _cacheSessoes.push(c);
+  }
+  function _cacheTirar(id){ if (_cacheSessoes) _cacheSessoes = _cacheSessoes.filter(function(x){ return x.id !== id; }); }
+  function getSessoesDoDia(data){
+    var usar = function(l){ return _clonar(l.filter(function(x){ return x.data === data; })); };
+    if (_cacheSessoes && Date.now() - _cacheTs < 5000) return Promise.resolve(usar(_cacheSessoes));
+    var ts = Date.now();
+    return getAllSessoes().then(function(l){ _cacheSessoes = l; _cacheTs = ts; return usar(l); });
   }
 
   function addSessao(sessao){
@@ -1671,6 +1717,7 @@ CE.Store = (function(){
         sessao.id = lsNextId(arr);
         arr.push(sessao);
         lsSet(LS_KEY_SESSOES, arr);
+        _cachePor(sessao);
         resolve(sessao.id);
         return;
       }
@@ -1679,6 +1726,7 @@ CE.Store = (function(){
       var req = store.add(sessao);
       req.onsuccess = function(e){
         _mirrorUpsert(LS_KEY_SESSOES, Object.assign({}, sessao, {id: e.target.result}));
+        _cachePor(Object.assign({}, sessao, {id: e.target.result}));
         resolve(e.target.result);
       };
       req.onerror = function(){ reject(req.error); };
@@ -1737,6 +1785,7 @@ CE.Store = (function(){
         lsSet(LS_KEY_SESSOES, arr);
         var regs = lsGet(LS_KEY_REGISTOS).filter(function(x){ return x.sessaoId !== id; });
         lsSet(LS_KEY_REGISTOS, regs);
+        _cacheTirar(id);
         resolve();
         return;
       }
@@ -1749,11 +1798,13 @@ CE.Store = (function(){
         var cursor = e.target.result;
         if (cursor){ cursor.delete(); cursor.continue(); }
       };
+      _cacheTirar(id);
       tx.oncomplete = function(){ _mirrorDelete(LS_KEY_SESSOES, id); _mirrorDeleteBySessao(id); resolve(); };
     });
   }
 
   function clearAll(){
+    _cacheSessoes = null;
     return new Promise(function(resolve){
       if (useLocalFallback || !db){
         lsSet(LS_KEY_SESSOES, []); lsSet(LS_KEY_REGISTOS, []);
@@ -1767,6 +1818,7 @@ CE.Store = (function(){
   }
 
   function bulkImport(sessoes, registos){
+    _cacheSessoes = null;
     return new Promise(function(resolve){
       (async function(){
         for (var s of sessoes){ var oldId = s.id; delete s.id; var newId = await addSessao(s);
@@ -1785,6 +1837,7 @@ CE.Store = (function(){
         var idx = arr.findIndex(function(x){ return x.id === sessao.id; });
         if (idx > -1) arr[idx] = sessao; else arr.push(sessao);
         lsSet(LS_KEY_SESSOES, arr);
+        _cachePor(sessao);
         resolve(sessao.id);
         return;
       }
@@ -1792,6 +1845,7 @@ CE.Store = (function(){
       var req = tx.objectStore('sessoes').put(sessao);
       req.onsuccess = function(){
         _mirrorUpsert(LS_KEY_SESSOES, sessao);
+        _cachePor(sessao);
         resolve(sessao.id);
       };
       req.onerror = function(){ reject(req.error); };
@@ -1821,6 +1875,7 @@ CE.Store = (function(){
     addRegisto: addRegisto,
     deleteRegistosBySessao: deleteRegistosBySessao,
     getAllSessoes: getAllSessoes,
+    getSessoesDoDia: getSessoesDoDia,
     getAllRegistos: getAllRegistos,
     deleteSessao: deleteSessao,
     clearAll: clearAll,
@@ -3626,7 +3681,7 @@ CE.Registo = (function(){
     var esp = _lerNoEspCE(noEsp);
     _mesclarTombstonesCE(data, _juntarTombsCE(snap.tombstones, esp.tombstones));
     var tombs = _lerTombstonesCE()[data] || {};
-    var locais = (await CE.Store.getAllSessoes()).filter(function(s){ return s.data === data; });
+    var locais = await CE.Store.getSessoesDoDia(data);
     var juntas = _juntarSessoesCE([snap.sessoes, esp.sessoes, locais], tombs);
     // Este aparelho recebe o que lhe falta (ou está mais recente noutro lado).
     await _fbAplicarSessoesRemotas(data, juntas, tombs);
@@ -3654,10 +3709,11 @@ CE.Registo = (function(){
      antiga nunca substitui uma mais recente deste aparelho. Uma eliminação
      (tombstone) mais recente do que a sessão local apaga-a também aqui. */
   var _ceReenviar = {};
+  var _ceTimerAposSessoes = null;
   async function _fbAplicarSessoesRemotas(data, sessoesRemotas, tombstonesRemotos){
     _mesclarTombstonesCE(data, tombstonesRemotos);
     var tombstonesDoDia = _lerTombstonesCE()[data] || {};
-    var locais = await CE.Store.getAllSessoes();
+    var locais = await CE.Store.getSessoesDoDia(data);
     var mudaram = {};
     var lista = _listaCE(sessoesRemotas);
     for (var i = 0; i < lista.length; i++){
@@ -3676,7 +3732,7 @@ CE.Registo = (function(){
       } else { await CE.Store.addSessao(remota); }
       mudaram[remota.especialidade] = true;
     }
-    locais = await CE.Store.getAllSessoes();
+    locais = await CE.Store.getSessoesDoDia(data);
     for (var j = 0; j < locais.length; j++){
       var sLocal = locais[j];
       if (sLocal.data !== data) continue;
@@ -3690,8 +3746,12 @@ CE.Registo = (function(){
       setTimeout(function(){ _fbSyncConsultaExterna(data, { esp: espR }); }, 300);
     });
     if (!Object.keys(mudaram).length) return;
-    carregarCachePatologias();
-    if (CE.atualizarIndicadoresEspecialidades) CE.atualizarIndicadoresEspecialidades();
+    // Lista de diagnósticos e indicadores: refeitos uma só vez no fim de uma série de dias.
+    clearTimeout(_ceTimerAposSessoes);
+    _ceTimerAposSessoes = setTimeout(function(){
+      carregarCachePatologias();
+      if (CE.atualizarIndicadoresEspecialidades) CE.atualizarIndicadoresEspecialidades();
+    }, 300);
     // Se a especialidade+dia aberta no formulário foi atualizada, refresca o ecrã.
     var especialidadeAberta = document.getElementById('f-especialidade').value;
     var dataAberta = document.getElementById('f-data').value;
@@ -3784,6 +3844,17 @@ CE.Registo = (function(){
     })();
     _fbSincTudoPromise.finally(function(){ _fbSincTudoPromise = null; });
     return _fbSincTudoPromise;
+  }
+
+  // Ecrãs de consulta (relatório, histórico, início): esperam no máximo 1,5 s pelo
+  // servidor. Se a internet estiver lenta, mostram já o que está neste computador
+  // e voltam a desenhar sozinhos (refazer) quando a sincronização acabar.
+  async function _fbSincronizarComLimite(refazer){
+    var acabou = false;
+    var p = Promise.resolve(_fbSincronizarTudo()).then(function(){ acabou = true; }, function(){ acabou = true; });
+    await Promise.race([p, new Promise(function(r){ setTimeout(r, 1500); })]);
+    if (!acabou && typeof refazer === 'function') p.then(function(){ try{ refazer(); }catch(e){ console.warn(e); } });
+    return acabou;
   }
 
   /* ---------- Guardar Especialidade do Dia (só no Resumo) ---------- */
@@ -4122,7 +4193,7 @@ CE.Registo = (function(){
   return {
     init: init, lockEspecialidade: lockEspecialidade, unlockEspecialidade: unlockEspecialidade,
     abrirSessaoPorId: abrirSessaoPorId, guardarEspecialidadeDia: guardarEspecialidadeDia, irParaPagina: irParaPagina,
-    sincronizarTudo: _fbSincronizarTudo, sincronizarDia: _fbSyncConsultaExterna, documentoExportadoPorTxtAtual: _documentoExportadoPorTxtAtual,
+    sincronizarTudo: _fbSincronizarTudo, sincronizarComLimite: _fbSincronizarComLimite, sincronizarDia: _fbSyncConsultaExterna, documentoExportadoPorTxtAtual: _documentoExportadoPorTxtAtual,
     eliminarSessoes: eliminarSessoes
   };
 })();
@@ -4211,7 +4282,7 @@ CE.Dashboard = (function(){
     var diasSemana = ["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
     document.getElementById('dash-date').textContent = diasSemana[d.getDay()] + ', ' + d.toLocaleDateString('pt-PT');
 
-    await CE.Registo.sincronizarTudo();
+    await CE.Registo.sincronizarComLimite(refresh);
     var hoje = todayISO();
     var sessoes = await CE.Store.getAllSessoes();
     var registos = await CE.Store.getAllRegistos();
@@ -4387,7 +4458,7 @@ CE.Historico = (function(){
     var de = document.getElementById('h-de').value;
     var ate = document.getElementById('h-ate').value;
 
-    await CE.Registo.sincronizarTudo();
+    await CE.Registo.sincronizarComLimite(refresh);
     await preencherEspecialidadesDoDia();
     var sessoes = await CE.Store.getAllSessoes();
     sessoes = sessoes.filter(function(s){
@@ -4821,7 +4892,7 @@ CE.Relatorio = (function(){
     var periodo = computePeriodo();
     var especialidadeFiltro = document.getElementById('r-especialidade').value;
 
-    await CE.Registo.sincronizarTudo();
+    await CE.Registo.sincronizarComLimite(function(){ if (document.getElementById('relatorio-output').textContent.trim()) gerar(); });
     var todasSessoes = await CE.Store.getAllSessoes();
     var todosRegistos = await CE.Store.getAllRegistos();
 
