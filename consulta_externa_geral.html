@@ -2154,8 +2154,8 @@ CE.Registo = (function(){
         (simplesHD ? '' : '<button type="button" class="btn btn-out btn-medico-seguinte"><svg class="svc-icon"><use href="#i-plus"/></svg>Adicionar outro médico</button>') +
         (simplesHD ? '' : '<button type="button" class="btn btn-out btn-pdf-medico"><svg class="svc-icon"><use href="#i-pdf"/></svg>PDF deste médico</button>') +
       '</div>' +
-      (simplesHD ? '' : (mid !== '1' ? '<div class="row-actions" style="margin-top:8px;"><button type="button" class="btn btn-err btn-del-medico">Eliminar este Médico</button></div>' : '')) +
-      '<p class="field-hint" style="text-align:center;">' + (simplesHD ? '«Guardar registo» grava o dia.' : '«Guardar registo» grava todos os médicos deste dia. «Adicionar outro médico» grava primeiro este médico e depois abre uma ficha nova.') + '</p>';
+      (simplesHD ? '' : '<div class="row-actions" style="margin-top:8px;"><button type="button" class="btn btn-err btn-del-medico">Eliminar todo o registo deste médico</button></div>') +
+      '<p class="field-hint" style="text-align:center;">' + (simplesHD ? '«Guardar registo» grava o dia.' : '«Guardar registo» grava todos os médicos deste dia (também as correções e os dados apagados). «Adicionar outro médico» grava primeiro este médico e depois abre uma ficha nova. «Eliminar» apaga o médico em todos os computadores.') + '</p>';
 
     if (mostrarProc){
       var procContainer = pagina.querySelector('.proc-grid-medico');
@@ -2347,6 +2347,7 @@ CE.Registo = (function(){
         renderListaQtd(pagina, containerClass, mapa[mid], mid, tipo);
         atualizarProgressoBloco(mid);
         scheduleDraftSave();
+        avisarApagadoPorGravar();
       });
     });
   }
@@ -2471,6 +2472,7 @@ CE.Registo = (function(){
       delete (diagnosticoPorMedico[mid] || {})[k]; delete (diagGFPorMedico[mid] || {})[k];
       renderDiagMatriz(pagina, mid);
       scheduleDraftSave();
+      avisarApagadoPorGravar();
     });
   }
 
@@ -2656,16 +2658,61 @@ CE.Registo = (function(){
     toast('Registo do médico anterior guardado. Preencha os dados do próximo médico.');
   }
 
-  function eliminarMedico(mid){
-    if (!confirm('Eliminar este médico e todos os seus dados?')) return;
+  /* Eliminar todo o registo de um médico. Se o dia já estava gravado, a eliminação é
+     gravada logo (o médico deixa de existir neste e nos outros computadores); se era o
+     único médico, o registo do dia é eliminado pelo caminho normal (com tombstone). */
+  async function eliminarMedico(mid){
+    var pagina = document.querySelector('.pagina-medico[data-mid="' + mid + '"]');
+    if (!pagina) return;
+    var nomes = coletarMedicosNomeChips(mid).join(', ');
+    var gravada = null;
+    if (sessaoAtualId){ try { gravada = (await CE.Store.getAllSessoes()).find(function(x){ return x.id === sessaoAtualId; }) || null; } catch(e){} }
+    var uid = pagina.dataset.uid;
+    var estaGravado = !!(gravada && (gravada.medicos || []).some(function(m, i){ return CE.uidMedico(m, i) === uid; }));
+    if (!confirm('Eliminar todo o registo ' + (nomes ? 'de «' + nomes + '»' : 'deste médico') + '?' + (estaGravado ? '\n\nO registo já gravado será apagado em todos os computadores. Esta ação não pode ser desfeita.' : ''))) return;
+    if (estaGravado){
+      var restantes = gravada.medicos.filter(function(m, i){ return CE.uidMedico(m, i) !== uid; });
+      try {
+        if (!restantes.length){
+          await eliminarSessoes([gravada]);
+          toast('Registo do médico eliminado em todos os computadores (era o único deste dia).');
+          return;
+        }
+        var nova = CE.agregarSessao(Object.assign({}, _semIdCE(gravada), {
+          medicos: restantes.map(function(m, i){ return m.uid ? m : Object.assign({}, m, { uid: CE.uidMedico(m, i) }); }),
+          createdAt: Math.max(Date.now(), (Number(gravada.createdAt) || 0) + 1)
+        }));
+        // O médico apagado fica como «visto»: as cópias antigas noutros computadores não o fazem voltar.
+        nova.medicosVistos = CE.unirListas(CE.vistosDaSessao(gravada), [uid]);
+        nova.id = gravada.id;
+        await CE.Store.updateSessao(nova);
+        _vistosCE = CE.unirListas(_vistosCE, nova.medicosVistos);
+        _fbSyncConsultaExterna(nova.data, { esp: nova.especialidade });
+        if (CE.atualizarIndicadoresEspecialidades) CE.atualizarIndicadoresEspecialidades();
+        toast('Registo do médico eliminado em todos os computadores.');
+      } catch(err){
+        console.error(err);
+        toast('Não foi possível eliminar agora. Tente novamente.');
+        return;
+      }
+    } else if (uid){ _vistosCE = CE.unirListas(_vistosCE, [uid]); }
     delete faixaGeneroPorMedico[mid]; delete legadoFaixaPorMedico[mid];
     delete proveniciaPorMedico[mid];
     delete diagnosticoPorMedico[mid]; delete diagGFPorMedico[mid];
     var pagina = document.querySelector('.pagina-medico[data-mid="' + mid + '"]');
     if (pagina) pagina.remove();
+    if (!listaMids().length){
+      // Sem médicos na ficha: abre uma ficha vazia (nada mais é apagado).
+      medicoCounter++;
+      document.getElementById('paginas-medicos').appendChild(criarPaginaMedico(String(medicoCounter), document.getElementById('f-especialidade').value));
+    }
     atualizarBadgeTotalPacientes();
-    irParaPagina(Math.max(0, paginaAtual - 1));
+    irParaPagina(Math.max(0, Math.min(paginaAtual, listaMids().length - 1)));
     scheduleDraftSave();
+  }
+  // Depois de apagar um dado num registo já gravado: lembra que falta gravar.
+  function avisarApagadoPorGravar(){
+    if (sessaoAtualId) toast('Dado removido. Carregue em «Guardar registo» para o apagar também nos outros computadores.');
   }
 
   function duplicarMedico(paginaOrigem){
@@ -3135,7 +3182,10 @@ CE.Registo = (function(){
     return CE.Store.getAllSessoes().then(function(todas){
       var existente = todas.find(function(s){ return s.especialidade === especialidade && s.data === data; });
       if (existente){
-        if (existente.id === sessaoAtualId) return;
+        // Já aberto e com médicos na ficha: nada a fazer. Com a ficha vazia (ex.: depois de
+        // voltar a escolher a especialidade), o registo gravado volta a abrir — nunca fica oculto.
+        var fichaComDados = Array.prototype.some.call(document.querySelectorAll('#paginas-medicos .pagina-medico'), function(p){ return p.querySelector('.medico-nome-chips .enf-chip') || (p.querySelector('.m-realizadas') || {}).value; });
+        if (existente.id === sessaoAtualId && fichaComDados) return;
         sessaoAtualId = existente.id;
         return CE.Store.getAllRegistos().then(function(todosRegs){
           var regs = todosRegs.filter(function(r){ return r.sessaoId === existente.id; });
