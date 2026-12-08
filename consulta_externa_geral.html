@@ -380,6 +380,8 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .periodo-chip{flex:1;min-width:88px;text-align:center;border:1.5px solid var(--line);background:#fff;
   border-radius:999px;padding:9px 10px;font-size:12px;font-weight:700;color:var(--mut);cursor:pointer;transition:all .15s}
 .periodo-chip input{display:none}
+/* Os botões de período são <label>: sem a margem geral dos rótulos (o 1.º, «Diário», ficava mais alto). */
+.periodo-tabs .periodo-chip{margin:0}
 .periodo-chip.checked{border-color:var(--accent);background:var(--accent-tint);color:var(--accent)}
 
 /* ===== Lista de Atendimento por médico ===== */
