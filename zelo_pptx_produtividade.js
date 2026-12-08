@@ -337,7 +337,10 @@
           rotuloSec(s, 0.6, y2 + 0.02, 6, 'Distribuição por género');
           barraGenero(s, 0.6, y2 + 0.38, 6.0, m.totalM, m.totalF);
           rotuloSec(s, 0.6, y2 + 1.15, 6, 'Distribuição por faixa etária' + (m.faixaPredominante !== '—' ? ' · predomina ' + m.faixaPredominante + ' (' + pct(m.pctFaixaPredominante) + ')' : ''));
-          graficoFaixas(s, 0.5, y2 + 1.45, 6.2, H - (y2 + 1.45) - 0.7, m.faixas, true);
+          var hObs = m.obsEquipa ? 0.55 : 0;
+          graficoFaixas(s, 0.5, y2 + 1.45, 6.2, H - (y2 + 1.45) - 0.7 - hObs, m.faixas, true);
+          // Observação: o valor deste médico inclui trabalho em equipa (a sua parte das consultas).
+          if (hObs) s.addText('Obs.: ' + m.obsEquipa, { x: 0.6, y: H - 0.7 - hObs, w: 6.1, h: hObs - 0.05, fontFace: FONTE, fontSize: 9, italic: true, color: '92400E', fill: { color: 'FFFBEB' }, line: { color: 'FDE68A', width: 0.75 }, valign: 'middle', margin: 4, fit: 'shrink' });
           // direita: diagnósticos
           var todos = m.todosDiag || [];
           rotuloSec(s, 7.0, y2 + 0.02, 5.9, 'Diagnósticos (' + n0(m.totalDiagnosticos) + ')' + (todos.length > DIAG_POR_FICHA ? ' · 10 mais frequentes' : ''));
