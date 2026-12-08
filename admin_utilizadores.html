@@ -136,6 +136,14 @@ tbody tr:hover{background:#EEF4FF;}
 .perm-area[data-nivel="nenhum"]{border-left-color:var(--rd);background:#FFF7F7;}
 .perm-area-nome{font-size:.86rem;font-weight:800;color:var(--tx);}
 .perm-default{font-size:.62rem;font-weight:600;color:var(--tx3);background:var(--sf);border:1px solid var(--br);border-radius:100px;padding:1px 7px;margin-left:4px;vertical-align:middle;}
+.perm-sec-box{border:1px solid var(--br);border-left:4px solid #0B5CAD;border-radius:12px;padding:12px 13px;margin:16px 0 10px;background:#fff;}
+.perm-sec-box .perm-area-desc{margin-bottom:8px;}
+.perm-sec-dirs{display:grid;grid-template-columns:1fr;gap:4px;margin-top:8px;}
+.perm-sec-dirs label{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--tx);padding:5px 6px;border-radius:8px;cursor:pointer;}
+.perm-sec-dirs label:hover{background:#F1F5FB;}
+.perm-sec-dirs.desligado label{opacity:.45;cursor:default;}
+.perm-sec-modo{display:flex;flex-direction:column;gap:4px;}
+.perm-sec-modo label{display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;color:var(--tx);cursor:pointer;}
 .perm-area-desc{font-size:.72rem;color:var(--tx3);margin:3px 0 9px;line-height:1.45;}
 .perm-seg{display:flex;width:100%;}
 .perm-seg label{flex:1;text-align:center;padding:7px 6px;font-size:.72rem;}
@@ -702,6 +710,24 @@ function openPermModal(uid, permissoes, nome, role){
     '</div>';
   }).join('');
 
+  // 1b) Secretaria Geral — direcções que a pessoa pode ver.
+  // Sem nada guardado = acesso a tudo (como sempre foi).
+  const secObj = (permissoes && permissoes._secretaria && typeof permissoes._secretaria === 'object') ? permissoes._secretaria : null;
+  const secPerm = (secObj && (secObj.restrito === true || secObj.areas)) ? (secObj.areas || {}) : null;
+  const secTudo = !secPerm;
+  const secDirs = [['dg','Direcção Geral (registo e despacho)'],['rh','Recursos Humanos'],['clinica','Direcção Clínica'],['cientifica','Direcção Científica e Pedagógica'],['enfermagem','Direcção de Enfermagem'],['administrativa','Direcção Administrativa']];
+  const secHtml = '<div class="perm-sec-box" id="permSecBox">' +
+      '<div class="perm-area-nome">Secretaria Geral — direcções</div>' +
+      '<div class="perm-area-desc">Cada pessoa só vê os documentos despachados para as direcções marcadas. A Direcção Geral vê todos os documentos.</div>' +
+      '<div class="perm-sec-modo">' +
+        '<label><input type="radio" name="perm-sec-modo" value="tudo" ' + (secTudo ? 'checked' : '') + '/> Acesso a tudo</label>' +
+        '<label><input type="radio" name="perm-sec-modo" value="areas" ' + (secTudo ? '' : 'checked') + '/> Só as direcções marcadas</label>' +
+      '</div>' +
+      '<div class="perm-sec-dirs' + (secTudo ? ' desligado' : '') + '" id="permSecDirs">' +
+        secDirs.map(function(d){ return '<label><input type="checkbox" class="perm-sec-dir" value="' + d[0] + '" ' + (secTudo || secPerm[d[0]] === true ? 'checked' : '') + (secTudo ? ' disabled' : '') + '/> ' + escapeHtml(d[1]) + '</label>'; }).join('') +
+      '</div>' +
+    '</div>';
+
   // 2) Páginas, com a estrutura do menu
   const blocos = construirArvorePermissoes();
   const caixa = function(p){
@@ -751,7 +777,7 @@ function openPermModal(uid, permissoes, nome, role){
 
   corpo.innerHTML =
     '<aside class="perm-areas"><div class="perm-sec-titulo">1. Tipo de acesso por área</div>' +
-      '<p class="perm-sec-sub">«Sem acesso» bloqueia todas as páginas dessa área. «Só ver» deixa abrir sem guardar alterações.</p>' + areasHtml + '</aside>' +
+      '<p class="perm-sec-sub">«Sem acesso» bloqueia todas as páginas dessa área. «Só ver» deixa abrir sem guardar alterações.</p>' + areasHtml + secHtml + '</aside>' +
     '<section class="perm-paginas"><div class="perm-sec-titulo">2. Páginas do menu</div>' +
       '<p class="perm-sec-sub">Desmarque as páginas a que este utilizador não deve ter acesso. Todas as páginas continuam visíveis no menu; sem permissão, a pessoa vê uma mensagem ao clicar. As páginas «Por função» (Movimento Hospitalar e Controlo de Pacientes) seguem a função da pessoa; marcar ou desmarcar aqui abre ou fecha a página só a este utilizador.</p>' +
       '<div class="perm-blocos">' + blocosHtml + '</div></section>';
@@ -791,6 +817,14 @@ function sincronizarDuplicadas(c){
 }
 document.getElementById('permModalBody').addEventListener('change', function(e){
   const t = e.target;
+  if(t.name === 'perm-sec-modo'){
+    const tudo = t.value === 'tudo';
+    const caixa = document.getElementById('permSecDirs');
+    if(caixa) caixa.classList.toggle('desligado', tudo);
+    document.querySelectorAll('.perm-sec-dir').forEach(function(c){ c.disabled = tudo; if(tudo) c.checked = true; });
+    return;
+  }
+  if(t.classList.contains('perm-sec-dir')) return;
   if(t.classList.contains('perm-item-check')) sincronizarDuplicadas(t);
   if(t.classList.contains('perm-bloco-check')){
     document.querySelectorAll('.perm-bloco[data-bloco="' + t.dataset.bloco + '"] .perm-item-check:not(:disabled)').forEach(function(c){
@@ -845,6 +879,14 @@ document.getElementById('permModalSave').addEventListener('click', async functio
     if(c.checked === padrao) delete paginas[c.dataset.chave]; else paginas[c.dataset.chave] = c.checked;
   });
   if(Object.keys(paginas).length) perms._paginas = paginas;
+  // Secretaria Geral: só se guarda quando é «Só as direcções marcadas».
+  const secModo = document.querySelector('input[name="perm-sec-modo"]:checked');
+  if(secModo && secModo.value === 'areas'){
+    const areasSec = {};
+    document.querySelectorAll('.perm-sec-dir').forEach(function(c){ if(c.checked) areasSec[c.value] = true; });
+    if(!Object.keys(areasSec).length && !confirm('Nenhuma direcção marcada: esta pessoa deixa de ver documentos na Secretaria Geral. Continuar?')) return;
+    perms._secretaria = { restrito: true, areas: areasSec };
+  }
   try{
     await update(ref(db, 'users/' + permUid), { permissoes: perms });
     await logAuditEvent(currentUid, currentEmail, 'alterar_permissoes', { alvoUid: permUid });

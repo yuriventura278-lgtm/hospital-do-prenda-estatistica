@@ -21,7 +21,7 @@
     '.sgx-k{padding:2px 16px;border-left:1px solid rgba(255,255,255,.22);text-align:center;min-width:86px}',
     '.sgx-k b{display:block;font:700 1.45rem "JetBrains Mono",ui-monospace,Consolas,monospace;line-height:1.15}',
     '.sgx-k small{display:block;font:700 .58rem Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#DCEAF8;margin-top:3px}',
-    '.sgx-k.c6 b{color:#FECACA}.sgx-k.c1 b{color:#fff}.sgx-k.c2 b{color:#A5F3FC}.sgx-k.c3 b{color:#FCD34D}.sgx-k.c4 b{color:#6EE7B7}.sgx-k.c5 b{color:#fff}',
+    '.sgx-k.c7 b{color:#FDBA74}.sgx-k.c6 b{color:#FECACA}.sgx-k.c1 b{color:#fff}.sgx-k.c2 b{color:#A5F3FC}.sgx-k.c3 b{color:#FCD34D}.sgx-k.c4 b{color:#6EE7B7}.sgx-k.c5 b{color:#fff}',
     // O título antigo e o «Próximo nº» passam para a faixa (continuam na página, escondidos)
     '.sgx-on .section > .page-header,.sgx-on .section > .sg-topo,.sgx-on .section > .num-preview{display:none !important}',
     // Secções numeradas
@@ -74,6 +74,19 @@
     '  .sgx-abrir{margin-top:6px}',
     '  .sgx-on .form-grid{grid-template-columns:1fr !important}.sgx-on .form-grid .span2{grid-column:auto !important}',
     '}',
+    // Lembrete: urgentes parados há mais de 24 h e prazos ultrapassados
+    '.sgx-lembrete{border:1.5px solid #FCA5A5;background:#FEF2F2;color:#7F1D1D;border-radius:14px;padding:12px 16px;margin-bottom:16px;display:flex;gap:12px;align-items:flex-start}',
+    '.sgx-lembrete.prazo{border-color:#FDBA74;background:#FFF7ED;color:#7C2D12}',
+    '.sgx-lembrete svg{width:22px;height:22px;flex-shrink:0;color:#DC2626;margin-top:1px}.sgx-lembrete.prazo svg{color:#EA580C}',
+    '.sgx-lembrete b.t{display:block;font:800 .9rem Inter,Arial,sans-serif;margin-bottom:4px}',
+    '.sgx-lembrete ul{margin:0;padding-left:18px;font-size:.84rem;line-height:1.55}',
+    '.sgx-lembrete .sgx-l-acoes{margin-left:auto;display:flex;gap:6px;flex-shrink:0}',
+    '.sgx-lembrete button{border-radius:9px;padding:7px 12px;font:700 .78rem Inter,Arial,sans-serif;cursor:pointer;border:1px solid #DC2626;background:#DC2626;color:#fff;white-space:nowrap}',
+    '.sgx-lembrete.prazo button{border-color:#EA580C;background:#EA580C}',
+    '.sgx-lembrete button.sgx-l-fechar{background:transparent;color:inherit;border-color:currentColor;opacity:.7}',
+    'html.dark .sgx-lembrete{background:rgba(220,38,38,.1);border-color:rgba(220,38,38,.45);color:#FECACA}',
+    'html.dark .sgx-lembrete.prazo{background:rgba(234,88,12,.1);border-color:rgba(234,88,12,.45);color:#FED7AA}',
+    '@media(max-width:700px){.sgx-lembrete{flex-wrap:wrap}.sgx-lembrete .sgx-l-acoes{margin-left:0;width:100%}}',
     '@media(max-width:700px){.sgx-faixa{padding:16px}.sgx-kpis{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 0}.sgx-k{border-left:0;padding:0 4px}.sgx-k b{font-size:1.2rem}}'
   ].join('\n');
 
@@ -91,6 +104,7 @@
       mes: docs.filter(function (d) { return String(d.data || '').slice(0, 7) === m; }).length,
       pend: docs.filter(function (d) { return !d.despacho; }).length,
       urg: docs.filter(function (d) { return d.urgente && !d.despacho; }).length,
+      venc: docs.filter(function (d) { return d.prazo && !d.despacho && d.prazo < h; }).length,
       desp: docs.filter(function (d) { return d.despacho; }).length,
       prox: prox
     };
@@ -105,10 +119,50 @@
       f.querySelector('[data-k=mes]').textContent = k.mes;
       f.querySelector('[data-k=pend]').textContent = k.pend;
       f.querySelector('[data-k=urg]').textContent = k.urg;
+      f.querySelector('[data-k=venc]').textContent = k.venc;
       f.querySelector('[data-k=desp]').textContent = k.desp;
       f.querySelector('[data-k=prox]').textContent = k.prox;
     });
   }
+
+  // Lembrete (só leitura): urgentes por despachar há mais de 24 h desde a entrada
+  // (data + hora do registo) e documentos com o prazo de resposta ultrapassado.
+  // «Fechar» esconde o aviso até à próxima vez que a página abrir — os documentos não mudam.
+  var fechados = {};
+  function horasParado(d) {
+    var t = new Date(String(d.data || '') + 'T' + (/^\d\d:\d\d$/.test(d.hora || '') ? d.hora : '00:00') + ':00').getTime();
+    return isNaN(t) ? 0 : (Date.now() - t) / 36e5;
+  }
+  function quanto(hh) { return hh >= 48 ? Math.floor(hh / 24) + ' dia(s)' : Math.floor(hh) + ' h'; }
+  function lembretes() {
+    var docs = []; try { docs = window.getDocs(); } catch (e) { return; }
+    var h = hojeISO(), fmt = function (d) { try { return window.fmtNum(d.numProcesso, d.ano); } catch (e) { return '—'; } };
+    var urg = docs.filter(function (d) { return d.urgente && !d.despacho && horasParado(d) >= 24; }).sort(function (a, b) { return horasParado(b) - horasParado(a); });
+    var venc = docs.filter(function (d) { return d.prazo && !d.despacho && d.prazo < h; }).sort(function (a, b) { return a.prazo < b.prazo ? -1 : 1; });
+    var ic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
+    var lista = function (l, txt) { return '<ul>' + l.slice(0, 5).map(function (d) { return '<li><b>' + esc(fmt(d)) + '</b> — ' + esc(d.instituicao || '') + ' · ' + txt(d) + '</li>'; }).join('') + (l.length > 5 ? '<li>… e mais ' + (l.length - 5) + '</li>' : '') + '</ul>'; };
+    var html = '';
+    if (urg.length && !fechados.urg) html += '<div class="sgx-lembrete" data-l="urg">' + ic + '<div><b class="t">' + urg.length + ' documento(s) urgente(s) por despachar há mais de 24 horas</b>' +
+      lista(urg, function (d) { return 'parado há ' + quanto(horasParado(d)); }) + '</div><div class="sgx-l-acoes"><button type="button" data-ir="1">Ir para o Despacho</button><button type="button" class="sgx-l-fechar" data-fechar="urg" title="Esconder este aviso até voltar a abrir a página">Fechar</button></div></div>';
+    if (venc.length && !fechados.venc) html += '<div class="sgx-lembrete prazo" data-l="venc">' + ic + '<div><b class="t">' + venc.length + ' documento(s) com o prazo de resposta ultrapassado</b>' +
+      lista(venc, function (d) { var n = Math.round((new Date(h + 'T12:00:00') - new Date(d.prazo + 'T12:00:00')) / 864e5); return 'prazo ' + d.prazo.split('-').reverse().join('/') + ' (há ' + n + ' dia(s))'; }) +
+      '</div><div class="sgx-l-acoes"><button type="button" data-ir="1">Ir para o Despacho</button><button type="button" class="sgx-l-fechar" data-fechar="venc" title="Esconder este aviso até voltar a abrir a página">Fechar</button></div></div>';
+    faixas.forEach(function (f) {
+      var cx = f.nextElementSibling && f.nextElementSibling.classList.contains('sgx-lembretes') ? f.nextElementSibling : null;
+      if (!cx) { cx = el('div', 'sgx-lembretes'); f.parentNode.insertBefore(cx, f.nextSibling); }
+      if (cx.__h !== html) { cx.innerHTML = html; cx.__h = html; }
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.sgx-lembrete button'); if (!b) return;
+    if (b.dataset.fechar) { fechados[b.dataset.fechar] = true; lembretes(); return; }
+    if (b.dataset.ir && typeof window.showSection === 'function') {
+      var nav = document.querySelector('.nav-item[data-section="sec-despacho"]');
+      if (nav) nav.click(); else window.showSection('sec-despacho');
+      var fl = document.getElementById('desp-filter-data'); if (fl && fl.value && typeof window.showAllPending === 'function') window.showAllPending();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
 
   // Pesquisa + filtros por tipo numa lista de cartões de documentos.
   function ligarFiltros(card, listaId) {
@@ -143,7 +197,7 @@
     }
     chips.addEventListener('click', function (e) { var b = e.target.closest('.sgx-chip'); if (!b) return; tipo = b.dataset.t; desenharChips(); });
     inp.addEventListener('input', aplicar);
-    new MutationObserver(function () { desenharChips(); atualizarFaixas(); }).observe(lista, { childList: true });
+    new MutationObserver(function () { desenharChips(); atualizarFaixas(); lembretes(); }).observe(lista, { childList: true });
     desenharChips();
   }
 
@@ -169,6 +223,7 @@
           '<div class="sgx-k c2"><b data-k="mes">0</b><small>Este mês</small></div>' +
           '<div class="sgx-k c3"><b data-k="pend">0</b><small>Por despachar</small></div>' +
           '<div class="sgx-k c6" title="Urgentes ainda por despachar"><b data-k="urg">0</b><small>Urgentes</small></div>' +
+          '<div class="sgx-k c7" title="Por despachar com o prazo de resposta ultrapassado"><b data-k="venc">0</b><small>Prazo vencido</small></div>' +
           '<div class="sgx-k c4"><b data-k="desp">0</b><small>Despachados</small></div>' +
           '<div class="sgx-k c5"><b data-k="prox">—</b><small>Próximo nº</small></div>' +
         '</div>');
@@ -197,8 +252,13 @@
     }
     var hoje = document.getElementById('today-list');
     if (hoje) ligarFiltros(hoje.closest('.card'), 'today-list');
-    atualizarFaixas();
+    // Despachar ou receber noutra secção também atualiza a faixa e o lembrete.
+    ['desp-list', 'area-docs-list', 'rh-docs-list', 'pesq-results'].forEach(function (id) {
+      var l = document.getElementById(id); if (l && window.MutationObserver) new MutationObserver(function () { atualizarFaixas(); lembretes(); }).observe(l, { childList: true });
+    });
+    atualizarFaixas(); lembretes();
     setInterval(atualizarFaixas, 1000);
+    setInterval(lembretes, 30000);
     // Os acentos e a arrumação antigos correm depois: voltar a copiar o título.
     setTimeout(function () { faixas.forEach(function (f) { var t = f.parentNode.querySelector('.page-title'); if (t) f.querySelector('.sgx-tit').textContent = t.textContent.trim(); }); }, 1700);
   }
