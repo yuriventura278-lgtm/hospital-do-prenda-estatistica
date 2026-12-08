@@ -462,6 +462,26 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 /* ===== Turno — botão único ===== */
 #turno-toggle[data-ativo="1"]{background:var(--navy3);color:#fff;border-color:var(--navy3)}
 
+/* ===== Trabalho acrescido (por médico) ===== */
+.ta-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#F8FAFC;transition:background .15s,border-color .15s}
+.ta-box:has(.m-acrescido:checked){background:#FFF7ED;border-color:#FDBA74}
+.ta-chk{display:flex;align-items:center;gap:10px;flex:1;min-width:220px;margin:0;cursor:pointer}
+.ta-chk input{width:20px;height:20px;accent-color:#E66C37;flex-shrink:0;margin:0}
+.ta-txt{display:flex;flex-direction:column;line-height:1.25}
+.ta-txt b{font-size:.9rem}
+.ta-txt small{font-size:.74rem;color:var(--muted,#64748B);font-weight:500}
+.ta-horas{display:flex;align-items:center;gap:8px}
+.ta-horas label{margin:0;white-space:nowrap;font-size:.78rem}
+.ta-horas input{width:80px}
+.ta-box:not(:has(.m-acrescido:checked)) .ta-horas{opacity:.45}
+.ta-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:12px}
+.ta-kpis>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.ta-kpis b{display:block;font-size:1.25rem;color:#E66C37}
+.ta-kpis span{font-size:.72rem;color:var(--muted,#64748B);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+[data-theme="dark"] .ta-box{background:#0F1B2D}
+[data-theme="dark"] .ta-box:has(.m-acrescido:checked){background:#3A2414;border-color:#9A4A1C}
+[data-theme="dark"] .ta-kpis>div{background:#0F1B2D}
+
 /* ===== Enfermeiras deste turno ===== */
 .lista-enfermeiras{margin-top:16px;padding-top:14px;border-top:1.5px dashed var(--line)}
 .enf-add-row{display:flex;gap:8px;margin-bottom:10px}
@@ -1967,6 +1987,13 @@ CE.Registo = (function(){
           '<div class="field"><label>Consultas Agendadas *</label><input type="number" min="0" inputmode="numeric" class="m-agendados" placeholder="—"></div>' +
           '<div class="field"><label>Consultas Realizadas *</label><input type="number" min="0" inputmode="numeric" class="m-realizadas" placeholder="—"></div>' +
           '<div class="field"><label>Ausentes <span class="tag-auto">automático</span></label><input type="number" class="m-canceladas" value="0" disabled></div>' +
+        '</div>' +
+        // Trabalho acrescido: marca este médico (e a equipa da página) como tendo trabalhado
+        // em horas acrescidas. Fica na mesma sessão, por isso conta nos totais do mês.
+        '<div class="ta-box">' +
+          '<label class="ta-chk"><input type="checkbox" class="m-acrescido">' +
+            '<span class="ta-txt"><b>Trabalho acrescido</b><small>Este médico e a equipa trabalharam em horas acrescidas</small></span></label>' +
+          '<div class="ta-horas"><label>Nº de horas</label><input type="number" min="0" inputmode="numeric" class="m-acrescido-horas" placeholder="—"></div>' +
         '</div>'
       ) +
       (simplesHD ? '' :
@@ -2635,6 +2662,8 @@ CE.Registo = (function(){
         faixaMasculino: famDados, faixaFeminino: fafDados,
         proveniencia: proveniciaPorMedico[mid] || {}, diagnosticos: diagnosticoPorMedico[mid] || {}, diagnosticosGF: diagGFPorMedico[mid] || {} };
       // Hospital de Dia: idade em -15 / 15+ (sem género)
+      var taChk = pagina.querySelector('.m-acrescido'), taH = pagina.querySelector('.m-acrescido-horas');
+      if (taChk && taChk.checked){ item.acrescido = true; if (taH && taH.value !== '') item.acrescidoHoras = Number(taH.value) || 0; }
       if (hdM && hdX && (hdM.value !== '' || hdX.value !== '')) item.idadeHD = { menor15: Number(hdM.value || 0), maior15: Number(hdX.value || 0) };
       list.push(item);
     });
@@ -2668,6 +2697,7 @@ CE.Registo = (function(){
         pagina.querySelector('.m-sala').value = m.sala || '';
         pagina.querySelector('.m-agendados').value = (m.agendados != null ? m.agendados : '');
         pagina.querySelector('.m-realizadas').value = (m.realizadas != null ? m.realizadas : '');
+        if (m.acrescido && pagina.querySelector('.m-acrescido')){ pagina.querySelector('.m-acrescido').checked = true; pagina.querySelector('.m-acrescido-horas').value = (m.acrescidoHoras != null ? m.acrescidoHoras : ''); }
         if (m.idadeHD && pagina.querySelector('.m-hd-menor15')){ pagina.querySelector('.m-hd-menor15').value = m.idadeHD.menor15; pagina.querySelector('.m-hd-maior15').value = m.idadeHD.maior15; }
         (m.enfermeiras || []).forEach(function(nomeEnf){ addEnfermeiraChip(pagina, nomeEnf); });
         var procGrid = pagina.querySelector('.proc-grid-medico');
@@ -3765,7 +3795,8 @@ CE.Historico = (function(){
           '<div class="item-head">' +
             '<div>' +
               '<span class="pill">' + s.data + '</span> ' +
-              '<span class="badge-turno ' + badgeClass + '">' + s.turno + '</span><br>' +
+              '<span class="badge-turno ' + badgeClass + '">' + s.turno + '</span>' +
+              ((s.medicos || []).some(function(m){ return m && m.acrescido; }) ? ' <span class="badge-turno badge-tarde" title="Há médico(s) com trabalho acrescido">Trab. acrescido</span>' : '') + '<br>' +
               '<span style="font-size:12px;color:#3a4a58;">' + medicosTxt + '</span>' +
             '</div>' +
             '<div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;">' +
@@ -4351,20 +4382,27 @@ CE.Relatorio = (function(){
     var faixasFixas = faixaEtariaGenero.map(function(x){ return [x.faixa, x.total]; });
 
     // ---- Médicos e Enfermeiras/Técnicos que fizeram Horas Extra / Turno da Tarde, e em que dias ----
+    // Conta quem trabalhou em horas acrescidas: a sessão inteira marcada como «Tarde / Horas
+    // Extra» (registos antigos) OU o médico marcado com «Trabalho acrescido» na sua página.
+    // «Vezes» = nº de dias × especialidade diferentes; as horas somam-se quando indicadas.
     var horasExtraPorPessoa = {};
+    function _contaAcrescido(nome, funcao, s, horas){
+      var p = horasExtraPorPessoa[nome] = horasExtraPorPessoa[nome] || { funcao: funcao, especialidades: {}, dias: {}, vezes: {}, horas: 0 };
+      p.especialidades[s.especialidade] = true;
+      p.dias[s.data] = true;
+      var chave = s.data + '|' + s.especialidade;
+      if (!p.vezes[chave]){ p.vezes[chave] = true; p.horas += (Number(horas) || 0); }
+    }
     sessoes.forEach(function(s){
-      if (s.turno !== 'Tarde / Horas Extra') return;
+      var sessaoToda = s.turno === 'Tarde / Horas Extra';
       (s.medicos || []).forEach(function(m){
-        if (m.nome){
-          horasExtraPorPessoa[m.nome] = horasExtraPorPessoa[m.nome] || { funcao: 'Médico', especialidades: {}, dias: {} };
-          horasExtraPorPessoa[m.nome].especialidades[s.especialidade] = true;
-          horasExtraPorPessoa[m.nome].dias[s.data] = true;
-        }
+        if (!sessaoToda && !m.acrescido) return;
+        var horas = m.acrescido ? m.acrescidoHoras : 0;
+        String(m.nome || '').split(',').map(function(x){ return x.trim(); }).filter(Boolean).forEach(function(nomeMed){
+          _contaAcrescido(nomeMed, 'Médico', s, horas);
+        });
         (m.enfermeiras || []).forEach(function(nomeEnf){
-          var funcao = CE.rotuloEquipaApoio(s.especialidade);
-          horasExtraPorPessoa[nomeEnf] = horasExtraPorPessoa[nomeEnf] || { funcao: funcao, especialidades: {}, dias: {} };
-          horasExtraPorPessoa[nomeEnf].especialidades[s.especialidade] = true;
-          horasExtraPorPessoa[nomeEnf].dias[s.data] = true;
+          _contaAcrescido(nomeEnf, CE.rotuloEquipaApoio(s.especialidade), s, horas);
         });
       });
     });
@@ -4374,7 +4412,8 @@ CE.Relatorio = (function(){
       return {
         nome: nome, funcao: info.funcao,
         especialidades: Object.keys(info.especialidades).join(', '),
-        numDias: dias.length, dias: dias.join(', ')
+        numDias: dias.length, dias: dias.join(', '),
+        numVezes: Object.keys(info.vezes).length, horas: info.horas
       };
     }).sort(function(a,b){ return b.numDias - a.numDias || a.nome.localeCompare(b.nome); });
 
@@ -4796,14 +4835,20 @@ CE.Relatorio = (function(){
       html += secClose();
     }
 
-    html += secOpen('Médicos e Enfermeiras/Técnicos — Turno da Tarde / Horas Extra');
-    html += '<p class="field-hint" style="margin-bottom:10px;">Mostra quem fez horas extra ou atendeu à tarde, e em que dias.</p>';
+    html += secOpen('Trabalho Acrescido — Horas Acrescidas (Médicos e Enfermeiras/Técnicos)');
+    html += '<p class="field-hint" style="margin-bottom:10px;">Quem trabalhou em horas acrescidas, quantas vezes e em que dias. Estas consultas já estão incluídas nos totais do período.</p>';
     if (r.equipaHorasExtra.length){
-      html += tableWrap('<tr><th>Nome</th><th>Função</th><th>Especialidade(s)</th><th>Nº de Dias</th><th>Dias</th></tr>' +
+      var _taVezes = r.equipaHorasExtra.reduce(function(a,e){ return a + (e.numVezes || e.numDias); }, 0);
+      var _taHoras = r.equipaHorasExtra.reduce(function(a,e){ return a + (e.horas || 0); }, 0);
+      var _taMed = r.equipaHorasExtra.filter(function(e){ return e.funcao === 'Médico'; }).length;
+      html += '<div class="ta-kpis"><div><b>' + r.equipaHorasExtra.length + '</b><span>Pessoas</span></div><div><b>' + _taMed + '</b><span>Médicos</span></div>' +
+        '<div><b>' + (r.equipaHorasExtra.length - _taMed) + '</b><span>Equipa de apoio</span></div><div><b>' + _taVezes + '</b><span>Vezes (total)</span></div>' +
+        '<div><b>' + (_taHoras || '—') + '</b><span>Horas registadas</span></div></div>';
+      html += tableWrap('<tr><th>Nome</th><th>Função</th><th>Especialidade(s)</th><th>Nº de Vezes</th><th>Nº de Dias</th><th>Horas</th><th>Dias</th></tr>' +
         r.equipaHorasExtra.map(function(e){
-          return '<tr><td>'+e.nome+'</td><td>'+e.funcao+'</td><td>'+e.especialidades+'</td><td>'+e.numDias+'</td><td>'+e.dias+'</td></tr>';
+          return '<tr><td>'+e.nome+'</td><td>'+e.funcao+'</td><td>'+e.especialidades+'</td><td><b>'+(e.numVezes || e.numDias)+'</b></td><td>'+e.numDias+'</td><td>'+(e.horas || '—')+'</td><td>'+e.dias.split(', ').map(function(d){ return d.split('-').reverse().join('/'); }).join(', ')+'</td></tr>';
         }).join(''));
-    } else { html += '<p class="empty">Ninguém fez horas extra ou turno da tarde neste período.</p>'; }
+    } else { html += '<p class="empty">Ninguém fez trabalho acrescido (horas acrescidas) neste período.</p>'; }
     html += secClose();
 
     // Tabela de Produtividade por Especialidade
