@@ -3452,7 +3452,11 @@ CE.Registo = (function(){
     var especialidade = document.getElementById('f-especialidade').value;
     var data = document.getElementById('f-data').value;
     if (!especialidade || !data) return;
+    // A procura demora: se entretanto se escolheu outra especialidade ou outro dia,
+    // esta resposta já não vale (senão abria o registo de outra especialidade).
+    var aindaIgual = function(){ return document.getElementById('f-especialidade').value === especialidade && document.getElementById('f-data').value === data; };
     return CE.Store.getAllSessoes().then(function(todas){
+      if (!aindaIgual()) return;
       var existente = todas.find(function(s){ return s.especialidade === especialidade && s.data === data; });
       if (existente){
         // Já aberto e com médicos na ficha: nada a fazer. Com a ficha vazia (ex.: depois de
@@ -3461,6 +3465,7 @@ CE.Registo = (function(){
         if (existente.id === sessaoAtualId && fichaComDados) return;
         sessaoAtualId = existente.id;
         return CE.Store.getAllRegistos().then(function(todosRegs){
+          if (!aindaIgual()) return;
           var regs = todosRegs.filter(function(r){ return r.sessaoId === existente.id; });
           carregarSessaoParaEdicao(existente, regs);
           esconderGate();
@@ -4032,6 +4037,8 @@ CE.Registo = (function(){
     document.getElementById('f-especialidade').addEventListener('change', function(){
       especialidadeGridAtual = null;
       limparCamposMedicosEDoentes();
+      // O registo já guardado desta especialidade e dia abre logo (nunca fica oculto).
+      verificarSessaoExistente();
     });
     document.getElementById('registo-form-conteudo').addEventListener('input', function(e){
       if (e.target.type === 'number'){
