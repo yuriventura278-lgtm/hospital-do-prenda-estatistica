@@ -129,7 +129,10 @@ const SERVICOS_MENU = [
   { nome: 'Supervisão do Hospital', categoria: 'supervisao', icon: 'shield', cor: '#334155',
     relatorios: [{ label: 'Relatório Diário', file: 'Supervisao_Hospital.html', modulo: 'servicos', item: 'supervisao_hospital' }] },
   { nome: 'Secretaria Geral', categoria: 'secretaria_geral', icon: 'clipboard', cor: '#1E3A8A',
-    relatorios: [{ label: 'Secretaria Geral', file: 'secretaria_geral.html', modulo: 'sistemas_independentes', item: 'secretaria_geral' }] },
+    relatorios: [
+      { label: 'Secretaria Geral', file: 'secretaria_geral.html', modulo: 'sistemas_independentes', item: 'secretaria_geral' },
+      { label: 'Controlo de Relatórios Médicos', file: 'secretaria_relatorios_medicos.html', modulo: 'sistemas_independentes', item: 'secretaria_geral' },
+    ] },
   { nome: 'Reprografia', categoria: 'reprografia', icon: 'printer', cor: '#1F5FA8',
     relatorios: [{ label: 'Controlo de Formulários Impressos', file: 'reprografia.html', modulo: 'sistemas_independentes', item: 'reprografia' }] },
 ];

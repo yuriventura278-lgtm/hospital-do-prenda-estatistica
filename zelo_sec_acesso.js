@@ -116,6 +116,8 @@
     // Menu: só as direcções permitidas (a Pesquisa fica sempre).
     document.querySelectorAll('.sidebar .nav-item').forEach(function (n) {
       var dir = n.dataset.area || SECCAO_DIR[n.dataset.section] || '*';
+      // Controlo de Relatórios Médicos (dados clínicos): só com a Direcção Geral ou a Clínica.
+      if (n.dataset.rmLink) dir = (pode('dg') || pode('clinica')) ? '*' : 'rm';
       if (!pode(dir)) n.style.display = 'none';
     });
     // Títulos de grupo sem nenhum item visível ficam escondidos.
