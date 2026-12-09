@@ -37,9 +37,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Recolha de dados das 24 horas do Banco de Urgência do Hospital do Prenda.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Fraunces:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Fraunces:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="zelo_tokens.css">
-<script src="urgencia_modelos.js?v=6"></script>
+<script src="urgencia_modelos.js?v=7"></script>
 <meta name="theme-color" content="#01467F">
 <style>
   /* Mesmo design do inquérito de satisfação (inquerito_satisfacao.html). */
@@ -510,6 +510,16 @@
   #form .aviso.on,#form .info:not(.oculto){margin-left:12px;margin-right:12px;border-radius:16px}
   #form .barra-fundo{margin:4px 12px 0;border:0;border-radius:22px;box-shadow:0 1px 2px rgba(10,30,60,.06),0 10px 26px -18px rgba(10,30,60,.4)}
   @media (min-width:760px){#form section.cartao,#form .barra-fundo{margin-left:auto;margin-right:auto;max-width:860px}}
+
+  /* Letras pretas bem carregadas (tema claro) */
+  @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--zelo-ink:#05090D;--zelo-ink-soft:#1F2A33;--zelo-ink-faint:#4E5A64}}
+  :root[data-theme="light"]{--zelo-ink:#05090D;--zelo-ink-soft:#1F2A33;--zelo-ink-faint:#4E5A64}
+  body{font-weight:600}
+  label,.rot,.cont label,.gtab td:first-child,.ix,.opcoes span,.estado-sv,.nota,.escolha-cab p,.area-btn small,.dia-extenso,#diag-res li{font-weight:700}
+  input,textarea,select{font-weight:700!important}
+  input::placeholder,textarea::placeholder{font-weight:600;color:var(--zelo-ink-faint)}
+  .area-btn strong,.sec-tit h3,.escolha-cab h2,.vt-sec h4,.vt-dl dt,.lr-chips .chip{font-weight:800}
+  .vt-dl dt,.vt-cab small,.lr-chips .chip small,.grupo-tit{color:var(--zelo-ink-soft)}
   /* Aviso rápido (toast) */
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:3000;background:#14263d;color:#fff;font-weight:700;font-size:.95rem;padding:12px 18px;border-radius:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);max-width:calc(100% - 32px);text-align:center;transition:opacity .2s,transform .2s;pointer-events:none}
   .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -671,7 +681,7 @@
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-11-30a</div>
+      <div class="versao-pag">Versão urg24-2026-11-30b</div>
     </div>
   </form>
 
@@ -690,7 +700,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-11-30a</div>
+    <div class="versao-pag">Versão urg24-2026-11-30b</div>
   </div>
 </div>
 
@@ -1662,7 +1672,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-11-30a';
+const VERSAO_PAGINA = 'urg24-2026-11-30b';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
@@ -1727,14 +1737,14 @@ async function gerarPDF(sv, reg) {
   const T = limparPDF;
   // Cabeçalho
   if (logo) { try { d.addImage(logo, 'JPEG', M, 10, 20, 20); } catch (e) {} }
-  d.setTextColor(30, 30, 30); d.setFont('helvetica', 'bold'); d.setFontSize(9); d.text('MINISTÉRIO DA SAÚDE', W / 2, 13, { align: 'center' });
+  d.setTextColor(0, 0, 0); d.setFont('helvetica', 'bold'); d.setFontSize(9); d.text('MINISTÉRIO DA SAÚDE', W / 2, 13, { align: 'center' });
   d.setFontSize(14); d.text('HOSPITAL DO PRENDA', W / 2, 19.5, { align: 'center' });
   d.setTextColor(...AZUL); d.setFontSize(12.5); d.text(T(sv.ficha || `${sv.nome} — ${sv.diario ? 'Movimento Diário' : 'Banco de Urgência'}`), W / 2, 26.5, { align: 'center' });
-  d.setTextColor(90, 90, 90); d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.text('FICHA DE RECOLHA DE DADOS · SERVIÇO DE ESTATÍSTICA', W / 2, 31.5, { align: 'center' });
+  d.setTextColor(0, 0, 0); d.setFont('helvetica', 'bold'); d.setFontSize(8.5); d.text('FICHA DE RECOLHA DE DADOS · SERVIÇO DE ESTATÍSTICA', W / 2, 31.5, { align: 'center' });
   d.setDrawColor(...AZUL); d.setLineWidth(0.6); d.line(M, 35, W - M, 35);
   let y = 39;
   const tab = (o) => { d.autoTable(Object.assign({ startY: y, margin: { left: M, right: M }, theme: 'grid',
-    styles: { fontSize: 9, cellPadding: 1.8, lineColor: [190, 200, 210], lineWidth: 0.2, textColor: [25, 25, 25], overflow: 'linebreak' },
+    styles: { fontSize: 9.5, cellPadding: 1.8, lineColor: [120, 130, 140], lineWidth: 0.25, textColor: [0, 0, 0], fontStyle: 'bold', overflow: 'linebreak' },
     headStyles: { fillColor: [228, 239, 249], textColor: AZUL, fontStyle: 'bold' } }, o)); y = d.lastAutoTable.finalY + 5; };
   const secao = (n, t) => {
     if (y > 265) { d.addPage(); y = 16; }

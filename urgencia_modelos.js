@@ -153,6 +153,10 @@
     ['cirurgia', 'Cirurgia', 'Serviços'], ['ci_intermedios', 'Cuidados intermédios', 'Serviços'], ['ci_intensivos', 'Cuidados intensivos', 'Serviços'],
     ['nefrologia', 'Nefrologia', 'Serviços'], ['maxilo', 'Maxilo-facial', 'Serviços']].map(([c, t, g]) => ['ex_' + c, t, g]);
 
+  const SUP_MATERIAL = [['triagem', 'Triagem'], ['hospital_dia', 'Hospital de Dia'], ['so_homem', 'S.O. Homem'], ['so_mulher', 'S.O. Mulher'], ['med_homem', 'Medicina Homem'],
+    ['ortopedia', 'Ortopedia'], ['neurocirurgia', 'Neurocirurgia'], ['uc_intermedios', 'UC — Intermédios'], ['medicina', 'Medicina'], ['maxilo', 'Maxilo-facial'],
+    ['uci', 'UCI'], ['b_electiva', 'B. Electiva'], ['cirurgia', 'Cirurgia'], ['nefrologia', 'Nefrologia']].map(([c, t]) => ['mt_' + c, t]);
+
   // ── Diagnósticos CID-10 recomendados por especialidade (intervalos de categorias) ──
   const CID = {
     medicina_interna: ['A00-B99', 'D50-D89', 'E00-E90', 'I00-I99', 'J00-J99', 'K20-K93', 'N00-N39', 'R00-R99'],
@@ -339,8 +343,16 @@
         totais: 'exi', linhas: SUP_EXIST,
         colunas: [['total', 'Total', 'n'], ['outras', 'Outras especialidades (enf. e cama)', 't'], ['entrados', 'Entrados', 'n'], ['altas', 'Altas', 'n'], ['vagas', 'Vagas (camas)', 't']] } },
       lista('graves', 'Pacientes graves nos serviços', 'paciente', [['servico', 'Serviço', 'texto'], ['cama', 'Quarto / cama', 'texto'], C.nome, C.idade, ['diag', 'Diagnóstico médico (CID-10)', 'texto']], 'graves', null, 11),
+      { id: 'obs_turno', titulo: 'Altas a pedido, dificuldades e problemas', textos: [
+        ['altas_pedido', 'Obs. de altas a pedido', 'Descreva as altas a pedido do turno'],
+        ['dificuldades', 'Dificuldades', 'Descreva as dificuldades do turno'],
+        ['problemas', 'Problemas', 'Descreva os problemas do turno']] },
       { id: 'passagem', titulo: 'Passagem de turno e intercorrências', textos: [['recebe_clinico', 'Supervisor clínico que recebe o turno'], ['recebe_enf_1', 'Supervisor de enfermagem 1 que recebe o turno'],
         ['recebe_enf_2', 'Supervisor de enfermagem 2 que recebe o turno'], ['recebe_enf_3', 'Supervisor de enfermagem 3 que recebe o turno'], ['intercorrencias', 'Intercorrências', 'Descreva as intercorrências do turno']] },
+      { id: 'material', titulo: 'Tabela de controlo de material dos serviços', nota: 'Quantidade (Qnt) e estado de cada aparelho (ex.: bom, avariado, falta).', grade: {
+        totais: 'mat', linhas: SUP_MATERIAL,
+        colunas: [['esf_q', 'Esfigmomanóm. · Qnt', 'n'], ['esf_e', 'Esfigmomanóm. · Estado', 't'], ['ter_q', 'Termómetro · Qnt', 'n'], ['ter_e', 'Termómetro · Estado', 't'],
+          ['oxi_q', 'Oxímetro · Qnt', 'n'], ['oxi_e', 'Oxímetro · Estado', 't'], ['gli_q', 'Glicómetro · Qnt', 'n'], ['gli_e', 'Glicómetro · Estado', 't']] } },
     ], somas: { tri_total: TRIAGEM, obitos_certif: ['ob_certif'], obitos_verif: ['ob_verif'], internados_total: ['exi_total'] },
     resumo: [['total_atendidos', 'Total de atendidos'], ['obs_bu', 'Observados no BU'], ['tri_total', 'Triagem de Manchester'], ['transf_recebidas', 'Transf. recebidas'],
       ['transf_efetuadas', 'Transf. efectuadas'], ['ob_certif', 'Óbitos certificados'], ['ob_verif', 'Verificações'], ['exi_total', 'Pacientes internados'], ['graves', 'Pacientes graves']] },
