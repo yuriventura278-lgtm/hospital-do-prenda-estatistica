@@ -65,7 +65,16 @@
   function semAcentos(t) { return String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, ''); }
   // Chave para comparar: sem acentos nem maiúsculas, e com as duas grafias iguais
   // (antes/depois do Acordo Ortográfico: fractura = fratura, infecção = infeção).
+  // Memória dos resultados (as funções são puras): com um ano de registos o mesmo
+  // diagnóstico era normalizado milhares de vezes a cada leitura — muito lento em PCs fracos.
+  var memoChave = new Map();
   function chaveTexto(t) {
+    var s = String(t == null ? '' : t), m = memoChave.get(s);
+    if (m !== undefined) return m;
+    if (memoChave.size > 20000) memoChave.clear();
+    m = chaveTextoCalc(s); memoChave.set(s, m); return m;
+  }
+  function chaveTextoCalc(t) {
     return semAcentos(t).toLowerCase().replace(/(\w)-(?=\w)/g, '$1')
       .replace(/fractur/g, 'fratur').replace(/infecc/g, 'infec').replace(/afecc/g, 'afec').replace(/\btracto/g, 'trato').replace(/\bdirect/g, 'diret').replace(/\bactiv/g, 'ativ')
       .replace(/[^a-z0-9]+/g, ' ').trim();
@@ -201,7 +210,18 @@
     return capitalizar(corr, orig);
   }
   // Pode ter vários diagnósticos no mesmo campo ("HTA + DM2", um por linha, separados por ";").
+  // Memória de normalizar() sem lista da página; limpa quando o vocabulário muda (CID-10 carregado).
+  var memoNorm = new Map(), memoEstado = '';
   function normalizar(texto, extras) {
+    if (extras && extras.length) return normalizarCalc(texto, extras);
+    prepararCID();
+    var C = window.ZeloCID, estado = (cidPronto ? 1 : 0) + '|' + (C ? 1 : 0) + (C && C.porNome ? 1 : 0) + (C && C.porCodigo ? 1 : 0);
+    if (estado !== memoEstado || memoNorm.size > 20000) { memoNorm.clear(); memoEstado = estado; }
+    var s0 = String(texto == null ? '' : texto), m = memoNorm.get(s0);
+    if (m !== undefined) return m;
+    m = normalizarCalc(s0, extras); memoNorm.set(s0, m); return m;
+  }
+  function normalizarCalc(texto, extras) {
     var s = String(texto == null ? '' : texto);
     if (!s.trim()) return '';
     var sep = /\n/.test(s) ? '\n' : /;/.test(s) ? '; ' : /\s\+\s|\s\+|\+\s/.test(s) ? ' + ' : null;
