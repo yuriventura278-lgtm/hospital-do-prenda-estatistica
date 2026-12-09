@@ -5,7 +5,7 @@
 <script src="zelo_consumo.js"></script>
 <script>window.ZELO_ESPERA_MODO='entrada';</script>
 <script src="zelo_espera.js?v=31"></script>
-<script defer src="zelo_cabecalho.js?v=6"></script>
+<script defer src="zelo_cabecalho.js?v=7"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1"/>
 <title>ZELO · Hospital do Prenda</title>
@@ -200,7 +200,7 @@ footer{background:var(--nv);color:#C7D2E8;margin-top:auto;}
    também rolasse com a página. */
 :root{--zelo-topbar-h:68px;--zelo-sidebar-w:240px;}
 .zelo-shell{display:flex;flex-direction:column;min-height:100vh;}
-.zelo-topbar{background:var(--nv);color:#fff;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;box-shadow:0 2px 14px rgba(0,0,0,.2);flex-wrap:wrap;position:fixed;top:0;left:0;right:0;z-index:1600;}
+.zelo-topbar{background:var(--nv);color:#fff;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;box-shadow:0 2px 14px rgba(0,0,0,.2);flex-wrap:wrap;position:absolute;top:0;left:0;right:0;z-index:1600;}
 .zelo-topbar .tb-left{display:flex;align-items:center;gap:14px;min-width:0;}
 .zelo-menu-toggle{display:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:8px;padding:7px 9px;cursor:pointer;flex-shrink:0;transition:background .15s,border-color .15s;}
 #zeloSidebarBackdrop{display:none;}
@@ -2675,5 +2675,23 @@ document.addEventListener('click', function(e){
 
 <script src="zelo_theme.js"></script>
 <script src="zelo_assistente.js?v=19"></script>
+<script>
+/* A barra de topo rola com a página (não tapa o conteúdo); o menu lateral
+   fixo sobe à medida que a barra sai do ecrã, sem deixar faixa vazia. */
+(function () {
+  var pend = false;
+  function ajustar() {
+    pend = false;
+    var sb = document.querySelector('.zelo-sidebar'), tb = document.querySelector('.zelo-topbar');
+    if (!sb || !tb || getComputedStyle(sb).position !== 'fixed') return;
+    var h = tb.offsetHeight;
+    sb.style.top = Math.max(0, h - (window.scrollY || 0)) + 'px';
+  }
+  function pedir() { if (!pend) { pend = true; requestAnimationFrame(ajustar); } }
+  window.addEventListener('scroll', pedir, { passive: true });
+  window.addEventListener('resize', pedir);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pedir); else pedir();
+})();
+</script>
 </body>
 </html>

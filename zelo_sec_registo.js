@@ -49,8 +49,31 @@
     '@media(max-width:620px){#sec-dg .card .form-grid{grid-template-columns:minmax(0,1fr) !important}#sec-dg .card .form-grid .span2{grid-column:auto !important}}',
     '#input-area-reg{border-color:#0B5CAD !important;font-weight:600 !important}',
     '#input-area-reg.sec-falta{box-shadow:0 0 0 3px #FECACA !important;border-color:#DC2626 !important}',
-    // Modo «Novo registo»: só o formulário e os documentos do dia
-    'body.sec-so-registo #sgp-painel{display:none !important}',
+    // Documentos do dia em linhas resumidas
+    '#today-list .sec-res{border:1px solid #E2E8F0;border-radius:12px;background:#fff;margin-bottom:8px;overflow:hidden}',
+    '#today-list .sec-res.doc-urgente{border-left:4px solid #DC2626}',
+    '#today-list .sec-res>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer;min-height:52px}',
+    '#today-list .sec-res>summary::-webkit-details-marker{display:none}',
+    '#today-list .sec-res>summary:hover{background:#F6F9FD}',
+    '.sec-res-num{font:700 13px "JetBrains Mono",ui-monospace,monospace;color:#0B5CAD;background:#EEF4FB;border-radius:8px;padding:4px 8px;flex:none}',
+    '.sec-res-urg{font:700 11px Inter,Arial,sans-serif;color:#B91C1C;background:#FEE2E2;border-radius:999px;padding:3px 9px;flex:none}',
+    '.sec-res-tx{flex:1;min-width:0}.sec-res-tx b{display:block;font:700 14px Inter,Arial,sans-serif;color:#0F1B2D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.sec-res-tx small{display:block;font:500 12.5px Inter,Arial,sans-serif;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.sec-res-dest{font:600 12px Inter,Arial,sans-serif;color:#0369A1;background:#E0F2FE;border-radius:999px;padding:4px 10px;flex:none;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.sec-res-hora{font:600 12px "JetBrains Mono",ui-monospace,monospace;color:#64748B;flex:none}',
+    '.sec-res-seta svg{width:18px;height:18px;stroke:#64748B;fill:none;stroke-width:2.2;transition:transform .15s;display:block}',
+    '.sec-res[open] .sec-res-seta svg{transform:rotate(180deg)}',
+    '.sec-res-corpo{padding:0 12px 12px}.sec-res-corpo>.doc-card{margin:0 !important;box-shadow:none !important}',
+    'html.dark #today-list .sec-res,html[data-zelo-theme="dark"] #today-list .sec-res{background:#111A2B;border-color:#24324A}',
+    'html.dark #today-list .sec-res>summary:hover,html[data-zelo-theme="dark"] #today-list .sec-res>summary:hover{background:#15223A}',
+    'html.dark .sec-res-tx b,html[data-zelo-theme="dark"] .sec-res-tx b{color:#E5ECF5}',
+    'html.dark .sec-res-num,html[data-zelo-theme="dark"] .sec-res-num{background:#14304F;color:#8DB8F0}',
+    'html.dark .sec-res-dest,html[data-zelo-theme="dark"] .sec-res-dest{background:#0C2A40;color:#7DD3FC}',
+    '@media(max-width:700px){#today-list .sec-res>summary{flex-wrap:wrap;gap:6px 10px}.sec-res-tx{flex-basis:100%;order:5}.sec-res-hora{margin-left:auto}}',
+    // «Início»: indicadores, lembretes, painel do mês e documentos do dia (sem o formulário).
+    // «Registo de documentos»: só o formulário de registo.
+    'body:not(.sec-so-registo) #sec-dg .sg-duas>.card:nth-child(1){display:none !important}',
+    'body.sec-so-registo #sgp-painel,body.sec-so-registo #sec-dg .sgx-kpis,body.sec-so-registo #sec-dg .sgx-lembretes,body.sec-so-registo #dg-notif,body.sec-so-registo #sec-dg .sg-duas>.card:nth-child(2){display:none !important}',
     // Origem dos documentos nas áreas
     '.sec-orig-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}',
     '.sec-orig-bar button{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:999px;border:1px solid #D5DDE7;background:#fff;color:#334155;font:600 13.5px Inter,Arial,sans-serif;cursor:pointer}',
@@ -113,7 +136,10 @@
   // ── Menu: «Novo registo» ──
   function marcarNovo(on) {
     document.body.classList.toggle('sec-so-registo', !!on);
-    var n = document.querySelector('.nav-novo-reg'); if (n) n.classList.toggle('active', !!on);
+    Array.prototype.forEach.call(document.querySelectorAll('.nav-novo-reg,.nav-reg-doc'), function (n) { n.classList.toggle('active', !!on); });
+    var tit = on ? 'Secretaria Geral — Registo de Documentos' : 'Secretaria Geral — Início';
+    var pt = document.querySelector('#sec-dg .page-title'); if (pt) pt.textContent = tit;
+    var tt = document.querySelector('#sec-dg .sgx-tit'); if (tt) tt.textContent = tit;
     if (on) { var dg = document.querySelector('.nav-item[data-section="sec-dg"]'); if (dg) dg.classList.remove('active'); }
   }
   window.secNovoRegisto = function () {
@@ -160,7 +186,9 @@
           h = h.replace(/(<span class="doc-num">[^<]*<\/span>)/, '$1<span class="badge sec-de-sec">Registado para ' + esc(a) + '</span>');
           h = h.replace('<span class="badge badge-desp">Despachado</span>', '<span class="badge badge-desp">Enviado na entrada</span>');
         } else if (d && nome === 'docCardSimple' && !d.despacho && d.areaRegisto) {
-          h = h.replace(/(<span class="doc-num">[^<]*<\/span>)/, '$1<span class="badge sec-de">Para a Direcção Geral</span>');
+          // Entrou na Direcção Geral: o despacho é feito depois (noutro dia, se for o caso).
+          h = h.replace(/(<span class="doc-num">[^<]*<\/span>)/, '$1<span class="badge sec-de">Entrou na Direcção Geral</span>');
+          h = h.replace('<span class="badge badge-pend">Pendente</span>', '');
         }
         return h;
       };
@@ -204,13 +232,47 @@
     }
   }
 
+  // ── Documentos do dia: linha resumida; ao expandir, o cartão completo com Editar e Eliminar ──
+  var abertos = {};
+  function destinoDe(d) {
+    if (d.despacho && d.despacho.direto) return BONITO[d.despacho.area] || d.despacho.area;
+    if (d.despacho) return 'Direcção Geral → ' + (BONITO[d.despacho.area] || d.despacho.area || '') + (d.despacho.outraArea ? ' — ' + d.despacho.outraArea : '');
+    return 'Direcção Geral';
+  }
+  function resumirHoje() {
+    var lista = document.getElementById('today-list'); if (!lista) return;
+    var porId = {}; (window.getDocs() || []).forEach(function (d) { porId[d.id] = d; });
+    Array.prototype.forEach.call(lista.querySelectorAll(':scope > .doc-card'), function (c) {
+      var m = c.innerHTML.match(/openEdit\('([^']+)'\)/), d = m && porId[m[1]]; if (!d) return;
+      var det = document.createElement('details');
+      det.className = 'sec-res' + (c.classList.contains('doc-urgente') || d.urgente ? ' doc-urgente' : '');
+      det.dataset.id = d.id; if (abertos[d.id]) det.open = true;
+      var tipo = (d.tipoDoc || '') + (typeof window.fmtTipoExtra === 'function' ? window.fmtTipoExtra(d) : '');
+      var ass = typeof window.fmtAssunto === 'function' ? window.fmtAssunto(d) : (d.assunto || '');
+      det.innerHTML = '<summary><span class="sec-res-num">' + esc(window.fmtNum(d.numProcesso, d.ano)) + '</span>' +
+        (d.urgente ? '<span class="sec-res-urg">Urgente</span>' : '') +
+        '<span class="sec-res-tx"><b>' + esc(d.instituicao || '—') + '</b><small>' + esc([tipo, ass].filter(Boolean).join(' · ')) + '</small></span>' +
+        '<span class="sec-res-dest">' + esc(destinoDe(d)) + '</span>' +
+        '<span class="sec-res-hora">' + esc(d.hora || '') + '</span>' +
+        '<span class="sec-res-seta" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary>';
+      var corpo = document.createElement('div'); corpo.className = 'sec-res-corpo';
+      c.parentNode.replaceChild(det, c); corpo.appendChild(c); det.appendChild(corpo);
+      det.addEventListener('toggle', function () { if (det.open) abertos[d.id] = 1; else delete abertos[d.id]; });
+    });
+  }
+  function embrulharHoje() {
+    var f = window.renderToday; if (typeof f !== 'function' || f.__secRes) return;
+    var g = function () { var r = f.apply(this, arguments); try { resumirHoje(); } catch (e) { console.warn('[ZELO sec]', e); } return r; };
+    g.__secRes = true; window.renderToday = g;
+  }
+
   function medirTopo() {
     var h = document.querySelector('header'); var t = h ? Math.round(h.getBoundingClientRect().height) : 56;
     if (t > 20 && t < 200) document.documentElement.style.setProperty('--sec-topo', t + 'px');
   }
   function iniciar() {
     if (!document.getElementById('sec-reg-estilos')) { var st = document.createElement('style'); st.id = 'sec-reg-estilos'; st.textContent = CSS; document.head.appendChild(st); }
-    embrulharNavegacao(); embrulharCartoes(); embrulharListas();
+    embrulharNavegacao(); embrulharCartoes(); embrulharListas(); embrulharHoje(); if (!document.body.classList.contains("sec-so-registo")) marcarNovo(false);
     medirTopo(); window.addEventListener('resize', medirTopo); setTimeout(medirTopo, 1500);
     atualizarInstituicoes();
     var inst = document.getElementById('input-inst'); if (inst) inst.addEventListener('focus', atualizarInstituicoes);
