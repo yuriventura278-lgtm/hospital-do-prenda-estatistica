@@ -64,6 +64,7 @@ const SERVICOS_MENU = [
       { label: 'Movimento Hospitalar Cuidados Intermédios', file: 'uci_intermedio_movimento.html', modulo: 'movimento_mensal', item: 'uci_intermedio' },
     ] },
   { nome: 'Banco de Urgência', categoria: 'urgencia', icon: 'shield', cor: '#059669',
+    relatorios: [{ label: 'Pequena Cirurgia', file: 'pequena_cirurgia.html', modulo: 'servicos', item: 'pequena_cirurgia' }],
     procedimentos: [{ label: 'Procedimentos de Enfermagem', file: 'procedimentos_enfermagem_banco_urgencia.html', modulo: 'procedimentos_enfermagem', item: 'banco_urgencia' }],
     movimento: [{ label: 'Movimento do Banco de Urgência', file: 'banco_urgencia_movimento.html', modulo: 'movimento_mensal', item: 'banco_urgencia' }] },
   { nome: 'Bloco Operatório', categoria: 'bloco_operatorio', icon: 'scissors', cor: '#B91C1C',
