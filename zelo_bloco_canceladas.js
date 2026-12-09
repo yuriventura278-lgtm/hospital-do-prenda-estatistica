@@ -66,6 +66,38 @@
       'html[data-zelo-theme="dark"] .cc-k input,html[data-zelo-theme="dark"] .cc-form input,html[data-zelo-theme="dark"] .cc-form select,html[data-zelo-theme="dark"] #cc-raiz textarea,html[data-zelo-theme="dark"] .cc-resp input,html[data-zelo-theme="dark"] .cc-ref input,html[data-zelo-theme="dark"] .cc-btn,html[data-zelo-theme="dark"] .cc-ac button{background:#0F1828;color:#E6ECF5;border-color:#2A3A55}',
       'html[data-zelo-theme="dark"] .cc-k.a{background:#2A1C10;border-color:#5C4318}html[data-zelo-theme="dark"] .cc-t td{color:#E6ECF5;border-color:#1F2A3D}html[data-zelo-theme="dark"] .cc-t tr.ed td{background:#2A1C10}',
       'html[data-zelo-theme="dark"] .cc-btn.p{background:#C2364A;color:#fff;border-color:#C2364A}html[data-zelo-theme="dark"] .cc-ok{background:#0F2A1C;border-color:#14532D;color:#86EFAC}html[data-zelo-theme="dark"] .cc-av{background:#2A1C10;border-color:#5C4318;color:#FCD34D}',
+      '.cc-passos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.cc-bloco{border:1px solid var(--border,#E3E8EF);border-radius:14px;padding:12px 14px;background:var(--surface3,#FAFBFD);min-width:0}.cc-bloco.full{grid-column:1/-1}',
+      '.cc-bt{display:flex;align-items:center;gap:8px;font:800 .7rem Inter,Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted,#4B5B70);margin-bottom:10px}.cc-bt>span{width:20px;height:20px;border-radius:6px;background:#FDE8EC;color:#C2364A;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem}',
+      '.cc-bt u,.cc-g label u{color:#C2364A;text-decoration:none}.cc-bt em{margin-left:auto;font-style:normal;text-transform:none;letter-spacing:0;font-weight:700;color:#16A34A;font-size:.72rem;display:none;align-items:center;gap:4px}.cc-bloco.ok .cc-bt em{display:inline-flex}',
+      '.cc-bt em svg{width:13px;height:13px;fill:none;stroke:#16A34A;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}',
+      '.cc-g{display:grid;gap:10px}.cc-g4{grid-template-columns:2fr 1.2fr .7fr 1.1fr}.cc-g3{grid-template-columns:1.3fr 2fr 1.4fr}',
+      '.cc-g label,.cc-obsl{display:flex;flex-direction:column;gap:5px;min-width:0}.cc-g label>b,.cc-obsl>b{font:700 .64rem Inter,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#7A889A)}.cc-obsl>b i{font-style:normal;text-transform:none;letter-spacing:0;font-weight:500}',
+      '.cc-obsl{margin-top:10px}.cc-g input,.cc-g select,.cc-obsl input{height:40px;border:1.5px solid #D5DEEA;border-radius:9px;padding:0 10px;font:500 .88rem Inter,Arial,sans-serif;background:#fff;color:#14213D;width:100%;min-width:0}',
+      '.cc-g input:focus,.cc-g select:focus,.cc-obsl input:focus{outline:none;border-color:#C2364A;box-shadow:0 0 0 3px rgba(194,54,74,.12)}.cc-obsl input.cc-obr{border-color:#E8A0AC;background:#FFF8F9}',
+      '.cc-seg{display:flex;background:#EEF2F7;border-radius:10px;padding:3px;height:40px;gap:3px}.cc-seg button{flex:1;border:0;background:none;border-radius:8px;font:700 .82rem Inter,Arial,sans-serif;color:#4B5B70;cursor:pointer;min-width:0}',
+      '.cc-seg button.on{background:#fff;color:#14213D;box-shadow:0 1px 3px rgba(15,27,45,.15)}.cc-seg button.elet.on{background:#0B5CAD;color:#fff}.cc-seg button.urg.on{background:#C2364A;color:#fff}.cc-seg button:focus-visible,.cc-motb:focus-visible{outline:2px solid #C2364A;outline-offset:2px}',
+      '.cc-dica{font-size:.72rem;color:var(--muted,#7A889A);margin:8px 0 0}',
+      '.cc-mots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cc-motb{display:flex;align-items:center;gap:9px;border:1.5px solid var(--border,#E3E8EF);border-radius:11px;padding:9px 10px;background:#fff;font:600 .8rem Inter,Arial,sans-serif;color:#14213D;cursor:pointer;text-align:left;min-width:0}',
+      '.cc-motb svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:#7A889A;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.cc-motb b{width:22px;height:22px;border-radius:6px;background:#F1F4F8;color:#4B5B70;display:inline-flex;align-items:center;justify-content:center;font-size:.74rem;flex-shrink:0}',
+      '.cc-motb:hover{border-color:#E8A0AC}.cc-motb.on{border-color:#C2364A;background:#FFF5F7;box-shadow:0 0 0 3px rgba(194,54,74,.10)}.cc-motb.on b{background:#C2364A;color:#fff}.cc-motb.on svg{stroke:#C2364A}',
+      '.cc-acoes{display:flex;align-items:center;gap:10px;margin:14px 0 4px;flex-wrap:wrap}.cc-falta{margin-left:auto;font-size:.76rem;color:#B45309}.cc-falta.pronto{color:#16A34A}',
+      '.cc-lh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font:800 .7rem Inter,Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted,#4B5B70);margin:16px 0 8px}.cc-lh span{font:600 .75rem Inter,Arial,sans-serif;letter-spacing:0;text-transform:none}',
+      '.cc-linha{display:grid;grid-template-columns:28px 1.6fr 1.4fr .8fr 1.8fr 72px;align-items:center;gap:10px;border:1px solid var(--border,#E3E8EF);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff;font-size:.82rem;color:#14213D}',
+      '.cc-linha .cc-n{font-weight:800;color:#7A889A}.cc-linha .cc-c{min-width:0;overflow-wrap:anywhere}.cc-linha small{display:block;color:#7A889A;font-size:.72rem;margin-top:2px}.cc-linha small.cc-av2{color:#B45309}',
+      '.cc-linha.ant{background:#FFFBF2;border-color:#F6D6B8}.cc-linha.ed{border-color:#C2364A;box-shadow:0 0 0 3px rgba(194,54,74,.10)}.cc-linha .cc-ac{text-align:right}',
+      'html[data-zelo-theme="dark"] .cc-bloco{background:#111A28;border-color:#1F2A3D}html[data-zelo-theme="dark"] .cc-g input,html[data-zelo-theme="dark"] .cc-g select,html[data-zelo-theme="dark"] .cc-obsl input{background:#0B1220;color:#E6ECF5;border-color:#2A3A55}',
+      'html[data-zelo-theme="dark"] .cc-seg{background:#0B1220}html[data-zelo-theme="dark"] .cc-seg button{color:#AFC0DD}html[data-zelo-theme="dark"] .cc-seg button.on{background:#1F2A3D;color:#fff}html[data-zelo-theme="dark"] .cc-seg button.elet.on{background:#0B5CAD}html[data-zelo-theme="dark"] .cc-seg button.urg.on{background:#C2364A}',
+      'html[data-zelo-theme="dark"] .cc-motb,html[data-zelo-theme="dark"] .cc-linha{background:#0F1726;border-color:#1F2A3D;color:#E6ECF5}html[data-zelo-theme="dark"] .cc-motb b{background:#1F2A3D;color:#C9D4E5}html[data-zelo-theme="dark"] .cc-motb.on{background:#2A1520;border-color:#C2364A}',
+      'html[data-zelo-theme="dark"] .cc-linha.ant{background:#2A1C10;border-color:#5C4318}html[data-zelo-theme="dark"] .cc-obsl input.cc-obr{background:#2A1520}',
+      '.cc-atalhos{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:14px;padding:10px 12px;border:1px dashed #E8A0AC;border-radius:12px;background:#FFF8F9}',
+      '.cc-at-t{display:flex;align-items:center;gap:8px;font:800 .78rem Inter,Arial,sans-serif;color:#C2364A}.cc-at-t small{font-weight:500;color:var(--muted,#7A889A);margin-left:4px}.cc-at-t svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}',
+      '.cc-at-bts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.cc-at{height:34px;padding:0 13px;border-radius:9px;border:1.5px solid #E8A0AC;background:#fff;color:#C2364A;font:700 .8rem Inter,Arial,sans-serif;cursor:pointer}',
+      '.cc-at:hover{background:#C2364A;color:#fff;border-color:#C2364A}.cc-at:focus-visible{outline:2px solid #C2364A;outline-offset:2px}',
+      'html[data-zelo-theme="dark"] .cc-atalhos{background:#2A1520;border-color:#5C2433}html[data-zelo-theme="dark"] .cc-at{background:#0F1726;border-color:#5C2433;color:#F3A3B1}',
+      '@media (max-width:700px){.cc-at-bts{margin-left:0;width:100%}.cc-at{flex:1 1 30%}}',
+      '@media (max-width:1100px){.cc-passos{grid-template-columns:1fr}.cc-mots{grid-template-columns:repeat(2,minmax(0,1fr))}}',
+      '@media (max-width:700px){.cc-g4,.cc-g3{grid-template-columns:1fr 1fr}.cc-g4 label:first-child,.cc-g4 label:last-child,.cc-g3 label{grid-column:1/-1}.cc-resp{flex-wrap:wrap}.cc-resp input{min-width:0;width:100%;max-width:none}.cc-mots{grid-template-columns:1fr}.cc-falta{margin-left:0;flex-basis:100%}',
+      '  .cc-linha{grid-template-columns:24px 1fr auto;grid-template-areas:"n a ac" "n b b" "n c c" "n d d";row-gap:6px}.cc-linha .cc-n{grid-area:n;align-self:start}.cc-linha .cc-c:nth-child(2){grid-area:a}.cc-linha .cc-c:nth-child(3){grid-area:b}.cc-linha .cc-c:nth-child(4){grid-area:c}.cc-linha .cc-c:nth-child(5){grid-area:d}.cc-linha .cc-ac{grid-area:ac;align-self:start}}',
       '@media (max-width:1100px){.cc-form{grid-template-columns:repeat(4,minmax(0,1fr))}.cc-res,.cc-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}',
       '@media (max-width:700px){.cc-form{grid-template-columns:1fr 1fr}.cc-form label.w2,.cc-form label.w3,.cc-bts{grid-column:1/-1}.cc-res,.cc-kpis{grid-template-columns:1fr 1fr}.cc-duas{grid-template-columns:1fr}.cc-h small{display:none}}'
     ].join('\n');
@@ -134,32 +166,103 @@
       '<div class="cc-k a"><span>Urgentes canceladas</span><b>' + R.urg + '</b><em>automático' + (R.semTipo ? ' · ' + R.semTipo + ' sem tipo' : '') + '</em></div></div>' +
       '<label class="cc-resp"><span>Responsável</span><input type="text" data-cd="responsavel" value="' + esc(c.responsavel || '') + '" placeholder="Nome de quem preenche"></label>' + chk;
   }
+  // Ícones dos 9 motivos (SVG, sem emoji)
+  var MOT_ICO = ['<circle cx="12" cy="7" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>', '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    '<path d="M12 2.7s6 6.4 6 11.3a6 6 0 0 1-12 0C6 9.1 12 2.7 12 2.7z"/>', '<path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>',
+    '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M17 11l4 4M21 11l-4 4"/>', '<path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/>',
+    '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>', '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>', '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'];
+  var SVG_OK = '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
+  // Cirurgias já escritas (dia aberto + últimos 60 dias guardados) para sugerir no campo
+  var cirCache = null, cirCacheDia = null;
+  function cirurgiasConhecidas() {
+    if (cirCache && cirCacheDia === dia()) return cirCache;
+    var vistos = {}, out = [];
+    function junta(l) { (l || []).forEach(function (x) { var c = String(x.cir || '').trim(); if (c && !vistos[c.toLowerCase()]) { vistos[c.toLowerCase()] = 1; out.push(c); } }); }
+    junta(lista());
+    var d = new Date((dia() || iso(new Date())) + 'T00:00:00');
+    for (var k = 1; k <= 60; k++) { d.setDate(d.getDate() - 1); var x = null; try { x = _getStoredDay(iso(d)); } catch (e) {} if (x) junta(x.suspList); }
+    out.sort(function (a, b) { return a.localeCompare(b, 'pt'); });
+    cirCache = out; cirCacheDia = dia(); return out;
+  }
+  function seg(id, ops, val) {
+    return '<div class="cc-seg" role="radiogroup" data-seg="' + id + '">' + ops.map(function (o) {
+      return '<button type="button" role="radio" data-v="' + o[0] + '" class="' + (o[2] || '') + (String(val) === o[0] ? ' on' : '') + '" aria-checked="' + (String(val) === o[0]) + '">' + o[1] + '</button>';
+    }).join('') + '</div><input type="hidden" id="' + id + '" value="' + esc(val || '') + '">';
+  }
   function htmlForm() {
     var x = editId ? lista().filter(function (s) { return s.id === editId; })[0] || {} : {};
-    return '<div class="cc-form">' +
-      '<label><span>Nome do paciente</span><input type="text" id="cc-nome" value="' + esc(x.nome || '') + '" autocomplete="off"></label>' +
-      '<label><span>NUPE</span><input type="text" id="cc-nupe" value="' + esc(x.nupe || '') + '" autocomplete="off"></label>' +
-      '<label><span>Idade</span><input type="number" min="0" max="120" id="cc-idade" value="' + esc(x.idade == null ? '' : x.idade) + '"></label>' +
-      '<label><span>Sexo</span><select id="cc-sexo">' + opcoes([['M', 'Masculino'], ['F', 'Feminino']], x.sexo || '', '—') + '</select></label>' +
-      '<label><span>Especialidade</span><select id="cc-esp">' + opcoes(ESP_OPCOES, x.esp && ESP_OPCOES.indexOf(x.esp) >= 0 ? x.esp : (x.esp ? espModelo(x.esp) : ''), 'Escolher…') + '</select></label>' +
-      '<label class="w2"><span>Cirurgia programada</span><input type="text" id="cc-cir" value="' + esc(x.cir || '') + '" autocomplete="off"></label>' +
-      '<label><span>Tipo</span><select id="cc-tipo">' + opcoes([['elet', 'Electiva'], ['urg', 'Urgente']], x.tipo || '', 'Escolher…') + '</select></label>' +
-      '<label class="w2"><span>Motivo</span><select id="cc-mot">' + opcoes(MOTIVOS.map(function (m, i) { return [i + 1, (i + 1) + ' – ' + m]; }), x.motivo || '', 'Escolher o motivo…') + '</select></label>' +
-      '<label class="w3"><span>Observações / descrição do motivo</span><input type="text" id="cc-obs" value="' + esc(x.obs != null ? x.obs : (antigo(x) && x.mot && x.mot !== '—' ? x.mot : '')) + '" placeholder="Obrigatório se o motivo for 9 – Outros"></label>' +
-      '<div class="cc-bts"><button type="button" class="cc-btn p" data-cc="guardarLinha">' + (editId ? 'Guardar alterações' : '+ Adicionar') + '</button>' + (editId ? '<button type="button" class="cc-btn" data-cc="cancelarEd">Cancelar</button>' : '') + '</div></div>' +
-      '<div class="cc-leg">' + MOTIVOS.map(function (m, i) { return '<span><b>' + (i + 1) + '</b> ' + esc(m) + '</span>'; }).join('') + '</div>';
+    var espSel = x.esp && ESP_OPCOES.indexOf(x.esp) >= 0 ? x.esp : (x.esp ? espModelo(x.esp) : '');
+    var obr = ' <u>*</u>';
+    return '<div class="cc-passos">' +
+      '<div class="cc-bloco" data-passo="1"><div class="cc-bt"><span>1</span>Doente<em>' + SVG_OK + 'completo</em></div><div class="cc-g cc-g4">' +
+        '<label><b>Nome do paciente' + obr + '</b><input type="text" id="cc-nome" value="' + esc(x.nome || '') + '" autocomplete="off"></label>' +
+        '<label><b>NUPE</b><input type="text" id="cc-nupe" value="' + esc(x.nupe || '') + '" autocomplete="off"></label>' +
+        '<label><b>Idade</b><input type="number" min="0" max="120" id="cc-idade" value="' + esc(x.idade == null ? '' : x.idade) + '" inputmode="numeric"></label>' +
+        '<label><b>Sexo</b>' + seg('cc-sexo', [['M', 'M'], ['F', 'F']], x.sexo || '') + '</label></div></div>' +
+      '<div class="cc-bloco" data-passo="2"><div class="cc-bt"><span>2</span>Cirurgia<em>' + SVG_OK + 'completo</em></div><div class="cc-g cc-g3">' +
+        '<label><b>Especialidade' + obr + '</b><select id="cc-esp">' + opcoes(ESP_OPCOES, espSel, 'Escolher…') + '</select></label>' +
+        '<label><b>Cirurgia programada</b><input type="text" id="cc-cir" list="cc-cir-lista" value="' + esc(x.cir || '') + '" autocomplete="off"><datalist id="cc-cir-lista">' + cirurgiasConhecidas().map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist></label>' +
+        '<label><b>Tipo' + obr + '</b>' + seg('cc-tipo', [['elet', 'Electiva', 'elet'], ['urg', 'Urgente', 'urg']], x.tipo || '') + '</label></div>' +
+        '<p class="cc-dica">A cirurgia programada sugere as que já foram escritas antes.</p></div>' +
+      '<div class="cc-bloco full" data-passo="3"><div class="cc-bt"><span>3</span>Motivo do cancelamento' + obr + '<em>' + SVG_OK + 'completo</em></div>' +
+        '<div class="cc-mots" role="radiogroup">' + MOTIVOS.map(function (m, i) {
+          var on = +x.motivo === i + 1;
+          return '<button type="button" role="radio" class="cc-motb' + (on ? ' on' : '') + '" data-mot="' + (i + 1) + '" aria-checked="' + on + '"><b>' + (i + 1) + '</b><svg viewBox="0 0 24 24">' + MOT_ICO[i] + '</svg><span>' + esc(i === 8 ? 'Outros (descrever)' : m) + '</span></button>';
+        }).join('') + '</div><input type="hidden" id="cc-mot" value="' + esc(x.motivo || '') + '">' +
+        '<label class="cc-obsl"><b>Observações / descrição do motivo <i>(obrigatório só no motivo 9)</i></b><input type="text" id="cc-obs" value="' + esc(x.obs != null ? x.obs : (antigo(x) && x.mot && x.mot !== '—' ? x.mot : '')) + '" placeholder="Descreva o motivo, se for preciso"></label></div>' +
+      '</div>' +
+      '<div class="cc-acoes"><button type="button" class="cc-btn p" data-cc="guardarLinha"><svg viewBox="0 0 24 24">' + (editId ? '<path d="M20 6 9 17l-5-5"/>' : '<path d="M12 5v14M5 12h14"/>') + '</svg>' + (editId ? 'Guardar alterações' : 'Adicionar cirurgia cancelada') + '</button>' +
+        (editId ? '<button type="button" class="cc-btn" data-cc="cancelarEd">Cancelar edição</button>' : '<button type="button" class="cc-btn" data-cc="limpar"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Limpar</button>') +
+        '<span class="cc-falta" id="cc-falta"></span></div>';
+  }
+  // «completo» em cada passo e o que ainda falta
+  function estadoForm() {
+    var raiz = $('cc-raiz'); if (!raiz || !$('cc-nome')) return;
+    var v = function (id) { var e = $(id); return e ? String(e.value || '').trim() : ''; };
+    var mot = num(v('cc-mot')), falta = [];
+    if (!v('cc-nome')) falta.push('nome do paciente');
+    if (!v('cc-esp')) falta.push('especialidade');
+    if (!v('cc-tipo')) falta.push('tipo');
+    if (!mot) falta.push('motivo');
+    else if (mot === 9 && !v('cc-obs')) falta.push('descrição do motivo 9');
+    var ok = { 1: !!v('cc-nome'), 2: !!(v('cc-esp') && v('cc-tipo')), 3: !!(mot && (mot !== 9 || v('cc-obs'))) };
+    Array.prototype.forEach.call(raiz.querySelectorAll('.cc-bloco[data-passo]'), function (b) { b.classList.toggle('ok', !!ok[b.dataset.passo]); });
+    var o = $('cc-obs'); if (o) o.classList.toggle('cc-obr', mot === 9 && !v('cc-obs'));
+    var f = $('cc-falta'); if (f) { f.textContent = falta.length ? 'Falta: ' + falta.join(', ') : 'Tudo preenchido — pode ' + (editId ? 'guardar' : 'adicionar') + ' (Enter também serve)'; f.classList.toggle('pronto', !falta.length); }
+  }
+  function limparForm() {
+    ['cc-nome', 'cc-nupe', 'cc-idade', 'cc-cir', 'cc-obs', 'cc-sexo', 'cc-tipo', 'cc-mot', 'cc-esp'].forEach(function (id) { var e = $(id); if (e) e.value = ''; });
+    var raiz = $('cc-raiz');
+    if (raiz) Array.prototype.forEach.call(raiz.querySelectorAll('.cc-seg button.on,.cc-motb.on'), function (b) { b.classList.remove('on'); b.setAttribute('aria-checked', 'false'); });
+    estadoForm(); var n = $('cc-nome'); if (n) n.focus();
   }
   function htmlTabela() {
     var l = lista();
     if (!l.length) return '<p class="cc-vazio">Sem cirurgias canceladas neste dia.</p>';
-    return '<div class="cc-wrap"><table class="cc-t"><thead><tr><th>N.º</th><th>Nome do paciente</th><th>NUPE</th><th>Idade</th><th>Sexo</th><th>Especialidade</th><th>Cirurgia programada</th><th>Tipo</th><th>Motivo</th><th>Observações</th><th></th></tr></thead><tbody>' +
-      l.map(function (x, i) {
-        var t = tipoDe(x);
-        return '<tr' + (x.id === editId ? ' class="ed"' : '') + '><td>' + (i + 1) + '</td><td><b>' + esc(x.nome || (antigo(x) ? '—' : '')) + '</b>' + (antigo(x) ? ' <span class="cc-tag ant">registo antigo</span>' : '') + '</td><td>' + esc(x.nupe || '—') + '</td><td>' + esc(x.idade == null || x.idade === '' ? '—' : x.idade) + '</td><td>' + esc(x.sexo || '—') + '</td><td>' + esc(x.esp || '—') + '</td><td>' + esc(x.cir || '—') + '</td>' +
-          '<td>' + (t ? '<span class="cc-tag ' + t + '">' + (t === 'urg' ? 'urgente' : 'electiva') + '</span>' : '—') + '</td><td>' + (x.motivo ? '<span class="cc-tag mo">' + x.motivo + '</span> ' + esc(MOTIVOS[x.motivo - 1]) : '<span class="cc-tag ant">sem código</span>') + '</td>' +
-          '<td>' + esc(x.obs != null ? (x.obs || '—') : (x.mot || '—')) + '</td><td class="cc-ac"><button type="button" data-cc="editar" data-id="' + esc(x.id || '') + '" data-i="' + i + '" title="Editar" aria-label="Editar"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg></button>' +
-          '<button type="button" data-cc="remover" data-i="' + i + '" title="Remover" aria-label="Remover"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></td></tr>';
-      }).join('') + '</tbody></table></div>';
+    var R = resumoDe(l, cd(), realizadasHoje()), nAnt = l.filter(antigo).length;
+    var lap = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg>', xis = '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+    return '<div class="cc-lh">Canceladas neste dia <span>' + l.length + ' doente(s) · ' + R.elet + ' electiva(s) · ' + R.urg + ' urgente(s)' + (nAnt ? ' · ' + nAnt + ' registo(s) antigo(s)' : '') + '</span></div>' +
+      '<div class="cc-linhas">' + l.map(function (x, i) {
+        var t = tipoDe(x), ant = antigo(x);
+        var doente = [x.nupe ? 'NUPE ' + esc(x.nupe) : '', x.idade == null || x.idade === '' ? '' : esc(x.idade) + ' anos', x.sexo ? esc(x.sexo) : ''].filter(Boolean).join(' · ');
+        var obs = x.obs != null ? x.obs : '';
+        return '<div class="cc-linha' + (ant ? ' ant' : '') + (x.id === editId ? ' ed' : '') + '">' +
+          '<div class="cc-n">' + (i + 1) + '</div>' +
+          '<div class="cc-c"><b>' + esc(x.nome || '—') + '</b>' + (ant ? ' <span class="cc-tag ant">registo antigo</span>' : '') + '<small>' + (doente || (ant ? 'sem dados do doente' : '—')) + '</small></div>' +
+          '<div class="cc-c">' + esc(x.esp || '—') + '<small>' + esc(x.cir || '—') + '</small></div>' +
+          '<div class="cc-c">' + (t ? '<span class="cc-tag ' + t + '">' + (t === 'urg' ? 'urgente' : 'electiva') + '</span>' : '—') + '</div>' +
+          '<div class="cc-c">' + (x.motivo ? '<span class="cc-tag mo">' + x.motivo + '</span> ' + esc(MOTIVOS[x.motivo - 1]) + (obs ? '<small>' + esc(obs) + '</small>' : '')
+            : '<span class="cc-tag ant">sem código</span>' + '<small class="cc-av2">«' + esc(x.mot || '—') + '» — editar para escolher o motivo</small>') + '</div>' +
+          '<div class="cc-ac"><button type="button" data-cc="editar" data-id="' + esc(x.id || '') + '" data-i="' + i + '" title="Editar" aria-label="Editar">' + lap + '</button>' +
+          '<button type="button" data-cc="remover" data-i="' + i + '" title="Remover" aria-label="Remover">' + xis + '</button></div></div>';
+      }).join('') + '</div>';
+  }
+  // Atalhos: PDF só das cirurgias canceladas, com um toque, para o período do dia aberto
+  function htmlAtalhos() {
+    var nomes = { diario: 'Dia', semanal: 'Semana', mensal: 'Mês', trimestral: 'Trimestre', semestral: 'Semestre', anual: 'Ano' };
+    var ico = '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>';
+    return '<div class="cc-atalhos"><span class="cc-at-t">' + ico + 'PDF das cirurgias canceladas<small>período do dia ' + esc(fmtD(dia() || iso(new Date()))) + '</small></span><div class="cc-at-bts">' +
+      PERIODOS.map(function (p) { var I = intervalo(p[0], dia() || iso(new Date())); return '<button type="button" class="cc-at" data-cc="pdfAtalho" data-per="' + p[0] + '" title="' + esc(I.rot) + '">' + nomes[p[0]] + '</button>'; }).join('') + '</div></div>';
   }
   function htmlMotEsp() {
     var R = resumoDe(lista(), cd(), realizadasHoje());
@@ -176,13 +279,14 @@
     var M = htmlMotEsp(), c = cd();
     raiz.innerHTML =
       cartao(1, 'Resumo do dia', '<div id="cc-resumo">' + htmlResumo() + '</div>', 'canceladas, electivas e urgentes contam-se sozinhas a partir da lista') +
-      cartao(2, 'Cirurgias canceladas', htmlForm() + '<div id="cc-tabela">' + htmlTabela() + '</div>', 'um doente por linha · em Motivo escolha 1 a 9; se for 9 (Outros), descreva nas observações') +
+      cartao(2, 'Cirurgias canceladas', htmlForm() + '<div id="cc-tabela">' + htmlTabela() + '</div>' + htmlAtalhos(), 'preencha os 3 passos e carregue em «Adicionar» · um doente por linha') +
       '<div class="cc-duas">' + cartao(3, 'Cirurgias canceladas por motivo', '<div class="cc-wrap" id="cc-mot-t">' + M.mot + '</div>', 'automático') +
       cartao(4, 'Cirurgias canceladas por especialidade', '<div class="cc-wrap" id="cc-esp-t">' + M.esp + '</div>', 'automático') + '</div>' +
       cartao(5, 'Observações', '<textarea data-cd="obs" rows="3" placeholder="Observações do dia">' + esc(c.obs || '') + '</textarea><p class="cc-nota">O total por motivo e o total por especialidade são sempre iguais ao total de cirurgias canceladas (contam-se da lista).</p>' +
         '<div class="cc-bts r"><button type="button" class="cc-btn" data-cc="pdfDia"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Ficha do dia em PDF</button></div>') +
       cartao('Σ', 'Estudo das cirurgias canceladas', htmlEstudoCab() + '<div id="cc-estudo">' + htmlEstudo() + '</div>', 'diário, semanal, mensal, trimestral, semestral e anual');
     if (window.ZeloPBI && window.ZeloPBI.montar) try { window.ZeloPBI.montar(raiz); } catch (e) {}
+    estadoForm();
     var el = idAt ? $(idAt) : (cdAt ? raiz.querySelector('[data-cd="' + cdAt + '"]') : null);
     if (el && raiz.contains(el)) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch (e) {} }
   }
@@ -193,8 +297,8 @@
     var nome = v('cc-nome'), esp = v('cc-esp'), tipo = v('cc-tipo'), mot = num(v('cc-mot')), obs = v('cc-obs');
     if (!nome) { aviso('Escreva o nome do paciente.', 'warn'); $('cc-nome').focus(); return; }
     if (!esp) { aviso('Escolha a especialidade.', 'warn'); $('cc-esp').focus(); return; }
-    if (!tipo) { aviso('Escolha o tipo (electiva ou urgente).', 'warn'); $('cc-tipo').focus(); return; }
-    if (!mot) { aviso('Escolha o motivo (1 a 9).', 'warn'); $('cc-mot').focus(); return; }
+    if (!tipo) { aviso('Escolha o tipo (electiva ou urgente).', 'warn'); var t1 = document.querySelector('[data-seg="cc-tipo"] button'); if (t1) t1.focus(); return; }
+    if (!mot) { aviso('Escolha o motivo (1 a 9).', 'warn'); var m1 = document.querySelector('.cc-motb'); if (m1) m1.focus(); return; }
     if (mot === 9 && !obs) { aviso('Motivo 9 (Outros): descreva o motivo nas observações.', 'warn'); $('cc-obs').focus(); return; }
     var idade = v('cc-idade');
     var dados = { nome: nome, nupe: v('cc-nupe'), idade: idade === '' ? null : num(idade), sexo: v('cc-sexo'), esp: esp, cir: v('cc-cir'), tipo: tipo, motivo: mot, obs: obs,
@@ -207,6 +311,7 @@
     } else {
       var id = typeof _gerarIdRegisto === 'function' ? _gerarIdRegisto() : Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       l.push(Object.assign({ id: id, _ts: Date.now() }, dados));
+      cirCache = null;
       aviso('Cirurgia cancelada registada.', 'ok');
     }
     try { if (typeof renderResumo === 'function') renderResumo(); } catch (e) {}
@@ -320,10 +425,11 @@
       d.save('Cirurgias_Canceladas_' + dia() + '.pdf');
     });
   }
-  function pdfPeriodo() {
+  function pdfPeriodo(perArg, refArg) {
+    var per = perArg || estudoPer, ref = refArg || estudoRef || dia() || iso(new Date());
     comPDF(function () {
-      var Z = window.ZeloPDF, d = docNovo(), I = intervalo(estudoPer, estudoRef || dia()), A = agregar(I), A0 = agregar(anterior(I)), nd = A.dias.length || 1;
-      var y = Z.cabecalho(d, 'Cirurgias Canceladas — Relatório ' + PERIODOS.filter(function (p) { return p[0] === estudoPer; })[0][1], 'Bloco Operatório · ' + I.rot + ' · ' + A.dias.length + ' dia(s) com registo');
+      var Z = window.ZeloPDF, d = docNovo(), I = intervalo(per, ref), A = agregar(I), A0 = agregar(anterior(I)), nd = A.dias.length || 1;
+      var y = Z.cabecalho(d, 'Cirurgias Canceladas — Relatório ' + PERIODOS.filter(function (p) { return p[0] === per; })[0][1], 'Bloco Operatório · ' + I.rot + ' · ' + A.dias.length + ' dia(s) com registo');
       y = Z.secao(d, y, '1. Resumo do período');
       y = Z.indicadores(d, y, [['Programadas', A.progDias ? A.prog : '—'], ['Realizadas', A.real], ['Canceladas', A.canc], ['Taxa de cancelamento', A.progDias ? pct(A.canc, A.prog) : '—'], ['Electivas / urgentes', A.elet + ' / ' + A.urg]]);
       y = Z.texto(d, y + 1, 'Média', (A.canc / nd).toFixed(1).replace('.', ',') + ' cirurgia(s) cancelada(s) por dia' + (A0.dias.length ? ' · período anterior: ' + (A0.canc / A0.dias.length).toFixed(1).replace('.', ',') + ' por dia (' + variacao(A.canc / nd, A0.canc / A0.dias.length) + ')' : ''));
@@ -341,7 +447,7 @@
       Z.autoTable(d, { startY: y, head: [['Data', 'Nome do paciente', 'NUPE', 'Idade', 'Sexo', 'Especialidade', 'Cirurgia programada', 'Tipo', 'Motivo', 'Observações']],
         body: A.itens.length ? A.itens.map(function (x) { return [fmtD(x._d), x.nome || '—', x.nupe || '—', x.idade == null || x.idade === '' ? '—' : x.idade, x.sexo || '—', x.esp || '—', x.cir || '—', x.tipo === 'urg' ? 'Urgente' : x.tipo === 'elet' ? 'Electiva' : '—', x.motivo ? x.motivo + ' – ' + MOTIVOS[x.motivo - 1] : 'Sem código', x.obs != null ? (x.obs || '—') : (x.mot || '—')]; }) : [['', 'Sem cirurgias canceladas no período.', '', '', '', '', '', '', '', '']], styles: { fontSize: 7.5 } });
       Z.rodape(d, quem() ? 'Exportado por: ' + quem() : '');
-      d.save('Cirurgias_Canceladas_' + estudoPer + '_' + I.ini + '_a_' + I.fim + '.pdf');
+      d.save('Cirurgias_Canceladas_' + per + '_' + I.ini + '_a_' + I.fim + '.pdf');
     });
   }
 
@@ -353,17 +459,30 @@
       if (t.dataset && t.dataset.cd) { var c = cd(); c[t.dataset.cd] = t.type === 'number' ? (t.value === '' ? null : num(t.value)) : t.value; if (t.dataset.cd === 'programadas') refrescarResumo(); gravar(); }
     });
     raiz.addEventListener('change', function (e) { if (e.target.id === 'cc-ref') { estudoRef = e.target.value || estudoRef; refManual = true; var s = $('cc-estudo'); if (s) { s.innerHTML = htmlEstudo(); if (window.ZeloPBI && window.ZeloPBI.montar) try { window.ZeloPBI.montar(s); } catch (x) {} } } });
-    raiz.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.closest('.cc-form') && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); guardarLinha(); } });
+    raiz.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.closest('.cc-form,.cc-passos') && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'BUTTON') { e.preventDefault(); guardarLinha(); } });
+    raiz.addEventListener('input', function (e) { if (e.target.closest('.cc-passos')) estadoForm(); });
+    raiz.addEventListener('change', function (e) { if (e.target.closest('.cc-passos')) estadoForm(); });
     raiz.addEventListener('click', function (e) {
       var p = e.target.closest('[data-ccper]'); if (p) { estudoPer = p.dataset.ccper; render(); return; }
+      var sb = e.target.closest('.cc-seg button');
+      if (sb) { var g = sb.parentNode, hid = $(g.dataset.seg), ja = sb.classList.contains('on');
+        Array.prototype.forEach.call(g.children, function (o) { o.classList.remove('on'); o.setAttribute('aria-checked', 'false'); });
+        if (!ja) { sb.classList.add('on'); sb.setAttribute('aria-checked', 'true'); }
+        if (hid) hid.value = ja ? '' : sb.dataset.v; estadoForm(); return; }
+      var mb = e.target.closest('.cc-motb');
+      if (mb) { Array.prototype.forEach.call(raiz.querySelectorAll('.cc-motb'), function (o) { o.classList.remove('on'); o.setAttribute('aria-checked', 'false'); });
+        mb.classList.add('on'); mb.setAttribute('aria-checked', 'true'); var hm = $('cc-mot'); if (hm) hm.value = mb.dataset.mot;
+        estadoForm(); if (mb.dataset.mot === '9') { var ob = $('cc-obs'); if (ob) ob.focus(); } return; }
       var b = e.target.closest('[data-cc]'); if (!b) return;
       var a = b.dataset.cc;
       if (a === 'guardarLinha') guardarLinha();
+      else if (a === 'limpar') limparForm();
       else if (a === 'cancelarEd') { editId = null; render(); }
       else if (a === 'editar') { var l = lista(), i = +b.dataset.i; if (l[i] && !l[i].id && typeof _gerarIdRegisto === 'function') { l[i].id = _gerarIdRegisto(); } editId = l[i] && l[i].id; render(); var n = $('cc-nome'); if (n) { n.focus(); n.scrollIntoView({ block: 'center' }); } }
       else if (a === 'remover') { var x = lista()[+b.dataset.i]; if (x && confirm('Remover a cirurgia cancelada de ' + (x.nome || x.esp || 'este doente') + '?')) { if (editId === x.id) editId = null; try { removeSuspensa(+b.dataset.i); } catch (er) { lista().splice(+b.dataset.i, 1); gravar(); } render(); } }
       else if (a === 'pdfDia') pdfDia();
       else if (a === 'pdfPer') pdfPeriodo();
+      else if (a === 'pdfAtalho') pdfPeriodo(b.dataset.per, dia() || iso(new Date()));
     });
   }
   function arrancar() { if ($('cc-raiz')) { ligar(); render(); } }
