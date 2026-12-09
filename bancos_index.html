@@ -3,7 +3,7 @@
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
-<script src="zelo_espera.js?v=30"></script>
+<script src="zelo_espera.js?v=31"></script>
 <script defer src="zelo_cabecalho.js?v=5"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1"/>
@@ -696,9 +696,7 @@ const CATS = [
   {
     id:'supervisao', label:'Supervisão & Serviços de Apoio', color:'#334155',
     items:[
-      {file:'Supervisao_Hospital.html', name:'Supervisão do Hospital', sub:'Supervisão geral · registo de turno', icon:'shield', wip:true},
-      {file:'Supervisao_Serviclean.html', name:'Supervisão Serviclean', sub:'Higiene e limpeza · registo de turno', icon:'sparkles', wip:true},
-      {file:'Supervisao_Maqueiros.html', name:'Supervisão de Maqueiros', sub:'Transporte de doentes · registo de turno', icon:'move', wip:true},
+      {file:'Supervisao_Hospital.html', name:'Supervisão do Hospital', sub:'Relatório da supervisão das 24 horas', icon:'shield'},
     ]
   },
 ];
@@ -727,8 +725,6 @@ const FILE_TO_ITEM = {
   'Consulta_Externa-2.html': 'consulta_externa',
   'psicologia_clinica_hp-1-3-1.html': 'psicologia_clinica',
   'Supervisao_Hospital.html': 'supervisao_hospital',
-  'Supervisao_Serviclean.html': 'supervisao_serviclean',
-  'Supervisao_Maqueiros.html': 'supervisao_maqueiros',
 };
 
 function itemVisivel(it){
@@ -784,10 +780,10 @@ window.render = render;
 render();
 </script>
 
-<script src="zelo_servicos_menu.js?v=10"></script>
+<script src="zelo_servicos_menu.js?v=11"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
 <script src="zelo_theme.js"></script>
-<script src="zelo_assistente.js?v=18"></script>
+<script src="zelo_assistente.js?v=19"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

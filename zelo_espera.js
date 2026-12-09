@@ -178,6 +178,42 @@
     '.ze-det{font-size:.8rem;opacity:.85;}',
     '.ze-passos{gap:8px;margin-top:16px;} .ze-passos i{width:44px;height:4px;background:rgba(255,255,255,.22);} .ze-passos i.ok{background:#7DD3FC;}',
     '@media(prefers-reduced-motion:reduce){.ze-anel::before{animation-duration:3s;}.ze-anel .ze-logo-in{animation:none;}}',
+    // ── Janelas de informação (ZeloEspera.mensagem) — opção B: vidro escuro afinado ──
+    '.ze-mb .ze-caixa.ze-mb-caixa{width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;padding:30px 28px 24px;border-radius:22px;background:rgba(10,24,52,.74);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(20px) saturate(1.2);backdrop-filter:blur(20px) saturate(1.2);box-shadow:0 30px 80px -25px rgba(0,0,0,.75);}',
+    '.ze-mb .ze-escura::after,.ze-mb.ze-escura::after{background:linear-gradient(180deg,rgba(2,11,36,.55),rgba(2,11,36,.8));}',
+    '.ze-mb.ze-escura::before{filter:blur(6px);inset:-14px;}',
+    '.ze-mb-ic{position:relative;width:92px;height:92px;margin:0 auto;}',
+    '.ze-mb-r{position:absolute;inset:0;width:92px;height:92px;}',
+    '.ze-mb-pista{fill:none;stroke:rgba(255,255,255,.12);stroke-width:5;}',
+    '.ze-mb-arco{fill:none;stroke-width:5;stroke-linecap:round;stroke-dasharray:264;stroke-dashoffset:264;animation:zeMbArco .7s ease-out .1s forwards;}',
+    '@keyframes zeMbArco{to{stroke-dashoffset:0;}}',
+    '.ze-mb-in{position:absolute;inset:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;}',
+    '.ze-mb-in svg{width:30px;height:30px;}',
+    '.ze-mb-verde .ze-mb-arco{stroke:#4ADE80;} .ze-mb-verde .ze-mb-in{background:linear-gradient(135deg,#22C55E,#15803D);box-shadow:0 8px 24px -6px rgba(34,197,94,.7);}',
+    '.ze-mb-ambar .ze-mb-arco{stroke:#FBBF24;} .ze-mb-ambar .ze-mb-in{background:linear-gradient(135deg,#F59E0B,#C2410C);box-shadow:0 8px 24px -6px rgba(245,158,11,.7);}',
+    '.ze-mb-azul .ze-mb-arco{stroke:#7DD3FC;} .ze-mb-azul .ze-mb-in{background:linear-gradient(135deg,#1A8CFF,#0B5CAD);box-shadow:0 8px 24px -6px rgba(26,140,255,.7);}',
+    '.ze-mb-roxo .ze-mb-arco{stroke:#A5B4FC;} .ze-mb-roxo .ze-mb-in{background:linear-gradient(135deg,#6366F1,#3730A3);box-shadow:0 8px 24px -6px rgba(99,102,241,.7);}',
+    '.ze-mb .ze-mb-tag{display:inline-block;margin:16px 0 0;}',
+    '.ze-mb-ola{margin-top:18px;font-size:.84rem;font-weight:600;color:#7DD3FC;letter-spacing:.02em;}',
+    '.ze-mb .ze-msg.ze-mb-tit{margin:6px 0 0;font-size:1.32rem;line-height:1.3;font-weight:800;color:#fff;text-shadow:none;}',
+    '.ze-mb .ze-msg.ze-mb-tit.grande{font-size:clamp(1.32rem,3.2vw,1.5rem);}',
+    '.ze-mb-ola + .ze-mb-tit{margin-top:6px;}',
+    '.ze-mb-ic + .ze-mb-tit{margin-top:18px !important;}',
+    '.ze-mb .ze-det.ze-mb-txt{margin:10px 4px 0;font-size:.9rem;line-height:1.55;color:rgba(226,232,240,.88);opacity:1;}',
+    '.ze-mb-nums{display:flex;gap:10px;margin-top:18px;}',
+    '.ze-mb-n{flex:1;min-width:0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 6px;}',
+    '.ze-mb-n b{display:block;font-size:1.15rem;font-weight:800;color:#fff;line-height:1.2;}',
+    '.ze-mb-n small{display:block;margin-top:2px;font-size:.62rem;font-weight:600;color:rgba(226,232,240,.72);letter-spacing:.06em;text-transform:uppercase;}',
+    '.ze-mb-n.ok b{color:#86EFAC;} .ze-mb-n.falta b{color:#FCD34D;}',
+    '.ze-mb .ze-det.ze-mb-extra{margin-top:8px;font-size:.78rem;opacity:.8;min-height:0;}',
+    '.ze-mb .ze-botoes{margin-top:20px;gap:6px;}',
+    '.ze-mb .ze-btn{border-radius:12px;padding:12px 16px;font-size:.92rem;}',
+    '.ze-mb .ze-btn.pri{background:#fff;color:#0B1A33;box-shadow:0 8px 20px -10px rgba(0,0,0,.6);}',
+    '.ze-mb .ze-btn.pri:hover{background:#E8F1FB;}',
+    '.ze-mb .ze-btn.sec{background:transparent;color:rgba(226,232,240,.9);text-decoration:underline;padding:8px 12px;}',
+    '.ze-mb .ze-btn:focus-visible{outline:2px solid rgba(125,211,252,.55);outline-offset:2px;}',
+    '@media(max-width:420px){.ze-mb .ze-caixa.ze-mb-caixa{padding:24px 18px 18px;}.ze-mb .ze-msg.ze-mb-tit{font-size:1.15rem;}.ze-mb-nums{gap:6px;}}',
+    '@media(prefers-reduced-motion:reduce){.ze-mb-arco{animation:none;stroke-dashoffset:0;}}',
   ].join('\n');
   var st = document.createElement('style');
   st.id = 'ze-estilos';
@@ -677,36 +713,44 @@
     admin: '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>'
   };
   var CORES_MSG = { grafico: 'normal', info: 'normal', aviso: 'lenta', admin: 'proc', obra: 'lenta', calendario: 'lenta', ok: 'ok' };
+  var MB_COR = { ok: 'verde', aviso: 'ambar', obra: 'ambar', calendario: 'ambar', info: 'azul', grafico: 'azul', admin: 'roxo' };
   function mensagem(opcoes) {
     opcoes = opcoes || {};
     var tipo = opcoes.icone || 'info';
-    var camada = el('div', 'ze-camada ze-escura');
+    // Opção B: cartão de vidro escuro, ícone dentro do anel, saudação, título,
+    // texto, números opcionais (ex.: dias feitos / em falta / mês) e botões.
+    var camada = el('div', 'ze-camada ze-escura ze-mb');
     camada.setAttribute('role', 'alertdialog'); camada.setAttribute('aria-modal', 'true');
     camada.style.pointerEvents = 'auto';
-    var caixa = el('div', 'ze-caixa');
-    caixa.appendChild(logoZelo());
-    var anel = criarAnel('');
-    anel.cor(CORES_MSG[tipo] || 'normal'); anel.valor(100);
-    anel.el.querySelector('.ze-brilho').style.display = 'none';
-    var num = anel.el.querySelector('.ze-num');
-    num.innerHTML = '<span style="color:' + (tipo === 'aviso' || tipo === 'obra' || tipo === 'calendario' ? '#FCD34D' : tipo === 'ok' ? '#4ADE80' : '#7DD3FC') + ';display:flex">' + (ICONES[tipo] || ICONES.info) + '</span>';
-    var msg = el('div', 'ze-msg'); msg.textContent = opcoes.titulo || 'Aviso';
-    msg.style.fontSize = '1.25rem';
-    // Mensagem curta em letras grandes (ex.: lembrete de dados em falta).
-    if (opcoes.grande) { msg.style.fontSize = 'clamp(1.45rem, 4.6vw, 2rem)'; msg.style.lineHeight = '1.25'; msg.style.fontWeight = '800'; msg.style.maxWidth = '560px'; msg.style.margin = '10px auto 0'; }
-    var nomeEl = null;
-    if (opcoes.nome) { nomeEl = el('div', 'ze-det'); nomeEl.textContent = opcoes.nome; nomeEl.style.cssText = 'margin-top:18px;font-size:1.05rem;font-weight:700;color:#BFF3FF;letter-spacing:.01em;opacity:1;'; }
+    var caixa = el('div', 'ze-caixa ze-mb-caixa ze-mb-' + (MB_COR[tipo] || 'azul'));
+    var ic = el('div', 'ze-mb-ic',
+      '<svg class="ze-mb-r" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="42" class="ze-mb-pista"/><circle cx="46" cy="46" r="42" class="ze-mb-arco" transform="rotate(-90 46 46)"/></svg>' +
+      '<div class="ze-mb-in">' + (ICONES[tipo] || ICONES.info) + '</div>');
+    caixa.appendChild(ic);
     var etiqueta = null;
-    if (opcoes.etiqueta) { etiqueta = el('div', 'ze-tag lenta'); etiqueta.textContent = opcoes.etiqueta; etiqueta.style.margin = '14px 0 0'; }
-    var det = el('div', 'ze-det'); det.style.fontSize = '.9rem'; det.style.lineHeight = '1.5'; det.style.opacity = '.9';
+    if (opcoes.etiqueta) { etiqueta = el('div', 'ze-tag lenta ze-mb-tag'); etiqueta.textContent = opcoes.etiqueta; }
+    var nomeEl = null;
+    if (opcoes.nome) { nomeEl = el('div', 'ze-mb-ola'); nomeEl.textContent = opcoes.nome; }
+    var msg = el('h2', 'ze-msg ze-mb-tit' + (opcoes.grande ? ' grande' : '')); msg.textContent = opcoes.titulo || 'Aviso';
+    var det = el('div', 'ze-det ze-mb-txt');
     det.innerHTML = opcoes.html || '';
     if (!opcoes.html) det.textContent = opcoes.texto || '';
-    var extra = el('div', 'ze-det'); extra.style.marginTop = '8px';
+    if (!opcoes.html && !opcoes.texto) det.style.display = 'none';
+    var nums = null;
+    if (opcoes.numeros && opcoes.numeros.length) {
+      nums = el('div', 'ze-mb-nums');
+      opcoes.numeros.slice(0, 3).forEach(function (x) {
+        var c = el('div', 'ze-mb-n' + (x.cor ? ' ' + x.cor : '')), bv = el('b'), sm = el('small');
+        bv.textContent = x.valor; sm.textContent = x.rotulo; c.appendChild(bv); c.appendChild(sm); nums.appendChild(c);
+      });
+    }
+    var extra = el('div', 'ze-det ze-mb-extra');
     if (opcoes.detalhe) extra.textContent = opcoes.detalhe;
-    caixa.appendChild(anel.el);
     if (etiqueta) caixa.appendChild(etiqueta);
     if (nomeEl) caixa.appendChild(nomeEl);
-    caixa.appendChild(msg); caixa.appendChild(det); caixa.appendChild(extra);
+    caixa.appendChild(msg); caixa.appendChild(det);
+    if (nums) caixa.appendChild(nums);
+    caixa.appendChild(extra);
     var bt = el('div', 'ze-botoes');
     (opcoes.botoes || [{ texto: 'Entendi', principal: true }]).forEach(function (b) {
       var e;
