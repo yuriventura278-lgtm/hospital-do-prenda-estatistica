@@ -3,7 +3,7 @@
 // «Médicos do dia» em tabela e, por baixo, a ficha do médico escolhido.
 // Camada de apresentação por cima da página existente:
 //  • barra superior com separadores (Início, Registo diário, Escala, Histórico, Relatório);
-//  • Início com indicadores, especialidades do dia, produção de hoje e gráficos Power BI;
+//  • Início sempre do mês: indicadores, especialidades, produção do mês e gráficos Power BI;
 //  • Registo diário com a lista «Médicos do dia» e atalhos para as secções da ficha.
 // Não grava nada: só LÊ os dados (CE.Store) e usa os botões/funções que já existem.
 // As partes antigas do Início ficam na página (escondidas) e continuam a ser atualizadas.
@@ -145,6 +145,16 @@
 
   /* ================= Início ================= */
   var painel = null, filtro = 'todas', procura = '', ultimo = null, aRender = false;
+  // Mês dos «Indicadores do mês» (por omissão, o mês actual).
+  var mesSel = null;
+  var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  function mesAtual() { return mesSel || hojeISO().slice(0, 7); }
+  function mesMais(m, d) { var a = +m.slice(0, 4), b = +m.slice(5, 7) - 1 + d; a += Math.floor(b / 12); b = ((b % 12) + 12) % 12; return a + '-' + p2(b + 1); }
+  function mesNome(m) { return MESES[+m.slice(5, 7) - 1] + ' de ' + m.slice(0, 4); }
+  function diasNoMes(m) { return new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate(); }
+  function variacao(a, b) { if (!b) return null; return (a - b) / b * 100; }
+  function chaveMed(nm) { return (window.CE && CE.chaveNomeMedico) ? CE.chaveNomeMedico(nm) : String(nm).toLowerCase().trim(); }
+  function rotuloMed(nm) { var t = String(nm).replace(/^\s*(dr|dra|dr\(a\)|doutor|doutora)\.?\s+/i, ''); return (window.CE && CE.paraNomeProprio) ? CE.paraNomeProprio(t) : t; }
   function montarPainel() {
     var vd = $('view-dashboard'); if (!vd || painel) return;
     Array.prototype.forEach.call(vd.children, function (c) { c.classList.add('ceb-legado'); });
@@ -156,9 +166,14 @@
       var f = e.target.closest('[data-ceb-flt]');
       if (f) { filtro = f.getAttribute('data-ceb-flt'); desenharLista(); return; }
       if (e.target.closest('[data-ceb-novo]')) abrirMenu();
+      var mb = e.target.closest('[data-ceb-mes]');
+      if (mb && !mb.disabled) { var nm = mesMais(mesAtual(), +mb.getAttribute('data-ceb-mes')); mesSel = nm >= hojeISO().slice(0, 7) ? null : nm; render(); }
     });
     painel.addEventListener('input', function (e) {
       if (e.target.id === 'ceb-procura') { procura = e.target.value; desenharLista(); }
+    });
+    painel.addEventListener('change', function (e) {
+      if (e.target.id === 'ceb-mes' && /^\d{4}-\d{2}$/.test(e.target.value)) { mesSel = e.target.value > hojeISO().slice(0, 7) ? null : e.target.value; render(); }
     });
   }
   function abrirEspecialidade(esp) {
@@ -167,35 +182,35 @@
   }
 
   function calcular(sessoes) {
-    var hoje = hojeISO(), mes = hoje.slice(0, 7);
+    var hoje = hojeISO(), mes = mesAtual();
     var porDia = {};
     sessoes.forEach(function (s) { if (s && s.data) (porDia[s.data] = porDia[s.data] || []).push(s); });
     var doDia = function (d) { return porDia[d] || []; };
     var tot = function (arr, c) { return arr.reduce(function (a, s) { return a + n(s[c]); }, 0); };
-    var hs = doDia(hoje);
-    var r = { hoje: hoje, ag: tot(hs, 'agendados'), re: tot(hs, 'realizadas'), au: tot(hs, 'canceladas') };
-    var ontem = new Date(); ontem.setDate(ontem.getDate() - 1);
-    r.agOntem = tot(doDia(iso(ontem)), 'agendados');
-    // por especialidade (hoje)
+    // O painel é sempre do mês escolhido (por omissão o actual), nunca só do dia.
+    var sm = sessoes.filter(function (s) { return s && s.data && s.data.indexOf(mes) === 0; });
+    var r = { hoje: hoje, ag: tot(sm, 'agendados'), re: tot(sm, 'realizadas'), au: tot(sm, 'canceladas') };
+    // por especialidade (mês)
     var pe = {};
-    hs.forEach(function (s) {
-      var e = pe[s.especialidade] = pe[s.especialidade] || { ag: 0, re: 0, au: 0, med: {}, ta: 0 };
-      e.ag += n(s.agendados); e.re += n(s.realizadas); e.au += n(s.canceladas);
+    sm.forEach(function (s) {
+      var e = pe[s.especialidade] = pe[s.especialidade] || { ag: 0, re: 0, au: 0, med: {}, ta: 0, dias: {} };
+      e.ag += n(s.agendados); e.re += n(s.realizadas); e.au += n(s.canceladas); e.dias[s.data] = 1;
       nomesMedicos(s).forEach(function (x) { e.med[x.toLowerCase()] = 1; });
       (s.medicos || []).forEach(function (m) { if (m && m.acrescido) e.ta++; });
     });
     r.porEsp = pe;
     var meds = {}; Object.keys(pe).forEach(function (k) { Object.keys(pe[k].med).forEach(function (x) { meds[x] = 1; }); });
     r.nMed = Object.keys(meds).length;
-    // 7 dias e sparklines
-    r.d7 = [];
-    for (var i = 6; i >= 0; i--) {
-      var dt = new Date(); dt.setDate(dt.getDate() - i);
-      var a = doDia(iso(dt));
-      r.d7.push({ rot: DIAS_C[dt.getDay()] + ' ' + p2(dt.getDate()), ag: tot(a, 'agendados'), re: tot(a, 'realizadas'), au: tot(a, 'canceladas') });
+    // por semana do mês (dias 1–7, 8–14, 15–21, 22–28, 29–fim)
+    r.sem = [];
+    var ndm = diasNoMes(mes);
+    var ultDia = mes === hoje.slice(0, 7) ? +hoje.slice(8, 10) : ndm;
+    for (var w = 0; w * 7 < ultDia; w++) {
+      var d1 = w * 7 + 1, d2 = Math.min(ndm, d1 + 6), a = [];
+      for (var dw = d1; dw <= d2; dw++) a = a.concat(doDia(mes + '-' + p2(dw)));
+      r.sem.push({ rot: 'Sem. ' + (w + 1) + ' (' + d1 + '–' + d2 + ')', ag: tot(a, 'agendados'), re: tot(a, 'realizadas'), au: tot(a, 'canceladas') });
     }
     // mês
-    var sm = sessoes.filter(function (s) { return s && s.data && s.data.indexOf(mes) === 0; });
     var fx = (window.CE && CE.FAIXAS_ORDEM) || [];
     r.fxM = fx.map(function () { return 0; }); r.fxF = fx.map(function () { return 0; });
     var diag = {}, rot = {}, espMes = {}, ta = {};
@@ -224,7 +239,47 @@
     r.espMes = Object.keys(espMes).map(function (k) { return [k, espMes[k]]; }).filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; });
     r.ta = Object.keys(ta).map(function (k) { return { nome: k, vezes: Object.keys(ta[k].vezes).length, horas: ta[k].horas, med: ta[k].med }; })
       .sort(function (a, b) { return b.vezes - a.vezes || a.nome.localeCompare(b.nome); });
-    r.mesTxt = new Date().toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' });
+    r.mesTxt = mesNome(mes);
+    // ── Indicadores do mês escolhido (e comparação com o mês anterior) ──
+    r.mes = mes; r.mesAtual = mes === hoje.slice(0, 7);
+    var mAnt = mesMais(mes, -1); r.mesAntTxt = mesNome(mAnt);
+    // Mês actual (ainda a decorrer): compara com o mesmo período do mês anterior (dia 1 até ao dia de hoje).
+    var limDia = r.mesAtual ? +hoje.slice(8, 10) : 31;
+    r.compPeriodo = r.mesAtual ? 'dias 1–' + limDia + ' de ' + mesNome(mAnt) : mesNome(mAnt);
+    var sAnt = sessoes.filter(function (s) { return s && s.data && s.data.indexOf(mAnt) === 0 && +s.data.slice(8, 10) <= limDia; });
+    var somaM = function (arr) { return { ag: tot(arr, 'agendados'), re: tot(arr, 'realizadas'), au: tot(arr, 'canceladas'), doe: arr.reduce(function (a, s) { return a + totalDoentes(s); }, 0) }; };
+    r.M = somaM(sm); r.A = somaM(sAnt);
+    var nd = diasNoMes(mes); r.diasMes = [];
+    for (var di = 1; di <= nd; di++) { var dd = mes + '-' + p2(di), ad = doDia(dd); r.diasMes.push({ d: di, ag: tot(ad, 'agendados'), re: tot(ad, 'realizadas'), au: tot(ad, 'canceladas') }); }
+    r.M.dias = r.diasMes.filter(function (x) { return x.re || x.ag; }).length;
+    r.A.dias = (function () { var v = {}; sAnt.forEach(function (s) { if (n(s.realizadas) || n(s.agendados)) v[s.data] = 1; }); return Object.keys(v).length; })();
+    var espRA = {}, prov = {}, meds = {}, medsAnt = {};
+    sm.forEach(function (s) {
+      var e = espRA[s.especialidade] = espRA[s.especialidade] || { ag: 0, re: 0, au: 0 };
+      e.ag += n(s.agendados); e.re += n(s.realizadas); e.au += n(s.canceladas);
+      Object.keys(s.proveniencia || {}).forEach(function (k) { var c = String(k).trim(); if (c) prov[c] = (prov[c] || 0) + n(s.proveniencia[k]); });
+      // Consultas por médico: equipa dividida como no Relatório (números de cada médico, se baterem; senão partes iguais).
+      (s.medicos || []).forEach(function (m) {
+        var nomes = String(m && m.nome || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && x !== 'Hospital de Dia'; });
+        if (!nomes.length) return;
+        var re0 = n(m.realizadas), div = null;
+        if (nomes.length > 1 && m.porMedico) {
+          var pk = {}; Object.keys(m.porMedico).forEach(function (k) { pk[chaveMed(k)] = n(m.porMedico[k]); });
+          var vals = nomes.map(function (k) { return pk[chaveMed(k)]; });
+          if (vals.every(function (v) { return v != null; }) && vals.reduce(function (a, v) { return a + v; }, 0) === re0) div = vals;
+        }
+        if (!div) { var b0 = Math.floor(re0 / nomes.length), rs = re0 - b0 * nomes.length; div = nomes.map(function (k, i) { return b0 + (i < rs ? 1 : 0); }); }
+        nomes.forEach(function (k, i) { var ck = chaveMed(k); var x = meds[ck] = meds[ck] || { nome: rotuloMed(k), re: 0, dias: {} }; x.re += div[i]; x.dias[s.data] = 1; });
+      });
+    });
+    sAnt.forEach(function (s) { nomesMedicos(s).forEach(function (k) { medsAnt[chaveMed(k)] = 1; }); });
+    r.M.nEsp = Object.keys(espRA).length; r.A.nEsp = (function () { var v = {}; sAnt.forEach(function (s) { v[s.especialidade] = 1; }); return Object.keys(v).length; })();
+    r.M.nMed = Object.keys(meds).length; r.A.nMed = Object.keys(medsAnt).length;
+    r.espRA = Object.keys(espRA).map(function (k) { var e = espRA[k]; return { esp: k, ag: e.ag, re: e.re, au: e.au, taxa: e.ag ? e.re / e.ag * 100 : (e.re ? 100 : 0) }; })
+      .sort(function (a, b) { return b.re - a.re; });
+    r.prov = Object.keys(prov).map(function (k) { return [k, prov[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    r.meds = Object.keys(meds).map(function (k) { var x = meds[k]; return { nome: x.nome, re: x.re, dias: Object.keys(x.dias).length }; })
+      .sort(function (a, b) { return b.re - a.re || a.nome.localeCompare(b.nome); });
     return r;
   }
 
@@ -235,56 +290,90 @@
 
   function desenhar(r) {
     if (!painel) return;
-    var d = new Date();
-    var nEsp = listaEsp().length, feitas = Object.keys(r.porEsp).length;
-    var dif = r.agOntem ? Math.round((r.ag - r.agOntem) / r.agOntem * 100) : null;
-    var pRe = r.ag ? r.re / r.ag * 100 : 0, pAu = r.ag ? r.au / r.ag * 100 : 0;
-    var media = r.nMed ? (r.re / r.nMed) : 0;
+    var pRe = r.ag ? r.re / r.ag * 100 : 0;
     var h = '';
-    h += '<div class="ceb-bc">Consulta Externa › <b>Painel de hoje</b> · ' + DIAS[d.getDay()] + ', ' + d.toLocaleDateString('pt-PT') +
+    h += '<div class="ceb-bc">Consulta Externa › <b>Painel do mês</b> · ' + esc(r.mesTxt) + (r.mesAtual ? ' (até hoje)' : '') +
       '<span class="ceb-bc-acts"><button type="button" class="ceb-btn pri" data-ceb-novo>+ Registo diário</button></span></div>';
-    // indicadores
-    var s6 = r.d7.slice(1);
-    h += '<div class="ceb-kstrip">' +
-      '<div class="ceb-ks"><span>Agendadas</span><b id="ceb-k-ag">' + r.ag + '</b><em class="' + (dif == null ? '' : dif >= 0 ? 'ceb-up' : 'ceb-dn') + '">' +
-        (dif == null ? 'hoje' : (dif >= 0 ? '▲ ' : '▼ ') + Math.abs(dif) + '% vs. ontem') + '</em>' + spark(s6.map(function (x) { return x.ag; })) + '</div>' +
-      '<div class="ceb-ks"><span>Realizadas</span><b id="ceb-k-re">' + r.re + '</b><em class="ceb-up">' + (r.ag ? fmtPct(pRe) + ' das agendadas' : 'hoje') + '</em>' + spark(s6.map(function (x) { return x.re; })) + '</div>' +
-      '<div class="ceb-ks"><span>Ausentes</span><b id="ceb-k-au">' + r.au + '</b><em class="ceb-dn">' + (r.ag ? fmtPct(pAu) + ' de faltas' : 'hoje') + '</em>' + spark(s6.map(function (x) { return x.au; })) + '</div>' +
-      '<div class="ceb-ks"><span>Especialidades</span><b>' + feitas + ' / ' + nEsp + '</b><em class="ceb-wa">' + (nEsp - feitas) + ' por registar</em></div>' +
-      '<div class="ceb-ks"><span>Médicos</span><b>' + r.nMed + '</b><em style="color:var(--cb-tx2)">' + (r.nMed ? 'média ' + media.toFixed(1).replace('.', ',') + ' consultas' : 'hoje') + '</em></div>' +
+    // ══ Indicadores do mês (mês escolhido; por omissão o actual) ══
+    var M = r.M, A = r.A;
+    var seta = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>', setaD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    h += '<div class="ceb-mesbar"><div><h2>Indicadores do mês</h2><span>' + esc(r.mesTxt) + (r.mesAtual ? ' · até hoje' : '') + ' · comparação com ' + esc(r.compPeriodo) + '</span></div>' +
+      '<div class="ceb-mesnav"><button type="button" class="ceb-btn" data-ceb-mes="-1" aria-label="Mês anterior">' + seta + '</button>' +
+      '<input type="month" id="ceb-mes" value="' + r.mes + '" max="' + hojeISO().slice(0, 7) + '" aria-label="Escolher o mês">' +
+      '<button type="button" class="ceb-btn" data-ceb-mes="1" aria-label="Mês seguinte"' + (r.mesAtual ? ' disabled' : '') + '>' + setaD + '</button></div></div>';
+    var kv = function (a, b, inv) {
+      var v = variacao(a, b); if (v == null) return '<em style="color:var(--cb-tx2)">sem dados no mês anterior</em>';
+      var bom = inv ? v <= 0 : v >= 0;
+      return '<em class="' + (bom ? 'ceb-up' : 'ceb-dn') + '">' + (v >= 0 ? '▲ ' : '▼ ') + fmtPct(Math.abs(v)) + ' vs. ' + (r.mesAtual ? 'mesmo período' : 'mês anterior') + '</em>';
+    };
+    var tR = M.ag ? M.re / M.ag * 100 : 0, tRA = A.ag ? A.re / A.ag * 100 : 0, tA = M.ag ? M.au / M.ag * 100 : 0;
+    var mDia = M.dias ? M.re / M.dias : 0, mDiaA = A.dias ? A.re / A.dias : 0, mMed = M.nMed ? M.re / M.nMed : 0, mMedA = A.nMed ? A.re / A.nMed : 0;
+    var dec = function (v) { return (Math.round(v * 10) / 10).toString().replace('.', ','); };
+    var dif = function (a, b) { var d = Math.round((a - b) * 10) / 10; return '<em class="' + (d >= 0 ? 'ceb-up' : 'ceb-dn') + '">' + (d >= 0 ? '▲ ' : '▼ ') + dec(Math.abs(d)) + ' p.p. vs. ' + (r.mesAtual ? 'mesmo período' : 'mês anterior') + '</em>'; };
+    h += '<div class="ceb-kstrip ceb-kmes">' +
+      '<div class="ceb-ks"><span>Consultas agendadas</span><b>' + M.ag + '</b>' + kv(M.ag, A.ag) + '</div>' +
+      '<div class="ceb-ks"><span>Consultas realizadas</span><b>' + M.re + '</b>' + kv(M.re, A.re) + '</div>' +
+      '<div class="ceb-ks"><span>Taxa de realização</span><b>' + fmtPct(tR) + '</b>' + (A.ag ? dif(tR, tRA) : '<em style="color:var(--cb-tx2)">realizadas ÷ agendadas</em>') + '</div>' +
+      '<div class="ceb-ks"><span>Ausentes</span><b>' + M.au + '</b><em class="' + (tA > 15 ? 'ceb-dn' : 'ceb-wa') + '">' + fmtPct(tA) + ' de absentismo</em></div>' +
+      '<div class="ceb-ks"><span>Doentes observados</span><b>' + M.doe + '</b>' + kv(M.doe, A.doe) + '</div>' +
+      '<div class="ceb-ks"><span>Média por dia</span><b>' + dec(mDia) + '</b>' + (A.dias ? kv(mDia, mDiaA) : '<em style="color:var(--cb-tx2)">' + M.dias + ' dia(s) com consultas</em>') + '</div>' +
+      '<div class="ceb-ks"><span>Especialidades</span><b>' + M.nEsp + '</b><em style="color:var(--cb-tx2)">com consultas no mês</em></div>' +
+      '<div class="ceb-ks"><span>Média por médico</span><b>' + dec(mMed) + '</b><em style="color:var(--cb-tx2)">' + M.nMed + ' médico(s)</em></div>' +
     '</div>';
-    // especialidades + produção + 7 dias
+    // especialidades + produção do mês + semanas
     h += '<div class="ceb-lay">';
-    h += '<section class="ceb-pn ceb-esp"><div class="ceb-ph"><h3>Especialidades</h3><span>hoje</span></div>' +
+    h += '<section class="ceb-pn ceb-esp"><div class="ceb-ph"><h3>Especialidades</h3><span>' + esc(r.mesTxt) + '</span></div>' +
       '<input type="search" id="ceb-procura" class="ceb-srch" placeholder="🔍 Procurar especialidade…" value="' + esc(procura) + '" aria-label="Procurar especialidade">' +
       '<div class="ceb-flt" id="ceb-flt"></div><div class="ceb-elist" id="ceb-elist"></div></section>';
     var linhas = Object.keys(r.porEsp).sort(function (a, b) { return r.porEsp[b].re - r.porEsp[a].re; });
-    h += '<section class="ceb-pn"><div class="ceb-ph"><h3>Produção de hoje por especialidade</h3><span>agendadas · realizadas · ausentes</span></div>';
-    if (!linhas.length) h += '<div class="ceb-vazio">Ainda sem registos hoje. Escolha uma especialidade à esquerda para começar.</div>';
+    h += '<section class="ceb-pn"><div class="ceb-ph"><h3>Produção do mês por especialidade</h3><span>agendadas · realizadas · ausentes</span></div>';
+    if (!linhas.length) h += '<div class="ceb-vazio">Sem registos em ' + esc(r.mesTxt) + '. Escolha uma especialidade à esquerda para registar.</div>';
     else {
-      h += '<div class="ceb-tbw"><table class="ceb-tb"><thead><tr><th>Especialidade</th><th class="n">Médicos</th><th class="n">Agend.</th><th class="n">Realiz.</th><th class="n">Aus.</th><th>Realização</th><th>Estado</th></tr></thead><tbody>' +
+      h += '<div class="ceb-tbw"><table class="ceb-tb"><thead><tr><th>Especialidade</th><th class="n">Médicos</th><th class="n">Agend.</th><th class="n">Realiz.</th><th class="n">Aus.</th><th>Realização</th><th class="n">Dias</th></tr></thead><tbody>' +
         linhas.map(function (k) {
           var e = r.porEsp[k], p = e.ag ? Math.round(e.re / e.ag * 100) : (e.re ? 100 : 0);
-          return '<tr class="cl" data-ceb-esp="' + esc(k) + '" title="Abrir o registo de ' + esc(k) + '"><td><b>' + esc(k) + '</b></td><td class="n">' + (Object.keys(e.med).length || '—') + '</td>' +
+          return '<tr class="cl" data-ceb-esp="' + esc(k) + '" title="Abrir o registo de ' + esc(k) + '"><td><b>' + esc(k) + '</b>' + (e.ta ? ' <span class="ceb-badge ta" title="Médico(s) com trabalho acrescido">Acrescido ' + e.ta + '</span>' : '') + '</td><td class="n">' + (Object.keys(e.med).length || '—') + '</td>' +
             '<td class="n">' + e.ag + '</td><td class="n">' + e.re + '</td><td class="n">' + e.au + '</td>' +
             '<td style="white-space:nowrap"><span class="ceb-mini"><i style="width:' + Math.min(100, p) + '%"></i></span>' + p + '%</td>' +
-            '<td><span class="ceb-badge ok">Guardado</span>' + (e.ta ? ' <span class="ceb-badge ta" title="Médico(s) com trabalho acrescido">Acrescido ' + e.ta + '</span>' : '') + '</td></tr>';
+            '<td class="n">' + Object.keys(e.dias).length + '</td></tr>';
         }).join('') +
         '<tr><td><b>Total</b></td><td class="n">' + (r.nMed || '—') + '</td><td class="n"><b>' + r.ag + '</b></td><td class="n"><b>' + r.re + '</b></td><td class="n"><b>' + r.au + '</b></td><td>' + (r.ag ? Math.round(pRe) + '%' : '—') + '</td><td></td></tr>' +
         '</tbody></table></div>';
     }
     h += '</section>';
-    var mxAg = Math.max.apply(null, r.d7.map(function (x) { return x.ag; }).concat([1]));
-    h += '<section class="ceb-pn ceb-7d"><div class="ceb-ph"><h3>Consultas · últimos 7 dias</h3></div><div class="ceb-pb">' +
+    var mxAg = Math.max.apply(null, r.sem.map(function (x) { return x.ag; }).concat([1]));
+    h += '<section class="ceb-pn ceb-7d"><div class="ceb-ph"><h3>Consultas por semana</h3><span>' + esc(r.mesTxt) + '</span></div><div class="ceb-pb">' +
       grafico({
         type: 'bar',
-        data: { labels: r.d7.map(function (x) { return x.rot; }), datasets: [
-          { type: 'bar', label: 'Realizadas', data: r.d7.map(function (x) { return x.re; }), backgroundColor: PBI[0], order: 2 },
-          { type: 'line', label: 'Agendadas', data: r.d7.map(function (x) { return x.ag; }), borderColor: c2(), backgroundColor: c2(), pointRadius: 3, tension: .25, order: 1 }
+        data: { labels: r.sem.map(function (x) { return x.rot; }), datasets: [
+          { type: 'bar', label: 'Realizadas', data: r.sem.map(function (x) { return x.re; }), backgroundColor: PBI[0], order: 2 },
+          { type: 'line', label: 'Agendadas', data: r.sem.map(function (x) { return x.ag; }), borderColor: c2(), backgroundColor: c2(), pointRadius: 3, tension: .25, order: 1 }
         ] },
         options: { plugins: { legend: { position: 'top', align: 'start' } }, scales: { y: { beginAtZero: true, suggestedMax: mxAg * 1.15 } } }
       }, 230) +
       '</div><div class="ceb-nota">' + (r.diag.length ? 'Diagnóstico mais frequente do mês: <b>' + esc(r.diag[0][0]) + ' (' + r.diag[0][1] + ')</b>' : 'Ainda sem diagnósticos este mês.') + '</div></section>';
+    h += '</div>';
+    var temMes = M.ag + M.re + M.au > 0;
+    h += '<div class="ceb-g2">';
+    h += '<section class="ceb-pn"><div class="ceb-ph"><h3>Evolução diária do mês</h3><span>realizadas · agendadas · ausentes</span></div><div class="ceb-pb">' +
+      (temMes ? grafico({
+        type: 'bar',
+        data: { labels: r.diasMes.map(function (x) { return x.d; }), datasets: [
+          { type: 'bar', label: 'Realizadas', data: r.diasMes.map(function (x) { return x.re; }), backgroundColor: PBI[0], order: 2, stack: 's' },
+          { type: 'bar', label: 'Ausentes', data: r.diasMes.map(function (x) { return x.au; }), backgroundColor: PBI[2], order: 2, stack: 's' },
+          { type: 'line', label: 'Agendadas', data: r.diasMes.map(function (x) { return x.ag; }), borderColor: c2(), backgroundColor: c2(), pointRadius: 2, tension: .25, order: 1 }
+        ] },
+        options: { plugins: { legend: { position: 'top', align: 'start' } }, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+      }, 260) : '<div class="ceb-vazio">Sem consultas registadas em ' + esc(r.mesTxt) + '.</div>') + '</div></section>';
+    var topT = r.espRA.slice(0, 12);
+    h += '<section class="ceb-pn"><div class="ceb-ph"><h3>Taxa de realização por especialidade</h3><span>% das agendadas</span></div><div class="ceb-pb">' +
+      (topT.length ? grafico({
+        type: 'bar',
+        data: { labels: topT.map(function (x) { return x.esp; }), datasets: [{ label: 'Taxa de realização (%)', data: topT.map(function (x) { return Math.round(x.taxa * 10) / 10; }),
+          backgroundColor: topT.map(function (x) { return x.taxa >= 90 ? '#1AAB40' : x.taxa >= 75 ? PBI[6] : PBI[7]; }), zeloManterCores: true }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, max: 100 } } }
+      }, Math.max(220, topT.length * 28 + 40)) + '<div class="ceb-nota" style="padding:8px 0 0">Verde: 90% ou mais · amarelo: 75–89% · vermelho: abaixo de 75%' + (r.espRA.length > 12 ? ' · 12 especialidades com mais consultas' : '') + '.</div>'
+      : '<div class="ceb-vazio">Sem consultas registadas em ' + esc(r.mesTxt) + '.</div>') + '</div></section>';
     h += '</div>';
     // linha de baixo: faixa × género, género, diagnósticos
     var tM = r.fxM.reduce(function (a, b) { return a + b; }, 0), tF = r.fxF.reduce(function (a, b) { return a + b; }, 0);
@@ -327,6 +416,24 @@
       }).join('') + (r.ta.length > 8 ? '<div class="ceb-nota" style="padding:8px 0 0">+ ' + (r.ta.length - 8) + ' pessoa(s). Lista completa no Relatório.</div>' : '')
       : '<div class="ceb-vazio">Ninguém marcou trabalho acrescido este mês.</div>') + '</div></section>';
     h += '</div>';
+    // proveniência + médicos do mês
+    var topP = r.prov.slice(0, 10), topM = r.meds.slice(0, 10);
+    h += '<div class="ceb-g2">';
+    h += '<section class="ceb-pn"><div class="ceb-ph"><h3>Consultas por médico</h3><span>consultas realizadas · ' + esc(r.mesTxt) + '</span></div><div class="ceb-pb">' +
+      (topM.length ? grafico({
+        type: 'bar',
+        data: { labels: topM.map(function (x) { return x.nome; }), datasets: [{ label: 'Consultas', data: topM.map(function (x) { return x.re; }), backgroundColor: PBI[1] }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+      }, Math.max(200, topM.length * 30 + 40)) + '<div class="ceb-nota" style="padding:8px 0 0">' + r.meds.length + ' médico(s) no mês' + (r.meds.length > 10 ? ' (10 com mais consultas no gráfico; lista completa no Relatório)' : '') + '. Equipas divididas como no Relatório.</div>'
+      : '<div class="ceb-vazio">Sem médicos registados em ' + esc(r.mesTxt) + '.</div>') + '</div></section>';
+    h += '<section class="ceb-pn"><div class="ceb-ph"><h3>Proveniência dos doentes</h3><span>' + esc(r.mesTxt) + '</span></div><div class="ceb-pb">' +
+      (topP.length ? grafico({
+        type: 'doughnut',
+        data: { labels: topP.map(function (x) { return x[0]; }), datasets: [{ data: topP.map(function (x) { return x[1]; }), backgroundColor: PBI.slice(0, topP.length), zeloManterCores: true, borderWidth: 2 }] },
+        options: { cutout: '58%', plugins: { legend: { position: 'right' } } }
+      }, 240) + '<div class="ceb-nota" style="text-align:center;padding-bottom:0">Total: <b>' + r.prov.reduce(function (a, x) { return a + x[1]; }, 0) + '</b> doentes' + (r.prov.length > 10 ? ' · 10 maiores no gráfico' : '') + '</div>'
+      : '<div class="ceb-vazio">Sem proveniência registada em ' + esc(r.mesTxt) + '.</div>') + '</div></section>';
+    h += '</div>';
     painel.innerHTML = h;
     desenharLista();
     if (window.ZeloPBI) ZeloPBI.montar(painel);
@@ -349,7 +456,7 @@
     var r = ultimo; if (!r || !painel) return;
     var el = $('ceb-elist'), fl = $('ceb-flt'); if (!el || !fl) return;
     var todas = listaEsp(), feitas = todas.filter(function (e) { return r.porEsp[e]; });
-    fl.innerHTML = [['todas', 'Todas ' + todas.length], ['feitas', 'Feitas ' + feitas.length], ['falta', 'Falta ' + (todas.length - feitas.length)]].map(function (x) {
+    fl.innerHTML = [['todas', 'Todas ' + todas.length], ['feitas', 'Com registo ' + feitas.length], ['falta', 'Sem registo ' + (todas.length - feitas.length)]].map(function (x) {
       return '<button type="button" data-ceb-flt="' + x[0] + '" class="' + (filtro === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
     }).join('');
     var q = (procura || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -361,7 +468,7 @@
     el.innerHTML = lst.length ? lst.map(function (e) {
       var x = r.porEsp[e];
       return '<button type="button" class="ceb-er" data-ceb-esp="' + esc(e) + '"><span class="sg">' + esc(sigla(e)) + '</span><span class="nm">' + esc(e) + '</span>' +
-        (x ? '<em class="ceb-up">✓ ' + x.re + '</em>' : '<em class="ceb-wa">falta</em>') + '</button>';
+        (x ? '<em class="ceb-up">✓ ' + x.re + '</em>' : '<em class="ceb-wa">sem registo</em>') + '</button>';
     }).join('') : '<div class="ceb-vazio">Nenhuma especialidade.</div>';
   }
 

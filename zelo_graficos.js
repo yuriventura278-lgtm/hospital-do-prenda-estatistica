@@ -27,6 +27,8 @@
   }
   function ehCircular(t) { return t === 'doughnut' || t === 'pie' || t === 'polarArea'; }
   function obj(o, k) { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; return o[k]; }
+  // tema escuro (as páginas usam o atributo data-zelo-theme ou a classe «dark»)
+  function escuro() { var r = document.documentElement; return r.getAttribute('data-zelo-theme') === 'dark' || r.classList.contains('dark'); }
 
   function estilizar(cfg) {
     if (!cfg || typeof cfg !== 'object' || cfg.zeloSemEstilo) return cfg;
@@ -145,10 +147,10 @@
         var r = arc.innerRadius;
         if (r > 22) {
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillStyle = TEXTO;
+          ctx.fillStyle = escuro() ? '#E6EDF6' : TEXTO;
           ctx.font = '600 ' + Math.max(14, Math.min(30, r * 0.46)) + 'px ' + FONTE;
           ctx.fillText((Math.round(total * 10) / 10).toLocaleString('pt-PT'), arc.x, arc.y - r * 0.1);
-          ctx.fillStyle = SUAVE;
+          ctx.fillStyle = escuro() ? '#A9B6C8' : SUAVE;
           ctx.font = '600 ' + Math.max(9, Math.min(12, r * 0.2)) + 'px ' + FONTE;
           ctx.fillText('Total', arc.x, arc.y + r * 0.28);
         }
@@ -166,7 +168,7 @@
             if (!v) return;
             var larg = horizontal ? bar.height : bar.width;
             if (!larg || larg < 12) return;
-            ctx.fillStyle = TEXTO;
+            ctx.fillStyle = escuro() ? '#E6EDF6' : TEXTO;
             ctx.font = '400 ' + (larg < 22 ? 9 : 11) + 'px ' + FONTE;
             var txt = (Math.round(v * 10) / 10).toLocaleString('pt-PT');
             if (horizontal) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, bar.x + 5, bar.y); }
