@@ -55,7 +55,7 @@
         return FAIXAS.map(function (f) { return [f[0], R.soma(function (r) { return L(r, F).filter(function (x) { var i = x.idade; if (i === '' || i == null) return false; i = Number(i); return i >= f[1] && i <= f[2]; }).length; })]; });
       } },
       { sec: 'pac', titulo: 'Diagnósticos mais frequentes', dados: function (R, F) { return contar(R, F, function (x) { return nomeDiag(x.diag); }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 15); } },
-      { sec: 'pac', titulo: 'Procedimentos mais realizados', dados: function (R, F) { return contar(R, F, function (x) { return String(x.proc || '').trim(); }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 15); } }
+      { sec: 'pac', titulo: 'Procedimentos realizados — todos, por nº de casos', dados: function (R, F) { return contar(R, F, function (x) { return String(x.proc || '').trim(); }).sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0], 'pt'); }); } }
     ],
     avisos: function (r, F) {
       var a = [], l = L(r, F);
