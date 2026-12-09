@@ -115,7 +115,7 @@
 
     // Menu: só as direcções permitidas (a Pesquisa fica sempre).
     document.querySelectorAll('.sidebar .nav-item').forEach(function (n) {
-      var dir = n.dataset.area || SECCAO_DIR[n.dataset.section] || '*';
+      var dir = n.dataset.area === 'geral' ? 'dg' : (n.dataset.area || SECCAO_DIR[n.dataset.section] || '*');
       // Controlo de Relatórios Médicos (dados clínicos): só com a Direcção Geral ou a Clínica.
       if (n.dataset.rmLink) dir = (pode('dg') || pode('clinica')) ? '*' : 'rm';
       if (!pode(dir)) n.style.display = 'none';
@@ -136,7 +136,7 @@
       return showSection0.apply(this, arguments);
     };
     window.showArea = function (k) {
-      if (!pode(k)) { if (ir) ir(); else semAcessoNenhum(); return; }
+      if (!pode(k === 'geral' ? 'dg' : k)) { if (ir) ir(); else semAcessoNenhum(); return; }
       return showArea0.apply(this, arguments);
     };
 

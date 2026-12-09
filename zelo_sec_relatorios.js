@@ -217,7 +217,11 @@
     else if (vista === 'registo') registo();
     else if (vista === 'ficha') ficha();
     else if (vista === 'arquivo') arquivo();
+    else if (vista === 'pesquisa') vPesquisa();
+    else if (vista === 'alertas') vAlertas();
+    else if (vista === 'estudo') vEstudo();
     else if (vista === 'novo' && !$('rm-form')) formulario();
+    if (vista === 'painel') bannerAlertas();
   }
   function contadores() {
     var c = { secretaria: 0, medico: 0, direcao: 0, correcao: 0, contactar: 0, entregue: 0, arquivado: 0 }, l = lista();
@@ -225,6 +229,10 @@
     Object.keys(c).forEach(function (k) { var el = $('rm-n-' + k); if (el) el.textContent = c[k] || ''; });
     var t = $('rm-n-todos'); if (t) t.textContent = l.length || '';
     var na = $('rm-n-arquivo'); if (na) na.textContent = l.reduce(function (n, p) { return n + anexos(p).length; }, 0) || '';
+    var al = alertas(), nal = $('rm-n-alertas'); if (nal) nal.textContent = al.length || '';
+    var nv = novosAlertas().length, sino = $('rm-sino'), sn = $('rm-sino-n');
+    if (sino) { sino.classList.toggle('tem', nv > 0); sino.title = nv ? nv + ' alerta(s) de prazo novo(s)' : (al.length ? al.length + ' alerta(s) de prazo' : 'Sem alertas de prazo'); }
+    if (sn) sn.textContent = nv > 99 ? '99+' : (nv || '');
   }
   function toast(m, err) {
     var t = $('rm-toast'); if (!t) return;
@@ -328,7 +336,7 @@
       '<div class="rm-card"><div class="rm-ch"><b>Situação actual dos pedidos do mês</b><span>estado de hoje</span></div>' + grafBarras(R.porEstado, 'Pedidos') + '</div></div>';
     var etp = ORDEM_ETAPAS.filter(function (k) { return R.porEtapa[k] && R.porEtapa[k].length; });
     var emCursoL = l.filter(function (p) { var s2 = estado(p); return s2 !== 'entregue' && s2 !== 'arquivado'; })
-      .sort(function (a, b) { return String(solicitadoEm(a)).localeCompare(String(solicitadoEm(b))); });
+      .sort(function (a, b) { return urgAberto(b) - urgAberto(a) || String(solicitadoEm(a)).localeCompare(String(solicitadoEm(b))); });
     h += '<div class="rm-g2b"><div class="rm-card"><div class="rm-ch"><b>Tempo médio por etapa</b><span>etapas concluídas em ' + nomeMes(m) + '</span></div>' +
       (etp.length ? (PBI ? '<div class="rm-pad">' + PBI.marca({ type: 'bar', data: { labels: etp.map(function (k) { return ETAPA_DE[k]; }), datasets: [{ label: 'Horas (média)', data: etp.map(function (k) { return Math.round(media(R.porEtapa[k]) * 240) / 10; }) }] },
         options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return fmtDur(c.raw / 24); } } } }, scales: { x: { beginAtZero: true, title: { display: true, text: 'horas' } }, y: { ticks: { autoSkip: false } } } } }, Math.max(160, 36 * etp.length + 60)) + '</div>' : '') +
@@ -338,7 +346,7 @@
         : '<div class="rm-vazio">Nenhuma etapa concluída em ' + nomeMes(m) + '.</div>') + '</div>' +
       '<div class="rm-card"><div class="rm-ch"><b>Em curso — tempo desde a solicitação</b><span>' + emCursoL.length + ' por entregar · mais antigos primeiro</span></div>' +
       (emCursoL.length ? '<div class="rm-tab"><table id="rm-tab-curso"><thead><tr><th>Nº</th><th>Paciente</th><th>Solicitado há</th><th>Etapa actual</th><th>Na etapa há</th></tr></thead><tbody>' +
-        emCursoL.map(function (p) { var tt = tempoTotal(p).d, ea = etapaActual(p); return '<tr data-id="' + esc(p.id) + '"><td class="rm-mono">' + esc(numTxt(p)) + '</td><td>' + esc(p.nome) + '</td><td class="rm-mono" style="color:' + corTempo(tt) + ';font-weight:700">' + fmtDur(tt) + '</td><td>' + badge(p) + '</td><td class="rm-mono">' + (ea ? fmtDur(ea.d) : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>'
+        emCursoL.map(function (p) { var tt = tempoTotal(p).d, ea = etapaActual(p); return '<tr data-id="' + esc(p.id) + '"><td class="rm-mono">' + esc(numTxt(p)) + urgBadge(p) + '</td><td>' + esc(p.nome) + '</td><td class="rm-mono" style="color:' + corTempo(tt) + ';font-weight:700">' + fmtDur(tt) + '</td><td>' + badge(p) + '</td><td class="rm-mono">' + (ea ? fmtDur(ea.d) : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>'
         : '<div class="rm-vazio">Nenhum pedido por entregar.</div>') + '</div></div>';
     var meds = Object.keys(R.porMedico).sort(function (a, b) { return a.localeCompare(b); });
     h += '<div class="rm-card"><div class="rm-ch"><b>Por médico responsável</b><span>' + nomeMes(m) + '</span></div>' + (meds.length ? '<div class="rm-tab"><table><thead><tr><th>Médico</th><th>Pedidos recebidos</th><th>Elaborados</th><th>Devoluções p/ correcção</th><th>Tempo médio de elaboração</th></tr></thead><tbody>' +
@@ -355,7 +363,7 @@
   function linhasRegisto(l) {
     return l.map(function (p) {
       var dir = ev(p, 'enc_direcao'), apr = ev(p, 'aprovado'), con = ev(p, 'contacto'), ent = ev(p, 'entregue');
-      return { p: p, c: [numTxt(p), fmt(solicitadoEm(p)), p.nome || '—', p.processo || '—', servicoResp(p) || '—', tipoTxt(p), medicoResp(p) || '—',
+      return { p: p, c: [numTxt(p) + (p.urgente ? ' · URGENTE' : ''), fmt(solicitadoEm(p)), p.nome || '—', p.processo || '—', servicoResp(p) || '—', tipoTxt(p), medicoResp(p) || '—',
         dir ? fmt(dir.ts) : '—', apr ? fmt(apr.ts) : '—', (ESTADOS[estado(p)] || ESTADOS.recebido).rot, con ? fmt(con.ts) : '—', ent ? fmt(ent.ts) : '—', assinaturaTxt(p),
         fmtDur(tempoTotal(p).d) + (tempoTotal(p).entregue ? ' (até à entrega)' : ''), (function () { var ea = etapaActual(p); return ea && estado(p) !== 'entregue' ? fmtDur(ea.d) : '—'; })(), String(anexos(p).length)] };
     });
@@ -372,7 +380,7 @@
         if (alvo.indexOf(q) < 0 && alvo.replace(/\s/g, '').indexOf(q.replace(/\s/g, '')) < 0) return false;
       }
       return true;
-    }).sort(function (a, b) { return String(solicitadoEm(b)).localeCompare(String(solicitadoEm(a))) || (b.num || 0) - (a.num || 0); });
+    }).sort(function (a, b) { return urgAberto(b) - urgAberto(a) || String(solicitadoEm(b)).localeCompare(String(solicitadoEm(a))) || (b.num || 0) - (a.num || 0); });
   }
   function registo() {
     var sec = $('rm-v-registo'); if (!sec) return;
@@ -390,6 +398,7 @@
       linhasRegisto(l).forEach(function (r) {
         h += '<tr data-id="' + esc(r.p.id) + '">' + r.c.map(function (v, i) {
           if (i === 9) return '<td>' + badge(r.p) + '</td>';
+          if (i === 0) return '<td class="rm-mono">' + esc(numTxt(r.p)) + urgBadge(r.p) + '</td>';
           var mono = i === 0 || i === 1 || i === 3 || i === 7 || i === 8 || i === 10 || i === 11 || i === 13 || i === 14;
           var cor = i === 13 && !tempoTotal(r.p).entregue ? corTempo(tempoTotal(r.p).d) : '';
           return '<td' + (mono ? ' class="rm-mono"' : '') + (cor ? ' style="color:' + cor + ';font-weight:700"' : '') + '>' + esc(v) + '</td>';
@@ -443,6 +452,7 @@
       '<div class="rm-f rm-s4"><label>Tipo de pedido <em>*</em></label><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div class="rm-chips" id="rm-f-tipo" data-val="' + esc(r.tipo || '') + '">' +
       TIPOS.map(function (t) { return '<button type="button" class="rm-chip' + (r.tipo === t ? ' on' : '') + '" data-v="' + t + '">' + (t === 'Outro' ? 'Outro tipo' : t) + '</button>'; }).join('') + '</div>' +
       '<input id="rm-f-tipoOutro" placeholder="Especificar o outro tipo" value="' + esc(r.tipoOutro) + '" style="max-width:340px;' + (r.tipo === 'Outro' ? '' : 'display:none') + '"></div></div>' +
+      '<div class="rm-f rm-s4"><label>Prioridade</label><label class="rm-urg' + (r.urgente ? ' on' : '') + '" id="rm-f-urg"><input type="checkbox" id="rm-f-urgente"' + (r.urgente ? ' checked' : '') + '><i></i><b>Urgente</b><small>fica no topo das listas e é marcado em todas as etapas</small></label></div>' +
       '<div class="rm-f rm-s4"><label>Documentos conferidos na recepção</label><div class="rm-chips" id="rm-f-conf">' + CONFERIDOS.map(function (c) { return '<button type="button" class="rm-chip' + (conf.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div></div>' +
       '<div class="rm-f rm-s4"><label>Observações</label><textarea id="rm-f-obs" placeholder="Opcional">' + esc(r.obs) + '</textarea></div>' +
       (p ? '' : '</div><div class="rm-sect">Documentos anexos (arquivo digital)</div><div class="rm-fg"><div class="rm-f rm-s4">' + blocoAnexar('form') + '</div>') +
@@ -459,6 +469,7 @@
       g.onclick = function (e) { var b = e.target.closest('.rm-chip'); if (!b) return; g.dataset.val = b.dataset.v; Array.prototype.forEach.call(g.children, function (c) { c.classList.toggle('on', c === b); }); g.classList.remove('erro'); if (depois) depois(b.dataset.v); rascunho(); };
     }
     chipsUnico('rm-f-genero');
+    $('rm-f-urgente').onchange = function () { $('rm-f-urg').classList.toggle('on', this.checked); rascunho(); };
     chipsUnico('rm-f-tipo', function (v) { $('rm-f-tipoOutro').style.display = v === 'Outro' ? '' : 'none'; if (v === 'Outro') $('rm-f-tipoOutro').focus(); });
     $('rm-f-conf').onclick = function (e) { var b = e.target.closest('.rm-chip'); if (b) { b.classList.toggle('on'); rascunho(); } };
     $('rm-f-tel-add').onclick = function () { var d = document.createElement('div'); d.innerHTML = telHTML(''); var n = d.firstChild; $('rm-f-tels').appendChild(n); n.querySelector('input').focus(); };
@@ -483,7 +494,7 @@
     return { nome: v('rm-f-nome').replace(/\s+/g, ' '), idade: v('rm-f-idade'), idadeU: v('rm-f-idadeU') || 'anos', genero: $('rm-f-genero') ? $('rm-f-genero').dataset.val : '',
       bi: v('rm-f-bi'), processo: v('rm-f-processo'), pais: v('rm-f-pais'), morada: v('rm-f-morada'), igreja: v('rm-f-igreja'), telefones: tels.join('; '),
       especialidade: v('rm-f-especialidade'), servico: v('rm-f-servico'), medico: v('rm-f-medico'), tipo: tipo, tipoOutro: tipo === 'Outro' ? v('rm-f-tipoOutro') : '',
-      conferidos: conf.join('; '), obs: v('rm-f-obs') };
+      conferidos: conf.join('; '), obs: v('rm-f-obs'), urgente: !!($('rm-f-urgente') && $('rm-f-urgente').checked) };
   }
   function rascunho() { if (editarId) return; try { LS.setItem(LS_RASC, JSON.stringify(lerForm())); } catch (e) {} }
   function gravarForm(p) {
@@ -542,7 +553,7 @@
     var h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">' +
       '<button type="button" class="rm-btn rm-bs" id="rm-fi-voltar">' + svg('voltar') + 'Registo de controlo</button>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="rm-btn rm-bs" id="rm-fi-editar">' + svg('edit') + 'Editar dados</button><button type="button" class="rm-btn rm-bs" id="rm-fi-pdf">' + svg('pdf') + 'Ficha e comprovativo (PDF)</button></div></div>';
-    h += '<div class="rm-card" style="margin-top:0"><div class="rm-ch"><b>' + esc(numTxt(p)) + ' — ' + esc(p.nome) + '</b>' + badge(p) + '</div><div class="rm-flow">';
+    h += '<div class="rm-card" style="margin-top:0"><div class="rm-ch"><b>' + esc(numTxt(p)) + ' — ' + esc(p.nome) + urgBadge(p) + '</b>' + badge(p) + '</div><div class="rm-flow">';
     FLUXO.forEach(function (n, i) {
       var k = i + 1, cls = k <= pos[0] ? '' : 'nx';
       if (k === pos[1]) cls = 'cur' + (s === 'nao_conforme' ? ' w' : '');
@@ -555,7 +566,8 @@
       kv('Paciente', p.nome + ' · ' + idadeTxt + ' · ' + (p.genero === 'M' ? 'Masculino' : p.genero === 'F' ? 'Feminino' : '—')) +
       kv('Nº processo / BI', (p.processo || '—') + ' · ' + (p.bi || '—')) + kv('Telefones', p.telefones) + kv('Morada', p.morada) + kv('Igreja', p.igreja) + kv('Nome dos pais', p.pais) +
       kv('Especialidade / Serviço', (p.especialidade || '—') + ' · ' + (p.servico || '—')) + kv('Médico responsável', medicoResp(p)) + kv('Tipo de pedido', tipoTxt(p)) +
-      kv('Documentos conferidos', p.conferidos) + kv('Observações', p.obs) +
+      kv('Prioridade', p.urgente ? 'URGENTE' : 'Normal') + kv('Documentos conferidos', p.conferidos) + kv('Observações', p.obs) +
+      (alertaDe(p) ? kv('Alerta de prazo', alertaDe(p).txt) : '') +
       kv('Data da solicitação', fmt(solicitadoEm(p))) + (s === 'entregue' || s === 'arquivado' ? kv('Tempo até à entrega', fmtDias(dias(solicitadoEm(p), (ev(p, 'entregue') || {}).ts))) : '<span>Solicitado há</span><b class="rm-mono" style="color:' + corTempo(tempoTotal(p).d) + '">' + esc(decorrido(solicitadoEm(p))) + '</b>') +
       (correccoes(p) ? kv('Devoluções p/ correcção', String(correccoes(p))) : '') +
       (p.alteradoEm ? kv('Dados alterados', fmt(p.alteradoEm.slice(0, 16)) + ' · ' + (p.alteradoPor || '—')) : '') +
@@ -760,7 +772,7 @@
       F.par('Nº de entrada', numTxt(p)); F.par('Data da solicitação', fmt(solicitadoEm(p)));
       F.par('Paciente', p.nome); F.par('Idade / Género', (p.idade !== '' && p.idade != null ? p.idade + ' ' + (p.idadeU || 'anos') : '—') + ' · ' + (p.genero === 'M' ? 'Masculino' : p.genero === 'F' ? 'Feminino' : '—'));
       F.par('Nº do BI', p.bi); F.par('Nº do processo clínico', p.processo); F.par('Telefones', p.telefones); F.par('Morada', p.morada); F.par('Igreja', p.igreja); F.par('Nome dos pais', p.pais);
-      F.par('Especialidade', p.especialidade); F.par('Serviço', p.servico); F.par('Médico responsável', medicoResp(p)); F.par('Tipo de pedido', tipoTxt(p)); F.par('Documentos conferidos', p.conferidos);
+      F.par('Especialidade', p.especialidade); F.par('Serviço', p.servico); F.par('Médico responsável', medicoResp(p)); F.par('Tipo de pedido', tipoTxt(p)); F.par('Prioridade', p.urgente ? 'URGENTE' : 'Normal'); F.par('Documentos conferidos', p.conferidos);
       if (p.obs) F.par('Observações', p.obs);
       F.h1('Ciclo do pedido');
       F.tabela('', ['Data e hora', 'Passo', 'Detalhe', 'Registado por'], eventos(p, true).map(function (e) { var t = textoEvento(e); return [fmt(e.ts), t.t + (e.anulado ? ' (ANULADO)' : ''), t.s, e.por || '—']; }));
@@ -1032,6 +1044,283 @@
   /* ── Acesso ── */
   // Quem só tem algumas direcções da Secretaria Geral (Permissões) só entra
   // aqui com a Direcção Geral ou a Direcção Clínica (dados clínicos).
+  /* ── Urgente ── */
+  function aberto(p) { var s = estado(p); return s !== 'entregue' && s !== 'arquivado'; }
+  function urgAberto(p) { return p && p.urgente && aberto(p) ? 1 : 0; }
+  function urgBadge(p) { return p && p.urgente ? '<span class="rm-urgb">URGENTE</span>' : ''; }
+
+  /* ── Alertas de prazo ──
+   * Só relatórios ainda não entregues. Contam a partir da data da solicitação:
+   * aos 21 dias (3 semanas, antes de completar 1 mês), ao completar 1 mês e
+   * depois a cada semana completa. O «visto» fica só neste computador e nunca
+   * esconde o alerta: a lista mostra sempre todos. */
+  var LS_VISTOS = 'sec_relatorios_alertas_vistos', DIA = 86400000;
+  function maisMes(d) { var x = new Date(d.getTime()), dia = x.getDate(); x.setMonth(x.getMonth() + 1); if (x.getDate() !== dia) x.setDate(0); return x; }
+  function plural(n, s, p) { return n + ' ' + (n === 1 ? s : p); }
+  function alertaDe(p) {
+    if (!p || !aberto(p)) return null;
+    var ini = data(solicitadoEm(p)); if (!ini) return null;
+    var agora = new Date(), d = (agora - ini) / DIA, m1 = maisMes(ini);
+    if (agora >= m1) {
+      var k = Math.floor((agora - m1) / (7 * DIA));
+      return { nivel: k ? 'atraso' : 'mes', chave: 'm' + k, ord: 100 + k, dias: d, desde: new Date(m1.getTime() + k * 7 * DIA),
+        txt: 'Completou 1 mês' + (k ? ' e ' + plural(k, 'semana', 'semanas') : '') + ' sem ser entregue' };
+    }
+    if (d >= 21) {
+      var falta = Math.max(1, Math.ceil((m1 - agora) / DIA));
+      return { nivel: 'aviso', chave: 's3', ord: 50, dias: d, desde: new Date(ini.getTime() + 21 * DIA),
+        txt: '3 semanas — ' + (falta === 1 ? 'falta 1 dia' : 'faltam ' + falta + ' dias') + ' para completar 1 mês' };
+    }
+    return null;
+  }
+  function alertas() {
+    return lista().map(function (p) { var a = alertaDe(p); return a ? { p: p, a: a } : null; }).filter(Boolean)
+      .sort(function (x, y) { return (y.p.urgente ? 1 : 0) - (x.p.urgente ? 1 : 0) || y.a.ord - x.a.ord || y.a.dias - x.a.dias; });
+  }
+  function vistos() { try { return JSON.parse(LS.getItem(LS_VISTOS) || '{}') || {}; } catch (e) { return {}; } }
+  function novosAlertas() { var v = vistos(); return alertas().filter(function (x) { return v[x.p.id] !== x.a.chave; }); }
+  function marcarVistos() { var v = vistos(); alertas().forEach(function (x) { v[x.p.id] = x.a.chave; }); try { LS.setItem(LS_VISTOS, JSON.stringify(v)); } catch (e) {} }
+  var avisadosSessao = {};
+  function verificarAlertas() {
+    contadores();
+    var nv = novosAlertas().filter(function (x) { return !avisadosSessao[x.p.id + x.a.chave]; });
+    if (!nv.length) return;
+    nv.forEach(function (x) { avisadosSessao[x.p.id + x.a.chave] = 1; });
+    var mes = nv.filter(function (x) { return x.a.nivel !== 'aviso'; }).length;
+    var msg = nv.length === 1 ? numTxt(nv[0].p) + ' · ' + nv[0].p.nome + ': ' + nv[0].a.txt : nv.length + ' relatórios com alerta de prazo' + (mes ? ' (' + mes + ' com 1 mês ou mais)' : '');
+    toast(msg, mes > 0);
+    if (vista === 'painel') bannerAlertas();
+    try {
+      if ('Notification' in window && Notification.permission === 'granted') new Notification('ZELO — Relatórios médicos', { body: msg, icon: 'icons/logo.png', tag: 'zelo-rm-prazo' });
+    } catch (e) {}
+  }
+  function linhaAlerta(x, novo) {
+    var ea = etapaActual(x.p), r = x.a.nivel === 'aviso' ? 'a' : 'r';
+    return '<div class="rm-al' + (novo ? ' novo' : '') + '"><div class="ic ' + r + '"><svg viewBox="0 0 24 24">' + (r === 'a' ? '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' : '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>') + '</svg></div>' +
+      '<div class="tx"><b class="rm-mono">' + esc(numTxt(x.p)) + '</b> · <b>' + esc(x.p.nome) + '</b>' + urgBadge(x.p) + (novo ? ' <span class="rm-e rm-e4">novo</span>' : '') +
+      '<p><b style="color:' + (r === 'a' ? '#B45309' : '#B91C1C') + '">' + esc(x.a.txt) + '</b> · solicitado em ' + fmt(solicitadoEm(x.p)) + ' (há ' + fmtDur(x.a.dias) + ')</p>' +
+      '<p>' + badge(x.p) + (ea ? ' na etapa actual há ' + fmtDur(ea.d) : '') + (x.p.especialidade ? ' · ' + esc(x.p.especialidade) : '') + (medicoResp(x.p) ? ' · ' + esc(medicoResp(x.p)) : '') + '</p></div>' +
+      '<button type="button" class="rm-btn rm-bs" data-id="' + esc(x.p.id) + '">Abrir ficha</button></div>';
+  }
+  function vAlertas() {
+    var sec = $('rm-v-alertas'); if (!sec) return;
+    var l = alertas(), v = vistos();
+    var g = { atraso: [], mes: [], aviso: [] }; l.forEach(function (x) { g[x.a.nivel].push(x); });
+    var h = '<div class="rm-card" style="margin-top:0"><div class="rm-ch"><b>Alertas de prazo</b><span>aviso às 3 semanas · ao completar 1 mês · e depois a cada semana · só relatórios ainda não entregues</span></div>' +
+      '<div class="rm-per"><button type="button" class="rm-btn rm-bs" id="rm-al-pdf">' + svg('pdf') + 'Lista de alertas (PDF)</button>' +
+      ('Notification' in window && Notification.permission === 'default' ? '<button type="button" class="rm-btn rm-bl" id="rm-al-not">Receber também aviso do computador</button>' : '') +
+      '<span style="font-size:12.5px;color:var(--rm-tx3)">' + plural(l.length, 'relatório', 'relatórios') + ' com alerta</span></div>';
+    if (!l.length) h += '<div class="rm-vazio">Nenhum relatório perto de 1 mês. Os alertas aparecem aqui aos 21 dias depois da solicitação.</div>';
+    [['atraso', 'Mais de 1 mês sem entrega'], ['mes', 'Completaram 1 mês'], ['aviso', '3 semanas — antes de completar 1 mês']].forEach(function (k) {
+      if (!g[k[0]].length) return;
+      h += '<div class="rm-algrp">' + k[1] + ' (' + g[k[0]].length + ')</div>' + g[k[0]].map(function (x) { return linhaAlerta(x, v[x.p.id] !== x.a.chave); }).join('');
+    });
+    h += '</div>';
+    sec.innerHTML = h;
+    Array.prototype.forEach.call(sec.querySelectorAll('button[data-id]'), function (b) { b.onclick = function () { mostrar('ficha', { id: b.dataset.id }); }; });
+    $('rm-al-pdf').onclick = pdfAlertas;
+    if ($('rm-al-not')) $('rm-al-not').onclick = function () { try { Notification.requestPermission().then(function () { vAlertas(); }); } catch (e) {} };
+    marcarVistos(); contadores();
+  }
+  function bannerAlertas() {
+    var sec = $('rm-v-painel'); if (!sec) return;
+    var velho = $('rm-banner-al'); if (velho) velho.parentNode.removeChild(velho);
+    var l = alertas(); if (!l.length) return;
+    var mes = l.filter(function (x) { return x.a.nivel !== 'aviso'; }).length, sem = l.length - mes;
+    var d = document.createElement('div'); d.className = 'rm-aviso'; d.id = 'rm-banner-al';
+    d.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span><b>' + plural(l.length, 'relatório', 'relatórios') + ' com alerta de prazo</b> — ' +
+      [mes ? mes + ' com 1 mês ou mais' : '', sem ? sem + ' com 3 semanas' : ''].filter(Boolean).join(' · ') + '</span><button type="button" class="rm-btn rm-bw" style="margin-left:auto">Ver alertas</button>';
+    d.querySelector('button').onclick = function () { mostrar('alertas'); };
+    var hero = sec.querySelector('.rm-hero'); if (hero && hero.nextSibling) sec.insertBefore(d, hero.nextSibling); else sec.insertBefore(d, sec.firstChild);
+  }
+  function pdfAlertas() {
+    comPDF(function () {
+      var Z = window.ZeloPDF, d = Z.novo({ orientation: 'landscape' }), l = alertas();
+      var y = Z.cabecalho(d, 'Controlo de Relatórios Médicos — Alertas de Prazo', 'Secretaria Geral · ' + fmt(agoraLocal()) + ' · ' + plural(l.length, 'relatório', 'relatórios') + ' por entregar com 3 semanas ou mais');
+      if (!l.length) { d.setFontSize(10); d.text('Sem alertas.', 14, y + 4); y += 10; }
+      else y = Z.autoTable(d, { startY: y, head: [['Nº', 'Paciente', 'Prioridade', 'Especialidade', 'Médico', 'Solicitado em', 'Alerta', 'Estado actual', 'Na etapa há']],
+        body: l.map(function (x) { var ea = etapaActual(x.p); return [numTxt(x.p), x.p.nome || '—', x.p.urgente ? 'URGENTE' : 'Normal', x.p.especialidade || '—', medicoResp(x.p) || '—', fmt(solicitadoEm(x.p)), x.a.txt, (ESTADOS[estado(x.p)] || {}).rot || '—', ea ? fmtDur(ea.d) : '—']; }),
+        styles: { fontSize: 7.5, cellPadding: 1.6 }, columnStyles: { 0: { cellWidth: 24 }, 1: { cellWidth: 40 }, 2: { cellWidth: 20 }, 3: { cellWidth: 32 }, 4: { cellWidth: 32 }, 5: { cellWidth: 25 }, 6: { cellWidth: 48 }, 7: { cellWidth: 34 } } });
+      nota(d, y); Z.rodape(d);
+      d.save('Relatorios_Medicos_Alertas_' + hojeStr() + '.pdf');
+    });
+  }
+
+  /* ── Pesquisar paciente: estado, etapa e todas as datas ── */
+  var qPac = '';
+  var PASSOS_RES = [
+    { t: 'Recebido', k: 'recebido', pos: 1 }, { t: 'Com o médico', k: 'enc_medico', pos: 2 }, { t: 'Devolvido à Secretaria', k: 'dev_medico', pos: 3 },
+    { t: 'Direcção Clínica', k: 'enc_direcao', pos: 4 }, { t: 'Aprovado', k: 'aprovado', pos: 5 }, { t: 'Contacto', k: 'contacto', pos: 6 },
+    { t: 'Entregue', k: 'entregue', pos: 7 }, { t: 'Arquivado', k: 'arquivado', pos: 8 }];
+  var POS_ESTADO = { recebido: 1, enc_medico: 2, dev_medico: 3, enc_direcao: 4, nao_conforme: 1, aprovado: 5, contacto: 6, entregue: 7, arquivado: 8 };
+  function passosHTML(p) {
+    var s = estado(p), pos = POS_ESTADO[s] || 1;
+    return '<div class="rm-stp">' + PASSOS_RES.map(function (x) {
+      var e = x.k === 'recebido' ? ev(p, 'recebido', 'primeiro') : ev(p, x.k), cls = x.pos <= pos ? 'ok' : (x.pos === pos + 1 ? 'cur' : ''), t = x.t;
+      if (s === 'nao_conforme' && x.pos === 2) { cls = 'cur w'; t = 'Correcção'; }
+      if (s === 'aprovado' && x.k === 'contacto') cls = 'cur';
+      var dt = cls === 'ok' && e ? fmt(e.ts).replace(' ', '<br>') : (s === 'nao_conforme' && x.pos === 2 ? fmt((ev(p, 'nao_conforme') || {}).ts).replace(' ', '<br>') : '—');
+      return '<div class="' + cls + '"><i>' + (cls === 'ok' ? '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>' : x.pos) + '</i><b>' + t + '</b><span>' + dt + '</span></div>';
+    }).join('') + '</div>';
+  }
+  function resultadoHTML(p) {
+    var s = estado(p), ea = etapaActual(p), tt = tempoTotal(p), al = alertaDe(p), ent = ev(p, 'entregue', 'primeiro');
+    var idade = p.idade !== '' && p.idade != null ? p.idade + ' ' + (p.idadeU || 'anos') : '';
+    var resumo = ent ? 'Entregue em <b>' + fmt(ent.ts) + '</b>, ' + fmtDur(tt.d) + ' depois da solicitação'
+      : 'Solicitado há <b style="color:' + (corTempo(tt.d) || 'inherit') + '">' + fmtDur(tt.d) + '</b>' + (ea ? ' · na etapa actual («' + esc(ea.etapa) + '») há <b>' + fmtDur(ea.d) + '</b>' : '');
+    var todos = eventos(p, true);
+    return '<div class="rm-res"><div class="rm-res-h"><span class="n">' + esc(numTxt(p)) + '</span><b>' + esc(p.nome) + '</b>' + urgBadge(p) +
+      '<span style="color:var(--rm-tx3);font-size:12.5px">· ' + [idade, p.especialidade, p.servico, tipoTxt(p)].filter(Boolean).map(esc).join(' · ') + '</span><span style="margin-left:auto">' + badge(p) + '</span></div>' +
+      '<div class="rm-res-s">Solicitado em <b>' + fmt(solicitadoEm(p)) + '</b> · ' + resumo + (medicoResp(p) ? ' · Médico: ' + esc(medicoResp(p)) : '') + (correccoes(p) ? ' · <span style="color:#B91C1C">' + plural(correccoes(p), 'devolução', 'devoluções') + ' para correcção</span>' : '') + '</div>' +
+      (al ? '<div class="rm-res-s" style="color:' + (al.nivel === 'aviso' ? '#B45309' : '#B91C1C') + ';font-weight:700">Alerta: ' + esc(al.txt) + '</div>' : '') +
+      passosHTML(p) +
+      '<details class="rm-datas"><summary>Todas as datas (' + todos.length + ' registos)</summary><div class="rm-tab"><table><thead><tr><th>Data e hora</th><th>Passo</th><th>Detalhe</th><th>Registado por</th></tr></thead><tbody>' +
+      todos.map(function (e) { var tx = textoEvento(e); return '<tr style="cursor:default' + (e.anulado ? ';opacity:.6' : '') + '"><td class="rm-mono">' + fmt(e.ts) + '</td><td>' + esc(tx.t) + (e.anulado ? ' <span class="rm-e rm-e4">anulado</span>' : '') + '</td><td>' + esc(tx.s) + '</td><td>' + esc(e.por || '—') + '</td></tr>'; }).join('') +
+      '</tbody></table></div></details>' +
+      '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="rm-btn rm-bp" data-ficha="' + esc(p.id) + '">Abrir ficha completa</button></div></div>';
+  }
+  function vPesquisa() {
+    var sec = $('rm-v-pesquisa'); if (!sec) return;
+    var foco = document.activeElement && document.activeElement.id === 'rm-qp', pos = foco ? document.activeElement.selectionStart : null;
+    var q = norm(qPac), partes = q.split(/\s+/).filter(Boolean);
+    var res = [];
+    if (q.length >= 2) res = lista().filter(function (p) {
+      var alvo = norm([p.nome, numTxt(p), p.processo, p.bi, p.telefones, p.pais].join(' ')), sem = alvo.replace(/\s/g, '');
+      return partes.every(function (t) { return alvo.indexOf(t) >= 0 || sem.indexOf(t) >= 0; });
+    }).sort(function (a, b) { return (aberto(b) ? 1 : 0) - (aberto(a) ? 1 : 0) || urgAberto(b) - urgAberto(a) || String(solicitadoEm(b)).localeCompare(String(solicitadoEm(a))); });
+    var h = '<div class="rm-card" style="margin-top:0"><div class="rm-ch"><b>Pesquisar paciente</b><span>estado do relatório, etapa em que se encontra e todas as datas</span></div><div class="rm-pad">' +
+      '<div class="rm-qbig"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="rm-qp" type="search" autocomplete="off" placeholder="Nome do paciente (ou nº de entrada, BI, processo, telefone)" value="' + esc(qPac) + '"></div>';
+    if (q.length < 2) h += '<div class="rm-vazio" style="padding:22px 6px 8px">Escreva pelo menos 2 letras do nome do paciente.</div>';
+    else if (!res.length) h += '<div class="rm-vazio" style="padding:22px 6px 8px">Nenhum pedido encontrado para «' + esc(qPac) + '».</div>';
+    else h += '<div style="font-size:12.5px;color:var(--rm-tx3);margin-top:12px">' + plural(res.length, 'pedido encontrado', 'pedidos encontrados') + (res.length > 60 ? ' · a mostrar os 60 primeiros — escreva mais do nome' : '') + '</div>' + res.slice(0, 60).map(resultadoHTML).join('');
+    h += '</div></div>';
+    sec.innerHTML = h;
+    var inp = $('rm-qp');
+    inp.oninput = function () { qPac = this.value; vPesquisa(); };
+    if (foco) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} } else if (!qPac) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
+    Array.prototype.forEach.call(sec.querySelectorAll('[data-ficha]'), function (b) { b.onclick = function () { mostrar('ficha', { id: b.dataset.ficha }); }; });
+  }
+
+  /* ── Relatório de estudo (período à escolha) ── */
+  var est = { de: mesAtual() + '-01', ate: hojeStr(), atalho: 'mes' };
+  function noPer(ts) { var d = String(ts || '').slice(0, 10); return !!d && d >= est.de && d <= est.ate; }
+  function minA(a) { return a.length ? Math.min.apply(null, a) : null; }
+  function maxA(a) { return a.length ? Math.max.apply(null, a) : null; }
+  function calcEstudo() {
+    var L = lista(), sol = L.filter(function (p) { return noPer(solicitadoEm(p)); });
+    var R = { sol: sol, term: [], pend: [], urg: [], entPer: [], tTotal: [], etapa: {}, curso: {}, esp: {}, data: {}, corr: 0, porDia: true };
+    var span = (data(est.ate) - data(est.de)) / DIA; R.porDia = !(span > 62);
+    function chave(ts) { var d = String(ts).slice(0, 10); return R.porDia ? d : d.slice(0, 7); }
+    sol.forEach(function (p) {
+      var ent = ev(p, 'entregue', 'primeiro'), e = p.especialidade || 'Sem especialidade';
+      var E = R.esp[e] = R.esp[e] || { sol: 0, term: 0, pend: 0, urg: 0, t: [], espera: [] };
+      E.sol++; if (p.urgente) { E.urg++; R.urg.push(p); }
+      if (ent) { R.term.push(p); E.term++; var t = dias(solicitadoEm(p), ent.ts); if (t != null) { R.tTotal.push(t); E.t.push(t); } }
+      else { R.pend.push(p); E.pend++; var w = tempoTotal(p).d; if (w != null) E.espera.push(w); }
+      R.corr += correccoes(p) ? 1 : 0;
+      tempos(p).forEach(function (s) { if (s.d == null) return; var o = s.actual ? R.curso : R.etapa; (o[s.tipo] = o[s.tipo] || []).push(s.d); });
+      var k = chave(solicitadoEm(p)); (R.data[k] = R.data[k] || { s: 0, e: 0 }).s++;
+    });
+    L.forEach(function (p) { var ent = ev(p, 'entregue', 'primeiro'); if (ent && noPer(ent.ts)) { R.entPer.push(p); var k = chave(ent.ts); (R.data[k] = R.data[k] || { s: 0, e: 0 }).e++; } });
+    R.etapas = ORDEM_ETAPAS.filter(function (k) { return R.etapa[k] && R.etapa[k].length; }).map(function (k) { var a = R.etapa[k]; return { k: k, nome: ETAPA_DE[k], med: media(a), min: minA(a), max: maxA(a), n: a.length }; });
+    var somaMed = R.etapas.reduce(function (s, x) { return s + (x.med || 0); }, 0);
+    R.etapas.forEach(function (x) { x.pct = somaMed ? Math.round(100 * x.med / somaMed) : 0; });
+    R.lenta = R.etapas.slice().sort(function (a, b) { return b.med - a.med; })[0] || null;
+    R.pend.sort(function (a, b) { return urgAberto(b) - urgAberto(a) || String(solicitadoEm(a)).localeCompare(String(solicitadoEm(b))); });
+    R.term.sort(function (a, b) { return String(solicitadoEm(a)).localeCompare(String(solicitadoEm(b))); });
+    return R;
+  }
+  function perTxt() { return fmtD(est.de) + ' a ' + fmtD(est.ate); }
+  function atalho(k) {
+    var hoje = hojeStr(), m = mesAtual();
+    if (k === 'mes') { est.de = m + '-01'; est.ate = hoje; }
+    else if (k === 'ant') { var a = mesAnterior(m); est.de = a + '-01'; est.ate = a + '-' + pad(new Date(+a.slice(0, 4), +a.slice(5, 7), 0).getDate()); }
+    else if (k === '3m') { est.de = mesAnterior(mesAnterior(m)) + '-01'; est.ate = hoje; }
+    else if (k === 'ano') { est.de = m.slice(0, 4) + '-01-01'; est.ate = hoje; }
+    else if (k === 'tudo') { var pri = lista().map(function (p) { return String(solicitadoEm(p)).slice(0, 10); }).filter(Boolean).sort()[0]; est.de = pri && pri < hoje ? pri : hoje; est.ate = hoje; }
+    est.atalho = k;
+  }
+  function linhasEsp(R) { return Object.keys(R.esp).sort(function (a, b) { return R.esp[b].sol - R.esp[a].sol || a.localeCompare(b); }).map(function (k) { var x = R.esp[k]; return [k, x.sol, x.term, x.pend, x.urg, fmtDur(media(x.t)), fmtDur(media(x.espera))]; }); }
+  function linhasData(R) { return Object.keys(R.data).sort().map(function (k) { var x = R.data[k]; return [R.porDia ? fmtD(k) : nomeMes(k), x.s, x.e]; }); }
+  function linhasPend(R) { return R.pend.map(function (p) { var ea = etapaActual(p), al = alertaDe(p); return [numTxt(p) + (p.urgente ? ' · URGENTE' : ''), p.nome || '—', p.especialidade || '—', fmt(solicitadoEm(p)), (ESTADOS[estado(p)] || {}).rot || '—', ea ? fmtDur(ea.d) : '—', fmtDur(tempoTotal(p).d), al ? al.txt : '—']; }); }
+  function linhasTerm(R) { return R.term.map(function (p) { var e = ev(p, 'entregue', 'primeiro'); return [numTxt(p) + (p.urgente ? ' · URGENTE' : ''), p.nome || '—', p.especialidade || '—', fmt(solicitadoEm(p)), fmt(e.ts), fmtDur(dias(solicitadoEm(p), e.ts)), String(correccoes(p))]; }); }
+  function tabHTML(cab, linhas, vazio, id) {
+    if (!linhas.length) return '<div class="rm-vazio">' + vazio + '</div>';
+    return '<div class="rm-tab"><table' + (id ? ' id="' + id + '"' : '') + '><thead><tr>' + cab.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      linhas.map(function (r) { return '<tr style="cursor:default">' + r.map(function (v) { return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+  }
+  var CAB_ESP = ['Especialidade', 'Solicitados', 'Terminados', 'Pendentes', 'Urgentes', 'Tempo médio até à entrega', 'Espera média dos pendentes'];
+  var CAB_PEND = ['Nº', 'Paciente', 'Especialidade', 'Solicitado em', 'Estado actual', 'Na etapa há', 'Espera total', 'Alerta'];
+  var CAB_TERM = ['Nº', 'Paciente', 'Especialidade', 'Solicitado em', 'Entregue em', 'Duração total', 'Correcções'];
+  function vEstudo() {
+    var sec = $('rm-v-estudo'); if (!sec) return;
+    var R = calcEstudo(), PBI = window.ZeloPBI;
+    var at = [['mes', 'Este mês'], ['ant', 'Mês anterior'], ['3m', 'Últimos 3 meses'], ['ano', 'Este ano'], ['tudo', 'Tudo']];
+    var h = '<div class="rm-card" style="margin-top:0"><div class="rm-ch"><b>Relatório de estudo — ' + perTxt() + '</b><span>pedidos solicitados no período · tempos, pendentes, terminados, por data e especialidade</span></div>' +
+      '<div class="rm-per">' + at.map(function (a) { return '<button type="button" class="rm-chipb' + (est.atalho === a[0] ? ' on' : '') + '" data-at="' + a[0] + '">' + a[1] + '</button>'; }).join('') +
+      '<label>De <input type="date" id="rm-es-de" value="' + est.de + '"></label><label>Até <input type="date" id="rm-es-ate" value="' + est.ate + '"></label>' +
+      '<button type="button" class="rm-btn rm-bp" id="rm-es-pdf" style="margin-left:auto">' + svg('pdf') + 'Relatório de estudo (PDF)</button></div>' +
+      '<div class="rm-g4">' +
+      '<div><small>Solicitados</small><b>' + R.sol.length + '</b><i>no período</i></div>' +
+      '<div><small>Terminados (entregues)</small><b style="color:#15803D">' + R.term.length + '</b><i>' + (R.sol.length ? Math.round(100 * R.term.length / R.sol.length) + '% dos solicitados' : '—') + '</i></div>' +
+      '<div><small>Pendentes</small><b' + (R.pend.length ? ' style="color:#B45309"' : '') + '>' + R.pend.length + '</b><i>ainda sem entrega</i></div>' +
+      '<div><small>Urgentes</small><b' + (R.urg.length ? ' style="color:#B91C1C"' : '') + '>' + R.urg.length + '</b><i>marcados no registo</i></div>' +
+      '<div><small>Tempo médio solicitação → entrega</small><b>' + fmtDur(media(R.tTotal)) + '</b><i>' + (R.tTotal.length ? 'mín. ' + fmtDur(minA(R.tTotal)) + ' · máx. ' + fmtDur(maxA(R.tTotal)) : 'sem entregas') + '</i></div>' +
+      '<div><small>Etapa onde demora mais</small><b style="font-size:16px;line-height:1.3">' + (R.lenta ? esc(R.lenta.nome) : '—') + '</b><i>' + (R.lenta ? 'média ' + fmtDur(R.lenta.med) : 'sem etapas concluídas') + '</i></div>' +
+      '<div><small>Com devolução p/ correcção</small><b>' + R.corr + '</b><i>pedidos</i></div>' +
+      '<div><small>Entregues no período</small><b>' + R.entPer.length + '</b><i>incluindo pedidos mais antigos</i></div></div></div>';
+    // Etapas
+    h += '<div class="rm-g2b"><div class="rm-card"><div class="rm-ch"><b>1. Tempo médio em cada etapa</b><span>etapas concluídas dos pedidos do período</span></div>' +
+      (R.etapas.length ? (PBI ? '<div class="rm-pad">' + PBI.marca({ type: 'bar', data: { labels: R.etapas.map(function (x) { return x.nome; }), datasets: [{ label: 'Horas (média)', data: R.etapas.map(function (x) { return Math.round(x.med * 240) / 10; }) }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return fmtDur(c.raw / 24); } } } }, scales: { x: { beginAtZero: true, title: { display: true, text: 'horas' } }, y: { ticks: { autoSkip: false } } } } }, Math.max(160, 36 * R.etapas.length + 60)) + '</div>' : '') +
+        '<div class="rm-tab rm-lento"><table id="rm-es-etapas"><thead><tr><th>Etapa</th><th>Tempo médio</th><th>Mais rápido</th><th>Mais demorado</th><th>Medições</th><th>% do tempo</th></tr></thead><tbody>' +
+        R.etapas.map(function (x) { var mx = R.lenta && x.k === R.lenta.k; return '<tr style="cursor:default"><td' + (mx ? ' class="max"' : '') + '>' + esc(x.nome) + (mx ? '<span class="rm-mx">demora mais</span>' : '') + '</td><td><b>' + fmtDur(x.med) + '</b></td><td>' + fmtDur(x.min) + '</td><td>' + fmtDur(x.max) + '</td><td>' + x.n + '</td><td>' + x.pct + '%</td></tr>'; }).join('') +
+        '<tr style="cursor:default"><td><b>Solicitação → entrega (total)</b></td><td><b>' + fmtDur(media(R.tTotal)) + '</b></td><td>' + fmtDur(minA(R.tTotal)) + '</td><td>' + fmtDur(maxA(R.tTotal)) + '</td><td>' + R.tTotal.length + '</td><td></td></tr></tbody></table></div>'
+        : '<div class="rm-vazio">Nenhuma etapa concluída nos pedidos deste período.</div>') + '</div>';
+    // Por especialidade
+    var ek = Object.keys(R.esp).sort(function (a, b) { return R.esp[b].sol - R.esp[a].sol || a.localeCompare(b); });
+    h += '<div class="rm-card"><div class="rm-ch"><b>2. Por especialidade</b><span>terminados e pendentes</span></div>' +
+      (ek.length && PBI ? '<div class="rm-pad">' + PBI.marca({ type: 'bar', data: { labels: ek, datasets: [{ label: 'Terminados', data: ek.map(function (k) { return R.esp[k].term; }) }, { label: 'Pendentes', data: ek.map(function (k) { return R.esp[k].pend; }) }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: true } }, scales: { x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }, y: { stacked: true, ticks: { autoSkip: false } } } } }, Math.max(160, 34 * ek.length + 70)) + '</div>' : '') +
+      tabHTML(CAB_ESP, linhasEsp(R), 'Sem pedidos neste período.', 'rm-es-esp') + '</div></div>';
+    // Por data
+    var ld = linhasData(R);
+    h += '<div class="rm-card"><div class="rm-ch"><b>3. Por data — ' + (R.porDia ? 'dia a dia' : 'mês a mês') + '</b><span>solicitações e entregas</span></div>' +
+      (ld.length && PBI ? '<div class="rm-pad">' + PBI.marca({ type: 'bar', data: { labels: ld.map(function (r) { return r[0]; }), datasets: [{ label: 'Solicitações', data: ld.map(function (r) { return r[1]; }) }, { label: 'Entregas', data: ld.map(function (r) { return r[2]; }) }] },
+        options: { plugins: { legend: { display: true } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } }, 240) + '</div>' : '') +
+      tabHTML(['Data', 'Solicitações', 'Entregas'], ld, 'Sem movimento neste período.', 'rm-es-data') + '</div>';
+    h += '<div class="rm-card"><div class="rm-ch"><b>4. Pendentes (' + R.pend.length + ')</b><span>urgentes e mais antigos primeiro</span></div>' + tabHTML(CAB_PEND, linhasPend(R), 'Nenhum pendente neste período.', 'rm-es-pend') + '</div>';
+    h += '<div class="rm-card"><div class="rm-ch"><b>5. Terminados (' + R.term.length + ')</b><span>entregues ao paciente ou representante</span></div>' + tabHTML(CAB_TERM, linhasTerm(R), 'Nenhum terminado neste período.', 'rm-es-term') + '</div>';
+    sec.innerHTML = h;
+    Array.prototype.forEach.call(sec.querySelectorAll('[data-at]'), function (b) { b.onclick = function () { atalho(b.dataset.at); vEstudo(); }; });
+    $('rm-es-de').onchange = function () { if (this.value) { est.de = this.value; if (est.ate < est.de) est.ate = est.de; est.atalho = ''; vEstudo(); } };
+    $('rm-es-ate').onchange = function () { if (this.value) { est.ate = this.value; if (est.de > est.ate) est.de = est.ate; est.atalho = ''; vEstudo(); } };
+    $('rm-es-pdf').onclick = pdfEstudo;
+  }
+  function pdfEstudo() {
+    comPDF(function () {
+      var Z = window.ZeloPDF, d = Z.novo({ orientation: 'landscape' }), R = calcEstudo();
+      var y = Z.cabecalho(d, 'Controlo de Relatórios Médicos — Relatório de Estudo', 'Secretaria Geral · período de ' + perTxt() + ' · pedidos solicitados no período');
+      y = Z.secao(d, y, '1. Resumo do período');
+      y = Z.indicadores(d, y, [['Solicitados', String(R.sol.length)], ['Terminados (entregues)', String(R.term.length)], ['Pendentes', String(R.pend.length)], ['Urgentes', String(R.urg.length)]]);
+      y = Z.indicadores(d, y, [['Tempo médio solicitação - entrega', fmtDur(media(R.tTotal))], ['Média na etapa mais demorada', R.lenta ? fmtDur(R.lenta.med) : '—'], ['Com devolução p/ correcção', String(R.corr)], ['Entregues no período', String(R.entPer.length)]]);
+      y = Z.quebra(d, y + 2, 10); d.setFont('helvetica', 'bold'); d.setFontSize(10); d.setTextColor(185, 28, 28);
+      d.text('Etapa onde demora mais: ' + (R.lenta ? R.lenta.nome + ' — média ' + fmtDur(R.lenta.med) + ' (' + R.lenta.pct + '% do tempo das etapas)' : 'sem etapas concluídas no período'), 14, y + 3);
+      d.setTextColor(0); d.setFont('helvetica', 'normal'); y += 9;
+      function tab(tit, cab, linhas, vazio, est2) { y = Z.secao(d, y, tit); if (!linhas.length) { d.setFontSize(10); d.text(vazio || 'Sem registos.', 14, y + 2); y += 8; return; } y = Z.autoTable(d, Object.assign({ startY: y, head: [cab], body: linhas }, est2 || {})); }
+      tab('2. Tempo médio em cada etapa (onde demora mais)', ['Etapa', 'Tempo médio', 'Mais rápido', 'Mais demorado', 'Medições', '% do tempo'],
+        R.etapas.map(function (x) { return [x.nome + (R.lenta && x.k === R.lenta.k ? '  << demora mais' : ''), fmtDur(x.med), fmtDur(x.min), fmtDur(x.max), x.n, x.pct + '%']; })
+          .concat(R.tTotal.length ? [['Solicitação - entrega (total)', fmtDur(media(R.tTotal)), fmtDur(minA(R.tTotal)), fmtDur(maxA(R.tTotal)), R.tTotal.length, '']] : []), 'Nenhuma etapa concluída.');
+      tab('3. Por especialidade', CAB_ESP, linhasEsp(R), 'Sem pedidos.');
+      tab('4. Por data — ' + (R.porDia ? 'dia a dia' : 'mês a mês'), ['Data', 'Solicitações', 'Entregas'], linhasData(R), 'Sem movimento.');
+      tab('5. Pendentes (' + R.pend.length + ') — urgentes e mais antigos primeiro', CAB_PEND, linhasPend(R), 'Nenhum pendente.', { styles: { fontSize: 7.5, cellPadding: 1.5 } });
+      tab('6. Terminados (' + R.term.length + ')', CAB_TERM, linhasTerm(R), 'Nenhum terminado.', { styles: { fontSize: 7.5, cellPadding: 1.5 } });
+      tab('7. Urgentes (' + R.urg.length + ')', ['Nº', 'Paciente', 'Especialidade', 'Solicitado em', 'Estado actual', 'Tempo'], R.urg.map(function (p) { var e = ev(p, 'entregue', 'primeiro'); return [numTxt(p), p.nome || '—', p.especialidade || '—', fmt(solicitadoEm(p)), (ESTADOS[estado(p)] || {}).rot || '—', e ? 'entregue em ' + fmtDur(dias(solicitadoEm(p), e.ts)) : 'há ' + fmtDur(tempoTotal(p).d)]; }), 'Nenhum urgente.');
+      nota(d, y); Z.rodape(d);
+      d.save('Relatorios_Medicos_Estudo_' + est.de + '_a_' + est.ate + '.pdf');
+    });
+  }
+
   function temAcesso(role, perms) {
     if (role === 'admin') return true;
     var s = perms && perms._secretaria;
@@ -1054,8 +1343,11 @@
     Array.prototype.forEach.call(document.querySelectorAll('#rm-side .rm-ni[data-vista]'), function (b) {
       b.onclick = function () { var v = b.dataset.vista; if (v === 'novo') { mostrar('novo', {}); formulario(); } else mostrar(v, { etapa: b.dataset.etapa || '' }); };
     });
+    var sino = $('rm-sino'); if (sino) sino.onclick = function () { mostrar('alertas'); };
     mostrar('painel');
     ligarSync();
+    setTimeout(verificarAlertas, 1500);
+    setInterval(verificarAlertas, 10 * 60000);
     setTimeout(reenviarPendentes, 4000);
     setInterval(reenviarPendentes, 60000);
     window.addEventListener('online', function () { setTimeout(reenviarPendentes, 1500); });
@@ -1070,5 +1362,5 @@
   if (window.__zeloGatePronto) arrancar(lerGate());
 
   // Para testes e para o assistente.
-  window.ZeloSecRelatorios = { lista: lista, estado: estado, calcular: calcular, numTxt: numTxt, mostrar: mostrar };
+  window.ZeloSecRelatorios = { lista: lista, estado: estado, calcular: calcular, numTxt: numTxt, mostrar: mostrar, alertas: alertas, alertaDe: alertaDe, calcEstudo: calcEstudo, estudo: est };
 })();
