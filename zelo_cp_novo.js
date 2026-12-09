@@ -141,7 +141,7 @@
   // Cada opção simples da lista é um cartão; cada grupo («Transferência entre
   // serviços») é um cartão com a escolha do serviço; o Bloco Operatório (dentro
   // do grupo) tem cartão próprio. Os valores são os da lista original.
-  var SUB = { 'Banco de Urgência': 'Entrada pela urgência', 'Bloco Operatório': 'Pós-cirurgia', 'Consulta Externa': 'Vem da consulta' };
+  var SUB = { 'Banco de Urgência': 'Entrada pela urgência', 'Bloco Operatório': 'Pós-cirurgia', 'Consulta Externa': 'Vem da consulta', 'Transferência de outro hospital': 'Vem de outro hospital', 'Casa': 'Vem de casa' };
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function provCartoes(sel) {
     var box = document.createElement('div'); box.className = 'cpv-chips cpv-prov cpv-pc';

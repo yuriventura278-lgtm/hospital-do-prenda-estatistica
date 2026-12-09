@@ -1312,18 +1312,9 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
           <label>Proveniência</label>
           <select id="fProveniencia">
             <option value="">Selecionar...</option>
+            <option value="Transferência de outro hospital">Transferência de outro hospital</option>
+            <option value="Casa">Casa</option>
             <option value="Banco de Urgência">Banco de Urgência</option>
-            <optgroup label="Transferência entre serviços">
-              <option value="Transferência - Medicina Interna">Medicina Interna</option>
-              <option value="Transferência - Cirurgia Geral">Cirurgia Geral</option>
-              <option value="Transferência - Neurocirurgia">Neurocirurgia</option>
-              <option value="Transferência - Maxilo Facial">Maxilo Facial</option>
-              <option value="Transferência - Nefrologia">Nefrologia</option>
-              <option value="Transferência - UCI">UCI</option>
-              <option value="Transferência - Cuidados Intermédios">Cuidados Intermédios</option>
-              <option value="Transferência - Ortopedia">Ortopedia</option>
-              <option value="Transferência - Bloco Operatório">Bloco Operatório</option>
-            </optgroup>
           </select>
         </div>
       </div>
@@ -1400,18 +1391,9 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
           <label>Proveniência</label>
           <select id="eProveniencia">
             <option value="">Selecionar...</option>
+            <option value="Transferência de outro hospital">Transferência de outro hospital</option>
+            <option value="Casa">Casa</option>
             <option value="Banco de Urgência">Banco de Urgência</option>
-            <optgroup label="Transferência entre serviços">
-              <option value="Transferência - Medicina Interna">Medicina Interna</option>
-              <option value="Transferência - Cirurgia Geral">Cirurgia Geral</option>
-              <option value="Transferência - Neurocirurgia">Neurocirurgia</option>
-              <option value="Transferência - Maxilo Facial">Maxilo Facial</option>
-              <option value="Transferência - Nefrologia">Nefrologia</option>
-              <option value="Transferência - UCI">UCI</option>
-              <option value="Transferência - Cuidados Intermédios">Cuidados Intermédios</option>
-              <option value="Transferência - Ortopedia">Ortopedia</option>
-              <option value="Transferência - Bloco Operatório">Bloco Operatório</option>
-            </optgroup>
           </select>
         </div>
       </div>
@@ -2771,6 +2753,10 @@ function editPaciente(n) {
   document.getElementById('eDataEntrada').value = paciente.dataEntrada;
   document.getElementById('eDiagnostico').value = paciente.diagnostico;
   document.getElementById('eProveniencia').value = paciente.proveniencia || '';
+  // Proveniência antiga que já não está na lista: mantém-se (não se perde ao guardar).
+  (function () { const sp = document.getElementById('eProveniencia'), v = paciente.proveniencia || '';
+    [...sp.querySelectorAll('option[data-antiga]')].forEach(o => o.parentNode.removeChild(o));
+    if (v && sp.value !== v) { const o = document.createElement('option'); o.value = v; o.textContent = v + ' (registo anterior)'; o.dataset.antiga = '1'; sp.appendChild(o); sp.value = v; } })();
   document.getElementById('eGenero').value = paciente.genero || '';
   document.getElementById('eCama').value = paciente.cama || '';
   
@@ -3396,7 +3382,7 @@ function exportRelatorioPDF() {
 <script src="zelo_fecho_mes.js?v=12"></script>
 <!-- Pequena Cirurgia: sem os quadros de doentes noutros serviços (zelo_cp_fora.js não é carregado aqui). -->
 <script src="zelo_cp_observacao.js?v=1"></script>
-<script src="zelo_cp_novo.js?v=3"></script>
+<script src="zelo_cp_novo.js?v=4"></script>
 <script src="zelo_cp_procedimentos.js?v=1"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
 <script src="zelo_theme.js"></script>
