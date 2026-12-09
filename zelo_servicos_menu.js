@@ -86,7 +86,7 @@ const SERVICOS_MENU = [
     relatorios: [{ label: 'Relatório Diário', file: 'Centro_Hemodialise.html', modulo: 'servicos', item: 'centro_hemodialise' }] },
   { nome: 'Anatomia Patológica', categoria: 'anatomia_patologica', icon: 'microscope', cor: '#9333EA', wip: true,
     relatorios: [{ label: 'Relatório Diário', file: 'Anatomia_Patologica.html', modulo: 'servicos', item: 'anatomia_patologica' }] },
-  { nome: 'Morgue', categoria: 'morgue', icon: 'cross', cor: '#475569', wip: true,
+  { nome: 'Morgue', categoria: 'morgue', icon: 'cross', cor: '#475569',
     relatorios: [{ label: 'Relatório Diário', file: 'Morgue.html', modulo: 'servicos', item: 'morgue' }] },
   { nome: 'Lavandaria e Esterilização', categoria: 'lavandaria_esterilizacao', icon: 'washer', cor: '#0D9488', wip: true,
     relatorios: [{ label: 'Relatório Diário', file: 'Lavandaria_Esterilizacao.html', modulo: 'servicos', item: 'lavandaria_esterilizacao' }] },

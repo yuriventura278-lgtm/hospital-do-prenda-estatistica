@@ -686,7 +686,7 @@ const SECOES_TODAS = [
   { id:'wip_estom', eyebrow:'Em construção', cor:'#64748B', titulo:'Estomatologia', modulo:'servicos', item:'estomatologia', wip:true },
   { id:'wip_hemod', eyebrow:'Em construção', cor:'#64748B', titulo:'Centro de Hemodiálise', modulo:'servicos', item:'centro_hemodialise', wip:true },
   { id:'wip_anat',  eyebrow:'Em construção', cor:'#64748B', titulo:'Anatomia Patológica', modulo:'servicos', item:'anatomia_patologica', wip:true },
-  { id:'wip_morgue',eyebrow:'Em construção', cor:'#64748B', titulo:'Morgue', modulo:'servicos', item:'morgue', wip:true },
+  { id:'morgue', eyebrow:'Óbitos',           cor:'#475569', titulo:'Morgue', modulo:'servicos', item:'morgue' },
   { id:'wip_lav',   eyebrow:'Em construção', cor:'#64748B', titulo:'Lavandaria e Esterilização', modulo:'servicos', item:'lavandaria_esterilizacao', wip:true },
   { id:'wip_suph',  eyebrow:'Em construção', cor:'#64748B', titulo:'Supervisão do Hospital', modulo:'servicos', item:'supervisao_hospital', wip:true },
   { id:'wip_supsc', eyebrow:'Em construção', cor:'#64748B', titulo:'Supervisão Serviclean', modulo:'servicos', item:'supervisao_serviclean', wip:true },
@@ -1477,8 +1477,55 @@ function narrarFisioterapia(){
   if (d.diagRows.length) txt += ' Diagnósticos mais frequentes: '+d.diagRows.slice(0,3).map(r=>r.nome+' com '+r.v).join(', ')+'.';
   window.zeloFalar(txt);
 }
+/* ── Morgue ──
+   registos/morgue_obitos/{data}.snapshot = { resp, obitos:{id:{serv,tipo:'cert'|'verif',sexo:'m'|'f',idade,un,ret}}, obs } */
+const MORGUE_SERV = { bu:'BU', medicina:'Medicina', cirurgia:'Cirurgia', uci:'UCI', neurocirurgia:'Neurocirurgia', ortopedia:'Ortopedia', peq_cirurgia:'Peq. cirurgia', nefrologia:'Nefrologia', maxilo:'Maxilo-Facial' };
+function _morgueTotais(hist, dates){
+  const T = { total:0, cert:0, verif:0, m:0, f:0, serv:{}, porDia:{}, dias:0 };
+  Object.keys(MORGUE_SERV).forEach(function(k){ T.serv[k] = 0; });
+  dates.forEach(function(d){
+    const sn = hist[d] && hist[d].snapshot; T.porDia[d] = 0;
+    if (!sn) return;
+    T.dias++;
+    Object.keys(sn.obitos || {}).forEach(function(k){
+      const o = sn.obitos[k]; if (!o || o.ret || !o.serv || !o.tipo || !o.sexo) return;
+      T.total++; T.porDia[d]++; if (o.tipo === 'verif') T.verif++; else T.cert++; if (o.sexo === 'm') T.m++; else T.f++;
+      T.serv[o.serv] = (T.serv[o.serv] || 0) + 1;
+    });
+  });
+  return T;
+}
+async function _totalMorgueParaPeriodo(dates){
+  if (!dates || !dates.length) return 0;
+  const hist = await lerHistoricoCompleto('registos/morgue_obitos', dates[0], dates[dates.length-1]);
+  return _morgueTotais(hist || {}, dates).total;
+}
+async function carregarMorgue(periodo){
+  const promAnterior = _iniciarTotalAnterior(periodo, _totalMorgueParaPeriodo);
+  const hist = await lerHistoricoCompleto('registos/morgue_obitos', periodo.dates[0], periodo.dates[periodo.dates.length-1]) || {};
+  const ultimaAtualizacao = _ultimaDoHist(hist, periodo.dates);
+  const T = _morgueTotais(hist, periodo.dates);
+  if (!T.dias){ renderSecaoVazia('morgue'); _secaoDados.morgue = null; return; }
+  const totalAnterior = await promAnterior;
+  const tendencia = totalAnterior != null ? calcularTendencia(T.total, totalAnterior) : null;
+  const kpis = [ {val:T.total, lbl:'Óbitos', trend: tendencia}, {val:T.cert, lbl:'Certificação'}, {val:T.verif, lbl:'Verificação'}, {val:T.m, lbl:'Masculino'}, {val:T.f, lbl:'Feminino'}, {val:T.dias, lbl:'Dias com registo'} ];
+  const servRows = ordenarDesc(Object.keys(T.serv).map(function(k){ return {nome: MORGUE_SERV[k] || k, v: T.serv[k]}; })).filter(function(r){ return r.v; });
+  const charts = [];
+  if (periodo.dates.length > 1) charts.push({ title:'Óbitos por dia', canvasId:'chart-morgue-dia', config: barChartConfig(periodo.dates.map(function(d){ return d.slice(8,10)+'/'+d.slice(5,7); }), periodo.dates.map(function(d){ return T.porDia[d]; }), {color:'#475569'}) });
+  if (servRows.length) charts.push({ title:'Óbitos por serviço', canvasId:'chart-morgue-serv', config: barChartConfig(servRows.map(r=>r.nome), servRows.map(r=>r.v), {color:'#475569', horizontal:true}) });
+  if (T.total) charts.push({ title:'Certificação e verificação', canvasId:'chart-morgue-tipo', config: pieChartConfig(['Certificação','Verificação'], [T.cert, T.verif]) });
+  renderSecao('morgue', kpis, charts, ultimaAtualizacao);
+  _secaoDados.morgue = { total:T.total, cert:T.cert, verif:T.verif, m:T.m, f:T.f, dias:T.dias, servRows: servRows, periodoFalado: periodo.periodoFalado };
+}
+function narrarMorgue(){
+  const d = _secaoDados.morgue;
+  if (!d){ window.zeloFalar('Ainda não há registos da morgue para este período.'); return; }
+  let txt = 'Na '+d.periodoFalado+', a morgue registou '+d.total+' óbitos: '+d.cert+' certificações e '+d.verif+' verificações; '+d.m+' do sexo masculino e '+d.f+' do sexo feminino.';
+  if (d.servRows.length) txt += ' Serviços com mais óbitos: '+d.servRows.slice(0,3).map(r=>r.nome+' com '+r.v).join(', ')+'.';
+  window.zeloFalar(txt);
+}
 /* ── Ligação ao botão "Ler em voz" de cada secção ── */
-const NARRADORES = { proc:narrarProcedimentos, bloco:narrarBloco, ce:narrarConsultaExterna, imag:narrarImagiologia, lab:narrarLaboratorio, hemo:narrarHemoterapia, farm:narrarFarmacia, fisio:narrarFisioterapia };
+const NARRADORES = { proc:narrarProcedimentos, bloco:narrarBloco, ce:narrarConsultaExterna, imag:narrarImagiologia, lab:narrarLaboratorio, hemo:narrarHemoterapia, farm:narrarFarmacia, fisio:narrarFisioterapia, morgue:narrarMorgue };
 window.narrarSecao = function(id){
   if (typeof window.zeloFalar !== 'function') return;
   const fn = NARRADORES[id];
@@ -1526,6 +1573,7 @@ const RESUMO_CONFIG = [
   { id:'lab', lbl:'Exames Laboratório', valFn: function(d){ return d ? d.total : null; } },
   { id:'hemo', lbl:'Transfusões', valFn: function(d){ return d ? d.totalTransf : null; } },
   { id:'fisio', lbl:'Fisioterapia (atendidos)', valFn: function(d){ return d ? d.total : null; } },
+  { id:'morgue', lbl:'Óbitos (Morgue)', valFn: function(d){ return d ? d.total : null; } },
   { id:'farm', lbl:'Alertas de Stock', valFn: function(d){ return d ? (d.esgotados + d.baixo) : null; }, alerta: true },
 ];
 SECOES_TODAS.forEach(function(s){
@@ -1562,6 +1610,7 @@ const _CARREGADORES = {
   hemo:  function(periodo){ return _protegido(carregarHemoterapia(periodo), 'Hemoterapia', 'hemo'); },
   farm:  function(){ return _protegido(carregarFarmacia(), 'Farmácia', 'farm'); },
   fisio: function(periodo){ return _protegido(carregarFisioterapia(periodo), 'Fisioterapia', 'fisio'); },
+  morgue: function(periodo){ return _protegido(carregarMorgue(periodo), 'Morgue', 'morgue'); },
 };
 SECOES_TODAS.forEach(function(s){
   if (s.atividade) _CARREGADORES[s.id] = function(periodo){ return _protegido(carregarAtividade(s, periodo), s.titulo, s.id); };
