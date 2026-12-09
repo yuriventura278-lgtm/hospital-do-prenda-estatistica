@@ -49,8 +49,10 @@
     '@media(max-width:620px){#sec-dg .card .form-grid{grid-template-columns:minmax(0,1fr) !important}#sec-dg .card .form-grid .span2{grid-column:auto !important}}',
     '#input-area-reg{border-color:#0B5CAD !important;font-weight:600 !important}',
     '#input-area-reg.sec-falta{box-shadow:0 0 0 3px #FECACA !important;border-color:#DC2626 !important}',
-    // Modo «Novo registo»: só o formulário e os documentos do dia
-    'body.sec-so-registo #sgp-painel{display:none !important}',
+    // «Início»: indicadores, lembretes, painel do mês e documentos do dia (sem o formulário).
+    // «Registo de documentos»: só o formulário de registo.
+    'body:not(.sec-so-registo) #sec-dg .sg-duas>.card:nth-child(1){display:none !important}',
+    'body.sec-so-registo #sgp-painel,body.sec-so-registo #sec-dg .sgx-kpis,body.sec-so-registo #sec-dg .sgx-lembretes,body.sec-so-registo #dg-notif,body.sec-so-registo #sec-dg .sg-duas>.card:nth-child(2){display:none !important}',
     // Origem dos documentos nas áreas
     '.sec-orig-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}',
     '.sec-orig-bar button{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:999px;border:1px solid #D5DDE7;background:#fff;color:#334155;font:600 13.5px Inter,Arial,sans-serif;cursor:pointer}',
@@ -113,7 +115,10 @@
   // ── Menu: «Novo registo» ──
   function marcarNovo(on) {
     document.body.classList.toggle('sec-so-registo', !!on);
-    var n = document.querySelector('.nav-novo-reg'); if (n) n.classList.toggle('active', !!on);
+    Array.prototype.forEach.call(document.querySelectorAll('.nav-novo-reg,.nav-reg-doc'), function (n) { n.classList.toggle('active', !!on); });
+    var tit = on ? 'Secretaria Geral — Registo de Documentos' : 'Secretaria Geral — Início';
+    var pt = document.querySelector('#sec-dg .page-title'); if (pt) pt.textContent = tit;
+    var tt = document.querySelector('#sec-dg .sgx-tit'); if (tt) tt.textContent = tit;
     if (on) { var dg = document.querySelector('.nav-item[data-section="sec-dg"]'); if (dg) dg.classList.remove('active'); }
   }
   window.secNovoRegisto = function () {
@@ -210,7 +215,7 @@
   }
   function iniciar() {
     if (!document.getElementById('sec-reg-estilos')) { var st = document.createElement('style'); st.id = 'sec-reg-estilos'; st.textContent = CSS; document.head.appendChild(st); }
-    embrulharNavegacao(); embrulharCartoes(); embrulharListas();
+    embrulharNavegacao(); embrulharCartoes(); embrulharListas(); if (!document.body.classList.contains("sec-so-registo")) marcarNovo(false);
     medirTopo(); window.addEventListener('resize', medirTopo); setTimeout(medirTopo, 1500);
     atualizarInstituicoes();
     var inst = document.getElementById('input-inst'); if (inst) inst.addEventListener('focus', atualizarInstituicoes);
