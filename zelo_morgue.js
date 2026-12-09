@@ -271,6 +271,32 @@
     for (var d = per.inicio; d <= fimEf; d = addDias(d, 1)) if (dias.indexOf(d) < 0) emFalta.push(d);
     return { periodo: per, dias: dias, nDias: dias.length, regs: regs, obitos: todos, C: contar(todos), emFalta: emFalta };
   }
+  // ── Estudo estatístico (por dia com registo) ──
+  function estV(v) {
+    if (!v.length) return null;
+    var soma = v.reduce(function (a, x) { return a + x; }, 0), media = soma / v.length;
+    var cont = {}, moda = v[0], mx = 0; v.forEach(function (x) { cont[x] = (cont[x] || 0) + 1; if (cont[x] > mx || (cont[x] === mx && x > moda)) { mx = cont[x]; moda = x; } });
+    var dp = Math.sqrt(v.reduce(function (a, x) { return a + (x - media) * (x - media); }, 0) / v.length);
+    return { soma: soma, media: media, min: Math.min.apply(null, v), max: Math.max.apply(null, v), moda: moda, dp: dp };
+  }
+  function calcEstudo(R, R0) {
+    var L = [{ grupo: 'Óbitos' }, { lbl: 'Óbitos (total)', fn: function (c) { return c.total; }, forte: true }, { lbl: 'Certificação', fn: function (c) { return c.cert; } }, { lbl: 'Verificação', fn: function (c) { return c.verif; } },
+      { lbl: 'Masculino', fn: function (c) { return c.m; } }, { lbl: 'Feminino', fn: function (c) { return c.f; } }, { grupo: 'Por serviço' }]
+      .concat(SERV.map(function (s) { return { lbl: s[1], fn: function (c) { return (c.serv[s[0]] || {}).total || 0; } }; }))
+      .concat([{ grupo: 'Por faixa etária' }]).concat(FX.map(function (f, i) { return { lbl: f === '< 1 ano' ? f : f + ' anos', fn: function (c) { return c.fx[i].m + c.fx[i].f; } }; }));
+    var C1 = R.regs.map(function (r) { return contar(lista(r)); }), C0 = R0 && R0.regs.length ? R0.regs.map(function (r) { return contar(lista(r)); }) : null;
+    return L.map(function (l) { return l.grupo ? l : { lbl: l.lbl, forte: l.forte, e: estV(C1.map(l.fn)), e0: C0 ? estV(C0.map(l.fn)) : null }; });
+  }
+  function varPct(a, b) { if (b == null || a == null) return '—'; if (!b) return a ? 'novo' : '0%'; var d = (a - b) / b * 100; return (d > 0 ? '+' : d < 0 ? '-' : '') + n1(Math.abs(d)) + '%'; }
+  function celulasEstudo(x) { var e = x.e; if (!e) return ['—', '—', '—', '—', '—', '—', '—']; return [n0(e.soma), n1(e.media), n0(e.min), n0(e.max), n0(e.moda), n1(e.dp), varPct(e.media, x.e0 ? x.e0.media : null)]; }
+  var CAB_ESTUDO = ['Indicador', 'Total', 'Média/dia', 'Mínimo', 'Máximo', 'Moda', 'Desvio-padrão', 'Vs anterior'];
+  function tabelaEstudo(R, R0) {
+    return '<section class="fs-sec"><header class="fs-sh"><i>Σ</i><h3>Estudo estatístico</h3><small>por dia com registo</small></header><div class="fs-corpo"><div class="fs-wrap"><table class="fs-t fs-est"><thead><tr>' + CAB_ESTUDO.map(function (c, i) { return '<th' + (i ? ' class="c"' : '') + '>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      calcEstudo(R, R0).map(function (x) {
+        if (x.grupo) return '<tr class="g"><td colspan="8">' + esc(x.grupo) + '</td></tr>';
+        return '<tr><td>' + (x.forte ? '<b>' + esc(x.lbl) + '</b>' : esc(x.lbl)) + '</td>' + celulasEstudo(x).map(function (c, i) { return '<td class="c">' + (i === 0 ? '<b>' + c + '</b>' : c) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div><p class="fs-nota">Estatísticas por dia com registo (' + R.nDias + ' dia(s)). «Vs anterior»: média por dia face ao período anterior' + (R0 && R0.nDias ? ' (' + R0.nDias + ' dia(s))' : ' (sem registos)') + '.</p></div></section>';
+  }
   function varTxt(a, b) {
     if (b == null || a == null) return '<em class="fs-var">—</em>';
     var dlt = b ? (a - b) / b * 100 : (a ? null : 0); if (dlt == null) return '<em class="fs-var">novo</em>';
@@ -394,7 +420,8 @@
     if (!R.nDias) { out.innerHTML = h + '<p class="fs-vazio">Sem registos neste período.</p>'; return; }
     h += kpis(R, R0) + graficos(R) +
       '<section class="fs-sec"><header class="fs-sh"><i>Σ</i><h3>Óbitos por serviço</h3><small>certificação, verificação e género</small></header><div class="fs-corpo">' + tabelaServ(R) + '</div></section>' +
-      '<section class="fs-sec"><header class="fs-sh"><i>Σ</i><h3>Óbitos por faixa etária e género</h3></header><div class="fs-corpo">' + tabelaFx(R) + '</div></section>';
+      '<section class="fs-sec"><header class="fs-sh"><i>Σ</i><h3>Óbitos por faixa etária e género</h3></header><div class="fs-corpo">' + tabelaFx(R) + '</div></section>' +
+      tabelaEstudo(R, R0);
     if (R.emFalta.length) h += '<section class="fs-sec aviso"><header class="fs-sh"><h3>Dias sem registo no período</h3><small>' + R.emFalta.length + '</small></header><div class="fs-corpo">' + R.emFalta.slice(0, 60).map(function (d) { return '<button type="button" class="fs-chip" data-abrir="' + d + '">' + fmtD(d) + '</button>'; }).join(' ') + '</div></section>';
     out.innerHTML = h;
     if (window.ZeloPBI && window.ZeloPBI.montar) try { window.ZeloPBI.montar(out); } catch (e) {}
@@ -438,7 +465,9 @@
       var tot = C.total - C.semIdade;
       y = Z.autoTable(doc, { startY: y, head: [['Faixa etária', 'Masculino', 'Feminino', 'Total', '%']], body: FX.map(function (f, i) { var x = C.fx[i]; return [f === '< 1 ano' ? f : f + ' anos', x.m, x.f, x.m + x.f, pct(x.m + x.f, tot)]; }).concat([['Total', C.fx.reduce(function (a, x) { return a + x.m; }, 0), C.fx.reduce(function (a, x) { return a + x.f; }, 0), tot, tot ? '100%' : '—']]) });
       if (C.semIdade) y = Z.texto(doc, y, '', C.semIdade + ' óbito(s) sem idade registada.');
-      y = Z.secao(doc, y, '4. Por dia');
+      y = Z.secao(doc, y, '4. Estudo estatístico (por dia com registo)');
+      y = Z.autoTable(doc, { startY: y, head: [CAB_ESTUDO], body: calcEstudo(R, ultimoR.R0).map(function (x) { return x.grupo ? [{ content: x.grupo, colSpan: 8, styles: { fontStyle: 'bold', fillColor: [234, 241, 250] } }] : [x.lbl].concat(celulasEstudo(x)); }), styles: { fontSize: 8, cellPadding: 1.2 }, columnStyles: { 1: { halign: 'center' }, 2: { halign: 'center' }, 3: { halign: 'center' }, 4: { halign: 'center' }, 5: { halign: 'center' }, 6: { halign: 'center' }, 7: { halign: 'center' } }, zeloGrafico: false });
+      y = Z.secao(doc, y, '5. Por dia');
       Z.autoTable(doc, { startY: y, head: [['Data', 'Óbitos', 'Certificação', 'Verificação', 'Masculino', 'Feminino', 'Responsável da área']], body: R.regs.map(function (r) { var c = contar(lista(r)); return [fmtD(r.data), c.total, c.cert, c.verif, c.m, c.f, r.resp || '—']; }) });
       Z.rodape(doc, quem().nome ? 'Exportado por: ' + quem().nome : '');
       doc.save('Morgue_Relatorio_' + R.periodo.tipo + '_' + R.periodo.inicio + '_a_' + R.periodo.fim + '.pdf');

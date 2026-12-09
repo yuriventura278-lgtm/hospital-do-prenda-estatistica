@@ -26,7 +26,7 @@
       { k: 'obitos', tipo: 'grelha', titulo: 'Óbitos · certificados e verificações', lblLinha: 'Serviço', colunas: [{ k: 'cert', lbl: 'Certif.', tipo: 'num' }, { k: 'verif', lbl: 'Verif.', tipo: 'num' }],
         linhas: [['bu', 'Banco de Urgência (B.U.)'], ['uci', 'Cuidados intensivos'], ['cuid_int', 'Cuidados intermédios'], ['neuro', 'Neurocirurgia'], ['cirurgia', 'Cirurgia'], ['peq_cir', 'Pequena cirurgia'], ['maxilo', 'Maxilo-facial'],
           ['med_h', 'Medicina homem'], ['med_m', 'Medicina mulher'], ['ortotrauma', 'Ortotraumatologia'], ['bo', 'Bloco Operatório (B.O.)'], ['nefro', 'Nefrologia'], ['hemod', 'Centro de Hemodiálise']].map(function (x) { return { k: x[0], lbl: x[1] }; }) },
-      { k: 'exist', tipo: 'grelha', titulo: 'Existência de pacientes nos serviços', notaTopo: 'Total de pacientes internados: soma da coluna «Total»', lblLinha: 'Serviço', temGrupo: true, graficoCol: 'total',
+      { k: 'exist', tipo: 'grelha', estoque: true, titulo: 'Existência de pacientes nos serviços', notaTopo: 'Total de pacientes internados: soma da coluna «Total»', lblLinha: 'Serviço', temGrupo: true, graficoCol: 'total',
         colunas: [{ k: 'total', lbl: 'Total', tipo: 'num' }, { k: 'outras', lbl: 'Pacientes de outras especialidades (enfermaria e cama)', ph: 'Enfermaria e cama' }, { k: 'entr', lbl: 'Entrados', tipo: 'num' }, { k: 'altas', lbl: 'Altas', tipo: 'num' }, { k: 'vagas', lbl: 'Vagas (especificar as camas)', ph: 'Camas' }],
         linhas: [{ k: 'bu_soh', lbl: 'SO Homem', grupo: 'Banco de Urgência' }, { k: 'bu_som', lbl: 'SO Mulher', grupo: 'Banco de Urgência' }, { k: 'bu_peq', lbl: 'Pequena cirurgia', grupo: 'Banco de Urgência' }, { k: 'bu_iso', lbl: 'Isolamento', grupo: 'Banco de Urgência' },
           { k: 'bo_el', lbl: 'Electiva', grupo: 'Bloco Operatório' }, { k: 'bo_em', lbl: 'Emergência', grupo: 'Bloco Operatório' }, { k: 'orto', lbl: 'Ortopedia' }, { k: 'neuro', lbl: 'Neurocirurgia' },
@@ -36,7 +36,7 @@
         colunas: [{ k: 'serv', lbl: 'Serviço', lista: 'serv' }, { k: 'cama', lbl: 'Quarto / cama' }, { k: 'nome', lbl: 'Nome' }, { k: 'idade', lbl: 'Idade', tipo: 'num' }, { k: 'diag', lbl: 'Diagnóstico médico' }] },
       { k: 'interc', tipo: 'texto', titulo: 'Intercorrências', campos: [{ k: 'txt', lbl: 'Intercorrências', linhas: 5, ph: 'Intercorrências das 24 horas' }] },
       { k: 'altas', tipo: 'texto', titulo: 'Altas a pedido, dificuldades e problemas', campos: [{ k: 'altas', lbl: 'Observações de altas a pedido' }, { k: 'dific', lbl: 'Dificuldades' }, { k: 'probl', lbl: 'Problemas' }] },
-      { k: 'material', tipo: 'grelha', titulo: 'Controlo de material dos serviços', lblLinha: 'Serviço', graficoCol: 'esf_q', grupos: EQ.map(function (e) { return { lbl: e[1], n: 2 }; }), colunas: matCols,
+      { k: 'material', tipo: 'grelha', estoque: true, titulo: 'Controlo de material dos serviços', lblLinha: 'Serviço', graficoCol: 'esf_q', grupos: EQ.map(function (e) { return { lbl: e[1], n: 2 }; }), colunas: matCols,
         linhas: MAT.map(function (x) { return { k: x[0], lbl: x[1] }; }) },
       { k: 'turno', tipo: 'pessoas', titulo: 'Passagem de turno', campos: [{ k: 'clin', lbl: 'Supervisor clínico que recebe o turno' }, { k: 'enf1', lbl: 'Supervisor de enfermagem 1 que recebe o turno' }, { k: 'enf2', lbl: 'Supervisor de enfermagem 2 que recebe o turno' }, { k: 'enf3', lbl: 'Supervisor de enfermagem 3 que recebe o turno' }] }
     ],

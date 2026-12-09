@@ -329,6 +329,59 @@
     return h;
   }
 
+  // ── Estudo estatístico (por dia com registo) ──
+  // Para cada indicador: total, média, mínimo, máximo, moda, desvio-padrão e
+  // variação da média diária face ao período anterior. Secções de «existência»
+  // (estoque: true) não somam dias — o total fica «—».
+  function estV(v) {
+    if (!v.length) return null;
+    var soma = v.reduce(function (a, x) { return a + x; }, 0), media = soma / v.length;
+    var cont = {}, moda = v[0], mx = 0; v.forEach(function (x) { cont[x] = (cont[x] || 0) + 1; if (cont[x] > mx || (cont[x] === mx && x > moda)) { mx = cont[x]; moda = x; } });
+    var dp = Math.sqrt(v.reduce(function (a, x) { return a + (x - media) * (x - media); }, 0) / v.length);
+    return { soma: soma, media: media, min: Math.min.apply(null, v), max: Math.max.apply(null, v), moda: moda, dp: dp };
+  }
+  function linhasEstudo() {
+    var L = [];
+    if ((S.kpis || []).length) { L.push({ grupo: 'Indicadores principais' }); S.kpis.forEach(function (k) { L.push({ lbl: k.lbl, fn: k.fn }); }); }
+    S.seccoes.forEach(function (s) {
+      var est = !!s.estoque, G = [];
+      if (s.tipo === 'numeros') {
+        s.campos.forEach(function (c) { G.push({ lbl: c.lbl, fn: function (r) { return num(v(r, s.k, c.k)); }, est: est }); });
+        if (s.extras) G.push({ lbl: 'Outros (escritos à mão)', fn: function (r) { return extras(r, s).reduce(function (a, x) { return a + num(x.q); }, 0); }, est: est });
+        if (s.total !== false) G.push({ lbl: 'Total', fn: function (r) { return totalNumeros(r, s); }, est: est, forte: true });
+      } else if (s.tipo === 'grelha') {
+        s.colunas.forEach(function (c) { if (c.tipo === 'num') G.push({ lbl: (c.grupo ? c.grupo + ' · ' : '') + c.lbl + ' (total dos serviços)', fn: function (r) { return totalCol(r, s, c.k); }, est: est }); });
+      } else if (s.tipo === 'lista') {
+        G.push({ lbl: s.totalLbl || s.titulo, fn: function (r) { return s.totalCol ? totalCol(r, s, s.totalCol) : nLista(r, s); }, est: est, forte: true });
+      } else if (s.tipo === 'resumo') {
+        s.campos.forEach(function (c) { G.push({ lbl: c.lbl, fn: function (r) { var x = Number(c.fn(r, F)); return isFinite(x) ? x : 0; }, est: est }); });
+      }
+      if (G.length) { L.push({ grupo: s.titulo }); L = L.concat(G); }
+    });
+    return L;
+  }
+  function calcEstudo(R, R0) {
+    return linhasEstudo().map(function (l) {
+      if (l.grupo) return l;
+      var e = estV(R.regs.map(function (r) { return Number(l.fn(r, F)) || 0; })), e0 = R0 && R0.regs.length ? estV(R0.regs.map(function (r) { return Number(l.fn(r, F)) || 0; })) : null;
+      return { lbl: l.lbl, est: l.est, forte: l.forte, e: e, e0: e0 };
+    });
+  }
+  function varPct(a, b) { if (b == null || a == null) return '—'; if (!b) return a ? 'novo' : '0%'; var d = (a - b) / b * 100; return (d > 0 ? '+' : d < 0 ? '-' : '') + n1(Math.abs(d)) + '%'; }
+  function celulasEstudo(x) {
+    var e = x.e; if (!e) return ['—', '—', '—', '—', '—', '—', '—'];
+    return [x.est ? '—' : n0(e.soma), n1(e.media), n0(e.min), n0(e.max), n0(e.moda), n1(e.dp), varPct(e.media, x.e0 ? x.e0.media : null)];
+  }
+  var CAB_ESTUDO = ['Indicador', 'Total', 'Média/dia', 'Mínimo', 'Máximo', 'Moda', 'Desvio-padrão', 'Vs anterior'];
+  function tabelaEstudo(R, R0) {
+    var L = calcEstudo(R, R0);
+    return '<section class="fs-sec"><header class="fs-sh"><i>Σ</i><h3>Estudo estatístico</h3><small>por dia com registo</small></header><div class="fs-corpo"><div class="fs-wrap"><table class="fs-t fs-est"><thead><tr>' + CAB_ESTUDO.map(function (c, i) { return '<th' + (i ? ' class="c"' : '') + '>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      L.map(function (x) {
+        if (x.grupo) return '<tr class="g"><td colspan="8">' + esc(x.grupo) + '</td></tr>';
+        return '<tr><td>' + (x.forte ? '<b>' + esc(x.lbl) + '</b>' : esc(x.lbl)) + '</td>' + celulasEstudo(x).map(function (c, i) { return '<td class="c">' + (i === 0 ? '<b>' + c + '</b>' : c) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div><p class="fs-nota">Estatísticas por dia com registo (' + R.nDias + ' dia(s)). «Vs anterior»: média por dia face ao período anterior' + (R0 && R0.nDias ? ' (' + R0.nDias + ' dia(s))' : ' (sem registos)') + '. Nas existências e no material o total não se soma entre dias.</p></div></section>';
+  }
+
   // ── Início (painel) ──
   var PAINEL = [['7d', '7 dias'], ['30d', '30 dias'], ['mes', 'Este mês'], ['trimestre', 'Trimestre'], ['ano', 'Este ano']], painelPer = 'mes';
   try { painelPer = sessionStorage.getItem(PRE + 'painel') || 'mes'; } catch (e) {}
@@ -365,7 +418,7 @@
     var per = periodo($('fs-r-tipo').value, $('fs-r-ref').value || hojeISO()), R = agregar(per), R0 = agregar(anteriorDe(per)); ultimoR = { R: R, R0: R0 };
     var h = '<h2 class="fs-rtit">' + esc(per.label) + ' <small>' + R.nDias + ' dia(s) com registo' + (R.emFalta.length ? ' · ' + R.emFalta.length + ' sem registo' : '') + '</small></h2>';
     if (!R.nDias) { out.innerHTML = h + '<p class="fs-vazio">Sem registos neste período.</p>'; return; }
-    h += kpis(R, R0) + graficos(R) + '<h2 class="fs-sub">Estudo do período</h2>' + tabelasSec(R);
+    h += kpis(R, R0) + graficos(R) + '<h2 class="fs-sub">Estudo do período</h2>' + tabelaEstudo(R, R0) + tabelasSec(R);
     if (R.emFalta.length) h += '<section class="fs-sec aviso"><header class="fs-sh"><h3>Dias sem registo no período</h3><small>' + R.emFalta.length + '</small></header><div class="fs-corpo">' + R.emFalta.slice(0, 60).map(function (d) { return '<button type="button" class="fs-chip" data-abrir="' + d + '">' + fmtD(d) + '</button>'; }).join(' ') + '</div></section>';
     out.innerHTML = h;
     if (window.ZeloPBI && window.ZeloPBI.montar) try { window.ZeloPBI.montar(out); } catch (e) {}
@@ -436,6 +489,8 @@
         y = Z.secao(doc, y, (n++) + '. ' + s.titulo);
         y = Z.autoTable(doc, { startY: y, head: [[s.lblItem || 'Item', 'Total', '%', 'Média/dia']], body: it.map(function (x) { return [x[0], x[1], s.total === false ? '—' : pct(x[1], tot), n1(x[1] / nd)]; }).concat(s.total === false ? [] : [['Total', tot, tot ? '100%' : '—', n1(tot / nd)]]) });
       });
+      y = Z.secao(doc, y, (n++) + '. Estudo estatístico (por dia com registo)');
+      y = Z.autoTable(doc, { startY: y, head: [CAB_ESTUDO], body: calcEstudo(R, ultimoR.R0).map(function (x) { return x.grupo ? [{ content: x.grupo, colSpan: 8, styles: { fontStyle: 'bold', fillColor: [234, 241, 250] } }] : [x.lbl].concat(celulasEstudo(x)); }), styles: { fontSize: 8, cellPadding: 1.2 }, columnStyles: { 1: { halign: 'center' }, 2: { halign: 'center' }, 3: { halign: 'center' }, 4: { halign: 'center' }, 5: { halign: 'center' }, 6: { halign: 'center' }, 7: { halign: 'center' } }, zeloGrafico: false });
       var H = S.historico || [];
       y = Z.secao(doc, y, (n++) + '. Por dia');
       Z.autoTable(doc, { startY: y, head: [['Data'].concat(H.map(function (c) { return c.lbl; }))], body: R.regs.map(function (r) { return [fmtD(r.data)].concat(H.map(function (c) { var x = c.fn(r, F); return x == null || x === '' ? '—' : x; })); }) });

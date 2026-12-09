@@ -17,7 +17,7 @@
     seccoes: [
       { k: 'geral', tipo: 'pessoas', titulo: 'Dados gerais do turno', campos: [{ k: 'mov', lbl: 'Movimentação', ph: 'Movimentação do turno' }, { k: 'interc', lbl: 'Intercorrências', ph: 'Intercorrências do turno' }, { k: 'chefe', lbl: 'Chefe do serviço', ph: 'Nome do(a) chefe do serviço' }] },
       { k: 'eq', tipo: 'pessoas', titulo: 'Equipa que trabalhou no turno', colunas: 1, campos: [{ k: 'enf', lbl: 'Enfermeiros', longo: true }, { k: 'corix', lbl: 'Colaboradores da Corix', longo: true }, { k: 'sup', lbl: 'Supervisor da lavandaria' }] },
-      { k: 'maq', tipo: 'numeros', titulo: 'Máquinas disponíveis na esterilização e lavandaria', lblItem: 'Máquina', cols: 4, extras: 1, extraPh: 'Outra máquina (escreva)', notaTopo: 'passam do último dia guardado',
+      { k: 'maq', tipo: 'numeros', estoque: true, titulo: 'Máquinas disponíveis na esterilização e lavandaria', lblItem: 'Máquina', cols: 4, extras: 1, extraPh: 'Outra máquina (escreva)', notaTopo: 'passam do último dia guardado',
         campos: cmp([['estufa', 'Estufa digital'], ['autoclave', 'Autoclave digital'], ['lavadora', 'Lavadora'], ['secadora', 'Secadora'], ['seladora', 'Seladora'], ['ferro', 'Ferro de engomar'], ['purif', 'Purificador de água'], ['compressor', 'Compressor de água'], ['costura', 'Máquina de costura'], ['carro', 'Carro de transporte e distribuição de roupa']]) },
       { k: 'cmp', tipo: 'numeros', titulo: 'Compressas: produção e distribuição', lblItem: 'Indicador', total: false, semNumero: true, cols: 5,
         campos: cmp([['rolos', 'Rolos de gaze movimentados'], ['prod', 'Compressas produzidas'], ['distr', 'Compressas distribuídas'], ['rem', 'Remanescente'], ['turundas', 'Turundas']]) },
