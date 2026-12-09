@@ -2801,7 +2801,10 @@ CE.Registo = (function(){
     }
     var realizadas = Number(realizadasInp.value || 0);
     var totalFE = totalFaixaGenero(mid);
-    if (realizadas !== totalFE){
+    // Com a grelha de diagnósticos, género × faixa vem dos diagnósticos: um doente pode ter
+    // vários diagnósticos (ou nenhum), por isso o número pode ser diferente das consultas.
+    var faixaDosDiag = !!pagina.querySelector('.diag-matriz-lista');
+    if (!faixaDosDiag && realizadas !== totalFE){
       realizadasInp.classList.add('field-err');
       itemErro(pagina, 'Indicou ' + realizadas + ' consulta(s) realizada(s), mas a soma dos Diagnósticos (género × faixa etária) dá ' + totalFE + '. Os números têm de ser iguais.');
       return false;
@@ -2819,11 +2822,7 @@ CE.Registo = (function(){
       itemErro(pagina, 'A soma da Proveniência (' + totalProv + ') tem de ser igual às Consultas Realizadas (' + realizadas + ').');
       return false;
     }
-    var totalDiag = totalMapa(diagnosticoPorMedico[mid]);
-    if (totalDiag !== realizadas){
-      itemErro(pagina, 'A soma do Diagnóstico (' + totalDiag + ') tem de ser igual às Consultas Realizadas (' + realizadas + ').');
-      return false;
-    }
+    // Diagnósticos: sem restrição — o número pode ser diferente das consultas realizadas.
     var enfermeiras = coletarEnfermeiras(mid);
     if (!enfermeiras.length){
       var rotulo = CE.rotuloEquipaApoio(especialidade).toLowerCase();
@@ -2852,6 +2851,10 @@ CE.Registo = (function(){
     atualizarBadgeTotalPacientes();
     if (meta === null){
       slot.innerHTML = '<div class="bpm-prog-txt"><span>' + atual + ' doente(s) contado(s)</span><span>Indique as Consultas Realizadas acima</span></div>';
+      return;
+    }
+    if (pagina.querySelector('.diag-matriz-lista')){
+      slot.innerHTML = '<div class="bpm-prog-txt completo"><span>' + atual + ' diagnóstico(s) com género e faixa etária</span><span>Consultas realizadas: ' + meta + '</span></div>';
       return;
     }
     var completo = atual === meta;
