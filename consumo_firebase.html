@@ -85,6 +85,7 @@ td .mini{height:6px;border-radius:4px;background:#E8EEF5;margin-top:4px;overflow
     <div class="card"><h3>Páginas que mais gastam</h3><div id="pags"></div></div>
     <div class="card"><h3>Computadores</h3><div id="comps"></div></div>
   </div>
+  <div class="card" id="med-raiz"></div>
   <div class="card"><h3>Como se poupa (já feito no sistema)</h3>
     <ul class="dicas">
       <li>Cada página lê só o dia ou o mês aberto; o histórico lê-se uma vez e depois só os últimos 60 dias.</li>
@@ -102,7 +103,7 @@ td .mini{height:6px;border-radius:4px;background:#E8EEF5;margin-top:4px;overflow
   var LIMITE = 10 * 1024 * 1024 * 1024, BASE = 'registos_sistemas_locais/consumo_firebase';
   function $(id){ return document.getElementById(id); }
   function pad(n){ return String(n).padStart(2,'0'); }
-  function fmt(b){ if (b >= 1073741824) return (b/1073741824).toFixed(2).replace('.',',') + ' GB'; if (b >= 1048576) return (b/1048576).toFixed(1).replace('.',',') + ' MB'; if (b >= 1024) return Math.round(b/1024) + ' KB'; return (b||0) + ' B'; }
+  function fmt(b){ if (b >= 1073741824) return (b/1073741824).toFixed(2).replace('.',',') + ' GB'; if (b >= 1048576) return (b/1048576).toFixed(1).replace('.',',') + ' MB'; if (b >= 1024) return Math.round(b/1024) + ' KB'; return Math.round(b||0) + ' B'; }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   var NOMES = { index:'Início', Dashboard:'Página Inicial', servicos:'Serviços', Estatistica:'Estatística' };
   function nomePag(p){ return NOMES[p] || p.replace(/_/g,' ').replace(/\b(v\d[\w-]*)$/,'').trim(); }
@@ -169,6 +170,7 @@ td .mini{height:6px;border-radius:4px;background:#E8EEF5;margin-top:4px;overflow
   setTimeout(primeira, 1500);
 })();
 </script>
+<script src="zelo_medicao.js?v=1"></script>
 <script src="zelo_servicos_menu.js?v=15"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
 <script src="zelo_theme.js"></script>
