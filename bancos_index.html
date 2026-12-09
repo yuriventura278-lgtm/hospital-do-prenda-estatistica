@@ -657,7 +657,7 @@ const CATS = [
       // {file:'Cirurgia_Maxilo_Facial.html', name:'Maxilo Facial', sub:'Registo de turno · internamento', icon:'jaw'},  // apagada — dias em arquivo_registos_antigos.html
       {file:'Oftalmologia.html', name:'Oftalmologia', sub:'Registo de turno · internamento', icon:'eye'},
       {file:'Otorrinolaringologia.html', name:'Otorrinolaringologia', sub:'Registo de turno · internamento', icon:'ear'},
-      {file:'pequena_cirurgia.html', name:'Pequena Cirurgia', sub:'Banco de Urgência · controlo de pacientes', icon:'scissors'},
+      {file:'controlo_pacientes_pequena_cirurgia.html', name:'Pequena Cirurgia', sub:'Banco de Urgência · controlo de pacientes', icon:'scissors'},
       // {file:'Bloco_Operatorio.html', name:'Bloco Operatório', sub:'Anestesia e Reanimação', icon:'scissors'},  // apagada — dias em arquivo_registos_antigos.html
     ]
   },
@@ -692,6 +692,7 @@ const CATS = [
     id:'arquivo', label:'Arquivo', color:'#0B5CAD',
     items:[
       {file:'arquivo_registos_antigos.html', name:'Arquivo dos registos antigos', sub:'Dias gravados nas páginas antigas · só consulta', icon:'clipboard'},
+      {file:'pequena_cirurgia.html', name:'Pequena Cirurgia · lista diária', sub:'Modelo anterior · os dias gravados continuam aqui', icon:'scissors'},
     ]
   },
   {
@@ -715,6 +716,7 @@ const FILE_TO_ITEM = {
   'Oftalmologia.html': 'oftalmologia',
   'Otorrinolaringologia.html': 'otorrinolaringologia',
   'pequena_cirurgia.html': 'pequena_cirurgia',
+  'controlo_pacientes_pequena_cirurgia.html': 'sistemas_independentes|controlo_pacientes_pequena_cirurgia',
   'Bloco_Operatorio.html': 'bloco_operatorio',
   'banco_medicina_interna_v2-2-1-2-1.html': 'medicina_interna',
   'Banco_Nefrologia_v2-1.html': 'nefrologia',
@@ -735,7 +737,9 @@ function itemVisivel(it){
   const role = sessionStorage.getItem('zeloRole') || 'funcionario';
   let permissoes = {};
   try{ permissoes = JSON.parse(sessionStorage.getItem('zeloPermissoes') || '{}'); }catch(e){}
-  return window.hasModuleAccess(role, permissoes, 'servicos', item);
+  // 'módulo|item' quando a página não é do módulo Serviços (ex.: Controlo de Pacientes).
+  const p = item.split('|');
+  return p.length === 2 ? window.hasModuleAccess(role, permissoes, p[0], p[1]) : window.hasModuleAccess(role, permissoes, 'servicos', item);
 }
 
 function render(){
@@ -782,7 +786,7 @@ window.render = render;
 render();
 </script>
 
-<script src="zelo_servicos_menu.js?v=12"></script>
+<script src="zelo_servicos_menu.js?v=13"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
 <script src="zelo_theme.js"></script>
 <script src="zelo_assistente.js?v=19"></script>
