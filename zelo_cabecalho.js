@@ -216,7 +216,7 @@
     'html:not([data-zelo-theme="dark"]) .nav-item.active,html:not([data-zelo-theme="dark"]) .cpx-item.ativo{background:#E8F1FB !important;color:#0B4F94 !important;box-shadow:inset 3px 0 0 #0B5CAD !important;font-weight:700 !important;}',
     '@media(max-width:1180px){.zc-relogio{display:none;}}',
     '@media(max-width:1100px){.zc-id{flex:0 1 auto;}}',
-    '@media(max-width:600px){.zc-cab{flex-wrap:wrap !important;height:auto !important;row-gap:8px !important;}.zc-acoes{flex-wrap:wrap !important;justify-content:flex-end !important;max-width:100% !important;min-width:0 !important;row-gap:6px !important;margin-left:auto !important;}}',
+    '@media(max-width:600px){.zc-cab{flex-wrap:wrap !important;height:auto !important;row-gap:8px !important;box-sizing:border-box !important;max-width:100vw !important;}.zc-acoes{flex-wrap:wrap !important;justify-content:flex-end !important;max-width:100% !important;min-width:0 !important;row-gap:6px !important;margin-left:auto !important;}}',
     '@media(max-width:760px){.zc-zelo,.zc-sep{display:none;}.zc-id{gap:9px;}.zc-logo{width:30px;height:30px;}.zc-pag b{font-size:.9rem;}.zc-pag small{font-size:.56rem;}}'
   ].join('\n');
 

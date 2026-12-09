@@ -4,7 +4,7 @@
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
 <script src="zelo_espera.js?v=31"></script>
-<script defer src="zelo_cabecalho.js?v=5"></script>
+<script defer src="zelo_cabecalho.js?v=6"></script>
 <script src="zelo_pdf.js?v=5"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
@@ -335,7 +335,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
     </div>
   </div>
   <div class="hint">Toque num dia do calendário para registar quem faltou. Tudo fica guardado automaticamente, sem precisar de internet.</div>
-  <div style="display:flex;gap:8px;margin-top:8px;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
     <a href="index.html" style="padding:6px 14px;font-size:12px;font-weight:700;border-radius:100px;border:1px solid var(--border);background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;">🏠 Início</a>
     <button id="btn-backup-trigger" style="display:none;padding:6px 14px;font-size:12px;font-weight:700;border-radius:100px;border:1px solid var(--border);background:#fff;color:var(--ink);cursor:pointer;" onclick="cfgOpenBackup()">⬇ Backup</button>
     <button style="padding:6px 14px;font-size:12px;font-weight:700;border-radius:100px;border:1px solid var(--border);background:#fff;color:var(--ink);cursor:pointer;" onclick="document.getElementById('cfgRestoreFile').click()">⬆ Restaurar</button>
