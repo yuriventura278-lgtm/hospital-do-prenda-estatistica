@@ -106,9 +106,8 @@
   (document.head || document.documentElement).appendChild(css);
 
   var OBRIG = [
-    ['fNome', 'Falta o nome.', 1], ['fNUP', 'Falta o NUP.', 1], ['fIdade', 'Falta a idade (ou a data de nascimento).', 1], ['fGenero', 'Escolha o género.', 1],
-    ['fDataEntrada', 'Falta a data e hora de entrada.', 2], ['fDiagnostico', 'Falta o diagnóstico de entrada.', 3]
-  ];
+    ['fNome', 'Falta o nome.', 1]].concat(window.CP_NUP_OPCIONAL ? [] : [['fNUP', 'Falta o NUP.', 1]], [['fIdade', 'Falta a idade (ou a data de nascimento).', 1], ['fGenero', 'Escolha o género.', 1],
+    ['fDataEntrada', 'Falta a data e hora de entrada.', 2], ['fDiagnostico', 'Falta o diagnóstico de entrada.', 3]]);
   var CAMPOS = ['fNome', 'fNUP', 'fDataNasc', 'fIdade', 'fGenero', 'fCama', 'fDataEntrada', 'fProveniencia', 'fDiagnostico', 'fCid'];
   function campo(id) { var e = $(id); return e && e.closest('.field'); }
 

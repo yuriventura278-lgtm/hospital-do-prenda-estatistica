@@ -8,6 +8,7 @@
 <script>document.documentElement.style.visibility='hidden';</script>
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
 <script>window.ZELO_ITEM='controlo_pacientes_pequena_cirurgia';</script>
+<script>window.CP_NUP_OPCIONAL=true; /* Pequena Cirurgia: o NUP não é obrigatório */</script>
 <script type="module" src="zelo_pagegate.js?v=2"></script>
 <script src="zelo_pagegate_watchdog.js"></script>
 <script src="zelo_indexeddb.js"></script>
@@ -1275,8 +1276,8 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
       </div>
       <div class="form-row">
         <div class="field">
-          <label>NUP <span class="required">*</span></label>
-          <input type="text" id="fNUP" placeholder="Número Único do Paciente" required>
+          <label>NUP <small>(opcional)</small></label>
+          <input type="text" id="fNUP" placeholder="Número Único do Paciente (se tiver)">
         </div>
       </div>
       <div class="form-row">
@@ -1363,8 +1364,8 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
       </div>
       <div class="form-row">
         <div class="field">
-          <label>NUP <span class="required">*</span></label>
-          <input type="text" id="eNUP" placeholder="Número Único do Paciente" required>
+          <label>NUP <small>(opcional)</small></label>
+          <input type="text" id="eNUP" placeholder="Número Único do Paciente (se tiver)">
         </div>
       </div>
       <div class="form-row">
@@ -1964,7 +1965,7 @@ function _fbSyncPacientes() { _cpSync().guardou(); }
 // de outro computador é aplicado sozinho.
 // Regresso do mesmo doente (mesmo NUP): cada novo internamento tem chave própria
 // (nup_<NUP>_e2, _e3…) — o primeiro mantém a chave de sempre, nada se sobrepõe.
-function _cpChave(p) { return p.nup ? 'nup_' + String(p.nup).trim() + (Number(p.episodio) > 1 ? '_e' + Number(p.episodio) : '') : 'n_' + p.n; }
+function _cpChave(p) { return p.nup ? 'nup_' + String(p.nup).trim() + (Number(p.episodio) > 1 ? '_e' + Number(p.episodio) : '') : p.sid ? 'sem_' + p.sid : 'n_' + p.n; }
 function _cpSync() {
   if (window.__cpSync) return window.__cpSync;
   window.__cpSync = ZeloSyncObjeto.criar({
@@ -2358,14 +2359,15 @@ function addPaciente() {
   const genero = document.getElementById('fGenero').value;
   const cama = document.getElementById('fCama').value.trim();
   
-  if (!nome || !nup || !idade || !genero || !dataEntrada || !diagnostico) {
+  if (!nome || !idade || !genero || !dataEntrada || !diagnostico) {
     showFeedback('Preencha todos os campos obrigatórios', 'error');
     return;
   }
   
   // NUP: um NUP = um só doente. O mesmo doente pode voltar — é um novo
   // internamento do mesmo processo (zelo_cp_nup.js); o anterior fica intacto.
-  const _v = window.zeloCpValidarNUP ? window.zeloCpValidarNUP(nup, nome, null)
+  // Sem NUP (opcional na Pequena Cirurgia): não há nada a verificar.
+  const _v = !nup ? { ok: true } : window.zeloCpValidarNUP ? window.zeloCpValidarNUP(nup, nome, null)
     : { ok: !data.patients.some(p => p.nup === nup), msg: 'Este NUP já está registado. Utilize um número diferente.' };
   if (!_v.ok) {
     showFeedback(_v.msg, 'error');
@@ -2376,6 +2378,7 @@ function addPaciente() {
     n: n,
     ...(_v.episodio > 1 ? { episodio: _v.episodio } : {}),
     nome, nup, idade: parseInt(idade), genero, cama, dataEntrada, diagnostico, proveniencia,
+    ...(nup ? {} : { sid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }),
     status: 'internado', dataSaida: null, tipoSaida: null, subtipo: null
   });
   
@@ -2448,13 +2451,13 @@ function renderSaidaPacienteOptions(filter = '') {
   if (termo) {
     internados = internados.filter(p =>
       p.nome.toLowerCase().includes(termo) ||
-      p.nup.toLowerCase().includes(termo) ||
+      (p.nup || '').toLowerCase().includes(termo) ||
       String(p.n).includes(termo)
     );
   }
   
   select.innerHTML = '<option value="">Selecionar...</option>' + internados.map(p =>
-    `<option value="${p.n}">${p.n} - ${escapeHTML(p.nome)} | NUP: ${escapeHTML(p.nup)} | Entrada: ${formatDate(p.dataEntrada)}</option>`
+    `<option value="${p.n}">${p.n} - ${escapeHTML(p.nome)} | NUP: ${escapeHTML(p.nup || "—")} | Entrada: ${formatDate(p.dataEntrada)}</option>`
   ).join('');
   
   // Mantém a seleção anterior se o paciente ainda estiver na lista filtrada
@@ -2475,7 +2478,7 @@ function updateSaidaInfo() {
   
   document.getElementById('saidaInfo').innerHTML = `
     <b>${escapeHTML(p.nome)}</b>
-    NUP: ${escapeHTML(p.nup)} | Idade: ${p.idade}${p.genero ? ' | ' + escapeHTML(p.genero) : ''}${p.cama ? ' | Cama/Sala: ' + escapeHTML(p.cama) : ''} | Entrada: ${formatDate(p.dataEntrada)}
+    NUP: ${escapeHTML(p.nup || "—")} | Idade: ${p.idade}${p.genero ? ' | ' + escapeHTML(p.genero) : ''}${p.cama ? ' | Cama/Sala: ' + escapeHTML(p.cama) : ''} | Entrada: ${formatDate(p.dataEntrada)}
     <div style="margin-top:6px"><span style="color:#64748B">Diagnóstico de entrada:</span> <b>${escapeHTML(p.diagnostico || '—')}</b>${p.cid ? ' <small>(CID-10 ' + escapeHTML(p.cid) + ')</small>' : ''}${(function(){ let o = []; try { const a = typeof p.outrosDiagnosticos === 'string' ? JSON.parse(p.outrosDiagnosticos || '[]') : (p.outrosDiagnosticos || []); o = (Array.isArray(a) ? a : []).map(x => (x && x.nome) || x).filter(x => x && String(x).trim()); } catch (e) { o = p.outrosDiagnosticos ? [String(p.outrosDiagnosticos)] : []; } return o.length ? '<br><span style="color:#64748B">Outros diagnósticos:</span> ' + escapeHTML(o.join(', ')) : ''; })()}</div>
   `;
   document.getElementById('saidaInfoDiv').style.display = 'block';
@@ -2486,7 +2489,7 @@ function updateSaidaInfo() {
 
 // Transferência: só duas opções — entre serviços do hospital (escolhe-se o
 // serviço; nunca o próprio) ou para outro hospital (nome opcional).
-const SERVICOS_TRANSFERENCIA = ['Banco de Urgência', 'UCI', 'Cuidados Intermédios', 'Bloco Operatório', 'Cirurgia Geral', 'Nefrologia', 'Ortopedia', 'Neurocirurgia', 'Maxilo Facial', 'Medicina Interna'];
+const SERVICOS_TRANSFERENCIA = ['Banco de Urgência de Trauma', 'Banco de Urgência de Medicina', 'Banco de Urgência', 'UCI', 'Cuidados Intermédios', 'Bloco Operatório', 'Cirurgia Geral', 'Nefrologia', 'Ortopedia', 'Neurocirurgia', 'Maxilo Facial', 'Medicina Interna'];
 const SERVICO_PROPRIO = 'Pequena Cirurgia';
 function opcoesTransferencia() {
   return '<option value="entre">Transferência entre serviços</option><option value="hospital">Transferência para outro hospital</option>';
@@ -2653,7 +2656,7 @@ function renderInternadosPanel() {
       <div class="internado-n">Paciente #${p.n}</div>
       <div class="internado-nome">${escapeHTML(p.nome)}</div>
       <div class="internado-info">
-        <strong>NUP:</strong> <code>${escapeHTML(p.nup)}</code>
+        <strong>NUP:</strong> <code>${escapeHTML(p.nup || "—")}</code>
       </div>
       <div class="internado-info">
         <strong>Idade:</strong> ${p.idade} anos${p.genero ? ' · ' + escapeHTML(p.genero) : ''}
@@ -2708,7 +2711,7 @@ function renderInternados() {
     <tr>
       <td><strong>${p.n}</strong></td>
       <td>${escapeHTML(p.nome)}</td>
-      <td><code>${escapeHTML(p.nup)}</code></td>
+      <td><code>${escapeHTML(p.nup || "—")}</code></td>
       <td>${p.idade}</td>
       <td>${escapeHTML(p.genero || '—')}</td>
       <td>${escapeHTML(p.cama || '—')}</td>
@@ -2764,7 +2767,7 @@ function editPaciente(n) {
   editingPacienteN = n;
   document.getElementById('eNome').value = paciente.nome;
   document.getElementById('eIdade').value = paciente.idade;
-  document.getElementById('eNUP').value = paciente.nup;
+  document.getElementById('eNUP').value = paciente.nup || '';
   document.getElementById('eDataEntrada').value = paciente.dataEntrada;
   document.getElementById('eDiagnostico').value = paciente.diagnostico;
   document.getElementById('eProveniencia').value = paciente.proveniencia || '';
@@ -2796,13 +2799,13 @@ function updatePaciente() {
   const genero = document.getElementById('eGenero').value;
   const cama = document.getElementById('eCama').value.trim();
   
-  if (!nome || !idade || !nup || !genero || !dataEntrada || !diagnostico) {
+  if (!nome || !idade || !genero || !dataEntrada || !diagnostico) {
     showFeedback('Preencha todos os campos obrigatórios', 'error');
     return;
   }
   
   // NUP: não pode ser de outro doente (zelo_cp_nup.js)
-  const _v = window.zeloCpValidarNUP ? window.zeloCpValidarNUP(nup, nome, editingPacienteN)
+  const _v = !nup ? { ok: true } : window.zeloCpValidarNUP ? window.zeloCpValidarNUP(nup, nome, editingPacienteN)
     : { ok: !data.patients.some(p => p.nup === nup && p.n !== editingPacienteN), msg: 'Este NUP já está registado num outro paciente. Utilize um número diferente.' };
   const _pAtual = data.patients.find(p => p.n === editingPacienteN);
   // Só é conflito "já internado" se este registo também estiver internado.
@@ -3088,7 +3091,7 @@ function carregarHistoricoDiario() {
           <div style="padding: 8px; background: #fafafa; border-left: 3px solid #4caf50; margin-bottom: 6px; border-radius: 2px; font-size: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
               <div>
-                <strong>${escapeHTML(p.nome)}</strong> | NUP: ${escapeHTML(p.nup)} | Idade: ${p.idade}
+                <strong>${escapeHTML(p.nome)}</strong> | NUP: ${escapeHTML(p.nup || "—")} | Idade: ${p.idade}
                 <div style="color: #666; font-size: 11px; margin-top: 4px;">Entrada: ${formatDate(p.dataEntrada)} | Diagnóstico: ${escapeHTML(p.diagnostico)}</div>
               </div>
               <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 11px; white-space: nowrap;" onclick="closeModal('historicoModal'); editPaciente(${p.n});">Editar</button>
@@ -3109,7 +3112,7 @@ function carregarHistoricoDiario() {
           <div style="padding: 8px; background: #fafafa; border-left: 3px solid ${badgeColor}; margin-bottom: 6px; border-radius: 2px; font-size: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
               <div>
-                <strong>${escapeHTML(p.nome)}</strong> | NUP: ${escapeHTML(p.nup)} | <span style="background: ${badgeBg}; color: ${badgeColor}; padding: 2px 6px; border-radius: 2px; font-size: 11px; font-weight: 700;">${escapeHTML(p.tipoSaida === 'Alta Vivo' ? 'Alta' : p.tipoSaida)}</span>
+                <strong>${escapeHTML(p.nome)}</strong> | NUP: ${escapeHTML(p.nup || "—")} | <span style="background: ${badgeBg}; color: ${badgeColor}; padding: 2px 6px; border-radius: 2px; font-size: 11px; font-weight: 700;">${escapeHTML(p.tipoSaida === 'Alta Vivo' ? 'Alta' : p.tipoSaida)}</span>
                 <div style="color: #666; font-size: 11px; margin-top: 4px;">Saída: ${formatDate(p.dataSaida)} | Permanência: ${daysBetween(p.dataEntrada, p.dataSaida)} dias</div>
                 ${p.diagnosticoFinal ? `<div style="color: #666; font-size: 11px; margin-top: 4px;">Diagnóstico Final: ${escapeHTML(p.diagnosticoFinal)}</div>` : ''}
               </div>
@@ -3166,7 +3169,7 @@ function updateRelatorio() {
     entradaBody.innerHTML = `<tr class="empty-state-row"><td colspan="7"><div class="empty-state"><div class="empty-state-icon"><svg class="icon-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/><path d="M12 12c0-1.1-.9-2-2-2s-2 .9-2 2 .9 2 2 2 2-.9 2-2z"/></svg></div><div class="empty-state-title">Nenhuma entrada registada</div></div></td></tr>`;
   } else {
     entradaBody.innerHTML = entradas.map(p => `
-      <tr><td>${p.n}</td><td>${escapeHTML(p.nome)}</td><td><code>${escapeHTML(p.nup)}</code></td><td>${p.idade}</td><td>${formatDate(p.dataEntrada)}</td><td>${escapeHTML(p.diagnostico)}</td><td>${escapeHTML(p.proveniencia)}</td></tr>
+      <tr><td>${p.n}</td><td>${escapeHTML(p.nome)}</td><td><code>${escapeHTML(p.nup || "—")}</code></td><td>${p.idade}</td><td>${formatDate(p.dataEntrada)}</td><td>${escapeHTML(p.diagnostico)}</td><td>${escapeHTML(p.proveniencia)}</td></tr>
     `).join('');
   }
 
@@ -3176,7 +3179,7 @@ function updateRelatorio() {
     saidaBody.innerHTML = `<tr class="empty-state-row"><td colspan="9"><div class="empty-state"><div class="empty-state-icon"><svg class="icon-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/><path d="M12 12c0-1.1-.9-2-2-2s-2 .9-2 2 .9 2 2 2 2-.9 2-2z"/></svg></div><div class="empty-state-title">Nenhuma saída registada</div></div></td></tr>`;
   } else {
     saidaBody.innerHTML = saidas.map(p => `
-      <tr><td>${p.n}</td><td>${escapeHTML(p.nome)}</td><td><code>${escapeHTML(p.nup)}</code></td><td>${p.idade}</td><td>${formatDate(p.dataEntrada)}</td><td>${formatDate(p.dataSaida)}</td><td><span class="badge badge-${p.tipoSaida === 'Alta Vivo' ? 'alta' : p.tipoSaida === 'Óbito' ? 'obito' : 'transf'}">${escapeHTML(p.tipoSaida === 'Alta Vivo' ? 'Alta' : p.tipoSaida)}</span></td><td>${escapeHTML(p.subtipo) || '—'}</td><td>${daysBetween(p.dataEntrada, p.dataSaida)} d</td></tr>
+      <tr><td>${p.n}</td><td>${escapeHTML(p.nome)}</td><td><code>${escapeHTML(p.nup || "—")}</code></td><td>${p.idade}</td><td>${formatDate(p.dataEntrada)}</td><td>${formatDate(p.dataSaida)}</td><td><span class="badge badge-${p.tipoSaida === 'Alta Vivo' ? 'alta' : p.tipoSaida === 'Óbito' ? 'obito' : 'transf'}">${escapeHTML(p.tipoSaida === 'Alta Vivo' ? 'Alta' : p.tipoSaida)}</span></td><td>${escapeHTML(p.subtipo) || '—'}</td><td>${daysBetween(p.dataEntrada, p.dataSaida)} d</td></tr>
     `).join('');
   }
 
@@ -3186,7 +3189,7 @@ function updateRelatorio() {
     internadosBody.innerHTML = `<tr class="empty-state-row"><td colspan="8"><div class="empty-state"><div class="empty-state-title">Nenhum paciente internado neste período</div></div></td></tr>`;
   } else {
     internadosBody.innerHTML = internados.map(p => `
-      <tr><td>${p.n}</td><td>${escapeHTML(p.nome)}</td><td><code>${escapeHTML(p.nup)}</code></td><td>${p.idade}</td><td>${formatDate(p.dataEntrada)}</td><td>${escapeHTML(p.diagnostico)}</td><td>${escapeHTML(p.proveniencia)}</td><td>${diasInternado(p)} d</td></tr>
+      <tr><td>${p.n}</td><td>${escapeHTML(p.nome)}</td><td><code>${escapeHTML(p.nup || "—")}</code></td><td>${p.idade}</td><td>${formatDate(p.dataEntrada)}</td><td>${escapeHTML(p.diagnostico)}</td><td>${escapeHTML(p.proveniencia)}</td><td>${diasInternado(p)} d</td></tr>
     `).join('');
   }
 }
@@ -3269,7 +3272,7 @@ function exportRelatorioPDF() {
   if (entradas.length > 0) {
     y = ZeloPDF.autoTable(doc, {
       head: [['N', 'Nome', 'NUP', 'Idade', 'Data Entrada', 'Diagnóstico', 'Proveniência']],
-      body: entradas.map(p => [p.n, p.nome, p.nup, p.idade, formatDate(p.dataEntrada), p.diagnostico, p.proveniencia || '—']),
+      body: entradas.map(p => [p.n, p.nome, p.nup || '—', p.idade, formatDate(p.dataEntrada), p.diagnostico, p.proveniencia || '—']),
       startY: y
     });
   } else y = semDados(y, 'Sem entradas registadas neste período.');
@@ -3278,7 +3281,7 @@ function exportRelatorioPDF() {
   if (saidas.length > 0) {
     y = ZeloPDF.autoTable(doc, {
       head: [['N', 'Nome', 'NUP', 'Idade', 'Data Saída', 'Tipo', 'Detalhes / Classificação', 'Dias Internado']],
-      body: saidas.map(p => [p.n, p.nome, p.nup, p.idade, formatDate(p.dataSaida), p.tipoSaida, p.subtipo || '—', daysBetween(p.dataEntrada, p.dataSaida) + ' d']),
+      body: saidas.map(p => [p.n, p.nome, p.nup || '—', p.idade, formatDate(p.dataSaida), p.tipoSaida, p.subtipo || '—', daysBetween(p.dataEntrada, p.dataSaida) + ' d']),
       startY: y,
       didParseCell: function (d) {
         if (d.section === 'body' && d.column.index === 5) {
@@ -3295,7 +3298,7 @@ function exportRelatorioPDF() {
   if (internados.length > 0) {
     y = ZeloPDF.autoTable(doc, {
       head: [['N', 'Nome', 'NUP', 'Idade', 'Data Entrada', 'Diagnóstico', 'Proveniência', 'Dias Internado']],
-      body: internados.map(p => [p.n, p.nome, p.nup, p.idade, formatDate(p.dataEntrada), p.diagnostico, p.proveniencia || '—', diasInternado(p) + ' d']),
+      body: internados.map(p => [p.n, p.nome, p.nup || '—', p.idade, formatDate(p.dataEntrada), p.diagnostico, p.proveniencia || '—', diasInternado(p) + ' d']),
       startY: y
     });
   } else y = semDados(y, 'Nenhum paciente internado no fim deste período.');
@@ -3388,12 +3391,12 @@ function exportRelatorioPDF() {
 <script src="zelo_cp_processo.js?v=11"></script>
 <script src="zelo_cp_nup.js?v=14"></script>
 <script src="zelo_cp_alergias.js?v=4"></script>
-<script src="zelo_cp_dados_pessoais.js?v=4"></script>
+<script src="zelo_cp_dados_pessoais.js?v=5"></script>
 <script src="zelo_cp_arquivo.js?v=2"></script>
 <script src="zelo_fecho_mes.js?v=12"></script>
 <script src="zelo_cp_fora.js?v=10"></script>
 <script src="zelo_cp_observacao.js?v=1"></script>
-<script src="zelo_cp_novo.js?v=2"></script>
+<script src="zelo_cp_novo.js?v=3"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
 <script src="zelo_theme.js"></script>
 <script src="zelo_assistente.js?v=19"></script>
