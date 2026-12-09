@@ -226,6 +226,31 @@
   function protegido(e) { return e.matches(PROTEGIDO) || !!e.querySelector(PROTEGIDO); }
   function seguro(e) { return !interactivo(e) && !protegido(e); }
 
+  // A barra de topo rola com a página: fica só no início e nunca tapa o
+  // conteúdo ao rolar. «fixed» passa a «absolute» (mesmo sítio e mesmo
+  // espaço reservado), «sticky» passa a «relative». Faz o mesmo às barras
+  // fixas encostadas por cima dela e tira o recuo dos menus laterais
+  // «sticky», que deixariam uma faixa vazia ao rolar.
+  function soltarTopo(h, pos) {
+    var hb = h.getBoundingClientRect().bottom;
+    function solta(e, p) {
+      if (p === 'fixed') e.style.setProperty('position', 'absolute', 'important');
+      else if (p === 'sticky') e.style.setProperty('position', 'relative', 'important');
+      e.classList.add('zc-solto');
+    }
+    if (pos === 'fixed' || pos === 'sticky') solta(h, pos);
+    var cand = [];
+    Array.prototype.forEach.call(document.body.children, function (e) { cand.push(e); Array.prototype.push.apply(cand, e.children); });
+    cand.forEach(function (e) {
+      if (e === h || e.contains(h) || h.contains(e) || e.closest('#splash,.ze-camada,[role="dialog"],.modal,dialog,#zmf-panel,#zmf-overlay,#zas-panel,#zas-overlay')) return;
+      var cs = getComputedStyle(e), r = e.getBoundingClientRect();
+      if (cs.position === 'fixed' && r.height > 0 && r.height <= 120 && r.top <= 1 && r.bottom <= hb + 1 && r.width >= window.innerWidth * 0.6) solta(e, 'fixed');
+      else if (cs.position === 'sticky' && (pos === 'fixed' || pos === 'sticky')) {
+        var t = parseFloat(cs.top) || 0;
+        if (t > 0 && t <= hb + 2) e.style.setProperty('top', '0px', 'important');
+      }
+    });
+  }
   function acharCabecalho() {
     var sel = ['header', '#topbar', '.topbar', '.top', '.header', '.app-header', '.top-bar'];
     for (var i = 0; i < sel.length; i++) {
@@ -364,6 +389,7 @@
     h.classList.add('zc-cab');
     var pos = getComputedStyle(h).position;
     if (pos === 'static') h.style.position = 'relative';
+    soltarTopo(h, pos);
     var deco = document.createElement('div'); deco.className = 'zc-deco'; deco.setAttribute('aria-hidden', 'true');
     h.insertBefore(deco, h.firstChild);
     Array.prototype.forEach.call(h.children, function (c) {
