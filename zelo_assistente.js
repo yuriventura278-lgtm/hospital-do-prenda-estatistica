@@ -1620,13 +1620,23 @@
       falarEmFila(texto);
       // No ecrã: só o nome e uma frase curta em letras grandes.
       if (window.ZeloEspera && window.ZeloEspera.mensagem && !diaEspecialEmCurso) {
+        var passados = diaHoje - 1, MESES_C = ['Jan.', 'Fev.', 'Mar.', 'Abr.', 'Mai.', 'Jun.', 'Jul.', 'Ago.', 'Set.', 'Out.', 'Nov.', 'Dez.'];
         window.ZeloEspera.mensagem({
           icone: diasFalta.length ? 'calendario' : 'ok',
           nome: 'Olá, ' + nome,
           grande: true,
           titulo: diasFalta.length
-            ? (soFaltaOntem ? 'Falta apenas o registo de ontem por preencher.' : 'O seu serviço tem dados em falta por preencher de turnos passados.')
-            : 'O seu serviço está com tudo em dia. Obrigado pela dedicação!',
+            ? (soFaltaOntem ? 'Falta o registo de ontem' : 'Há dias por preencher')
+            : 'O seu serviço está com tudo em dia',
+          texto: diasFalta.length
+            ? (soFaltaOntem ? 'Por favor, preencha hoje.' : 'O seu serviço tem dados em falta de turnos passados. Falta registar ' + _formatarDiasEmFalta(diasFalta) + '.') +
+              ' Qualquer dúvida, ligue para a extensão 1403 (Serviço de Estatística).'
+            : 'Todos os registos até ontem estão preenchidos. Obrigado pela dedicação!',
+          numeros: passados > 0 ? [
+            { valor: (passados - diasFalta.length) + '/' + passados, rotulo: 'Dias feitos', cor: diasFalta.length ? '' : 'ok' },
+            { valor: String(diasFalta.length), rotulo: 'Em falta', cor: diasFalta.length ? 'falta' : 'ok' },
+            { valor: MESES_C[parseInt(partes[1], 10) - 1] || partes[1], rotulo: 'Mês' }
+          ] : null,
           botoes: [{ texto: 'Entendido', principal: true }]
         });
       }
