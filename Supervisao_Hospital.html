@@ -106,6 +106,10 @@ svg{max-width:100%}
 }
 @media (max-width:620px){.fs-grade{grid-template-columns:1fr 1fr}.fs-res{grid-template-columns:1fr 1fr}.fs-kpis{grid-template-columns:1fr 1fr}.fs-add{grid-template-columns:1fr 1fr}.fs-kp{margin-left:0}.fs-resp{flex-direction:column;align-items:stretch}}
 @media print{.fs-lado,.fs-guardar,.fs-filtros{display:none!important}.fs-app{display:block}}
+/* Supervisão de Enfermagem (zelo_sup_enf.js) */
+.se-cob{display:flex;flex-wrap:wrap;gap:6px}.se-chip{font-size:12.5px;padding:5px 10px;border-radius:999px;background:var(--tint);color:var(--ink2);border:1px solid var(--line)}
+.se-chip b{color:var(--ink);font-weight:700}.se-chip.vazio{background:var(--sur2);color:var(--ink3)}.se-chip.erro{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
+.se-t td.c,.se-t th.c{text-align:center}.se-t tr.se-zero td{color:var(--ink3)}.se-estado{font-size:12.5px;color:var(--ink3)}
 </style>
 <style id="fs-design-2">
 /* Design 2 — mais limpo e confortável, sem setas (Claro Clínico) */
@@ -200,6 +204,7 @@ html[data-zelo-theme="dark"] .fs-var.bom{background:#0F2A1C;color:#4ADE80}html[d
     <button type="button" class="nav-item" data-vista="registo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Registo diário</button>
     <button type="button" class="nav-item" data-vista="historico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Histórico</button>
     <button type="button" class="nav-item" data-vista="relatorio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Relatórios e estudo</button>
+    <button type="button" class="nav-item" data-vista="supenf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Supervisão de Enfermagem</button>
   </nav>
 </aside>
 <main>
@@ -227,11 +232,22 @@ html[data-zelo-theme="dark"] .fs-var.bom{background:#0F2A1C;color:#4ADE80}html[d
     </div>
     <div id="fs-relatorio"></div>
   </section>
+  <section class="fs-vista" id="vista-supenf" hidden>
+    <h2 class="fs-rtit">Supervisão de Enfermagem <small>Tabela de Supervisão — todos os serviços (Procedimentos de Enfermagem)</small></h2>
+    <div class="fs-filtros">
+      <label>Mês <input type="month" id="sup-month"></label>
+      <button type="button" class="fs-btn sec" data-se="actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg>Actualizar</button>
+      <button type="button" class="fs-btn" data-se="pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>Exportar PDF Supervisão</button>
+      <span class="se-estado" id="se-estado" role="status"></span>
+    </div>
+    <div id="se-corpo"></div>
+  </section>
 </main>
 </div>
 <div class="fs-toast" id="fs-toast" role="status" aria-live="polite"></div>
 <script src="zelo_sup_ficha.js?v=2"></script>
 <script src="zelo_ficha.js?v=2"></script>
+<script src="zelo_sup_enf.js?v=1"></script>
 <script src="zelo_pdf_tardio.js?v=2" data-at="3.8.2"></script>
 <script src="zelo_servicos_menu.js?v=11"></script>
 <script src="zelo_menu_flutuante.js?v=3"></script>
