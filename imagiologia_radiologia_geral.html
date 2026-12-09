@@ -4,7 +4,7 @@
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
 <script src="zelo_espera.js?v=31"></script>
-<script defer src="zelo_cabecalho.js?v=5"></script>
+<script defer src="zelo_cabecalho.js?v=6"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
 <script>window.ZELO_ITEM='imagiologia_radiologia_geral';</script>
@@ -854,6 +854,9 @@ html:not([data-zelo-theme="dark"]) body,html:not([data-zelo-theme="dark"]) .main
 .imag-mod-seg button{border:0;background:transparent;font:inherit;font-weight:600;font-size:13.5px;color:#4A5A70;height:34px;padding:0 15px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
 .imag-mod-seg button b{font-size:11.5px;padding:1px 7px;border-radius:999px;background:#fff;color:#4A5A70}
 .imag-mod-seg button.on{background:#0B5CAD;color:#fff;font-weight:700}
+@media(max-width:600px){.imag-mod-seg{display:flex;flex-wrap:wrap;max-width:100%;border-radius:18px}.imag-mod-seg button{padding:0 11px}}
+/* Telemóvel: o topo pode ter 2 linhas — fica «colado» em vez de fixo, para não tapar o título. */
+@media(max-width:600px){body>header.zc-cab{position:sticky !important;top:0}.app-layout{padding-top:0}.sidebar{top:0}}
 .imag-mod-seg button.on b{background:rgba(255,255,255,.22);color:#fff}
 [data-zelo-theme="dark"] .imag-mod-seg{background:var(--surface2,#1D2A36);border-color:var(--border,#2A3947)}
 #sec-registo .imag-escondido{display:none !important}
