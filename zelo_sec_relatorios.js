@@ -34,8 +34,17 @@
   function fmt(ts, curto) { var d = data(ts); if (!d) return '—'; return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + (curto ? '' : '/' + d.getFullYear()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   function fmtD(ts) { var d = data(ts); return d ? pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() : '—'; }
   function dias(a, b) { var x = data(a), y = data(b); if (!x || !y) return null; return (y - x) / 86400000; }
-  function fmtDias(v) { if (v == null || isNaN(v)) return '—'; if (v < 1) { var h = Math.round(v * 24); return h + ' h'; } return v.toFixed(1).replace('.', ',') + ' dias'; }
-  function decorrido(a) { var v = dias(a, agoraLocal()); if (v == null) return '—'; var d = Math.floor(v), h = Math.floor((v - d) * 24); return (d ? d + ' d ' : '') + h + ' h'; }
+  // Duração legível: «35 min», «5 h 20 min», «3 d 4 h».
+  function fmtDur(v) {
+    if (v == null || isNaN(v)) return '—';
+    var m = Math.max(0, Math.round(v * 1440)); if (m < 60) return m + ' min';
+    var h = Math.floor(m / 60), mm = m % 60; if (h < 24) return h + ' h' + (mm ? ' ' + mm + ' min' : '');
+    var d = Math.floor(h / 24), hh = h % 24; return d + ' d' + (hh ? ' ' + hh + ' h' : '');
+  }
+  function fmtDias(v) { return fmtDur(v); }
+  function decorrido(a) { return fmtDur(dias(a, agoraLocal())); }
+  // Cor do tempo de espera (pedidos ainda por entregar): mais de 7 dias âmbar, mais de 15 vermelho.
+  function corTempo(v) { return v == null ? '' : v > 15 ? '#B91C1C' : v > 7 ? '#B45309' : ''; }
   function quem() { try { return sessionStorage.getItem('zeloNome') || ''; } catch (e) { return ''; } }
   function novoId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function norm(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
@@ -89,6 +98,14 @@
   var TIPOS = ['Pessoal', 'Ofício do trabalho', 'Junta médica', 'Outro'];
   var SERVICOS = ['Banco de Urgência', 'Cirurgia Geral', 'Consulta Externa', 'Estomatologia', 'Fisioterapia', 'Ginecologia e Obstetrícia', 'Hemodiálise', 'Imagiologia', 'Maxilo-Facial', 'Medicina', 'Nefrologia', 'Neurocirurgia', 'Oftalmologia', 'Ortopedia', 'Otorrinolaringologia', 'Pediatria', 'Pequena Cirurgia', 'Psicologia Clínica', 'UCI'];
   var ESPECIALIDADES = ['Anestesiologia', 'Cardiologia', 'Cirurgia Geral', 'Cirurgia Maxilo-Facial', 'Estomatologia', 'Ginecologia e Obstetrícia', 'Imagiologia', 'Medicina Física e Reabilitação', 'Medicina Intensiva', 'Medicina Interna', 'Nefrologia', 'Neurocirurgia', 'Neurologia', 'Oftalmologia', 'Ortopedia e Traumatologia', 'Otorrinolaringologia', 'Pediatria', 'Psicologia Clínica', 'Psiquiatria'];
+  var CAT_ANEXO = ['BI', 'Exames', 'Ofício', 'Cartão de consulta', 'Outro documento'];
+  // Etapa em que o pedido fica depois de cada passo (para medir o tempo de cada etapa).
+  var ETAPA_DE = {
+    recebido: 'Recepção e registo na Secretaria', enc_medico: 'Com o médico (elaboração / correcção)', dev_medico: 'Na Secretaria, a aguardar envio à Direcção',
+    enc_direcao: 'Na Direcção Clínica (revisão e assinatura)', nao_conforme: 'Devolvido, a aguardar entrega ao médico', aprovado: 'Aprovado, a aguardar contacto',
+    contacto: 'Contactado, a aguardar o paciente', entregue: 'Entregue, a aguardar arquivo'
+  };
+  var ORDEM_ETAPAS = ['recebido', 'enc_medico', 'dev_medico', 'enc_direcao', 'nao_conforme', 'aprovado', 'contacto', 'entregue'];
   var CONFERIDOS = ['BI do paciente', 'Requerimento / pedido escrito', 'Ofício da entidade', 'Autorização / procuração do representante', 'Cartão do processo'];
 
   /* ── Dados ── */
@@ -122,6 +139,23 @@
     return (e.assinado ? 'Assinado · ' : 'Sem assinatura · ') + q;
   }
   function correccoes(p) { return eventos(p).filter(function (e) { return e.tipo === 'nao_conforme'; }).length; }
+  // Tempo de cada etapa: do passo que a inicia ao passo seguinte (a etapa actual conta até agora).
+  function tempos(p) {
+    var l = eventos(p), out = [], agora = agoraLocal();
+    l.forEach(function (e, i) {
+      if (e.tipo === 'arquivado') return;
+      var prox = l[i + 1], ate = prox ? prox.ts : agora;
+      out.push({ tipo: e.tipo, etapa: ETAPA_DE[e.tipo] || e.tipo, de: e.ts, ate: ate, actual: !prox, d: dias(e.ts, ate) });
+    });
+    return out;
+  }
+  function etapaActual(p) { var t = tempos(p), u = t[t.length - 1]; return u && u.actual ? u : null; }
+  function tempoTotal(p) { var e = ev(p, 'entregue', 'primeiro'); return { d: dias(solicitadoEm(p), e ? e.ts : agoraLocal()), entregue: !!e }; }
+  function anexos(p) {
+    var a = p && p.anexos && typeof p.anexos === 'object' ? p.anexos : {};
+    return Object.keys(a).map(function (k) { var x = a[k]; if (x && typeof x === 'object') x.id = x.id || k; return x; }).filter(function (x) { return x && x.nome; })
+      .sort(function (x, y) { return String(x.ts || '').localeCompare(String(y.ts || '')); });
+  }
   function proximoNum(ano) {
     return lista().reduce(function (m, p) { return String(p.ano) === String(ano) && +p.num > m ? +p.num : m; }, 0) + 1;
   }
@@ -182,6 +216,7 @@
     if (vista === 'painel') painel();
     else if (vista === 'registo') registo();
     else if (vista === 'ficha') ficha();
+    else if (vista === 'arquivo') arquivo();
     else if (vista === 'novo' && !$('rm-form')) formulario();
   }
   function contadores() {
@@ -189,6 +224,7 @@
     l.forEach(function (p) { var e = ESTADOS[estado(p)]; if (e) c[e.etapa]++; });
     Object.keys(c).forEach(function (k) { var el = $('rm-n-' + k); if (el) el.textContent = c[k] || ''; });
     var t = $('rm-n-todos'); if (t) t.textContent = l.length || '';
+    var na = $('rm-n-arquivo'); if (na) na.textContent = l.reduce(function (n, p) { return n + anexos(p).length; }, 0) || '';
   }
   function toast(m, err) {
     var t = $('rm-toast'); if (!t) return;
@@ -203,7 +239,7 @@
   function calcular(m) {
     var l = lista(), fim = m + '-31T23:59';
     var R = { solicitados: [], elaborados: 0, aprovados: 0, entregues: [], correccoesEv: 0, correccoesPed: 0, pendentes: 0,
-      tEntrega: [], tMedico: [], tDirecao: [], porDia: {}, porTipo: {}, porServico: {}, porMedico: {}, porEstado: {} };
+      tEntrega: [], tMedico: [], tDirecao: [], porDia: {}, porTipo: {}, porServico: {}, porMedico: {}, porEstado: {}, porEtapa: {} };
     l.forEach(function (p) {
       var evs = eventos(p), sol = solicitadoEm(p);
       if (noMes(sol, m)) {
@@ -227,6 +263,7 @@
         if (e.tipo === 'nao_conforme' && noMes(e.ts, m)) { R.correccoesEv++; corrMes = true; pm().corr++; }
         if (e.tipo === 'entregue' && noMes(e.ts, m)) entMes = e;
       });
+      tempos(p).forEach(function (t) { if (!t.actual && noMes(t.ate, m) && t.d != null) (R.porEtapa[t.tipo] = R.porEtapa[t.tipo] || []).push(t.d); });
       if (elab) { R.elaborados++; pm().elaborados++; }
       if (aprov) R.aprovados++;
       if (corrMes) R.correccoesPed++;
@@ -289,6 +326,20 @@
       '</div><div class="rm-card"><div class="rm-ch"><b>Por tipo de pedido</b><span>' + nomeMes(m) + '</span></div>' + grafBarras(R.porTipo, 'Pedidos') + '</div></div>';
     h += '<div class="rm-g2b"><div class="rm-card"><div class="rm-ch"><b>Por serviço de origem</b><span>' + nomeMes(m) + '</span></div>' + grafBarras(R.porServico, 'Pedidos') + '</div>' +
       '<div class="rm-card"><div class="rm-ch"><b>Situação actual dos pedidos do mês</b><span>estado de hoje</span></div>' + grafBarras(R.porEstado, 'Pedidos') + '</div></div>';
+    var etp = ORDEM_ETAPAS.filter(function (k) { return R.porEtapa[k] && R.porEtapa[k].length; });
+    var emCursoL = l.filter(function (p) { var s2 = estado(p); return s2 !== 'entregue' && s2 !== 'arquivado'; })
+      .sort(function (a, b) { return String(solicitadoEm(a)).localeCompare(String(solicitadoEm(b))); });
+    h += '<div class="rm-g2b"><div class="rm-card"><div class="rm-ch"><b>Tempo médio por etapa</b><span>etapas concluídas em ' + nomeMes(m) + '</span></div>' +
+      (etp.length ? (PBI ? '<div class="rm-pad">' + PBI.marca({ type: 'bar', data: { labels: etp.map(function (k) { return ETAPA_DE[k]; }), datasets: [{ label: 'Horas (média)', data: etp.map(function (k) { return Math.round(media(R.porEtapa[k]) * 240) / 10; }) }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return fmtDur(c.raw / 24); } } } }, scales: { x: { beginAtZero: true, title: { display: true, text: 'horas' } }, y: { ticks: { autoSkip: false } } } } }, Math.max(160, 36 * etp.length + 60)) + '</div>' : '') +
+        '<div class="rm-tab"><table id="rm-tab-etapas"><thead><tr><th>Etapa</th><th>Tempo médio</th><th>Mais rápido</th><th>Mais demorado</th><th>Medições</th></tr></thead><tbody>' +
+        etp.map(function (k) { var a = R.porEtapa[k]; return '<tr style="cursor:default"><td>' + esc(ETAPA_DE[k]) + '</td><td><b>' + fmtDur(media(a)) + '</b></td><td>' + fmtDur(Math.min.apply(null, a)) + '</td><td>' + fmtDur(Math.max.apply(null, a)) + '</td><td>' + a.length + '</td></tr>'; }).join('') +
+        '<tr style="cursor:default"><td><b>Solicitação → entrega (total)</b></td><td><b>' + fmtDur(media(R.tEntrega)) + '</b></td><td>' + (R.tEntrega.length ? fmtDur(Math.min.apply(null, R.tEntrega)) : '—') + '</td><td>' + (R.tEntrega.length ? fmtDur(Math.max.apply(null, R.tEntrega)) : '—') + '</td><td>' + R.tEntrega.length + '</td></tr></tbody></table></div>'
+        : '<div class="rm-vazio">Nenhuma etapa concluída em ' + nomeMes(m) + '.</div>') + '</div>' +
+      '<div class="rm-card"><div class="rm-ch"><b>Em curso — tempo desde a solicitação</b><span>' + emCursoL.length + ' por entregar · mais antigos primeiro</span></div>' +
+      (emCursoL.length ? '<div class="rm-tab"><table id="rm-tab-curso"><thead><tr><th>Nº</th><th>Paciente</th><th>Solicitado há</th><th>Etapa actual</th><th>Na etapa há</th></tr></thead><tbody>' +
+        emCursoL.map(function (p) { var tt = tempoTotal(p).d, ea = etapaActual(p); return '<tr data-id="' + esc(p.id) + '"><td class="rm-mono">' + esc(numTxt(p)) + '</td><td>' + esc(p.nome) + '</td><td class="rm-mono" style="color:' + corTempo(tt) + ';font-weight:700">' + fmtDur(tt) + '</td><td>' + badge(p) + '</td><td class="rm-mono">' + (ea ? fmtDur(ea.d) : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>'
+        : '<div class="rm-vazio">Nenhum pedido por entregar.</div>') + '</div></div>';
     var meds = Object.keys(R.porMedico).sort(function (a, b) { return a.localeCompare(b); });
     h += '<div class="rm-card"><div class="rm-ch"><b>Por médico responsável</b><span>' + nomeMes(m) + '</span></div>' + (meds.length ? '<div class="rm-tab"><table><thead><tr><th>Médico</th><th>Pedidos recebidos</th><th>Elaborados</th><th>Devoluções p/ correcção</th><th>Tempo médio de elaboração</th></tr></thead><tbody>' +
       meds.map(function (k) { var x = R.porMedico[k]; return '<tr style="cursor:default"><td>' + esc(k) + '</td><td>' + x.pedidos + '</td><td>' + x.elaborados + '</td><td>' + x.corr + '</td><td>' + fmtDias(media(x.t)) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="rm-vazio">Sem pedidos em ' + nomeMes(m) + '.</div>') + '</div>';
@@ -297,6 +348,7 @@
     $('rm-mes-ant').onclick = function () { mesPainel = mesAnterior(mesPainel); painel(); };
     $('rm-mes-seg').onclick = function () { mesPainel = mesSeguinte(mesPainel); painel(); };
     $('rm-pdf-mes').onclick = function () { pdfMensal(mesPainel); };
+    Array.prototype.forEach.call(sec.querySelectorAll('#rm-tab-curso tr[data-id]'), function (tr) { tr.onclick = function () { mostrar('ficha', { id: tr.dataset.id }); }; });
   }
 
   /* ── Registo de controlo ── */
@@ -304,10 +356,11 @@
     return l.map(function (p) {
       var dir = ev(p, 'enc_direcao'), apr = ev(p, 'aprovado'), con = ev(p, 'contacto'), ent = ev(p, 'entregue');
       return { p: p, c: [numTxt(p), fmt(solicitadoEm(p)), p.nome || '—', p.processo || '—', servicoResp(p) || '—', tipoTxt(p), medicoResp(p) || '—',
-        dir ? fmt(dir.ts) : '—', apr ? fmt(apr.ts) : '—', (ESTADOS[estado(p)] || ESTADOS.recebido).rot, con ? fmt(con.ts) : '—', ent ? fmt(ent.ts) : '—', assinaturaTxt(p)] };
+        dir ? fmt(dir.ts) : '—', apr ? fmt(apr.ts) : '—', (ESTADOS[estado(p)] || ESTADOS.recebido).rot, con ? fmt(con.ts) : '—', ent ? fmt(ent.ts) : '—', assinaturaTxt(p),
+        fmtDur(tempoTotal(p).d) + (tempoTotal(p).entregue ? ' (até à entrega)' : ''), (function () { var ea = etapaActual(p); return ea && estado(p) !== 'entregue' ? fmtDur(ea.d) : '—'; })(), String(anexos(p).length)] };
     });
   }
-  var COLS = ['Nº de entrada', 'Data da solicitação', 'Nome', 'Nº do processo clínico', 'Serviço de origem', 'Tipo de relatório', 'Médico responsável', 'Encaminhamento à Dir. Clínica', 'Data de aprovação', 'Estado', 'Contacto telefónico', 'Data de entrega', 'Assinatura de confirmação'];
+  var COLS = ['Nº de entrada', 'Data da solicitação', 'Nome', 'Nº do processo clínico', 'Serviço de origem', 'Tipo de relatório', 'Médico responsável', 'Encaminhamento à Dir. Clínica', 'Data de aprovação', 'Estado', 'Contacto telefónico', 'Data de entrega', 'Assinatura de confirmação', 'Tempo desde a solicitação', 'Na etapa actual há', 'Anexos'];
   function filtrados() {
     var q = norm(filtro.q);
     return lista().filter(function (p) {
@@ -337,8 +390,9 @@
       linhasRegisto(l).forEach(function (r) {
         h += '<tr data-id="' + esc(r.p.id) + '">' + r.c.map(function (v, i) {
           if (i === 9) return '<td>' + badge(r.p) + '</td>';
-          var mono = i === 0 || i === 1 || i === 3 || i === 7 || i === 8 || i === 10 || i === 11;
-          return '<td' + (mono ? ' class="rm-mono"' : '') + '>' + esc(v) + '</td>';
+          var mono = i === 0 || i === 1 || i === 3 || i === 7 || i === 8 || i === 10 || i === 11 || i === 13 || i === 14;
+          var cor = i === 13 && !tempoTotal(r.p).entregue ? corTempo(tempoTotal(r.p).d) : '';
+          return '<td' + (mono ? ' class="rm-mono"' : '') + (cor ? ' style="color:' + cor + ';font-weight:700"' : '') + '>' + esc(v) + '</td>';
         }).join('') + '</tr>';
       });
       h += '</tbody></table></div>';
@@ -391,6 +445,7 @@
       '<input id="rm-f-tipoOutro" placeholder="Especificar o outro tipo" value="' + esc(r.tipoOutro) + '" style="max-width:340px;' + (r.tipo === 'Outro' ? '' : 'display:none') + '"></div></div>' +
       '<div class="rm-f rm-s4"><label>Documentos conferidos na recepção</label><div class="rm-chips" id="rm-f-conf">' + CONFERIDOS.map(function (c) { return '<button type="button" class="rm-chip' + (conf.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div></div>' +
       '<div class="rm-f rm-s4"><label>Observações</label><textarea id="rm-f-obs" placeholder="Opcional">' + esc(r.obs) + '</textarea></div>' +
+      (p ? '' : '</div><div class="rm-sect">Documentos anexos (arquivo digital)</div><div class="rm-fg"><div class="rm-f rm-s4">' + blocoAnexar('form') + '</div>') +
       '</div><div class="rm-acoes"><small>Fica guardado neste computador e sincronizado com o servidor. Nada é apagado.</small><span class="rm-msg" id="rm-f-msg"></span><div style="display:flex;gap:8px">' +
       '<button type="button" class="rm-btn rm-bs" id="rm-f-cancelar">' + (p ? 'Cancelar' : 'Limpar') + '</button><button type="submit" class="rm-btn rm-bp" id="rm-f-gravar">' + (p ? 'Guardar alterações' : 'Registar solicitação') + '</button></div></div>' +
       '<datalist id="rm-l-esp">' + opcoes(ESPECIALIDADES, l.map(function (x) { return x.especialidade; })) + '</datalist>' +
@@ -413,9 +468,11 @@
       if (p) { mostrar('ficha', { id: p.id }); return; }
       if (!confirm('Limpar o formulário? (Nenhuma solicitação registada é apagada.)')) return;
       try { LS.removeItem(LS_RASC); } catch (e) {}
+      pend.form = [];
       formulario();
     };
     f.onsubmit = function (e) { e.preventDefault(); gravarForm(p); };
+    if (!p) ligarAnexar('form', null);
   }
   function telHTML(v) { return '<div class="rm-tel"><input class="rm-in" type="tel" inputmode="tel" placeholder="9XX XXX XXX" value="' + esc(v) + '"><button type="button" data-tira="1" title="Retirar este número">×</button></div>'; }
   function lerForm() {
@@ -453,6 +510,7 @@
     Object.keys(r).forEach(function (k) { novo[k] = r[k]; });
     novo.eventos[eid] = { tipo: 'recebido', ts: ts, reg: new Date().toISOString(), por: quem(), nota: r.conferidos ? 'Conferido: ' + r.conferidos : '' };
     st.pedidos[id] = novo;
+    guardarPendentes(novo, 'form');
     gravar();
     try { LS.removeItem(LS_RASC); } catch (e) {}
     toast('Solicitação ' + numTxt(novo) + ' registada');
@@ -498,16 +556,17 @@
       kv('Nº processo / BI', (p.processo || '—') + ' · ' + (p.bi || '—')) + kv('Telefones', p.telefones) + kv('Morada', p.morada) + kv('Igreja', p.igreja) + kv('Nome dos pais', p.pais) +
       kv('Especialidade / Serviço', (p.especialidade || '—') + ' · ' + (p.servico || '—')) + kv('Médico responsável', medicoResp(p)) + kv('Tipo de pedido', tipoTxt(p)) +
       kv('Documentos conferidos', p.conferidos) + kv('Observações', p.obs) +
-      kv('Data da solicitação', fmt(solicitadoEm(p))) + (s === 'entregue' || s === 'arquivado' ? kv('Tempo até à entrega', fmtDias(dias(solicitadoEm(p), (ev(p, 'entregue') || {}).ts))) : '<span>Tempo decorrido</span><b class="rm-mono">' + esc(decorrido(solicitadoEm(p))) + '</b>') +
+      kv('Data da solicitação', fmt(solicitadoEm(p))) + (s === 'entregue' || s === 'arquivado' ? kv('Tempo até à entrega', fmtDias(dias(solicitadoEm(p), (ev(p, 'entregue') || {}).ts))) : '<span>Solicitado há</span><b class="rm-mono" style="color:' + corTempo(tempoTotal(p).d) + '">' + esc(decorrido(solicitadoEm(p))) + '</b>') +
       (correccoes(p) ? kv('Devoluções p/ correcção', String(correccoes(p))) : '') +
       (p.alteradoEm ? kv('Dados alterados', fmt(p.alteradoEm.slice(0, 16)) + ' · ' + (p.alteradoPor || '—')) : '') +
       '</div>' + proximoPasso(p) + '</div>';
     h += '<div class="rm-card"><div class="rm-ch"><b>Ciclo completo — cada passo com data e hora</b><span>o histórico nunca é apagado</span></div><div class="rm-tl">';
     var todos = eventos(p, true), ativos = eventos(p), ult = ativos[ativos.length - 1];
+    var durDe = {}; tempos(p).forEach(function (t, i) { var prox = ativos[i + 1]; if (prox) durDe[prox.id] = t.d; });
     todos.forEach(function (e) {
       var tx = textoEvento(e), cor = e.tipo === 'nao_conforme' ? 'w' : (e.tipo === 'aprovado' || e.tipo === 'entregue') ? 'g' : '', ic = e.tipo === 'nao_conforme' ? 'volta' : e.tipo === 'contacto' ? 'tel' : 'ok';
       if (e.anulado) { cor = 'x'; ic = 'x'; }
-      h += '<div class="rm-st' + (e.anulado ? ' anul' : '') + '"><div class="rm-dot ' + cor + '">' + svg(ic) + '</div><div><span class="rm-t"' + (e.tipo === 'nao_conforme' && !e.anulado ? ' style="color:#B91C1C"' : '') + '>' + fmt(e.ts) + '</span>' +
+      h += '<div class="rm-st' + (e.anulado ? ' anul' : '') + '"><div class="rm-dot ' + cor + '">' + svg(ic) + '</div><div><span class="rm-t"' + (e.tipo === 'nao_conforme' && !e.anulado ? ' style="color:#B91C1C"' : '') + '>' + fmt(e.ts) + (durDe[e.id] != null && !e.anulado ? ' · +' + fmtDur(durDe[e.id]) + ' desde o passo anterior' : '') + '</span>' +
         '<h4' + (e.tipo === 'nao_conforme' && !e.anulado ? ' style="color:#B91C1C"' : '') + '>' + esc(tx.t) + '</h4><p>' + esc(tx.s) + (tx.s ? ' · ' : '') + 'registado por ' + esc(e.por || '—') + '</p>' +
         (e.anulado ? '<p style="text-decoration:none;opacity:1;color:#B91C1C">Anulado por ' + esc(e.anuladoPor || '—') + ' em ' + fmt(String(e.anuladoEm || '').slice(0, 16)) + (e.anuladoMotivo ? ' — ' + esc(e.anuladoMotivo) : '') + '</p>' : '') +
         (!e.anulado && e === ult && e.tipo !== 'recebido' ? '<button type="button" class="rm-lk" data-anular="' + esc(e.id) + '">Registado por engano? Anular este passo</button>' : '') +
@@ -517,7 +576,21 @@
       h += '<div class="rm-st fut"><div class="rm-dot p"></div><div><h4>A seguir: ' + esc(rotAcao(t, p)) + '</h4><p>' + (s === 'enc_direcao' ? 'Direcção Clínica: CONFORME → aprovado; NÃO conforme → devolução ao médico para correcção e nova submissão' : '') + '</p></div></div>';
     });
     h += '</div></div></div>';
+    // Tempo de cada etapa
+    var tp = tempos(p), soma = {};
+    tp.forEach(function (t) { soma[t.tipo] = (soma[t.tipo] || 0) + (t.d || 0); });
+    var tt = tempoTotal(p);
+    h += '<div class="rm-g2b"><div class="rm-card"><div class="rm-ch"><b>Tempo de cada etapa</b><span>' + (tt.entregue ? 'entregue ' + fmtDur(tt.d) + ' depois da solicitação' : 'solicitado há ' + fmtDur(tt.d)) + '</span></div>' +
+      '<div class="rm-tab"><table id="rm-tab-tempos"><thead><tr><th>Etapa</th><th>Início</th><th>Fim</th><th>Duração</th></tr></thead><tbody>' +
+      tp.map(function (t) { return '<tr style="cursor:default"><td>' + esc(t.etapa) + (t.actual ? ' <span class="rm-e rm-e1">em curso</span>' : '') + '</td><td class="rm-mono">' + fmt(t.de, true) + '</td><td class="rm-mono">' + (t.actual ? 'agora' : fmt(t.ate, true)) + '</td><td class="rm-mono" style="font-weight:700' + (t.actual ? ';color:' + corTempo(t.d) : '') + '">' + fmtDur(t.d) + '</td></tr>'; }).join('') +
+      '</tbody></table></div><div class="rm-pad" style="font-size:12.5px;color:var(--rm-tx2)">' +
+      ORDEM_ETAPAS.filter(function (k) { return soma[k] != null; }).map(function (k) { return '<div class="rm-bar"><span style="flex:1">' + esc(ETAPA_DE[k]) + '</span><b class="rm-mono">' + fmtDur(soma[k]) + '</b></div>'; }).join('') +
+      '<div class="rm-bar" style="border-top:1px solid var(--rm-ln2);padding-top:7px"><span style="flex:1"><b>' + (tt.entregue ? 'Total: solicitação → entrega' : 'Total desde a solicitação') + '</b></span><b class="rm-mono">' + fmtDur(tt.d) + '</b></div></div></div>' +
+      '<div class="rm-card"><div class="rm-ch"><b>Documentos anexos (' + anexos(p).length + ')</b><span>arquivo digital</span></div><div class="rm-pad">' + listaAnexosHTML(anexos(p), p, false) +
+      '<div style="margin-top:12px">' + blocoAnexar('ficha') + '</div></div></div></div>';
     sec.innerHTML = h;
+    ligarAnexar('ficha', p);
+    ligarListaAnexos(sec);
     $('rm-fi-voltar').onclick = function () { mostrar('registo'); };
     $('rm-fi-editar').onclick = function () { mostrar('novo', { editar: p.id }); formulario(); };
     $('rm-fi-pdf').onclick = function () { pdfFicha(p); };
@@ -643,7 +716,7 @@
     var Z = window.ZeloPDF;
     var body = linhasRegisto(l).map(function (r) { return r.c; });
     if (!body.length) { d.setFontSize(10); d.text('Sem pedidos.', 14, y + 4); return y + 10; }
-    return Z.autoTable(d, { startY: y, head: [COLS], body: body, styles: { fontSize: 7, cellPadding: 1.4, overflow: 'linebreak' }, headStyles: { fontSize: 6.8 } });
+    return Z.autoTable(d, { startY: y, head: [COLS], body: body, styles: { fontSize: 6.2, cellPadding: 1.2, overflow: 'linebreak' }, headStyles: { fontSize: 6 } });
   }
   function pdfRegisto() {
     comPDF(function () {
@@ -669,7 +742,8 @@
       tab('3. Por serviço de origem', ['Serviço', 'Pedidos', '%'], ordenar(R.porServico).map(function (x) { return [x[0], x[1], Math.round(100 * x[1] / nS) + '%']; }));
       tab('4. Por médico responsável', ['Médico', 'Pedidos recebidos', 'Elaborados', 'Devoluções p/ correcção', 'Tempo médio de elaboração'],
         Object.keys(R.porMedico).sort(function (a, b) { return a.localeCompare(b); }).map(function (k) { var x = R.porMedico[k]; return [k, x.pedidos, x.elaborados, x.corr, fmtDias(media(x.t))]; }));
-      tab('5. Tempos médios por etapa', ['Etapa', 'Tempo médio', 'Nº de medições'], [['Com o médico (entrega ao médico - devolução)', fmtDias(media(R.tMedico)), R.tMedico.length], ['Na Direcção Clínica (entrada - decisão)', fmtDias(media(R.tDirecao)), R.tDirecao.length], ['Solicitação - entrega ao paciente', fmtDias(media(R.tEntrega)), R.tEntrega.length]]);
+      tab('5. Tempo médio por etapa', ['Etapa', 'Tempo médio', 'Mais rápido', 'Mais demorado', 'Medições'], ORDEM_ETAPAS.filter(function (k) { return R.porEtapa[k] && R.porEtapa[k].length; }).map(function (k) { var a = R.porEtapa[k]; return [ETAPA_DE[k], fmtDur(media(a)), fmtDur(Math.min.apply(null, a)), fmtDur(Math.max.apply(null, a)), a.length]; })
+        .concat(R.tEntrega.length ? [['Solicitação - entrega ao paciente (total)', fmtDur(media(R.tEntrega)), fmtDur(Math.min.apply(null, R.tEntrega)), fmtDur(Math.max.apply(null, R.tEntrega)), R.tEntrega.length]] : []));
       var nd = new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate(), dl = [];
       for (var i = 1; i <= nd; i++) if (R.porDia[i]) dl.push([pad(i) + '/' + m.slice(5, 7), R.porDia[i].e, R.porDia[i].s]);
       tab('6. Entradas e saídas por dia', ['Dia', 'Entradas (solicitações)', 'Saídas (entregas)'], dl);
@@ -690,6 +764,9 @@
       if (p.obs) F.par('Observações', p.obs);
       F.h1('Ciclo do pedido');
       F.tabela('', ['Data e hora', 'Passo', 'Detalhe', 'Registado por'], eventos(p, true).map(function (e) { var t = textoEvento(e); return [fmt(e.ts), t.t + (e.anulado ? ' (ANULADO)' : ''), t.s, e.por || '—']; }));
+      F.tabela('Tempo de cada etapa', ['Etapa', 'Início', 'Fim', 'Duração'], tempos(p).map(function (t) { return [t.etapa, fmt(t.de), t.actual ? 'em curso' : fmt(t.ate), fmtDur(t.d)]; }));
+      F.par(tempoTotal(p).entregue ? 'Tempo total (solicitação - entrega)' : 'Solicitado há', fmtDur(tempoTotal(p).d));
+      F.tabela('Documentos anexos', ['Tipo', 'Ficheiro', 'Tamanho', 'Anexado em', 'Por'], anexos(p).map(function (a) { return [catTxt(a), a.nome, tamTxt(a.tam), fmt(a.ts), a.por || '—']; }));
       var ent = ev(p, 'entregue');
       F.h1('Comprovativo de entrega');
       F.linha('Declaro que recebi o relatório médico referente ao pedido ' + numTxt(p) + ', de ' + (p.nome || '—') + '.');
@@ -702,6 +779,254 @@
       nota(d, y + 16); Z.rodape(d);
       d.save('Relatorio_Medico_' + numTxt(p).replace(/[^\w-]/g, '_') + '.pdf');
     });
+  }
+
+  /* ── Anexos e arquivo digital ──
+   * Metadados (tipo, nome, tamanho, data, quem) ficam no pedido e sincronizam
+   * com o resto. O conteúdo de cada ficheiro fica neste computador (IndexedDB)
+   * e no servidor num nó próprio (registos_sistemas_locais/
+   * secretaria_relatorios_anexos/<id>), só descarregado quando alguém o abre —
+   * abrir a página nunca descarrega ficheiros. Os anexos nunca são apagados. */
+  var PATH_ANX = 'registos_sistemas_locais/secretaria_relatorios_anexos/';
+  var MAX_BYTES = 6 * 1024 * 1024;
+  var ACEITA = '.pdf,.doc,.docx,image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.heic,.heif';
+  var memAnx = {}, pend = { form: [], ficha: [] }, idb = null;
+  function base() {
+    if (!idb && window.ZeloDB) { try { idb = new window.ZeloDB('zelo_sec_relatorios', 1, [{ name: 'anexos', keyPath: 'id' }]); } catch (e) { idb = null; } }
+    return idb;
+  }
+  function idbPut(rec) { var b = base(); return b ? b.put('anexos', rec).catch(function () {}) : Promise.resolve(); }
+  function idbGet(id) { var b = base(); return b ? b.get('anexos', id).catch(function () { return null; }) : Promise.resolve(null); }
+  function catTxt(a) { return a.cat === 'Outro documento' && a.desc ? 'Outro: ' + a.desc : (a.cat || '—'); }
+  function tamTxt(n) { n = +n || 0; return n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function ehImagem(m) { return /^image\//.test(m || ''); }
+  function lerDataURL(file) { return new Promise(function (ok, falha) { var r = new FileReader(); r.onload = function () { ok(String(r.result)); }; r.onerror = function () { falha(r.error); }; r.readAsDataURL(file); }); }
+  function bytesDe(dataURL) { var i = dataURL.indexOf(','); return Math.floor((dataURL.length - i - 1) * 3 / 4); }
+  // Fotografias grandes (telemóvel/digitalizador) são reduzidas: menos espaço e menos internet.
+  function reduzir(file) {
+    return new Promise(function (ok) {
+      if (!ehImagem(file.type) || /heic|heif|gif|svg/i.test(file.type)) return ok(null);
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        try {
+          var M = 1800, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, M / Math.max(w, h));
+          var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+          var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+          var d = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(url);
+          ok(bytesDe(d) < file.size ? d : null);
+        } catch (e) { URL.revokeObjectURL(url); ok(null); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); ok(null); };
+      img.src = url;
+    });
+  }
+  function processar(file, cat, desc) {
+    var nome = file.name || 'documento', okTipo = /\.(pdf|docx?|jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(nome) || ehImagem(file.type) || /pdf|word/.test(file.type);
+    if (!okTipo) return Promise.reject(new Error('«' + nome + '»: só PDF, imagem ou Word.'));
+    return reduzir(file).then(function (red) {
+      if (red) return { cat: cat, desc: desc, nome: nome.replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', tam: bytesDe(red), dados: red };
+      if (file.size > MAX_BYTES) throw new Error('«' + nome + '» tem ' + tamTxt(file.size) + ' (máximo ' + tamTxt(MAX_BYTES) + ').');
+      return lerDataURL(file).then(function (d) { return { cat: cat, desc: desc, nome: nome, mime: file.type || 'application/octet-stream', tam: file.size, dados: d }; });
+    });
+  }
+  function enviar(pid, aid) {
+    var p = st.pedidos[pid], a = p && p.anexos && p.anexos[aid];
+    if (!a || a.enviado || typeof window.__fbSet !== 'function') return Promise.resolve(false);
+    if (a.__aEnviar) return a.__aEnviar;
+    var pr = (memAnx[aid] ? Promise.resolve({ dados: memAnx[aid] }) : idbGet(aid)).then(function (rec) {
+      if (!rec || !rec.dados) return false;
+      return window.__fbSet(PATH_ANX + aid, { id: aid, pedidoId: pid, nome: a.nome, mime: a.mime, cat: a.cat, ts: a.ts, dados: rec.dados }).then(function () {
+        var q = st.pedidos[pid] && st.pedidos[pid].anexos && st.pedidos[pid].anexos[aid];
+        if (q) { q.enviado = true; delete q.__aEnviar; gravar(); if (vista === 'ficha' || vista === 'arquivo') redesenhar(); }
+        return true;
+      });
+    }).catch(function () { delete a.__aEnviar; return false; });
+    Object.defineProperty(a, '__aEnviar', { value: pr, enumerable: false, configurable: true, writable: true });
+    return pr;
+  }
+  function reenviarPendentes() {
+    lista().forEach(function (p) { anexos(p).forEach(function (a) { if (!a.enviado) enviar(p.id, a.id); }); });
+  }
+  function guardarAnexo(p, it) {
+    var id = novoId('a');
+    p.anexos = p.anexos && typeof p.anexos === 'object' ? p.anexos : {};
+    p.anexos[id] = { id: id, cat: it.cat, nome: it.nome, mime: it.mime, tam: it.tam, ts: agoraLocal(), por: quem(), enviado: false };
+    if (it.desc) p.anexos[id].desc = it.desc;
+    memAnx[id] = it.dados;
+    idbPut({ id: id, pedidoId: p.id, nome: it.nome, mime: it.mime, dados: it.dados });
+    return id;
+  }
+  function guardarPendentes(p, ctx) {
+    var ids = (pend[ctx] || []).map(function (it) { return guardarAnexo(p, it); });
+    pend[ctx] = [];
+    setTimeout(function () { ids.forEach(function (id) { enviar(p.id, id); }); }, 50);
+  }
+  function obterConteudo(pid, aid) {
+    if (memAnx[aid]) return Promise.resolve(memAnx[aid]);
+    return idbGet(aid).then(function (rec) {
+      if (rec && rec.dados) return rec.dados;
+      if (typeof window.__fbGet !== 'function') return null;
+      return window.__fbGet(PATH_ANX + aid).then(function (r) {
+        if (r && r.dados) { idbPut({ id: aid, pedidoId: pid, nome: r.nome, mime: r.mime, dados: r.dados }); return r.dados; }
+        return null;
+      });
+    }).catch(function () { return null; });
+  }
+  function blocoAnexar(ctx) {
+    return '<div class="rm-anx" data-ctx="' + ctx + '"><div class="rm-chips">' + CAT_ANEXO.map(function (c) {
+      return '<button type="button" class="rm-chip rm-anx-cat" data-cat="' + esc(c) + '"><svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>' + esc(c) + '</button>';
+    }).join('') + '</div><input type="file" class="rm-anx-file" multiple accept="' + ACEITA + '" style="display:none">' +
+      '<div class="rm-anx-pend"></div><small style="display:block;margin-top:6px;font-size:11.5px;color:var(--rm-tx3)">Escolha o tipo e depois o ficheiro (PDF, imagem ou Word, até ' + tamTxt(MAX_BYTES) + '). Fotografias são reduzidas automaticamente. ' + (ctx === 'form' ? 'Os anexos ficam guardados ao registar a solicitação.' : 'Fica logo guardado no arquivo digital.') + '</small></div>';
+  }
+  function pendHTML(ctx) {
+    return (pend[ctx] || []).map(function (it, i) {
+      return '<div class="rm-anx-it"><span class="rm-e rm-e1">' + esc(catTxt(it)) + '</span><b>' + esc(it.nome) + '</b><span class="rm-mono">' + tamTxt(it.tam) + '</span><button type="button" class="rm-lk" data-tirar="' + i + '">retirar</button></div>';
+    }).join('');
+  }
+  function ligarAnexar(ctx, p) {
+    var box = document.querySelector('.rm-anx[data-ctx="' + ctx + '"]'); if (!box) return;
+    var inp = box.querySelector('.rm-anx-file'), lst = box.querySelector('.rm-anx-pend'), cat = null, desc = '';
+    function mostrarPend() { if (ctx === 'form') lst.innerHTML = pendHTML('form'); }
+    mostrarPend();
+    box.onclick = function (e) {
+      var b = e.target.closest('.rm-anx-cat');
+      if (b) {
+        cat = b.dataset.cat; desc = '';
+        if (cat === 'Outro documento') { var d = prompt('Que documento é? (ex.: declaração da empresa, receita)'); if (d === null) return; desc = String(d || '').trim(); }
+        inp.value = ''; inp.click(); return;
+      }
+      var t = e.target.closest('[data-tirar]');
+      if (t) { pend.form.splice(+t.dataset.tirar, 1); mostrarPend(); }
+    };
+    inp.onchange = function () {
+      var fs = Array.prototype.slice.call(inp.files || []); if (!fs.length || !cat) return;
+      var c = cat, d = desc;
+      Promise.all(fs.map(function (f) { return processar(f, c, d).catch(function (er) { toast(er.message, true); return null; }); })).then(function (its) {
+        its = its.filter(Boolean); if (!its.length) return;
+        if (ctx === 'form') { pend.form = pend.form.concat(its); mostrarPend(); toast(its.length + ' documento(s) pronto(s) a anexar'); return; }
+        var q = st.pedidos[p.id]; if (!q) return;
+        pend.ficha = its; guardarPendentes(q, 'ficha'); gravar();
+        toast(its.length + ' documento(s) anexado(s) ao arquivo digital'); ficha();
+      });
+    };
+  }
+  function iconeAnx(m) { return ehImagem(m) ? '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>' : '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'; }
+  function listaAnexosHTML(l, p, comPaciente) {
+    if (!l.length) return '<div class="rm-vazio" style="padding:14px">Sem documentos anexos.</div>';
+    return l.map(function (a) {
+      var pid = comPaciente ? a.__pid : p.id, q = st.pedidos[pid] || {};
+      return '<div class="rm-anx-it"><svg viewBox="0 0 24 24" class="rm-anx-ic">' + iconeAnx(a.mime) + '</svg>' +
+        '<div style="flex:1;min-width:0"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="rm-e rm-e1">' + esc(catTxt(a)) + '</span><b class="rm-anx-nome">' + esc(a.nome) + '</b></div>' +
+        '<div style="font-size:11.5px;color:var(--rm-tx3);margin-top:2px">' + (comPaciente ? '<button type="button" class="rm-lk" data-ficha="' + esc(pid) + '">' + esc(numTxt(q)) + ' — ' + esc(q.nome || '') + '</button> · ' : '') +
+        fmt(a.ts) + ' · ' + tamTxt(a.tam) + ' · ' + esc(a.por || '—') + (a.enviado ? '' : ' · <span style="color:#B45309">a enviar para o servidor…</span>') + '</div></div>' +
+        '<div style="display:flex;gap:6px"><button type="button" class="rm-btn rm-bs rm-anx-b" data-ver="' + esc(pid + '|' + a.id) + '">Ver</button><button type="button" class="rm-btn rm-bs rm-anx-b" data-baixar="' + esc(pid + '|' + a.id) + '">Descarregar</button></div></div>';
+    }).join('');
+  }
+  function metaAnx(pid, aid) { var p = st.pedidos[pid]; return p && p.anexos && p.anexos[aid]; }
+  function blobDe(dataURL) { return fetch(dataURL).then(function (r) { return r.blob(); }); }
+  function ligarListaAnexos(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('[data-ver],[data-baixar]'), function (b) {
+      b.onclick = function () {
+        var k = (b.dataset.ver || b.dataset.baixar).split('|'), a = metaAnx(k[0], k[1]); if (!a) return;
+        b.disabled = true;
+        obterConteudo(k[0], k[1]).then(function (d) {
+          b.disabled = false;
+          if (!d) { toast(a.enviado ? 'Sem ligação ao servidor. Tente de novo.' : 'O ficheiro ainda está a ser enviado do computador onde foi anexado.', true); return; }
+          if (b.dataset.baixar) return baixarAnx(a, d);
+          verAnx(a, d);
+        });
+      };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-ficha]'), function (b) { b.onclick = function () { mostrar('ficha', { id: b.dataset.ficha }); }; });
+  }
+  function baixarAnx(a, d) {
+    blobDe(d).then(function (bl) { var u = URL.createObjectURL(bl), x = document.createElement('a'); x.href = u; x.download = a.nome; document.body.appendChild(x); x.click(); document.body.removeChild(x); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); });
+  }
+  function verAnx(a, d) {
+    var ov = document.createElement('div'); ov.className = 'rm-ver'; ov.id = 'rm-ver';
+    var corpo = ehImagem(a.mime) ? '<img src="' + d + '" alt="">' : /pdf/.test(a.mime || '') ? '<iframe title="Documento"></iframe>' : '<div class="rm-vazio" style="color:#E2E8F0">Pré-visualização indisponível para este tipo de ficheiro. Use «Descarregar».</div>';
+    ov.innerHTML = '<div class="rm-ver-top"><div style="min-width:0"><small>' + esc(catTxt(a)) + '</small><b>' + esc(a.nome) + '</b></div><div style="display:flex;gap:8px"><button type="button" class="rm-btn rm-bs" data-x="b">Descarregar</button><button type="button" class="rm-btn rm-bp" data-x="f">Fechar</button></div></div><div class="rm-ver-corpo">' + corpo + '</div>';
+    document.body.appendChild(ov);
+    var url = null, fr = ov.querySelector('iframe');
+    if (fr) blobDe(d).then(function (bl) { url = URL.createObjectURL(bl); fr.src = url; });
+    function fechar() { if (url) URL.revokeObjectURL(url); if (ov.parentNode) ov.parentNode.removeChild(ov); document.removeEventListener('keydown', tecla); }
+    function tecla(e) { if (e.key === 'Escape') fechar(); }
+    document.addEventListener('keydown', tecla);
+    ov.onclick = function (e) { var x = e.target.closest('[data-x]'); if (x && x.dataset.x === 'f') fechar(); else if (x) baixarAnx(a, d); else if (e.target === ov) fechar(); };
+  }
+
+  // Arquivo digital: todos os documentos de todos os pedidos, por ano, mês e dia, com pesquisa.
+  var fa = { ano: '', mes: '', dia: '', cat: '', q: '', limite: 200 };
+  function todosAnexos() {
+    var out = [];
+    lista().forEach(function (p) { anexos(p).forEach(function (a) { var x = Object.create(a); x.__pid = p.id; out.push(x); }); });
+    return out.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); });
+  }
+  var DIAS_SEM = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+  function arquivo() {
+    var sec = $('rm-v-arquivo'); if (!sec) return;
+    var foco = document.activeElement && document.activeElement.id, pos = foco === 'rm-aq-q' ? document.activeElement.selectionStart : null;
+    var tudo = todosAnexos(), anos = {}, meses = {};
+    tudo.forEach(function (a) { var y = String(a.ts).slice(0, 4), m = String(a.ts).slice(0, 7); anos[y] = (anos[y] || 0) + 1; meses[m] = (meses[m] || 0) + 1; });
+    var q = norm(fa.q);
+    var l = tudo.filter(function (a) {
+      var t = String(a.ts || '');
+      if (fa.ano && t.slice(0, 4) !== fa.ano) return false;
+      if (fa.mes && t.slice(5, 7) !== fa.mes) return false;
+      if (fa.dia && t.slice(0, 10) !== fa.dia) return false;
+      if (fa.cat && a.cat !== fa.cat) return false;
+      if (q) { var p = st.pedidos[a.__pid] || {}; var alvo = norm([a.nome, catTxt(a), numTxt(p), p.nome, p.processo, p.bi, p.telefones, a.por].join(' ')); if (alvo.indexOf(q) < 0) return false; }
+      return true;
+    });
+    var h = '<div class="rm-card" style="margin-top:0"><div class="rm-ch"><b>Arquivo digital — documentos anexos</b><span>' + l.length + ' de ' + tudo.length + ' documento(s) · nenhum documento é apagado</span></div>';
+    // navegação por ano e mês
+    h += '<div class="rm-pad" style="border-bottom:1px solid var(--rm-ln2)"><div class="rm-chips" id="rm-aq-anos"><button type="button" class="rm-chip' + (!fa.ano ? ' on' : '') + '" data-ano="">Todos os anos (' + tudo.length + ')</button>' +
+      Object.keys(anos).sort().reverse().map(function (y) { return '<button type="button" class="rm-chip' + (fa.ano === y ? ' on' : '') + '" data-ano="' + y + '">' + y + ' (' + anos[y] + ')</button>'; }).join('') + '</div>' +
+      (fa.ano ? '<div class="rm-chips" id="rm-aq-meses" style="margin-top:8px"><button type="button" class="rm-chip' + (!fa.mes ? ' on' : '') + '" data-mes="">Todos os meses</button>' +
+        Object.keys(meses).filter(function (m) { return m.slice(0, 4) === fa.ano; }).sort().map(function (m) { var mm = m.slice(5, 7); return '<button type="button" class="rm-chip' + (fa.mes === mm ? ' on' : '') + '" data-mes="' + mm + '">' + MESES[+mm - 1] + ' (' + meses[m] + ')</button>'; }).join('') + '</div>' : '') + '</div>';
+    h += '<div class="rm-filtros"><input id="rm-aq-q" type="search" placeholder="Pesquisar paciente, nº, processo, BI, telefone, ficheiro" value="' + esc(fa.q) + '" style="flex:1;min-width:220px">' +
+      '<select id="rm-aq-cat"><option value="">Todos os tipos de documento</option>' + CAT_ANEXO.map(function (c) { return '<option' + (fa.cat === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
+      '<label style="font-size:12px;color:var(--rm-tx3);display:flex;align-items:center;gap:6px">Dia <input id="rm-aq-dia" type="date" value="' + esc(fa.dia) + '"></label>' +
+      (fa.dia || fa.ano || fa.cat || fa.q ? '<button type="button" class="rm-btn rm-bs" id="rm-aq-limpar">Limpar filtros</button>' : '') +
+      '<button type="button" class="rm-btn rm-bs" id="rm-aq-pdf">' + svg('pdf') + 'Lista (PDF)</button></div>';
+    if (!l.length) h += '<div class="rm-vazio">' + (tudo.length ? 'Nenhum documento com estes filtros.' : 'Ainda não há documentos anexos. Anexe-os ao registar a solicitação ou na ficha do pedido.') + '</div>';
+    else {
+      var dia = null, n = 0;
+      h += '<div class="rm-pad">';
+      l.slice(0, fa.limite).forEach(function (a) {
+        var dd = String(a.ts).slice(0, 10);
+        if (dd !== dia) {
+          if (dia) h += '</div>';
+          dia = dd; var dt = data(dd), cnt = l.filter(function (x) { return String(x.ts).slice(0, 10) === dd; }).length;
+          h += '<div class="rm-aq-dia"><div class="rm-aq-dt">' + (dt ? DIAS_SEM[dt.getDay()].charAt(0).toUpperCase() + DIAS_SEM[dt.getDay()].slice(1) + ', ' + dt.getDate() + ' de ' + MESES[dt.getMonth()] + ' de ' + dt.getFullYear() : dd) + ' <span>' + cnt + ' documento' + (cnt === 1 ? '' : 's') + '</span></div>';
+        }
+        h += listaAnexosHTML([a], null, true); n++;
+      });
+      h += '</div>' + (l.length > fa.limite ? '<div style="text-align:center;margin-top:10px"><button type="button" class="rm-btn rm-bs" id="rm-aq-mais">Mostrar mais (' + (l.length - fa.limite) + ')</button></div>' : '') + '</div>';
+    }
+    h += '</div>';
+    sec.innerHTML = h;
+    var qi = $('rm-aq-q');
+    qi.oninput = function () { fa.q = this.value; fa.limite = 200; arquivo(); };
+    if (foco === 'rm-aq-q') { qi.focus(); try { qi.setSelectionRange(pos, pos); } catch (e) {} }
+    $('rm-aq-cat').onchange = function () { fa.cat = this.value; arquivo(); };
+    $('rm-aq-dia').onchange = function () { fa.dia = this.value; arquivo(); };
+    if ($('rm-aq-limpar')) $('rm-aq-limpar').onclick = function () { fa = { ano: '', mes: '', dia: '', cat: '', q: '', limite: 200 }; arquivo(); };
+    if ($('rm-aq-mais')) $('rm-aq-mais').onclick = function () { fa.limite += 200; arquivo(); };
+    $('rm-aq-anos').onclick = function (e) { var b = e.target.closest('[data-ano]'); if (b) { fa.ano = b.dataset.ano; fa.mes = ''; arquivo(); } };
+    if ($('rm-aq-meses')) $('rm-aq-meses').onclick = function (e) { var b = e.target.closest('[data-mes]'); if (b) { fa.mes = b.dataset.mes; arquivo(); } };
+    $('rm-aq-pdf').onclick = function () {
+      comPDF(function () {
+        var Z = window.ZeloPDF, d = Z.novo({ orientation: 'landscape' });
+        var sub = 'Secretaria Geral · ' + (fa.dia ? fmtD(fa.dia) : fa.ano ? (fa.mes ? MESES[+fa.mes - 1] + ' de ' : '') + fa.ano : 'todos os documentos') + ' · ' + l.length + ' documento(s)';
+        var y = Z.cabecalho(d, 'Controlo de Relatórios Médicos — Arquivo Digital', sub);
+        y = Z.autoTable(d, { startY: y, head: [['Data', 'Tipo', 'Ficheiro', 'Nº de entrada', 'Paciente', 'Tamanho', 'Anexado por']],
+          body: l.map(function (a) { var p = st.pedidos[a.__pid] || {}; return [fmt(a.ts), catTxt(a), a.nome, numTxt(p), p.nome || '—', tamTxt(a.tam), a.por || '—']; }) });
+        nota(d, y); Z.rodape(d);
+        d.save('Relatorios_Medicos_Arquivo_Digital.pdf');
+      });
+    };
+    ligarListaAnexos(sec);
   }
 
   /* ── Acesso ── */
@@ -731,6 +1056,9 @@
     });
     mostrar('painel');
     ligarSync();
+    setTimeout(reenviarPendentes, 4000);
+    setInterval(reenviarPendentes, 60000);
+    window.addEventListener('online', function () { setTimeout(reenviarPendentes, 1500); });
     setInterval(function () { var r = $('rm-relogio'); if (r) r.textContent = fmt(agoraLocal()); }, 30000);
   }
   function lerGate() {
