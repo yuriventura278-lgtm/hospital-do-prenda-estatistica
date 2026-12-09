@@ -57,7 +57,7 @@
     var da = todos.filter(function (d) { return d && typeof d.data === 'string' && d.data.indexOf(mAnt) === 0 && +d.data.slice(8, 10) <= limDia; });
     function ind(l) {
       var desp = l.filter(function (d) { return d.despacho; }), rec = l.filter(function (d) { return d.recepcao; });
-      var tempos = desp.map(function (d) { return dias(d.data, d.despacho.data); }).filter(function (v) { return v != null && v >= 0; });
+      var tempos = desp.filter(function (d) { return !d.despacho.direto; }).map(function (d) { return dias(d.data, d.despacho.data); }).filter(function (v) { return v != null && v >= 0; });
       return {
         tot: l.length, desp: desp.length, pend: l.length - desp.length, rec: rec.length,
         urg: l.filter(function (d) { return d.urgente; }).length,
