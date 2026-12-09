@@ -687,10 +687,8 @@ const SECOES_TODAS = [
   { id:'wip_hemod', eyebrow:'Em construção', cor:'#64748B', titulo:'Centro de Hemodiálise', modulo:'servicos', item:'centro_hemodialise', wip:true },
   { id:'wip_anat',  eyebrow:'Em construção', cor:'#64748B', titulo:'Anatomia Patológica', modulo:'servicos', item:'anatomia_patologica', wip:true },
   { id:'morgue', eyebrow:'Óbitos',           cor:'#475569', titulo:'Morgue', modulo:'servicos', item:'morgue' },
-  { id:'wip_lav',   eyebrow:'Em construção', cor:'#64748B', titulo:'Lavandaria e Esterilização', modulo:'servicos', item:'lavandaria_esterilizacao', wip:true },
-  { id:'wip_suph',  eyebrow:'Em construção', cor:'#64748B', titulo:'Supervisão do Hospital', modulo:'servicos', item:'supervisao_hospital', wip:true },
-  { id:'wip_supsc', eyebrow:'Em construção', cor:'#64748B', titulo:'Supervisão Serviclean', modulo:'servicos', item:'supervisao_serviclean', wip:true },
-  { id:'wip_supmq', eyebrow:'Em construção', cor:'#64748B', titulo:'Supervisão de Maqueiros', modulo:'servicos', item:'supervisao_maqueiros', wip:true },
+  { id:'lavest', eyebrow:'Apoio',            cor:'#0D9488', titulo:'Lavandaria e Esterilização', modulo:'servicos', item:'lavandaria_esterilizacao', atividade:{ path:'registos/lavandaria_esterilizacao' } },
+  { id:'suph', eyebrow:'Supervisão',       cor:'#334155', titulo:'Supervisão do Hospital', modulo:'servicos', item:'supervisao_hospital', atividade:{ path:'registos/supervisao_hospital' } },
 ];
 function _secaoPermitida(s){
   // Rede de segurança: esperarPermissoes() já devia garantir que esta função
