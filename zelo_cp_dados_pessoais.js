@@ -16,7 +16,7 @@
 
   var BASE = 'registos_sistemas_locais/controlo_pacientes/';
   var FUNCOES = { admin: 'Administrador', chefe_servico: 'Chefe de Serviço', enfermeiro_chefe: 'Enfermeiro(a) Chefe', enfermeiro: 'Enfermeiro(a)', secretario: 'Secretário(a)', medico: 'Médico(a)' };
-  var NOMES = { medicina_interna: 'Medicina Interna', cirurgia_geral: 'Cirurgia Geral', ortopedia: 'Ortopedia', neurocirurgia: 'Neurocirurgia', maxilo_facial: 'Maxilo-Facial', nefrologia: 'Nefrologia', uci_intensivo: 'UCI — Intensivos', uci_intermedio: 'Cuidados Intermédios' };
+  var NOMES = { medicina_interna: 'Medicina Interna', cirurgia_geral: 'Cirurgia Geral', ortopedia: 'Ortopedia', neurocirurgia: 'Neurocirurgia', maxilo_facial: 'Maxilo-Facial', nefrologia: 'Nefrologia', uci_intensivo: 'UCI — Intensivos', uci_intermedio: 'Cuidados Intermédios', pequena_cirurgia: 'Pequena Cirurgia' };
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function nupN(v) { return String(v == null ? '' : v).trim(); }
@@ -267,9 +267,32 @@
     b.style.cssText = 'margin-top:6px;border:1px solid #D6E0EC;background:#fff;color:#1E3A5F;border-radius:9px;padding:6px 11px;font:700 .8rem Inter,Arial,sans-serif;cursor:pointer';
     b.addEventListener('click', function (e) { e.preventDefault(); try { closeModal('editModal'); } catch (x) {} abrir(f.value); });
     f.parentNode.appendChild(b);
+    f.__cpdBtn = b;
     return true;
   }
   var nL = 0, ivL = setInterval(function () { nL++; if (ligarEdicao() || nL > 80) clearInterval(ivL); }, 250);
+
+  // Serviços em que o NUP é opcional (Pequena Cirurgia): um doente registado sem
+  // NUP pode recebê-lo depois na janela «Atualizar dados»; com NUP, corrige-se
+  // pelo botão «Corrigir NUP» (como nos outros serviços).
+  function ligarOpcional() {
+    if (!window.CP_NUP_OPCIONAL) return true;
+    var f = document.getElementById('eNUP');
+    if (typeof window.editPaciente !== 'function' || !f || !f.__cpdBtn) return false;
+    if (window.editPaciente.__cpdOpc) return true;
+    var ed0 = window.editPaciente;
+    var ed1 = function () {
+      var r = ed0.apply(this, arguments);
+      var vazio = !String(f.value || '').trim();
+      f.readOnly = !vazio; f.style.background = vazio ? '' : '#F1F5F9';
+      f.title = vazio ? 'Pode acrescentar o NUP agora (opcional)' : 'Para corrigir o NUP use «Corrigir NUP»';
+      f.__cpdBtn.style.display = vazio ? 'none' : '';
+      return r;
+    };
+    ed1.__cpdOpc = true; window.editPaciente = ed1;
+    return true;
+  }
+  var nO = 0, ivO = setInterval(function () { nO++; if (ligarOpcional() || nO > 120) clearInterval(ivO); }, 250);
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-dp-nup]'); if (!b) return;

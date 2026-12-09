@@ -106,9 +106,8 @@
   (document.head || document.documentElement).appendChild(css);
 
   var OBRIG = [
-    ['fNome', 'Falta o nome.', 1], ['fNUP', 'Falta o NUP.', 1], ['fIdade', 'Falta a idade (ou a data de nascimento).', 1], ['fGenero', 'Escolha o género.', 1],
-    ['fDataEntrada', 'Falta a data e hora de entrada.', 2], ['fDiagnostico', 'Falta o diagnóstico de entrada.', 3]
-  ];
+    ['fNome', 'Falta o nome.', 1]].concat(window.CP_NUP_OPCIONAL ? [] : [['fNUP', 'Falta o NUP.', 1]], [['fIdade', 'Falta a idade (ou a data de nascimento).', 1], ['fGenero', 'Escolha o género.', 1],
+    ['fDataEntrada', 'Falta a data e hora de entrada.', 2], ['fDiagnostico', 'Falta o diagnóstico de entrada.', 3]]);
   var CAMPOS = ['fNome', 'fNUP', 'fDataNasc', 'fIdade', 'fGenero', 'fCama', 'fDataEntrada', 'fProveniencia', 'fDiagnostico', 'fCid'];
   function campo(id) { var e = $(id); return e && e.closest('.field'); }
 
@@ -142,7 +141,7 @@
   // Cada opção simples da lista é um cartão; cada grupo («Transferência entre
   // serviços») é um cartão com a escolha do serviço; o Bloco Operatório (dentro
   // do grupo) tem cartão próprio. Os valores são os da lista original.
-  var SUB = { 'Banco de Urgência': 'Entrada pela urgência', 'Bloco Operatório': 'Pós-cirurgia', 'Consulta Externa': 'Vem da consulta' };
+  var SUB = { 'Banco de Urgência': 'Entrada pela urgência', 'Bloco Operatório': 'Pós-cirurgia', 'Consulta Externa': 'Vem da consulta', 'Transferência de outro hospital': 'Vem de outro hospital', 'Casa': 'Vem de casa' };
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function provCartoes(sel) {
     var box = document.createElement('div'); box.className = 'cpv-chips cpv-prov cpv-pc';

@@ -701,6 +701,7 @@
       sec(6, 'Saídas por faixa etária e tipo', tabSf) +
       sec(7, 'Saídas por tipo', tipos) +
       sec(8, 'Proveniência das entradas', prov) +
+      (typeof window.zeloCpRelExtra === 'function' ? (function () { try { return window.zeloCpRelExtra(a, sec) || ''; } catch (e) { console.warn(e); return ''; } })() : '') +
       sec(9, 'Doentes internados há ' + LONGA + ' dias ou mais — processo completo', longaHTML(a, LP), { largo: true, vermelho: true, nota: LP.length + ' doente(s) · dias contados até à saída ou ao fim do período' });
     comPesquisaDiag(function () {
       window.ZeloDiagPesquisa.montar(document.getElementById('cpDiagPesq'), function () {
@@ -969,6 +970,9 @@
 
     y = pdf.secT(y, '9. Proveniência das Entradas');
     y = a.proveniencia.length ? pdf.tabela(y, ['Proveniência', 'Nº'], [CW - 30, 30], a.proveniencia.map(function (p) { return [p[0], String(p[1])]; })) : pdf.txt(y, ' ', 'Sem entradas neste período.');
+
+    // Secções próprias de um serviço (ex.: procedimentos da Pequena Cirurgia).
+    if (typeof window.zeloCpRelExtraPDF === 'function') { try { y = window.zeloCpRelExtraPDF(pdf, y, a, CW) || y; } catch (e) { console.warn(e); } }
 
     y = pdf.secT(y, '10. Entradas no Período (' + a.entradas.length + ')');
     if (a.entradas.length) y = pdf.tabela(y, ['Nº', 'Nome', 'Idade', 'Género', 'Entrada', 'Diagnóstico', 'CID-10'], [10, 45, 14, 20, 24, CW - 135, 22],
