@@ -89,6 +89,12 @@
       'html[data-zelo-theme="dark"] .cc-seg{background:#0B1220}html[data-zelo-theme="dark"] .cc-seg button{color:#AFC0DD}html[data-zelo-theme="dark"] .cc-seg button.on{background:#1F2A3D;color:#fff}html[data-zelo-theme="dark"] .cc-seg button.elet.on{background:#0B5CAD}html[data-zelo-theme="dark"] .cc-seg button.urg.on{background:#C2364A}',
       'html[data-zelo-theme="dark"] .cc-motb,html[data-zelo-theme="dark"] .cc-linha{background:#0F1726;border-color:#1F2A3D;color:#E6ECF5}html[data-zelo-theme="dark"] .cc-motb b{background:#1F2A3D;color:#C9D4E5}html[data-zelo-theme="dark"] .cc-motb.on{background:#2A1520;border-color:#C2364A}',
       'html[data-zelo-theme="dark"] .cc-linha.ant{background:#2A1C10;border-color:#5C4318}html[data-zelo-theme="dark"] .cc-obsl input.cc-obr{background:#2A1520}',
+      '.cc-atalhos{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:14px;padding:10px 12px;border:1px dashed #E8A0AC;border-radius:12px;background:#FFF8F9}',
+      '.cc-at-t{display:flex;align-items:center;gap:8px;font:800 .78rem Inter,Arial,sans-serif;color:#C2364A}.cc-at-t small{font-weight:500;color:var(--muted,#7A889A);margin-left:4px}.cc-at-t svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}',
+      '.cc-at-bts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.cc-at{height:34px;padding:0 13px;border-radius:9px;border:1.5px solid #E8A0AC;background:#fff;color:#C2364A;font:700 .8rem Inter,Arial,sans-serif;cursor:pointer}',
+      '.cc-at:hover{background:#C2364A;color:#fff;border-color:#C2364A}.cc-at:focus-visible{outline:2px solid #C2364A;outline-offset:2px}',
+      'html[data-zelo-theme="dark"] .cc-atalhos{background:#2A1520;border-color:#5C2433}html[data-zelo-theme="dark"] .cc-at{background:#0F1726;border-color:#5C2433;color:#F3A3B1}',
+      '@media (max-width:700px){.cc-at-bts{margin-left:0;width:100%}.cc-at{flex:1 1 30%}}',
       '@media (max-width:1100px){.cc-passos{grid-template-columns:1fr}.cc-mots{grid-template-columns:repeat(2,minmax(0,1fr))}}',
       '@media (max-width:700px){.cc-g4,.cc-g3{grid-template-columns:1fr 1fr}.cc-g4 label:first-child,.cc-g4 label:last-child,.cc-g3 label{grid-column:1/-1}.cc-resp{flex-wrap:wrap}.cc-resp input{min-width:0;width:100%;max-width:none}.cc-mots{grid-template-columns:1fr}.cc-falta{margin-left:0;flex-basis:100%}',
       '  .cc-linha{grid-template-columns:24px 1fr auto;grid-template-areas:"n a ac" "n b b" "n c c" "n d d";row-gap:6px}.cc-linha .cc-n{grid-area:n;align-self:start}.cc-linha .cc-c:nth-child(2){grid-area:a}.cc-linha .cc-c:nth-child(3){grid-area:b}.cc-linha .cc-c:nth-child(4){grid-area:c}.cc-linha .cc-c:nth-child(5){grid-area:d}.cc-linha .cc-ac{grid-area:ac;align-self:start}}',
@@ -251,6 +257,13 @@
           '<button type="button" data-cc="remover" data-i="' + i + '" title="Remover" aria-label="Remover">' + xis + '</button></div></div>';
       }).join('') + '</div>';
   }
+  // Atalhos: PDF só das cirurgias canceladas, com um toque, para o período do dia aberto
+  function htmlAtalhos() {
+    var nomes = { diario: 'Dia', semanal: 'Semana', mensal: 'Mês', trimestral: 'Trimestre', semestral: 'Semestre', anual: 'Ano' };
+    var ico = '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>';
+    return '<div class="cc-atalhos"><span class="cc-at-t">' + ico + 'PDF das cirurgias canceladas<small>período do dia ' + esc(fmtD(dia() || iso(new Date()))) + '</small></span><div class="cc-at-bts">' +
+      PERIODOS.map(function (p) { var I = intervalo(p[0], dia() || iso(new Date())); return '<button type="button" class="cc-at" data-cc="pdfAtalho" data-per="' + p[0] + '" title="' + esc(I.rot) + '">' + nomes[p[0]] + '</button>'; }).join('') + '</div></div>';
+  }
   function htmlMotEsp() {
     var R = resumoDe(lista(), cd(), realizadasHoje());
     var mot = '<table class="cc-t cc-mini"><thead><tr>' + MOTIVOS.map(function (m, i) { return '<th title="' + esc(m) + '">' + (i + 1) + '. ' + esc(m.split(' / ')[0]) + '</th>'; }).join('') + (R.semMot ? '<th>Sem código</th>' : '') + '<th>Total</th></tr></thead><tbody><tr>' +
@@ -266,7 +279,7 @@
     var M = htmlMotEsp(), c = cd();
     raiz.innerHTML =
       cartao(1, 'Resumo do dia', '<div id="cc-resumo">' + htmlResumo() + '</div>', 'canceladas, electivas e urgentes contam-se sozinhas a partir da lista') +
-      cartao(2, 'Cirurgias canceladas', htmlForm() + '<div id="cc-tabela">' + htmlTabela() + '</div>', 'preencha os 3 passos e carregue em «Adicionar» · um doente por linha') +
+      cartao(2, 'Cirurgias canceladas', htmlForm() + '<div id="cc-tabela">' + htmlTabela() + '</div>' + htmlAtalhos(), 'preencha os 3 passos e carregue em «Adicionar» · um doente por linha') +
       '<div class="cc-duas">' + cartao(3, 'Cirurgias canceladas por motivo', '<div class="cc-wrap" id="cc-mot-t">' + M.mot + '</div>', 'automático') +
       cartao(4, 'Cirurgias canceladas por especialidade', '<div class="cc-wrap" id="cc-esp-t">' + M.esp + '</div>', 'automático') + '</div>' +
       cartao(5, 'Observações', '<textarea data-cd="obs" rows="3" placeholder="Observações do dia">' + esc(c.obs || '') + '</textarea><p class="cc-nota">O total por motivo e o total por especialidade são sempre iguais ao total de cirurgias canceladas (contam-se da lista).</p>' +
@@ -412,10 +425,11 @@
       d.save('Cirurgias_Canceladas_' + dia() + '.pdf');
     });
   }
-  function pdfPeriodo() {
+  function pdfPeriodo(perArg, refArg) {
+    var per = perArg || estudoPer, ref = refArg || estudoRef || dia() || iso(new Date());
     comPDF(function () {
-      var Z = window.ZeloPDF, d = docNovo(), I = intervalo(estudoPer, estudoRef || dia()), A = agregar(I), A0 = agregar(anterior(I)), nd = A.dias.length || 1;
-      var y = Z.cabecalho(d, 'Cirurgias Canceladas — Relatório ' + PERIODOS.filter(function (p) { return p[0] === estudoPer; })[0][1], 'Bloco Operatório · ' + I.rot + ' · ' + A.dias.length + ' dia(s) com registo');
+      var Z = window.ZeloPDF, d = docNovo(), I = intervalo(per, ref), A = agregar(I), A0 = agregar(anterior(I)), nd = A.dias.length || 1;
+      var y = Z.cabecalho(d, 'Cirurgias Canceladas — Relatório ' + PERIODOS.filter(function (p) { return p[0] === per; })[0][1], 'Bloco Operatório · ' + I.rot + ' · ' + A.dias.length + ' dia(s) com registo');
       y = Z.secao(d, y, '1. Resumo do período');
       y = Z.indicadores(d, y, [['Programadas', A.progDias ? A.prog : '—'], ['Realizadas', A.real], ['Canceladas', A.canc], ['Taxa de cancelamento', A.progDias ? pct(A.canc, A.prog) : '—'], ['Electivas / urgentes', A.elet + ' / ' + A.urg]]);
       y = Z.texto(d, y + 1, 'Média', (A.canc / nd).toFixed(1).replace('.', ',') + ' cirurgia(s) cancelada(s) por dia' + (A0.dias.length ? ' · período anterior: ' + (A0.canc / A0.dias.length).toFixed(1).replace('.', ',') + ' por dia (' + variacao(A.canc / nd, A0.canc / A0.dias.length) + ')' : ''));
@@ -433,7 +447,7 @@
       Z.autoTable(d, { startY: y, head: [['Data', 'Nome do paciente', 'NUPE', 'Idade', 'Sexo', 'Especialidade', 'Cirurgia programada', 'Tipo', 'Motivo', 'Observações']],
         body: A.itens.length ? A.itens.map(function (x) { return [fmtD(x._d), x.nome || '—', x.nupe || '—', x.idade == null || x.idade === '' ? '—' : x.idade, x.sexo || '—', x.esp || '—', x.cir || '—', x.tipo === 'urg' ? 'Urgente' : x.tipo === 'elet' ? 'Electiva' : '—', x.motivo ? x.motivo + ' – ' + MOTIVOS[x.motivo - 1] : 'Sem código', x.obs != null ? (x.obs || '—') : (x.mot || '—')]; }) : [['', 'Sem cirurgias canceladas no período.', '', '', '', '', '', '', '', '']], styles: { fontSize: 7.5 } });
       Z.rodape(d, quem() ? 'Exportado por: ' + quem() : '');
-      d.save('Cirurgias_Canceladas_' + estudoPer + '_' + I.ini + '_a_' + I.fim + '.pdf');
+      d.save('Cirurgias_Canceladas_' + per + '_' + I.ini + '_a_' + I.fim + '.pdf');
     });
   }
 
@@ -468,6 +482,7 @@
       else if (a === 'remover') { var x = lista()[+b.dataset.i]; if (x && confirm('Remover a cirurgia cancelada de ' + (x.nome || x.esp || 'este doente') + '?')) { if (editId === x.id) editId = null; try { removeSuspensa(+b.dataset.i); } catch (er) { lista().splice(+b.dataset.i, 1); gravar(); } render(); } }
       else if (a === 'pdfDia') pdfDia();
       else if (a === 'pdfPer') pdfPeriodo();
+      else if (a === 'pdfAtalho') pdfPeriodo(b.dataset.per, dia() || iso(new Date()));
     });
   }
   function arrancar() { if ($('cc-raiz')) { ligar(); render(); } }
