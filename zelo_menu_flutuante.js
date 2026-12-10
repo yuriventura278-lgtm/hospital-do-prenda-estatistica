@@ -22,6 +22,23 @@
          em várias páginas (ex: barra "Guardar" fixa no fundo). Z-index muito
          alto garante que fica sempre por cima, mesmo que visualmente
          sobreponha algum canto dessas barras. */
+      #zn-barra{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-family:Inter,"Segoe UI",Arial,sans-serif;flex-wrap:wrap}
+      #zn-barra.zn-solo{padding:10px 0 14px}
+      #zn-barra.zn-cab{margin-left:auto;flex-shrink:0}
+      #zn-barra.zn-cab .zn-esp{display:none}
+      #zn-barra .zn-esp{flex:1}
+      .zn-b{display:inline-flex;align-items:center;gap:7px;height:36px;width:auto!important;margin:0!important;flex:0 0 auto;padding:0 14px;border-radius:10px;border:1px solid #D5DDE7;background:#fff;color:#0F1B2D;
+        font:700 13px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:none;text-decoration:none;line-height:1}
+      .zn-b:hover{background:#F1F5FA;border-color:#B8C6D8}
+      .zn-b svg{color:#0B5CAD;flex-shrink:0}
+      .zn-sair{border-color:#F5C2C0;color:#B42318}.zn-sair svg{color:#B42318}.zn-sair:hover{background:#FEF3F2;border-color:#E9A19B}
+      .zn-curto{display:none}
+      html[data-zelo-theme="dark"] .zn-b{background:#16233A;color:#E6EDF7;border-color:#2C3E5A}
+      html[data-zelo-theme="dark"] .zn-b svg{color:#7FB5FF}
+      html[data-zelo-theme="dark"] .zn-sair{color:#FDA29B;border-color:#7A2E2A}html[data-zelo-theme="dark"] .zn-sair svg{color:#FDA29B}
+      .zn-oculto{display:none!important}
+      @media(max-width:600px){.zn-linha{flex-wrap:wrap!important}#zn-barra{gap:6px}#zn-barra.zn-solo{padding:8px 0 10px}#zn-barra.zn-cab{margin-left:0;width:100%;flex:0 0 100%;padding-top:6px}
+        .zn-b{height:38px;padding:0 10px;font-size:12px;gap:5px}.zn-longo{display:none}.zn-curto{display:inline}}
       #zmf-btn{position:fixed;left:16px;bottom:16px;z-index:2147483000;width:50px;height:50px;
         display:flex;align-items:center;justify-content:center;border-radius:50%;
         background:#0D1B3E;color:#fff;border:2px solid rgba(255,255,255,.15);cursor:pointer;
@@ -375,7 +392,7 @@
     btn.title = 'Abrir menu ZELO';
     btn.setAttribute('aria-label', 'Abrir menu ZELO');
     btn.innerHTML = ICON_MENU;
-    document.body.appendChild(btn);
+    // (a pedido: sem botão redondo no canto — o menu abre pelo botão «Menu» da barra de navegação)
 
     function abrir(){
       overlay.classList.add('open');
@@ -388,6 +405,7 @@
       document.body.style.overflow = '';
     }
     btn.addEventListener('click', abrir);
+    window.zeloAbrirMenu = abrir;
     overlay.addEventListener('click', fechar);
     panel.querySelector('#zmf-close').addEventListener('click', fechar);
     document.addEventListener('keydown', function(e){ if(e.key === 'Escape') fechar(); });
@@ -442,7 +460,7 @@
   // isso tenta-se de novo durante uns segundos até ficar ao lado do Início.
   var ZONA_TOPO = 170; // px a partir do topo do documento
 
-  function ehNosso(el){ return !!(el.closest && el.closest('#zmf-panel,#zmf-overlay,#zmf-btn,#zub-sair-btn')); }
+  function ehNosso(el){ return !!(el.closest && el.closest('#zmf-panel,#zmf-overlay,#zmf-btn,#zub-sair-btn,#zn-barra')); }
 
   function visivelNoTopo(el){
     if (!el || ehNosso(el)) return false;
@@ -613,6 +631,120 @@
     var t = setInterval(function(){ if (colocar() || tentativas >= 120) clearInterval(t); }, 500);
   }
 
+  // ── Barra de navegação: Menu · Início · Voltar · Terminar sessão ──
+  // (a pedido: sem botão redondo no canto; «Terminar sessão» é sempre o último)
+  // Vai para o cabeçalho da página; páginas sem cabeçalho (ex.: as de menu
+  // lateral) recebem-na no topo do conteúdo. Os botões Início/Voltar/Sair
+  // que a página já tinha no cabeçalho ficam escondidos e é a barra que os
+  // "carrega" — assim mantém-se tudo o que eles faziam (ex.: avisos antes de sair).
+  var ZN_IC = {
+    menu: '<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>',
+    inicio: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
+    voltar: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+    sair: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>'
+  };
+  function znSvg(n){ return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ZN_IC[n] + '</svg>'; }
+  var ZN_CABS = ['.zc-cab', 'header', '#topbar', '.topbar', '.top', '.header', '.app-header', '.top-bar', '.rm-top', '.arq-topo', '.dc-top', '.flx-top', '.mhg-top', '.rh-topo', '.zelo-topbar'];
+  function znCabecalho(){
+    for (var i = 0; i < ZN_CABS.length; i++){
+      var l = document.querySelectorAll(ZN_CABS[i]);
+      for (var j = 0; j < l.length; j++){
+        var e = l[j]; if (ehNosso(e) || e.closest('.ze-camada,[role="dialog"],.modal,#zas-panel')) continue;
+        var r = e.getBoundingClientRect();
+        if (r.width >= window.innerWidth * 0.6 && r.height >= 30 && r.height <= 260 && r.top + (window.scrollY || 0) <= 80) return e;
+      }
+    }
+    return null;
+  }
+  function znTipo(e){
+    var t = ((e.textContent || '') + ' ' + (e.getAttribute('title') || '') + ' ' + (e.getAttribute('aria-label') || '')).replace(/\s+/g, ' ').trim();
+    var oc = e.getAttribute('onclick') || '', h = e.getAttribute('href') || '';
+    if (/terminar sess/i.test(t) || /^sair\b/i.test(t) || /zeloLogout|doLogout|logout\(/i.test(oc)) return 'sair';
+    if (/^\W*voltar\b/i.test(t) || /history\.back/.test(oc)) return 'voltar';
+    if (/^\W*(in[ií]cio|p[aá]gina inicial)\b/i.test(t) || (/(^|\/)index\.html/.test(h) && t.length < 30)) return 'inicio';
+    return null;
+  }
+  function znOriginais(cab){
+    var o = {};
+    if (!cab) return o;
+    Array.prototype.forEach.call(cab.querySelectorAll('a,button'), function(e){
+      if (ehNosso(e) || e.hasAttribute('data-zn') || e.closest('#last-saved-status,.zc-id')) return;
+      var t = znTipo(e); if (!t) return;
+      if (!o[t]) o[t] = e;
+      e.classList.add('zn-oculto');
+    });
+    return o;
+  }
+  function montarBarraNav(){
+    var orig = {};
+    var bar = document.createElement('div'); bar.id = 'zn-barra'; bar.setAttribute('role', 'navigation'); bar.setAttribute('aria-label', 'Navegação');
+    bar.innerHTML =
+      '<button type="button" class="zn-b" data-zn="menu" title="Menu do ZELO">' + znSvg('menu') + '<span>Menu</span></button>' +
+      '<span class="zn-esp"></span>' +
+      '<button type="button" class="zn-b" data-zn="inicio" title="Página inicial">' + znSvg('inicio') + '<span>Início</span></button>' +
+      '<button type="button" class="zn-b" data-zn="voltar" title="Voltar uma etapa">' + znSvg('voltar') + '<span>Voltar</span></button>' +
+      '<button type="button" class="zn-b zn-sair" data-zn="sair" title="Terminar sessão" aria-label="Terminar sessão">' + znSvg('sair') + '<span class="zn-longo">Terminar sessão</span><span class="zn-curto">Sair</span></button>';
+    bar.addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-zn]'); if (!b) return;
+      ev.preventDefault();
+      var k = b.getAttribute('data-zn');
+      if (k === 'menu') { if (window.zeloAbrirMenu) window.zeloAbrirMenu(); return; }
+      if (orig[k] && orig[k].isConnected) { orig[k].click(); return; }
+      if (k === 'inicio') location.href = 'index.html';
+      else if (k === 'voltar') {
+        // recua uma etapa no histórico; se não houver para onde (página aberta
+        // num separador novo), vai para a página inicial
+        if (history.length > 1) {
+          var tm = setTimeout(function(){ location.href = 'index.html'; }, 900);
+          var parar = function(){ clearTimeout(tm); };
+          window.addEventListener('popstate', parar, { once: true }); window.addEventListener('pagehide', parar, { once: true });
+          history.back();
+        } else location.href = 'index.html';
+      } else if (k === 'sair') {
+        if (typeof window.zeloLogout === 'function') window.zeloLogout(); else location.href = 'index.html';
+      }
+    });
+    var tent = 0;
+    function colocar(){
+      tent++;
+      var cab = znCabecalho();
+      if (cab){
+        if (bar.classList.contains('zn-cab') && cab.contains(bar)) return true;
+        var o = znOriginais(cab); ['inicio', 'voltar', 'sair'].forEach(function(k){ if (o[k]) orig[k] = o[k]; });
+        var id = cab.querySelector('.zc-id'), linha = id ? id.parentElement : cab;
+        var lc = cab.getBoundingClientRect().width;
+        while (linha && linha !== cab && linha.getBoundingClientRect().width < lc * 0.6) linha = linha.parentElement;
+        bar.className = 'zn-cab';
+        (linha || cab).classList.add('zn-linha');
+        (linha || cab).appendChild(bar);
+        return cab.classList.contains('zc-cab') || tent > 12;
+      }
+      if (!bar.isConnected && tent >= 4){
+        var alvo = document.querySelector('main') || document.querySelector('[role="main"]');
+        bar.className = 'zn-solo';
+        if (alvo) alvo.insertBefore(bar, alvo.firstChild); else document.body.insertBefore(bar, document.body.firstChild);
+      }
+      return false;
+    }
+    // «Terminar sessão» sempre o último: se outro módulo o tirar da barra ou
+    // juntar botões depois dela no cabeçalho, volta a pô-la no fim.
+    function ordenar(){
+      var sair = document.querySelector('[data-zn="sair"]');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-zn].zn-oculto'), function(e){ e.classList.remove('zn-oculto'); });
+      if (sair && sair.parentNode !== bar) bar.appendChild(sair);
+      else if (sair && bar.lastElementChild !== sair) bar.appendChild(sair);
+      if (!bar.classList.contains('zn-cab') || !bar.parentNode) return;
+      var linha = bar.parentNode, depois = false;
+      for (var n = bar.nextElementSibling; n; n = n.nextElementSibling){
+        if (n.getClientRects().length && (n.matches('a,button') || n.querySelector('a,button'))) { depois = true; break; }
+      }
+      if (depois) linha.appendChild(bar);
+    }
+    [700, 2000, 4500, 8000, 12000].forEach(function(ms){ setTimeout(ordenar, ms); });
+    if (colocar()) return;
+    var t = setInterval(function(){ if (colocar() || tent >= 24) clearInterval(t); }, 500);
+  }
+
   // "· Última alteração:" → "Última alteração:" (a etiqueta já separa do resto).
   function limparPrefixoUltimaAlteracao(){
     var el = document.getElementById('last-saved-status');
@@ -747,7 +879,7 @@
     if (window.self !== window.top) return;
     injectarEstilos();
     montarPainel();
-    montarBotaoSair();
+    montarBarraNav();
   }
 
   if (document.readyState === 'loading'){
