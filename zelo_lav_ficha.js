@@ -21,7 +21,7 @@
         campos: cmp([['estufa', 'Estufa digital'], ['autoclave', 'Autoclave digital'], ['lavadora', 'Lavadora'], ['secadora', 'Secadora'], ['seladora', 'Seladora'], ['ferro', 'Ferro de engomar'], ['purif', 'Purificador de água'], ['compressor', 'Compressor de água'], ['costura', 'Máquina de costura'], ['carro', 'Carro de transporte e distribuição de roupa']]) },
       { k: 'cmp', tipo: 'numeros', titulo: 'Compressas: produção e distribuição', lblItem: 'Indicador', total: false, semNumero: true, cols: 5,
         campos: cmp([['rolos', 'Rolos de gaze movimentados'], ['prod', 'Compressas produzidas'], ['distr', 'Compressas distribuídas'], ['rem', 'Remanescente'], ['turundas', 'Turundas']]) },
-      { k: 'dist', tipo: 'numeros', titulo: 'Compressas distribuídas pelos serviços', lblItem: 'Serviço', cols: 4,
+      { k: 'dist', tipo: 'numeros', titulo: 'Compressas distribuídas pelos serviços', lblItem: 'Serviço', cols: 4, extras: 1, extraPh: 'Outro serviço (escreva)',
         campos: cmp([['bu', 'Banco de urgência'], ['med_h', 'Medicina homem'], ['med_m', 'Medicina mulher'], ['bo', 'Bloco operatório'], ['cirurgia', 'Cirurgia'], ['peq_cir', 'Pequena cirurgia'], ['ortotrauma', 'Ortotraumatologia'],
           ['neuro', 'Neurocirurgia'], ['nefro', 'Nefrologia'], ['estoma', 'Estomatologia'], ['maxilo', 'Maxilo-facial'], ['uci', 'UCI (cuidados intensivos)'], ['cuid_int', 'Cuidados intermédios'], ['ce', 'Consulta externa']]) },
       { k: 'mat', tipo: 'resumo', titulo: 'Material esterilizado — resumo', nota: 'Calculado sozinho a partir das três tabelas seguintes.', campos: [
@@ -29,7 +29,7 @@
       { k: 'bloco', tipo: 'numeros', titulo: 'Material esterilizado · Bloco operatório', lblItem: 'Caixa', cols: 4, extras: 1, extraPh: 'Outra caixa (escreva)', campos: BLOCO },
       { k: 'kits', tipo: 'numeros', titulo: 'Material esterilizado · Caixas / kits de pinças especializadas', lblItem: 'Serviço', cols: 4, extras: 1, extraPh: 'Outro serviço (escreva)', campos: cmp([['peq_cir', 'Pequena cirurgia'], ['maxilo', 'Maxilo-facial'], ['estoma', 'Estomatologia']]) },
       { k: 'uci', tipo: 'numeros', titulo: 'Material esterilizado · UCI (cuidados intermédios e intensivos)', lblItem: 'Material', cols: 4, extras: 1, extraPh: 'Outro material (escreva)', campos: cmp([['traqueia', 'Traqueia'], ['tubo', 'Tubo endotraqueal'], ['ambu', 'Ambú']]) },
-      { k: 'lav', tipo: 'numeros', titulo: 'Lavandaria', lblItem: 'Indicador', total: false, semNumero: true, cols: 4,
+      { k: 'lav', tipo: 'numeros', titulo: 'Lavandaria', lblItem: 'Indicador', total: false, semNumero: true, cols: 4, extras: 1, extraPh: 'Outro (escreva)',
         campos: cmp([['lencois', 'Lençóis movimentados'], ['leitos', 'Leitos servidos'], ['campos', 'Campos cirúrgicos'], ['lapis', 'Lápis cirúrgicos'], ['propes', 'Pro-pés'], ['roupa_cir', 'Peças de roupa cirúrgica'], ['roupa_pac', 'Peças de roupa dos pacientes na arrecadação']]) },
       { k: 'entra', tipo: 'pessoas', titulo: 'Equipa que entra', colunas: 1, campos: [{ k: 'enf', lbl: 'Enfermeiros', longo: true }, { k: 'corix', lbl: 'Colaboradores da Corix', longo: true }, { k: 'sup', lbl: 'Supervisor da lavandaria' }] }
     ],

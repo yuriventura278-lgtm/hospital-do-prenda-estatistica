@@ -1758,7 +1758,8 @@
 
     document.body.appendChild(overlay);
     document.body.appendChild(panel);
-    document.body.appendChild(btn);
+    // (a pedido: sem o botão redondo do microfone no canto; o assistente
+    // continua a abrir pelo item «Assistente Zelo» do Menu)
 
     var log = panel.querySelector('#zas-log');
     var input = panel.querySelector('#zas-input');
