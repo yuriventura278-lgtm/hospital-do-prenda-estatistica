@@ -57,6 +57,7 @@
 
   // ── Análise de uma área ──
   var RX_DATA = /^(\d{4})-(\d{2})(-\d{2})?$/;
+  var RAIZES = ['registos', 'registos_sistemas_locais', 'registos_movimento', 'registos_enf', 'relatorios_mensais', 'auditoria_registos', 'audit_log', 'avisos_integridade_enf', 'inqueritos_satisfacao', 'urgencia_24h', 'urgencia_24h_meta', 'user_activity', 'users', 'login_attempts'];
   var CAMPOS_DATA = ['data', 'date', 'dataEntrada', 'dataRegisto', 'dataDoc', 'dia', 'criadoEm', 'createdAt', '_ts', 'ts', 'registadoEm'];
   function mesDoValor(v) {
     if (!v || typeof v !== 'object') return null;
@@ -67,10 +68,18 @@
     }
     return null;
   }
+  // Códigos do tipo prefixo + Date.now() em base 36 (ex.: «sa» + «mxh84wpo» + aleatório).
+  // O prefixo pode acabar em letras iguais às do tempo, por isso experimenta-se
+  // cada tamanho de prefixo e fica o primeiro que dá uma data plausível.
   function mesDaChave(k) {
-    var m = /^[a-zA-Z_-]{0,6}([0-9a-z]{8})/.exec(String(k)); if (!m) return null;
-    var t = parseInt(m[1], 36); if (!(t > 946684800000 && t < 4102444800000)) return null;
-    var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1);
+    k = String(k); var max = Date.now() + 2 * 864e5;
+    for (var i = 0; i <= 6 && i + 8 <= k.length; i++) {
+      if (i && !/[a-zA-Z_-]/.test(k.charAt(i - 1))) break;
+      var c = k.substr(i, 8); if (!/^[0-9a-z]{8}$/.test(c)) continue;
+      var t = parseInt(c, 36);
+      if (t > 1420070400000 && t < max) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+    }
+    return null;
   }
   function anexosDe(v) {
     if (typeof v === 'string') return v.length > 64 && v.slice(0, 5) === 'data:' ? v.length : 0;
@@ -123,7 +132,11 @@
     try {
       var L = await ligacao();
       p('A ler a lista de áreas…');
-      var raiz = (await ler(L, '', true)).v || {};
+      // As regras do Firebase não deixam ler a raiz (".read": false). Se for
+      // recusada, mede-se cada área principal conhecida, uma a uma.
+      var raiz;
+      try { raiz = (await ler(L, '', true)).v || {}; }
+      catch (e0) { raiz = {}; RAIZES.forEach(function (k) { raiz[k] = true; }); }
       var lista = [];
       for (var r in raiz) {
         if (parar) break;
@@ -138,10 +151,11 @@
       for (var i = 0; i < lista.length && !parar; i++) {
         var a = lista[i];
         p('A medir ' + (i + 1) + ' de ' + lista.length + ': ' + nomeArea(a.area) + ' · lido até agora ' + fmt(total));
-        try { var lido = await ler(L, a.area, false); total += lido.b; areas.push(analisar(a.area, lido)); }
+        try { var lido = await ler(L, a.area, false); if (lido.v === null) continue; total += lido.b; areas.push(analisar(a.area, lido)); }
         catch (e) { erros.push(a.area + ': ' + e.message); }
         if (i % 4 === 3) desenhar(montar(areas, total, false), res);
       }
+      if (!areas.length && erros.length && !parar) throw new Error('o Firebase recusou a leitura (' + erros[0].replace(/^[^:]*: /, '') + ')' + (L.tok ? '' : ' — termine a sessão e entre de novo como administrador'));
       var M = montar(areas, total, !parar);
       M.erros = erros; M.seg = Math.round((Date.now() - t0) / 1000);
       try { if (navigator.storage && navigator.storage.estimate) { var e = await navigator.storage.estimate(); M.local = { usado: e.usage || 0, quota: e.quota || 0 }; } } catch (e2) {}
