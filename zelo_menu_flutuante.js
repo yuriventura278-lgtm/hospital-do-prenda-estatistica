@@ -33,6 +33,7 @@
       .zn-b svg{color:#0B5CAD;flex-shrink:0}
       .zn-sair{border-color:#F5C2C0;color:#B42318}.zn-sair svg{color:#B42318}.zn-sair:hover{background:#FEF3F2;border-color:#E9A19B}
       .zn-curto{display:none}
+      .zn-menu-esq{margin-right:12px!important;flex-shrink:0}
       html[data-zelo-theme="dark"] .zn-b{background:#16233A;color:#E6EDF7;border-color:#2C3E5A}
       html[data-zelo-theme="dark"] .zn-b svg{color:#7FB5FF}
       html[data-zelo-theme="dark"] .zn-sair{color:#FDA29B;border-color:#7A2E2A}html[data-zelo-theme="dark"] .zn-sair svg{color:#FDA29B}
@@ -704,6 +705,7 @@
         if (typeof window.zeloLogout === 'function') window.zeloLogout(); else location.href = 'index.html';
       }
     });
+    bar.querySelector('[data-zn="menu"]').addEventListener('click', function(ev){ if (this.parentNode !== bar) { ev.preventDefault(); if (window.zeloAbrirMenu) window.zeloAbrirMenu(); } });
     var tent = 0;
     function colocar(){
       tent++;
@@ -717,6 +719,9 @@
         bar.className = 'zn-cab';
         (linha || cab).classList.add('zn-linha');
         (linha || cab).appendChild(bar);
+        // «Menu» à esquerda, no início do cabeçalho (antes do logótipo)
+        var mb = bar.querySelector('[data-zn="menu"]') || document.querySelector('[data-zn="menu"]');
+        if (mb) { mb.classList.add('zn-menu-esq'); var l0 = linha || cab; l0.insertBefore(mb, l0.firstElementChild); }
         return cab.classList.contains('zc-cab') || tent > 12;
       }
       if (!bar.isConnected && tent >= 4){
@@ -739,6 +744,8 @@
         if (n.getClientRects().length && (n.matches('a,button') || n.querySelector('a,button'))) { depois = true; break; }
       }
       if (depois) linha.appendChild(bar);
+      var mb = document.querySelector('[data-zn="menu"].zn-menu-esq');
+      if (mb && mb.parentNode && mb.parentNode.firstElementChild !== mb && !mb.parentNode.firstElementChild.classList.contains('zc-deco')) mb.parentNode.insertBefore(mb, mb.parentNode.firstElementChild);
     }
     [700, 2000, 4500, 8000, 12000].forEach(function(ms){ setTimeout(ordenar, ms); });
     if (colocar()) return;

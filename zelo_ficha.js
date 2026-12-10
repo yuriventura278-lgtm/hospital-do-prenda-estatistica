@@ -56,7 +56,17 @@
       .sort(function (a, b) { return (Number(a.ord) || 0) - (Number(b.ord) || 0) || (a.id < b.id ? -1 : 1); });
   }
   function linhaCheia(s, x) { return s.colunas.some(function (c) { return !vazioV(x[c.k]); }); }
-  function extras(r, s) { var out = []; for (var i = 0; i < (s.extras || 0); i++) { var x = (r[s.k] || {})['_x' + i] || {}; out.push({ i: i, n: x.n || '', q: x.q }); } return out; }
+  // Linhas «Outro (escreva)»: as da configuração, mais as que já têm dados
+  // guardados (nunca se escondem) e as acrescentadas com «+ Adicionar outro».
+  var MAIS_X = {};
+  function nExtras(r, s) {
+    if (!s.extras) return 0;
+    var n = s.extras, o = (r && r[s.k]) || {};
+    Object.keys(o).forEach(function (k) { var m = /^_x(\d+)$/.exec(k); if (m) n = Math.max(n, Number(m[1]) + 1); });
+    if (r === cur && MAIS_X[s.k]) n = Math.max(n, MAIS_X[s.k]);
+    return n;
+  }
+  function extras(r, s) { var out = []; for (var i = 0; i < nExtras(r, s); i++) { var x = (r[s.k] || {})['_x' + i] || {}; out.push({ i: i, n: x.n || '', q: x.q }); } return out; }
   // Total de uma secção numérica (campos com soma) ou de uma coluna de lista/grelha.
   function totalNumeros(r, s) { var t = 0; s.campos.forEach(function (c) { if (!c.foraTotal) t += num(v(r, s.k, c.k)); }); extras(r, s).forEach(function (x) { t += num(x.q); }); return t; }
   function totalCol(r, s, col) {
@@ -128,6 +138,7 @@
     if (s.tipo === 'numeros') {
       var h = '<div class="fs-grade fc-g' + (s.cols || 5) + '">' + s.campos.map(function (c, i) { return '<label class="fs-c' + (num(o[c.k]) ? ' on' : '') + '"><span>' + (s.semNumero ? '' : '<em>' + (i + 1) + '</em>') + esc(c.lbl) + '</span>' + inN(s.k + '.' + c.k, o[c.k]) + '</label>'; }).join('') +
         extras(r, s).map(function (x, j) { return '<label class="fs-c fc-x' + (num(x.q) ? ' on' : '') + '"><span><em>' + (s.campos.length + j + 1) + '</em>' + inT(s.k + '._x' + x.i + '.n', x.n, s.extraPh || 'Outro (escreva)') + '</span>' + inN(s.k + '._x' + x.i + '.q', x.q) + '</label>'; }).join('') + '</div>';
+      if (s.extras) h += '<div class="fc-lbar"><button type="button" class="fs-btn sec" data-mais="' + s.k + '">+ Adicionar outro</button></div>';
       if (s.total !== false) h += '<p class="fs-tot">' + esc(s.totalLbl || 'Total') + ': <output id="fc-t-' + s.k + '">' + n0(totalNumeros(r, s)) + '</output></p>';
       return h;
     }
@@ -531,6 +542,7 @@
       var pd = e.target.closest('[data-pdf]'); if (pd) { pdfDia(pd.dataset.pdf); return; }
       var pn = e.target.closest('[data-painel]'); if (pn) { painelPer = pn.dataset.painel; try { sessionStorage.setItem(PRE + 'painel', painelPer); } catch (x) {} desenharInicio(); return; }
       var rp = e.target.closest('[data-per]'); if (rp) { $('fs-r-tipo').value = rp.dataset.per; document.querySelectorAll('[data-per]').forEach(function (b) { b.classList.toggle('on', b === rp); }); desenharRelatorio(); return; }
+      var mx = e.target.closest('#fs-form [data-mais]'); if (mx) { var mk = mx.dataset.mais, n = nExtras(cur, SEC[mk]); MAIS_X[mk] = n + 1; desenharRegisto(); var novo = document.querySelector('#fc-s-' + mk + ' [data-p="' + mk + '._x' + n + '.n"]'); if (novo) novo.focus(); return; }
       var ad = e.target.closest('#fs-form [data-add]'); if (ad) { var sk = ad.dataset.add, id = novoId(); cur[sk] = cur[sk] || {}; cur[sk][id] = { ord: Date.now() }; desenharRegisto(); mudou(); var ins = document.querySelectorAll('#fc-s-' + sk + ' tbody tr:last-child [data-p]'); if (ins[0]) ins[0].focus(); return; }
       var rt = e.target.closest('#fs-form [data-ret]'); if (rt) { var x = ler(rt.dataset.ret); if (x && (!linhaCheia(SEC[rt.dataset.ret.split('.')[0]], x) || confirm('Retirar esta linha?\nFica guardada e pode ser reposta.'))) { x.ret = true; desenharRegisto(); mudou(); } return; }
       var rz = e.target.closest('#fs-form [data-repor]'); if (rz) { var x2 = ler(rz.dataset.repor); if (x2) { x2.ret = null; desenharRegisto(); mudou(); toast('Linha reposta.', 'ok'); } return; }
