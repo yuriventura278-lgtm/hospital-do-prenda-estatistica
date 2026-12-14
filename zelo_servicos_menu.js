@@ -205,6 +205,10 @@ const CATEGORIAS_SERVICOS = [
 const ZELO_SERVICO_ESTATISTICA = 'Serviço de Estatística';
 const SISTEMAS_LOCAIS_MENU = [
   { nome: 'Estatística', file: 'Estatistica.html', modulo: 'estatistica', item: null },
+  // Entradas e saídas diárias por serviço de internamento, com estudo e PDF.
+  { nome: 'Relatório Diário do Internamento', file: 'internamento_relatorio_diario.html', modulo: 'estatistica', item: 'internamento_diario' },
+  // Relatório mensal oficial do hospital (tabelas editáveis, gráficos, PDF).
+  { nome: 'Relatório Mensal do Hospital', file: 'relatorio_hospital.html', modulo: 'estatistica', item: null },
   { nome: 'Procedimentos de Enfermagem · Geral', file: 'procedimentos_enfermagem_geral.html', modulo: 'procedimentos_enfermagem', item: 'geral' },
   { nome: 'Controlo de Faltas', file: 'controlo_faltas_gepedema.html', modulo: 'sistemas_independentes', item: 'controlo_faltas_gepedema' },
   // Só leitura: Testagem de VIH do Laboratório + Hemoterapia, cada um e a soma.

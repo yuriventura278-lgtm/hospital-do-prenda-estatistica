@@ -169,13 +169,13 @@
       SERV.map(function (s) { var c = contar(r, s[0]), on = s[0] === sk, ok = temServ(r, s[0]); return '<button type="button" role="tab" aria-selected="' + on + '" class="in-sv' + (on ? ' on' : '') + (ok ? ' ok' : '') + '" data-serv="' + s[0] + '"><b>' + esc(s[1]) + '</b><small>' + (ok ? c.ent + ' entr. · ' + c.sai + ' saíd.' : 'por preencher') + '</small></button>'; }).join('') + '</div></div></section>';
     var le = lista(r, sk, 'ent'), ls = lista(r, sk, 'sai');
     h += cartao(1, 'Entradas — <span class="in-nm">' + esc(nm) + '</span>',
-      '<div class="fs-add in-add" data-g="ent"><input type="number" min="0" max="130" inputmode="numeric" id="in-e-i" placeholder="Idade (anos)" aria-label="Idade em anos"><select id="in-e-s" aria-label="Género">' + optsSexo('') + '</select>' +
+      '<div class="fs-add in-add" data-g="ent"><input type="number" min="0" max="130" inputmode="numeric" id="in-e-i" placeholder="Idade" aria-label="Idade em anos"><select id="in-e-s" aria-label="Género">' + optsSexo('') + '</select>' +
       '<input type="text" id="in-e-d" list="in-dl" placeholder="Diagnóstico de entrada — escreva, escolha ou pesquise no CID-10…" autocomplete="off" data-cid-busca="nome"><input type="text" id="in-e-c" placeholder="CID-10" autocomplete="off" data-cid-busca="codigo">' +
       '<button type="button" class="fs-btn" data-acao="add" data-g="ent">+ Adicionar entrada</button></div>' +
       '<p class="fs-nota">Idade em anos (menos de 1 ano: escreva 0). Carregue em Enter para adicionar; os dados também se corrigem na tabela.</p>' + tabelaRegisto(le, 'ent'),
       le.length + ' entrada(s)');
     h += cartao(2, 'Saídas — <span class="in-nm">' + esc(nm) + '</span>',
-      '<div class="fs-add in-add in-add-s" data-g="sai"><input type="number" min="0" max="130" inputmode="numeric" id="in-s-i" placeholder="Idade (anos)" aria-label="Idade em anos"><select id="in-s-s" aria-label="Género">' + optsSexo('') + '</select>' +
+      '<div class="fs-add in-add in-add-s" data-g="sai"><input type="number" min="0" max="130" inputmode="numeric" id="in-s-i" placeholder="Idade" aria-label="Idade em anos"><select id="in-s-s" aria-label="Género">' + optsSexo('') + '</select>' +
       '<input type="text" id="in-s-d" list="in-dl" placeholder="Diagnóstico — escreva, escolha ou pesquise no CID-10…" autocomplete="off" data-cid-busca="nome"><input type="text" id="in-s-c" placeholder="CID-10" autocomplete="off" data-cid-busca="codigo">' +
       '<select id="in-s-t" aria-label="Tipo de saída">' + optsTipo('') + '</select><button type="button" class="fs-btn" data-acao="add" data-g="sai">+ Adicionar saída</button></div>' +
       '<p class="fs-nota">Tipo de saída: alta, transferência ou óbito.</p>' + tabelaRegisto(ls, 'sai'),
@@ -563,8 +563,20 @@
     if (v === 'inicio') desenharInicio(); if (v === 'historico') desenharHistorico(); if (v === 'relatorio') desenharRelatorio();
     try { sessionStorage.setItem('intdia_vista', v); } catch (e) {}
     window.scrollTo(0, 0);
+    marcarMenuServ();
   }
-  function escolherServ(sk) { if (!SNOME[sk]) return; servAtual = sk; try { sessionStorage.setItem('intdia_serv', sk); } catch (e) {} desenharRegisto(); }
+  function escolherServ(sk) { if (!SNOME[sk]) return; servAtual = sk; try { sessionStorage.setItem('intdia_serv', sk); } catch (e) {} desenharRegisto(); marcarMenuServ(); }
+  // Serviços no menu lateral: um clique abre o relatório diário desse serviço
+  var ICO_CAMA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/></svg>';
+  function montarMenuServ() {
+    var n = $('in-snav'); if (!n) return;
+    n.innerHTML = SERV.map(function (s) { return '<button type="button" class="nav-item" data-smenu="' + s[0] + '">' + ICO_CAMA + esc(s[1]) + '</button>'; }).join('');
+    marcarMenuServ();
+  }
+  function marcarMenuServ() {
+    var reg = vista() === 'registo';
+    document.querySelectorAll('#in-snav [data-smenu]').forEach(function (b) { var on = reg && b.dataset.smenu === servAtual; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  }
   function campoMudou(el) {
     var p = el.dataset.f.split('|'), s = cur.serv[servAtual], o = s && s[p[0]] && s[p[0]][p[1]]; if (!o) return;
     var v = el.value;
@@ -603,6 +615,7 @@
     });
     document.addEventListener('click', function (e) {
       var nv = e.target.closest('.fs-nav [data-vista]'); if (nv) { irPara(nv.dataset.vista); return; }
+      var sm = e.target.closest('#in-snav [data-smenu]'); if (sm) { if (vista() !== 'registo') irPara('registo'); escolherServ(sm.dataset.smenu); marcarMenuServ(); window.scrollTo(0, 0); return; }
       var ir = e.target.closest('[data-ir]'); if (ir) { if (ir.dataset.ir === 'registo') abrirDia(hojeISO()); irPara(ir.dataset.ir); return; }
       var ab = e.target.closest('[data-abrir]'); if (ab) { abrirDia(ab.dataset.abrir); irPara('registo'); return; }
       var pd = e.target.closest('[data-pdf]'); if (pd) { pdfDia(pd.dataset.pdf); return; }
@@ -636,6 +649,7 @@
     var dia = null; try { dia = sessionStorage.getItem('intdia_dia'); } catch (e) {}
     abrirDia(dia && dia <= hojeISO() ? dia : hojeISO());
     var v = null; try { v = sessionStorage.getItem('intdia_vista'); } catch (e) {}
+    montarMenuServ();
     irPara(v || 'inicio');
     acessoConfirmado().then(function (ok) { if (ok) puxarTodos(); });
   }
