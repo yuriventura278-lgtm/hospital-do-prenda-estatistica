@@ -375,7 +375,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
 import {
   auth, db, ref, get, set, update, remove, onValue, query, orderByChild, orderByKey, limitToLast,
   fetchUserProfile, onAuthStateChanged, signOut, sendPasswordResetEmail, logAuditEvent, escapeHtml, ROLE_DEFAULT_PERMISSOES,
-  papeisDaPagina
+  papeisDaPagina, hasModuleAccess
 } from './zelo_auth.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, createUserWithEmailAndPassword, signOut as secondarySignOut, deleteUser } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -740,7 +740,10 @@ function openPermModal(uid, permissoes, nome, role){
     if(papeis){
       const chave = p.modulo + '|' + (p.item || '');
       const exp = permPaginas[chave];
-      const padrao = papeis.indexOf(permRole) !== -1;
+      // Páginas por autorização: cada pessoa mantém
+      // o acesso que já tinha (hasModuleAccess sem a caixa = regra da função).
+      const semCaixa = Object.assign({}, permissoes || {}); if(semCaixa._paginas){ semCaixa._paginas = Object.assign({}, semCaixa._paginas); delete semCaixa._paginas[chave]; }
+      const padrao = (papeis.length === 1 && papeis[0] === 'admin') ? hasModuleAccess(permRole, semCaixa, p.modulo, p.item || undefined) : papeis.indexOf(permRole) !== -1;
       const marcadoF = (exp === true || exp === false) ? exp : padrao;
       return '<label class="perm-pag" data-busca="' + escapeHtml((p.label||'').toLowerCase()) + '">' +
         '<input type="checkbox" class="perm-item-check perm-por-funcao" data-chave="' + escapeHtml(chave) + '" data-padrao="' + (padrao ? '1' : '0') + '" data-mod="' + p.modulo + '"' + (p.item ? ' data-item="' + p.item + '"' : ' data-sem-item="1"') + ' ' + (marcadoF ? 'checked' : '') + '/>' +
@@ -1430,7 +1433,7 @@ onAuthStateChanged(auth, async function(user){
   });
 });
 </script>
-<script src="zelo_servicos_menu.js?v=17"></script>
+<script src="zelo_servicos_menu.js?v=18"></script>
 <script src="zelo_menu_flutuante.js?v=4"></script>
 <script src="zelo_theme.js"></script>
 <script src="zelo_assistente.js?v=20"></script>

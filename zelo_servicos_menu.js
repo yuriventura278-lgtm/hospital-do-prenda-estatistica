@@ -325,7 +325,18 @@ function zeloPodeAbrirLink(a){
     if (role === 'admin') return true;
     // Páginas que o administrador abriu a esta pessoa (Permissões › caixa da página).
     var chave = (a.dataset.modulo || '') + '|' + (a.dataset.item || '');
-    return !!(ZELO_PAGINAS_POR_AUTORIZACAO[chave] && permissoes && permissoes._paginas && permissoes._paginas[chave] === true);
+    if (!ZELO_PAGINAS_POR_AUTORIZACAO[chave]) return false;
+    var pg = (permissoes && permissoes._paginas) || {};
+    if (pg[chave] === true) return true;
+    if (pg[chave] === false) return false;
+    // Sem caixa própria: mantém a permissão que a pessoa já tinha.
+    // (mesma regra de zelo_auth.js › acessoPorModulo; omissões por função
+    // só destes dois módulos: Registos dos Serviços fechado, Estatística conforme a função)
+    var mod = a.dataset.modulo, it = a.dataset.item || '', mp = permissoes ? permissoes[mod] : undefined;
+    if (mp === undefined) mp = mod === 'estatistica' ? ({ direcao: 1, supervisor: 1, chefe_servico: 1, enfermeiro_chefe: 1, funcionario: 1 }[role] ? true : false) : false;
+    if (mp === false) return false;
+    if (mp && typeof mp === 'object') return mp[it] !== false;
+    return true;
   }
   var modulo = a.dataset.modulo || a.dataset.module;
   if (!modulo) return true;
