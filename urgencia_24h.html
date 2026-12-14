@@ -521,6 +521,36 @@
   input::placeholder,textarea::placeholder{font-weight:600;color:var(--zelo-ink-faint)}
   .area-btn strong,.sec-tit h3,.escolha-cab h2,.vt-sec h4,.vt-dl dt,.lr-chips .chip{font-weight:800}
   .vt-dl dt,.vt-cab small,.lr-chips .chip small,.grupo-tit{color:var(--zelo-ink-soft)}
+
+  /* ═════ Mais acolhedor e fácil ═════ */
+  @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--zelo-bg:#f4f3ef}}
+  :root[data-theme="light"]{--zelo-bg:#f4f3ef}
+  .ola{margin:0 0 2px;font-weight:800;color:var(--zelo-accent-ink);font-size:1rem}
+  .dia-reg{display:flex;align-items:center;gap:10px;margin:10px 0 8px!important;padding:10px 12px;border-radius:14px;background:var(--zelo-accent-soft);color:var(--zelo-accent-ink)!important;font-weight:700;font-size:.98rem!important}
+  .dia-reg svg{width:22px;height:22px;flex:none}
+  .dia-reg b{color:var(--zelo-ink)}
+  .continuar{margin:4px 0 6px;background:var(--zelo-surface);border-radius:22px;padding:16px;box-shadow:0 1px 2px rgba(10,30,60,.06),0 8px 22px -14px rgba(10,30,60,.35);border-left:6px solid #d9822b}
+  .continuar h3{margin:0;font-family:var(--zelo-font-display);font-size:1.12rem}
+  .continuar p{margin:2px 0 10px;color:var(--zelo-ink-soft);font-size:.9rem;font-weight:600}
+  .rasc-it{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--zelo-line);background:var(--zelo-surface-2);border-radius:14px;padding:10px 12px;margin-top:8px;cursor:pointer;font:inherit;color:var(--zelo-ink)}
+  .rasc-it i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--cor)}
+  .rasc-it .t{flex:1;min-width:0}
+  .rasc-it .t b{display:block}
+  .rasc-it .t small{color:var(--zelo-ink-soft);font-weight:600}
+  .rasc-it .ir{flex:none;font-weight:800;color:var(--zelo-accent-ink);font-size:.88rem}
+  .boas-vindas{display:flex;gap:12px;align-items:flex-start;margin:0 12px 14px;padding:14px 16px;border-radius:18px;background:var(--zelo-good-soft);color:var(--zelo-good-ink)}
+  .boas-vindas svg{width:24px;height:24px;flex:none;margin-top:1px}
+  .boas-vindas p{margin:0;font-size:.95rem;line-height:1.45;color:var(--zelo-ink)}
+  .boas-vindas b{color:var(--zelo-good-ink)}
+  [data-lista]:empty::before{background:var(--zelo-surface-2);color:var(--zelo-ink-soft)!important;font-weight:700}
+  .barra-fixa{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;align-items:center;gap:10px;padding:10px max(12px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right));background:color-mix(in srgb,var(--zelo-surface) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--zelo-line);box-shadow:0 -8px 24px -16px rgba(10,30,60,.45);transition:transform .2s}
+  .barra-fixa[hidden]{display:none}
+  .barra-fixa.esconde{transform:translateY(120%)}
+  .bf-prog{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;color:var(--zelo-ink-soft);font-weight:700;font-size:.86rem;line-height:1.2}
+  .bf-prog b{font-family:var(--zelo-font-display);font-size:1.4rem;color:var(--cor,var(--zelo-accent-ink))}
+  .bf-ver{flex:none;border:1.5px solid var(--zelo-line-strong);background:var(--zelo-surface);color:var(--zelo-ink);border-radius:14px;min-height:48px;padding:0 14px;font:inherit;font-weight:800;font-size:.92rem;cursor:pointer}
+  .bf-guardar{flex:none;border:0;border-radius:14px;min-height:48px;padding:0 22px;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;color:#fff;background:linear-gradient(180deg,var(--cor,var(--zelo-accent)),color-mix(in srgb,var(--cor,var(--zelo-accent)) 70%,#000))}
+  body.com-barra{padding-bottom:84px}
   /* Aviso rápido (toast) */
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:3000;background:#14263d;color:#fff;font-weight:700;font-size:.95rem;padding:12px 18px;border-radius:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);max-width:calc(100% - 32px);text-align:center;transition:opacity .2s,transform .2s;pointer-events:none}
   .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -610,9 +640,12 @@
     </div>
   </div></div>
   <div class="wrap escolha">
-    <div class="escolha-cab"><h2>Qual é o serviço?</h2><p>Toque no serviço para abrir o formulário das 24 horas.</p>
+    <div class="escolha-cab"><p class="ola" id="ola">Olá!</p><h2>Qual é o serviço?</h2>
+      <p class="dia-reg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span id="dia-reg">Vai registar o dia de ontem.</span></p>
+      <p>Toque no serviço para abrir a ficha. Pode mudar a data dentro da ficha.</p>
       <label class="procura-sv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="procura-sv" placeholder="Procurar serviço (ex.: ortopedia, laboratório)" autocomplete="off"></label>
       <div class="procura-vazio oculto" id="procura-vazio">Nenhum serviço com esse nome.</div></div>
+    <section class="continuar oculto" id="continuar"><h3>Continuar onde parou</h3><p>Fichas começadas neste telemóvel e ainda não enviadas.</p><div id="lista-rasc"></div></section>
     <div id="lista-areas"></div>
     <div class="legenda-feito oculto" id="legenda-feito"><span class="feito">✓</span> Já tem registo de ontem · toque para corrigir</div>
     <section class="reg-dia" id="reg-dia">
@@ -641,6 +674,8 @@
     <div class="info oculto" id="ja-existe"></div>
     <div class="aviso" id="aviso" role="alert"></div>
 
+    <div class="boas-vindas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      <p><b>Preencha só o que aconteceu.</b> O que escreve fica guardado neste telemóvel enquanto preenche; no fim toque em «Guardar» para enviar.</p></div>
     <section class="cartao" id="sec-turno">
       <div class="sec-tit"><b>1</b><h3>Turno</h3></div>
       <div class="campo" id="c-dia">
@@ -674,7 +709,12 @@
       </div>
     </section>
 
-    <div class="barra-fundo">
+    <div class="barra-fixa" id="barra-fixa" hidden>
+      <div class="bf-prog"><b id="bf-n">0</b><span id="bf-txt">de 0 secções</span></div>
+      <button type="button" class="bf-ver" data-ver-tudo>Ver tudo</button>
+      <button type="button" class="bf-guardar" id="bf-guardar">Guardar</button>
+    </div>
+    <div class="barra-fundo" id="barra-fundo">
       <div class="conta"><b id="total-txt">0</b>observados</div>
       <button type="button" class="btn-ver" data-ver-tudo><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Ver tudo o que foi registado</button>
       <div class="botoes">
@@ -682,7 +722,7 @@
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-11-30b</div>
+      <div class="versao-pag">Versão urg24-2026-12-14a</div>
     </div>
   </form>
 
@@ -701,7 +741,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-11-30b</div>
+    <div class="versao-pag">Versão urg24-2026-12-14a</div>
   </div>
 </div>
 
@@ -924,7 +964,7 @@ function htmlGrade(sec) {
   return h;
 }
 function htmlLista(sec) {
-  return `<div id="L-${sec.id}" data-lista="${sec.id}" data-vazio="Nenhum(a) ${esc(sec.lista.item)} registado(a). Se houver, toque em «Adicionar»."></div>
+  return `<div id="L-${sec.id}" data-lista="${sec.id}" data-vazio="Ainda sem registos. Se houver, toque em «Adicionar» aqui em baixo."></div>
     <button type="button" class="add" data-add="${sec.id}"><span class="mais">+</span>Adicionar ${esc(sec.lista.item)}</button>`;
 }
 const ICO = {
@@ -1090,6 +1130,7 @@ function estadoSecoes() {
   });
   $('prog-sec').style.width = Math.round(cheias * 100 / atual.secoes.length) + '%';
   $('prog-sec-txt').textContent = `${cheias} de ${atual.secoes.length} secções`;
+  $('bf-n').textContent = cheias; $('bf-txt').textContent = `de ${atual.secoes.length} secções preenchidas`;
 }
 const tituloCurto = (t) => t.replace(/^Exames realizados — /, '').replace(/^Pacientes que ficam em observação — /, '').replace(/ \(turno seguinte\)$/, '').replace(/^Total de observados no banco de urgência$/, 'Triagem (observados)');
 function desenharIndice(s) {
@@ -1156,6 +1197,7 @@ function atualizarTotais() {
   confirmarAvisos = false;
   $('enviar').classList.remove('confirmar');
   $('enviar').textContent = anterior && !anterior.deOutro ? 'Guardar correcção' : 'Guardar';
+  $('bf-guardar').textContent = $('enviar').textContent;
 }
 
 $('secoes').addEventListener('click', (e) => {
@@ -1196,6 +1238,8 @@ $('secoes').addEventListener('change', (e) => { const lin = e.target.closest && 
 
 function mostrar(ecra) {
   for (const id of ['ecra-areas', 'form', 'obrigado']) $(id).classList.toggle('oculto', id !== ecra);
+  $('barra-fixa').hidden = ecra !== 'form'; document.body.classList.toggle('com-barra', ecra === 'form');
+  if (ecra === 'ecra-areas' && typeof desenharAcolhimento === 'function') desenharAcolhimento();
   window.scrollTo(0, 0);
 }
 function mostrarAviso(txt) { const a = $('aviso'); a.textContent = txt; a.classList.toggle('on', !!txt); }
@@ -1674,7 +1718,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-11-30b';
+const VERSAO_PAGINA = 'urg24-2026-12-14a';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
@@ -1703,6 +1747,39 @@ async function testarLigacao() {
   res.innerHTML = `<ul>${out.join('')}</ul><p class="diag-dica">Envie uma captura deste ecrã ao administrador se continuar a falhar.</p>`;
 }
 document.addEventListener('click', (e) => { if (e.target.closest('#testar-ligacao')) testarLigacao(); });
+
+
+// ── Início acolhedor: saudação, dia a registar e rascunhos por enviar ──
+function desenharAcolhimento() {
+  const h = new Date().getHours(), nome = (ls.get('urg24:nome') || '').trim();
+  $('ola').textContent = (h < 12 ? 'Bom dia' : h < 19 ? 'Boa tarde' : 'Boa noite') + (nome ? ', ' + nome.split(' ').slice(0, 2).join(' ') : '') + '!';
+  const ont = new Date(diaPorDefeito() + 'T12:00:00');
+  $('dia-reg').innerHTML = 'Vai registar <b>ontem, ' + esc(ont.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })) + '</b>.';
+  const rasc = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i), m = /^urg24:rasc:(\d{4}-\d{2}-\d{2}):([a-z_]+)$/.exec(k || '');
+      if (!m || !PORID[m[2]]) continue;
+      let r = null; try { r = JSON.parse(localStorage.getItem(k)); } catch (e) {}
+      if (r) rasc.push({ dia: m[1], sv: PORID[m[2]], ts: r.ts || 0 });
+    }
+  } catch (e) {}
+  rasc.sort((a, b) => b.ts - a.ts);
+  $('continuar').classList.toggle('oculto', !rasc.length);
+  $('lista-rasc').innerHTML = rasc.slice(0, 5).map((r) => `<button type="button" class="rasc-it" style="--cor:${CORES[r.sv.id] || '#0B62A8'}" data-rasc="${r.sv.id}" data-dia="${r.dia}"><i></i><span class="t"><b>${esc(r.sv.nome)}</b><small>${fmtData(r.dia)}${r.ts ? ' · guardado às ' + hora(r.ts) : ''}</small></span><span class="ir">Continuar ›</span></button>`).join('');
+}
+$('lista-rasc').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rasc]'); if (!b) return;
+  abrir(b.dataset.rasc, true);
+  if ($('dia').value !== b.dataset.dia) { $('dia').value = b.dataset.dia; mostrarDia(); carregarExistente(); }
+});
+setTimeout(desenharAcolhimento, 0);
+
+// ── Barra fixa no fundo do formulário (some quando os botões do fim estão à vista) ──
+$('bf-guardar').addEventListener('click', () => { if ($('form').requestSubmit) $('form').requestSubmit($('enviar')); else $('enviar').click(); });
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver((ents) => ents.forEach((en) => $('barra-fixa').classList.toggle('esconde', en.isIntersecting)), { rootMargin: '0px 0px -40px 0px' }).observe($('barra-fundo'));
+}
 
 // ── Rascunho automático neste telemóvel ──
 const chaveRasc = () => (atual ? `urg24:rasc:${$('dia').value}:${atual.id}` : null);
