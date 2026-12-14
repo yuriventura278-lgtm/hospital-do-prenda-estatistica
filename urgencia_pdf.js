@@ -101,6 +101,7 @@
   };
 
   // Número e título de cada secção na ficha em papel: { secId: { n, titulo } }
+  window.urgTemObservacoes = (sv) => !!(PAPEL[sv.id] || {}).obs;
   window.urgSecoesPapel = function (sv) {
     const cfg = PAPEL[sv.id] || {}, SEC = cfg.secoes || {}, out = {};
     let n = 0, atual = '';
