@@ -146,6 +146,8 @@
     'base_dados.html': ['Administração', 'Base de Dados'],
     'informacoes_zelo.html': ['Sobre o sistema', 'Informações'],
     'relatorios_anuais.html': ['Serviço de Estatística', 'Relatórios Anuais'],
+    'internamento_relatorio_diario.html': ['Serviço de Estatística', 'Relatório Diário do Internamento'],
+    'relatorio_hospital.html': ['Serviço de Estatística', 'Relatório Mensal do Hospital'],
     'bloco_operatorio_ficha_operatoria.html': ['Bloco Operatório', 'Ficha Operatória'],
     'psicologia_atendimento.html': ['Psicologia', 'Atendimento'],
     'Estatistica.html': ['Serviço de Estatística', 'Estatística']

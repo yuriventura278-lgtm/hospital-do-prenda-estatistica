@@ -3,7 +3,7 @@
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_espera.js?v=31"></script>
-<script defer src="zelo_cabecalho.js?v=7"></script>
+<script defer src="zelo_cabecalho.js?v=8"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1"/>
 <title>Administração de Utilizadores · ZELO</title>
@@ -564,6 +564,7 @@ const MODULES = [
   { key: 'estatistica', label: 'Estatística', items: [
     { slug: 'base_dados', label: 'Base de Dados' },
     { slug: 'relatorios_anuais', label: 'Relatórios Anuais' },
+    { slug: 'internamento_diario', label: 'Relatório Diário do Internamento' },
   ]},
   { key: 'informacoes_zelo', label: 'Informações do ZELO' },
 ];
@@ -631,6 +632,7 @@ function construirArvorePermissoes(){
       if(a.file === 'Estatistica.html'){
         lista.push(pag({ label: 'Estatística › Base de Dados', file: 'base_dados.html', modulo: 'estatistica', item: 'base_dados' }));
         lista.push(pag({ label: 'Estatística › Relatórios Anuais', file: 'relatorios_anuais.html', modulo: 'estatistica', item: 'relatorios_anuais' }));
+        lista.push(pag({ label: 'Estatística › Relatório Diário do Internamento', file: 'internamento_relatorio_diario.html', modulo: 'estatistica', item: 'internamento_diario' }));
       }
     });
     return lista;
@@ -1427,7 +1429,7 @@ onAuthStateChanged(auth, async function(user){
   });
 });
 </script>
-<script src="zelo_servicos_menu.js?v=15"></script>
+<script src="zelo_servicos_menu.js?v=16"></script>
 <script src="zelo_menu_flutuante.js?v=4"></script>
 <script src="zelo_theme.js"></script>
 <script src="zelo_assistente.js?v=20"></script>
