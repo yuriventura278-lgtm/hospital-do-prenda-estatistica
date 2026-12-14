@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Fraunces:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="zelo_tokens.css">
 <script src="urgencia_modelos.js?v=8"></script>
-<script src="urgencia_pdf.js?v=5"></script>
+<script src="urgencia_pdf.js?v=6"></script>
 <meta name="theme-color" content="#01467F">
 <style>
   /* Mesmo design do inquérito de satisfação (inquerito_satisfacao.html). */
@@ -257,6 +257,7 @@
   .dica-diag{font-size:.78rem;color:var(--zelo-ink-faint);margin-top:3px}
   .dg-livre{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;border-radius:10px;padding:10px;background:var(--zelo-warn-soft);color:var(--zelo-warn-ink);font-weight:700;font-size:.92rem;cursor:pointer;margin-bottom:4px}
   .dg-livre[hidden]{display:none}
+  #form [hidden]{display:none!important}
   .dg-todos{display:block;width:100%;border:0;border-top:1px solid var(--zelo-line);background:none;color:var(--zelo-accent-ink);font-weight:700;padding:12px 10px;cursor:pointer;text-align:left}
   .diag-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
   .diag-cab label{margin:0!important}
@@ -687,7 +688,7 @@
         <label class="rot" for="nome">Quem preenche <span class="obr">*</span></label>
         <input type="text" id="nome" maxlength="80" autocomplete="name" placeholder="O seu nome">
       </div>
-      <div class="campo" id="c-categoria">
+      <div class="campo" id="c-categoria" hidden>
         <span class="rot">Categoria</span>
         <div class="opcoes" id="categorias"></div>
       </div>
@@ -697,14 +698,14 @@
     <div id="secoes"></div>
 
     <section class="cartao" id="sec-fim">
-      <div class="sec-tit"><b id="num-fim">9</b><h3>Para terminar</h3></div>
-      <div class="campo">
+      <div class="sec-tit"><b id="num-fim">9</b><h3>Observações</h3></div>
+      <div class="campo" hidden>
         <span class="rot">Como foi o turno?</span>
         <div class="opcoes" id="classif"></div>
       </div>
       <div class="campo">
-        <label class="rot" for="observacoes">Observações <small>(opcional)</small></label>
-        <textarea id="observacoes" maxlength="1000" placeholder="Faltas de material, ocorrências, equipa incompleta…"></textarea>
+        <label class="rot" for="observacoes">Ocorrências e observações do dia <small>(opcional)</small></label>
+        <textarea id="observacoes" maxlength="1000" placeholder="Escreva as ocorrências e observações do dia"></textarea>
         <div class="contador"><span id="cont">0</span>/1000</div>
       </div>
     </section>
@@ -1133,10 +1134,12 @@ function estadoSecoes() {
   $('bf-n').textContent = cheias; $('bf-txt').textContent = `de ${atual.secoes.length} secções preenchidas`;
 }
 const tituloCurto = (t) => t.replace(/^Exames realizados — /, '').replace(/^Pacientes que ficam em observação — /, '').replace(/ \(turno seguinte\)$/, '').replace(/^Total de observados no banco de urgência$/, 'Triagem (observados)');
+// Observações só nos serviços cuja ficha em papel as tem
+const temObs = (s) => !!(window.urgTemObservacoes && window.urgTemObservacoes(s));
 function desenharIndice(s) {
   $('indice').innerHTML = `<button type="button" class="ix" data-ir="turno"><b><i>1</i></b><span>Turno</span><em></em></button>` +
     s.secoes.map((sec, i) => `<button type="button" class="ix" data-ir="${sec.id}"><b><i>${i + 2}</i></b><span>${esc(tituloCurto(sec.titulo))}</span><em></em></button>`).join('') +
-    `<button type="button" class="ix" data-ir="fim"><b><i>${s.secoes.length + 2}</i></b><span>Para terminar</span><em></em></button>`;
+    (temObs(s) ? `<button type="button" class="ix" data-ir="fim"><b><i>${s.secoes.length + 2}</i></b><span>Observações</span><em></em></button>` : '');
   $('indice').scrollLeft = 0;
   observarSecoes();
 }
@@ -1249,7 +1252,6 @@ const marcar = (nome, v) => { const r = document.querySelector(`input[name="${no
 function limpar() {
   $('form').reset();
   $('nome').value = ls.get('urg24:nome') || '';
-  if (ls.get('urg24:categoria')) marcar('categoria', ls.get('urg24:categoria'));
   $('dia').min = diasAtras(7);
   $('dia').max = hoje();
   $('cont').textContent = '0';
@@ -1322,6 +1324,7 @@ function abrir(id, hist) {
   $('secoes').innerHTML = htmlSecoes(s);
   desenharIndice(s);
   $('num-fim').textContent = s.secoes.length + 2;
+  $('sec-fim').hidden = !temObs(s);
   limpar();
   $('dia').value = diaPorDefeito(s);
   mostrarDia();
