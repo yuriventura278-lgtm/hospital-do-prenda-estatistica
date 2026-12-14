@@ -564,6 +564,7 @@ const MODULES = [
   { key: 'estatistica', label: 'Estatística', items: [
     { slug: 'base_dados', label: 'Base de Dados' },
     { slug: 'relatorios_anuais', label: 'Relatórios Anuais' },
+    { slug: 'internamento_diario', label: 'Relatório Diário do Internamento' },
   ]},
   { key: 'informacoes_zelo', label: 'Informações do ZELO' },
 ];
@@ -631,6 +632,7 @@ function construirArvorePermissoes(){
       if(a.file === 'Estatistica.html'){
         lista.push(pag({ label: 'Estatística › Base de Dados', file: 'base_dados.html', modulo: 'estatistica', item: 'base_dados' }));
         lista.push(pag({ label: 'Estatística › Relatórios Anuais', file: 'relatorios_anuais.html', modulo: 'estatistica', item: 'relatorios_anuais' }));
+        lista.push(pag({ label: 'Estatística › Relatório Diário do Internamento', file: 'internamento_relatorio_diario.html', modulo: 'estatistica', item: 'internamento_diario' }));
       }
     });
     return lista;
