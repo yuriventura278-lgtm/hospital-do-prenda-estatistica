@@ -499,7 +499,7 @@
       $('b3-data').textContent = dataLonga(dataSel);
       var nn = function (c, v, r) { return '<div class="b3-num ' + c + '"><b>' + v + '</b><span>' + r + '</span></div>'; };
       fx.innerHTML = nn('', n, 'Cirurgias') + nn('u', urg, 'Urgentes') + nn('e', elt, 'Eletivas') + nn('m', mas, 'Homens') + nn('f', fem, 'Mulheres') +
-        nn('s', sus, 'Suspensas') + nn('', ob, 'Óbitos') + nn('v', uci, 'Transf. UCI');
+        nn('s', sus, 'Canceladas') + nn('', ob, 'Óbitos') + nn('v', uci, 'Transf. UCI');
       var tabs = [['cir', 'Cirurgias do turno', n], ['tl', 'Linha do tempo', '24 h'], ['esp', 'Especialidades', Object.keys(espN).length], ['an', 'Anestesia e sexo', '']];
       $('b3-tabs').innerHTML = tabs.map(function (t) { return '<button type="button" class="b3-tab' + (sepB === t[0] ? ' on' : '') + '" data-sep="' + t[0] + '">' + t[1] + (t[2] !== '' ? ' <i>' + t[2] + '</i>' : '') + '</button>'; }).join('');
       ['cir', 'tl', 'esp', 'an'].forEach(function (k) { var pn = $('b3-p-' + k); if (pn) pn.classList.toggle('on', sepB === k); });

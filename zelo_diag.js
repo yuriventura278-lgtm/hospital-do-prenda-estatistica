@@ -53,7 +53,7 @@
   // Sinónimos e formas populares → forma oficial.
   var SINONIMOS = {
     'paludismo': 'Malária', 'malaria': 'Malária', 'tensao alta': 'Hipertensão arterial', 'hipertensao': 'Hipertensão arterial', 'diabetes': 'Diabetes mellitus', 'diabete': 'Diabetes mellitus',
-    'drepanocitose': 'Anemia falciforme', 'tuberculose pulmonar bacilifera': 'Tuberculose pulmonar', 'infarto agudo do miocardio': 'Enfarte agudo do miocárdio', 'derrame cerebral': 'Acidente vascular cerebral',
+    'drepanocitose': 'Anemia falciforme', 'covid 19': 'COVID-19', 'covid19': 'COVID-19', 'tuberculose pulmonar bacilifera': 'Tuberculose pulmonar', 'infarto agudo do miocardio': 'Enfarte agudo do miocárdio', 'derrame cerebral': 'Acidente vascular cerebral',
     'trombose cerebral': 'Acidente vascular cerebral isquémico', 'febre tifoide': 'Febre tifóide', 'tifoide': 'Febre tifóide', 'gastro enterite': 'Gastroenterite aguda', 'gastroenterite': 'Gastroenterite aguda',
     'sepsis': 'Sépsis', 'sepse': 'Sépsis', 'septicemia': 'Sépsis', 'politraumatizado': 'Politraumatismo', 'infeccao urinaria': 'Infecção do trato urinário', 'infeccao do tracto urinario': 'Infecção do trato urinário',
     'abdomen agudo': 'Abdómen agudo', 'anemia severa': 'Anemia grave', 'malaria severa': 'Malária grave', 'hiv sida': 'Infecção por VIH', 'vih sida': 'Infecção por VIH', 'asma': 'Asma brônquica'
@@ -65,7 +65,16 @@
   function semAcentos(t) { return String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, ''); }
   // Chave para comparar: sem acentos nem maiúsculas, e com as duas grafias iguais
   // (antes/depois do Acordo Ortográfico: fractura = fratura, infecção = infeção).
+  // Memória dos resultados (as funções são puras): com um ano de registos o mesmo
+  // diagnóstico era normalizado milhares de vezes a cada leitura — muito lento em PCs fracos.
+  var memoChave = new Map();
   function chaveTexto(t) {
+    var s = String(t == null ? '' : t), m = memoChave.get(s);
+    if (m !== undefined) return m;
+    if (memoChave.size > 20000) memoChave.clear();
+    m = chaveTextoCalc(s); memoChave.set(s, m); return m;
+  }
+  function chaveTextoCalc(t) {
     return semAcentos(t).toLowerCase().replace(/(\w)-(?=\w)/g, '$1')
       .replace(/fractur/g, 'fratur').replace(/infecc/g, 'infec').replace(/afecc/g, 'afec').replace(/\btracto/g, 'trato').replace(/\bdirect/g, 'diret').replace(/\bactiv/g, 'ativ')
       .replace(/[^a-z0-9]+/g, ' ').trim();
@@ -168,6 +177,14 @@
   // Um diagnóstico.
   function normalizarUm(texto, extras) {
     var orig = limparEspacos(texto); if (!orig) return '';
+    // Código CID-10 escrito junto com o nome ("B54 - Malária", "B54 Malária",
+    // "Malária (B54)", "Malária - B54"): fica só o nome — senão o mesmo
+    // diagnóstico aparecia repetido nos relatórios.
+    var COD = '[A-Za-z][0-9]{2}(?:\\.[0-9A-Za-z]{1,2})?';
+    var mA = orig.match(new RegExp('^\\(?(' + COD + ')\\)?\\s*(?:[-–—:·.,]\\s*|\\s+)(.*[A-Za-zÀ-ÿ].*)$'));
+    var mB = !mA && orig.match(new RegExp('^(.*[A-Za-zÀ-ÿ].*?)\\s*(?:[-–—:,]\\s*|\\s+)?[\\(\\[]?(' + COD + ')[\\)\\]]?$'));
+    if (mA && /[0-9]/.test(mA[1])) orig = limparEspacos(mA[2]);
+    else if (mB && /[0-9]/.test(mB[2]) && /\s|[\(\[\-–—:,]/.test(orig.slice(mB[1].length))) orig = limparEspacos(mB[1]);
     prepararCID();
     var local = {}; (extras || []).forEach(function (x) { var k = chaveTexto(x); if (k && !local[k]) local[k] = limparEspacos(x); });
     function procurar(t) {
@@ -193,7 +210,18 @@
     return capitalizar(corr, orig);
   }
   // Pode ter vários diagnósticos no mesmo campo ("HTA + DM2", um por linha, separados por ";").
+  // Memória de normalizar() sem lista da página; limpa quando o vocabulário muda (CID-10 carregado).
+  var memoNorm = new Map(), memoEstado = '';
   function normalizar(texto, extras) {
+    if (extras && extras.length) return normalizarCalc(texto, extras);
+    prepararCID();
+    var C = window.ZeloCID, estado = (cidPronto ? 1 : 0) + '|' + (C ? 1 : 0) + (C && C.porNome ? 1 : 0) + (C && C.porCodigo ? 1 : 0);
+    if (estado !== memoEstado || memoNorm.size > 20000) { memoNorm.clear(); memoEstado = estado; }
+    var s0 = String(texto == null ? '' : texto), m = memoNorm.get(s0);
+    if (m !== undefined) return m;
+    m = normalizarCalc(s0, extras); memoNorm.set(s0, m); return m;
+  }
+  function normalizarCalc(texto, extras) {
     var s = String(texto == null ? '' : texto);
     if (!s.trim()) return '';
     var sep = /\n/.test(s) ? '\n' : /;/.test(s) ? '; ' : /\s\+\s|\s\+|\+\s/.test(s) ? ' + ' : null;

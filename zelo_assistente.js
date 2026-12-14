@@ -1318,7 +1318,7 @@
     'sistemas_independentes|consulta_externa_geral': { fbPathBase: 'registos_sistemas_locais/consulta_externa', servicoLabel: 'Consulta Externa', itemPlural: 'registos' },
     'sistemas_independentes|laboratorio_geral': { fbPathBase: 'registos_sistemas_locais/laboratorio', servicoLabel: 'Laboratório', itemPlural: 'registos' },
     'sistemas_independentes|imagiologia_radiologia_geral': { fbPathBase: 'registos_sistemas_locais/imagiologia', servicoLabel: 'Imagiologia', itemPlural: 'registos' },
-    'servicos|fisioterapia': { fbPathBase: 'registos/fisioterapia', servicoLabel: 'Fisioterapia', itemPlural: 'registos' }
+    'servicos|fisioterapia': { fbPathBase: 'registos/fisioterapia_movimento', servicoLabel: 'Fisioterapia', itemPlural: 'registos' }
   };
   // Nome do serviço de uma página de Movimento Hospitalar (lido do menu).
   function labelMovimento(item){
@@ -1620,13 +1620,23 @@
       falarEmFila(texto);
       // No ecrã: só o nome e uma frase curta em letras grandes.
       if (window.ZeloEspera && window.ZeloEspera.mensagem && !diaEspecialEmCurso) {
+        var passados = diaHoje - 1, MESES_C = ['Jan.', 'Fev.', 'Mar.', 'Abr.', 'Mai.', 'Jun.', 'Jul.', 'Ago.', 'Set.', 'Out.', 'Nov.', 'Dez.'];
         window.ZeloEspera.mensagem({
           icone: diasFalta.length ? 'calendario' : 'ok',
           nome: 'Olá, ' + nome,
           grande: true,
           titulo: diasFalta.length
-            ? (soFaltaOntem ? 'Falta apenas o registo de ontem por preencher.' : 'O seu serviço tem dados em falta por preencher de turnos passados.')
-            : 'O seu serviço está com tudo em dia. Obrigado pela dedicação!',
+            ? (soFaltaOntem ? 'Falta o registo de ontem' : 'Há dias por preencher')
+            : 'O seu serviço está com tudo em dia',
+          texto: diasFalta.length
+            ? (soFaltaOntem ? 'Por favor, preencha hoje.' : 'O seu serviço tem dados em falta de turnos passados. Falta registar ' + _formatarDiasEmFalta(diasFalta) + '.') +
+              ' Qualquer dúvida, ligue para a extensão 1403 (Serviço de Estatística).'
+            : 'Todos os registos até ontem estão preenchidos. Obrigado pela dedicação!',
+          numeros: passados > 0 ? [
+            { valor: (passados - diasFalta.length) + '/' + passados, rotulo: 'Dias feitos', cor: diasFalta.length ? '' : 'ok' },
+            { valor: String(diasFalta.length), rotulo: 'Em falta', cor: diasFalta.length ? 'falta' : 'ok' },
+            { valor: MESES_C[parseInt(partes[1], 10) - 1] || partes[1], rotulo: 'Mês' }
+          ] : null,
           botoes: [{ texto: 'Entendido', principal: true }]
         });
       }
@@ -1748,7 +1758,8 @@
 
     document.body.appendChild(overlay);
     document.body.appendChild(panel);
-    document.body.appendChild(btn);
+    // (a pedido: sem o botão redondo do microfone no canto; o assistente
+    // continua a abrir pelo item «Assistente Zelo» do Menu)
 
     var log = panel.querySelector('#zas-log');
     var input = panel.querySelector('#zas-input');
@@ -1916,9 +1927,18 @@
     [2500, 5000, 10000, 20000, 40000, 60000].forEach(function (ms) { setTimeout(tentarDiaEspecial, ms); });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', iniciar);
-  } else {
-    iniciar();
+  // Arranca só depois de a página estar carregada e o navegador livre (no
+  // máximo 2 s depois), para não atrasar a abertura. As funções de voz
+  // (zeloFalar…) já estão disponíveis desde o início; o painel e as saudações
+  // chegam logo a seguir. Se alguém pedir o assistente antes disso, arranca já.
+  var _iniciado = false;
+  function iniciarJa() { if (_iniciado || !document.body) return; _iniciado = true; iniciar(); }
+  var _abrirProvisorio = function () { iniciarJa(); if (window.zeloAbrirAssistente !== _abrirProvisorio) window.zeloAbrirAssistente(); };
+  window.zeloAbrirAssistente = _abrirProvisorio;
+  function arrancar() {
+    if (window.requestIdleCallback) window.requestIdleCallback(iniciarJa, { timeout: 2000 });
+    else setTimeout(iniciarJa, 300);
   }
+  if (document.readyState === 'complete') arrancar();
+  else window.addEventListener('load', arrancar);
 })();

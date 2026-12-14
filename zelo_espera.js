@@ -9,7 +9,7 @@
 // percentagem aparece em números grandes no meio.
 // Tem de ser carregado cedo, no <head>, antes do ecrã de abertura da página.
 // Também carrega zelo_icones.js (emojis → ícones SVG) em todas as páginas.
-// E zelo_graficos.js (gráficos no modelo da Consulta Externa), de forma
+// E zelo_graficos.js (gráficos no estilo Power BI), de forma
 // síncrona, para estar pronto antes de o Chart.js da página ser carregado.
 (function () {
   // Páginas que só querem o ecrã de espera (bancos de dados, inquérito, urgência 24h):
@@ -18,8 +18,12 @@
   var eu = document.currentScript && document.currentScript.src;
   function url(f) { return eu ? eu.replace(/zelo_espera\.js(\?.*)?$/, f) : f; }
   if (!window.__zeloGraficos && !document.querySelector('script[src$="zelo_graficos.js"]')) {
-    if (document.readyState === 'loading') document.write('<script src="' + url('zelo_graficos.js') + '"><\/script>');
-    else { var g = document.createElement('script'); g.src = url('zelo_graficos.js'); document.head.appendChild(g); }
+    if (document.readyState === 'loading') document.write('<script src="' + url('zelo_graficos.js?v=6') + '"><\/script>');
+    else { var g = document.createElement('script'); g.src = url('zelo_graficos.js?v=6'); document.head.appendChild(g); }
+  }
+  // Gráficos SVG/HTML do sistema também em Chart.js (estilo Power BI)
+  if (!window.ZeloPBI && !document.querySelector('script[src*="zelo_pbi.js"]')) {
+    var pb = document.createElement('script'); pb.src = url('zelo_pbi.js?v=5'); pb.defer = true; document.head.appendChild(pb);
   }
   // Histórico de registos (quem registou/editou o quê): carregado já, antes
   // das leituras da página, para saber o "antes" de cada alteração.
@@ -34,11 +38,11 @@
   }
   // Ecrã de espera por inatividade (logótipo em puzzle) em todas as páginas.
   if (!document.querySelector('script[src*="zelo_protecao_ecra.js"]')) {
-    var pe = document.createElement('script'); pe.src = url('zelo_protecao_ecra.js?v=6'); pe.defer = true;
+    var pe = document.createElement('script'); pe.src = url('zelo_protecao_ecra.js?v=7'); pe.defer = true;
     (document.head || document.documentElement).appendChild(pe);
   }
   if (!document.querySelector('script[src*="zelo_ultima_alteracao.js"]')) {
-    var ua = document.createElement('script'); ua.src = url('zelo_ultima_alteracao.js?v=5'); ua.defer = true;
+    var ua = document.createElement('script'); ua.src = url('zelo_ultima_alteracao.js?v=6'); ua.defer = true;
     (document.head || document.documentElement).appendChild(ua);
   }
   // Funcionar sem internet: o service worker (sw.js) guarda as páginas, os
@@ -74,6 +78,10 @@
   var css = [
     // o ecrã de abertura de cada página fica por baixo do nosso (a página continua a controlá-lo)
     'html:not(.zelo-espera-off) #splash{visibility:hidden !important;}',
+    'html.ze-sem-splash:not(.ze-splash-clique) #splash{opacity:0 !important;pointer-events:none !important;transition:none !important;animation:none !important;}',
+    '.ze-barra-topo{position:fixed;left:0;right:0;top:0;height:3px;z-index:2147483000;visibility:visible !important;overflow:hidden;background:rgba(11,92,173,.15)}',
+    '.ze-barra-topo i{position:absolute;top:0;bottom:0;width:35%;background:#0B5CAD;border-radius:3px;animation:zeBarra 1.1s ease-in-out infinite}',
+    '@keyframes zeBarra{0%{left:-35%}100%{left:100%}}',
     '.ze-camada{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;visibility:visible !important;',
     '  font-family:Inter,"Segoe UI",Arial,sans-serif;transition:opacity .35s ease;opacity:1;-webkit-font-smoothing:antialiased;}',
     '.ze-camada.ze-sai{opacity:0;pointer-events:none;}',
@@ -170,6 +178,42 @@
     '.ze-det{font-size:.8rem;opacity:.85;}',
     '.ze-passos{gap:8px;margin-top:16px;} .ze-passos i{width:44px;height:4px;background:rgba(255,255,255,.22);} .ze-passos i.ok{background:#7DD3FC;}',
     '@media(prefers-reduced-motion:reduce){.ze-anel::before{animation-duration:3s;}.ze-anel .ze-logo-in{animation:none;}}',
+    // ── Janelas de informação (ZeloEspera.mensagem) — opção B: vidro escuro afinado ──
+    '.ze-mb .ze-caixa.ze-mb-caixa{width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;padding:30px 28px 24px;border-radius:22px;background:rgba(10,24,52,.74);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(20px) saturate(1.2);backdrop-filter:blur(20px) saturate(1.2);box-shadow:0 30px 80px -25px rgba(0,0,0,.75);}',
+    '.ze-mb .ze-escura::after,.ze-mb.ze-escura::after{background:linear-gradient(180deg,rgba(2,11,36,.55),rgba(2,11,36,.8));}',
+    '.ze-mb.ze-escura::before{filter:blur(6px);inset:-14px;}',
+    '.ze-mb-ic{position:relative;width:92px;height:92px;margin:0 auto;}',
+    '.ze-mb-r{position:absolute;inset:0;width:92px;height:92px;}',
+    '.ze-mb-pista{fill:none;stroke:rgba(255,255,255,.12);stroke-width:5;}',
+    '.ze-mb-arco{fill:none;stroke-width:5;stroke-linecap:round;stroke-dasharray:264;stroke-dashoffset:264;animation:zeMbArco .7s ease-out .1s forwards;}',
+    '@keyframes zeMbArco{to{stroke-dashoffset:0;}}',
+    '.ze-mb-in{position:absolute;inset:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;}',
+    '.ze-mb-in svg{width:30px;height:30px;}',
+    '.ze-mb-verde .ze-mb-arco{stroke:#4ADE80;} .ze-mb-verde .ze-mb-in{background:linear-gradient(135deg,#22C55E,#15803D);box-shadow:0 8px 24px -6px rgba(34,197,94,.7);}',
+    '.ze-mb-ambar .ze-mb-arco{stroke:#FBBF24;} .ze-mb-ambar .ze-mb-in{background:linear-gradient(135deg,#F59E0B,#C2410C);box-shadow:0 8px 24px -6px rgba(245,158,11,.7);}',
+    '.ze-mb-azul .ze-mb-arco{stroke:#7DD3FC;} .ze-mb-azul .ze-mb-in{background:linear-gradient(135deg,#1A8CFF,#0B5CAD);box-shadow:0 8px 24px -6px rgba(26,140,255,.7);}',
+    '.ze-mb-roxo .ze-mb-arco{stroke:#A5B4FC;} .ze-mb-roxo .ze-mb-in{background:linear-gradient(135deg,#6366F1,#3730A3);box-shadow:0 8px 24px -6px rgba(99,102,241,.7);}',
+    '.ze-mb .ze-mb-tag{display:inline-block;margin:16px 0 0;}',
+    '.ze-mb-ola{margin-top:18px;font-size:.84rem;font-weight:600;color:#7DD3FC;letter-spacing:.02em;}',
+    '.ze-mb .ze-msg.ze-mb-tit{margin:6px 0 0;font-size:1.32rem;line-height:1.3;font-weight:800;color:#fff;text-shadow:none;}',
+    '.ze-mb .ze-msg.ze-mb-tit.grande{font-size:clamp(1.32rem,3.2vw,1.5rem);}',
+    '.ze-mb-ola + .ze-mb-tit{margin-top:6px;}',
+    '.ze-mb-ic + .ze-mb-tit{margin-top:18px !important;}',
+    '.ze-mb .ze-det.ze-mb-txt{margin:10px 4px 0;font-size:.9rem;line-height:1.55;color:rgba(226,232,240,.88);opacity:1;}',
+    '.ze-mb-nums{display:flex;gap:10px;margin-top:18px;}',
+    '.ze-mb-n{flex:1;min-width:0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 6px;}',
+    '.ze-mb-n b{display:block;font-size:1.15rem;font-weight:800;color:#fff;line-height:1.2;}',
+    '.ze-mb-n small{display:block;margin-top:2px;font-size:.62rem;font-weight:600;color:rgba(226,232,240,.72);letter-spacing:.06em;text-transform:uppercase;}',
+    '.ze-mb-n.ok b{color:#86EFAC;} .ze-mb-n.falta b{color:#FCD34D;}',
+    '.ze-mb .ze-det.ze-mb-extra{margin-top:8px;font-size:.78rem;opacity:.8;min-height:0;}',
+    '.ze-mb .ze-botoes{margin-top:20px;gap:6px;}',
+    '.ze-mb .ze-btn{border-radius:12px;padding:12px 16px;font-size:.92rem;}',
+    '.ze-mb .ze-btn.pri{background:#fff;color:#0B1A33;box-shadow:0 8px 20px -10px rgba(0,0,0,.6);}',
+    '.ze-mb .ze-btn.pri:hover{background:#E8F1FB;}',
+    '.ze-mb .ze-btn.sec{background:transparent;color:rgba(226,232,240,.9);text-decoration:underline;padding:8px 12px;}',
+    '.ze-mb .ze-btn:focus-visible{outline:2px solid rgba(125,211,252,.55);outline-offset:2px;}',
+    '@media(max-width:420px){.ze-mb .ze-caixa.ze-mb-caixa{padding:24px 18px 18px;}.ze-mb .ze-msg.ze-mb-tit{font-size:1.15rem;}.ze-mb-nums{gap:6px;}}',
+    '@media(prefers-reduced-motion:reduce){.ze-mb-arco{animation:none;stroke-dashoffset:0;}}',
   ].join('\n');
   var st = document.createElement('style');
   st.id = 'ze-estilos';
@@ -478,9 +522,18 @@
     camada.appendChild(caixa);
     raiz().appendChild(camada);
     var TOTAL = opcoes.segundos || 30, s = TOTAL;
-    function mostrar() { anel.texto(s + ' s'); anel.valor(100 * s / TOTAL); }
+    // Só recarrega sozinha quando isso ajuda (ex.: um ficheiro da página falhou
+    // de facto). Se a página está apenas lenta, recarregar recomeçava tudo do
+    // zero e a página ficava a «atualizar sozinha» sem nunca abrir: continua a
+    // carregar e abre sozinha quando a ligação responder.
+    function pode() { return typeof opcoes.podeRecarregar !== 'function' || !!opcoes.podeRecarregar(); }
+    var detLento = det.textContent;
+    function mostrar() {
+      if (!pode()) { anel.texto('…'); anel.valor(100); det.textContent = 'A página está a demorar a abrir (ligação lenta). Continua a carregar e abre sozinha assim que a ligação responder — não é preciso fazer nada.'; return; }
+      det.textContent = detLento; anel.texto(s + ' s'); anel.valor(100 * s / TOTAL);
+    }
     mostrar();
-    var iv = setInterval(function () { s--; if (s <= 0) { clearInterval(iv); location.reload(); return; } mostrar(); }, 1000);
+    var iv = setInterval(function () { if (!pode()) { s = TOTAL; mostrar(); return; } s--; if (s <= 0) { clearInterval(iv); location.reload(); return; } mostrar(); }, 1000);
     b1.addEventListener('click', function () { clearInterval(iv); anel.texto('…'); location.reload(); });
     caixaLenta = { fechar: function () { clearInterval(iv); caixaLenta = null; sair(camada); }, camada: camada };
     return caixaLenta;
@@ -524,8 +577,24 @@
     if (jaVisto && parseFloat(cs.opacity) < 0.5) return true;
     return false;
   }
+  // Navegação sem ecrãs de espera (a pedido): a página aparece logo e vai-se
+  // preenchendo; o ecrã de abertura da própria página não se vê, a não ser
+  // que peça um clique (ex.: mensagem de boas-vindas com «Começar»).
+  function aberturaSemEspera(sp) {
+    var html = document.documentElement;
+    html.classList.add('ze-sem-splash', 'zelo-espera-off');
+    if (html.style.visibility === 'hidden') barraTopo();
+    var inicio = Date.now();
+    var iv = setInterval(function () {
+      var s = document.getElementById('splash');
+      if (!s || !s.isConnected || Date.now() - inicio > 15000) { clearInterval(iv); return; }
+      var pede = Array.prototype.some.call(s.querySelectorAll('button,a[href],input,[onclick]'), function (b) { return b.getClientRects().length > 0 && getComputedStyle(b).visibility !== 'hidden'; });
+      if (pede) { clearInterval(iv); s.classList.add('ze-splash-msg'); html.classList.add('ze-splash-clique'); }
+    }, 150);
+  }
   function iniciarAbertura(sp) {
     if (abertura || window.ZELO_ESPERA_MODO === 'entrada' || noIframe) return;
+    if (window.ZELO_ESPERA_PAGINA !== 'ecra') return aberturaSemEspera(sp);
     // Só a informação de carregar a página: sem percentagem nem textos
     // próprios de cada página.
     abertura = ecra({ indeterminado: true, mensagem: 'A carregar a página…', detalhe: 'Aguarde um momento.' });
@@ -573,6 +642,8 @@
     var u; try { u = new URL(href, location.href); } catch (x) { return; }
     if (u.origin !== location.origin || !/\.html?$|\/$/.test(u.pathname)) return;
     if (u.pathname === location.pathname && u.search === location.search) return;
+    // sem ecrã «A carregar a página…» ao mudar de página (navegação imediata)
+    if (window.ZELO_ESPERA_PAGINA !== 'ecra') return;
     setTimeout(function () {
       if (e.defaultPrevented || navEcra || noIframe) return;
       navEcra = ecra({ indeterminado: true, mensagem: 'A carregar a página…', detalhe: 'Aguarde um momento.' });
@@ -583,7 +654,20 @@
   });
   // Páginas sem #splash que ficam escondidas até a sessão ser confirmada:
   // o ecrã de espera fica até a página aparecer (no máximo 25 s).
+  // Sem ecrã inteiro: só uma barra fina no topo, e só se a página demorar.
+  function barraTopo() {
+    var html = document.documentElement, b = null, t0 = Date.now();
+    var iv = setInterval(function () {
+      var escondida = html.style.visibility === 'hidden';
+      if (!escondida || Date.now() - t0 > 25000) { clearInterval(iv); if (b) b.remove(); return; }
+      if (!b && Date.now() - t0 > 600) {
+        b = document.createElement('div'); b.className = 'ze-barra-topo';
+        b.innerHTML = '<i></i>'; (document.body || html).appendChild(b);
+      }
+    }, 100);
+  }
   function esperarPaginaVisivel() {
+    if (window.ZELO_ESPERA_PAGINA !== 'ecra') return barraTopo();
     if (abertura) return;
     abertura = ecra({ indeterminado: true, mensagem: 'A carregar a página…', detalhe: 'Aguarde um momento.' });
     var inicio = Date.now();
@@ -606,7 +690,7 @@
     obs.observe(document.documentElement, { childList: true, subtree: true });
     document.addEventListener('DOMContentLoaded', function () {
       obs.disconnect();
-      if (!procurarSplash() && window.ZELO_ESPERA_SO_ECRA && !noIframe && document.documentElement.style.visibility === 'hidden') esperarPaginaVisivel();
+      if (!procurarSplash() && !noIframe && document.documentElement.style.visibility === 'hidden') { if (window.ZELO_ESPERA_SO_ECRA) esperarPaginaVisivel(); else barraTopo(); }
       if (!procurarSplash() && !navigator.onLine) setTimeout(semInternet, 800);
     });
   }
@@ -629,36 +713,44 @@
     admin: '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>'
   };
   var CORES_MSG = { grafico: 'normal', info: 'normal', aviso: 'lenta', admin: 'proc', obra: 'lenta', calendario: 'lenta', ok: 'ok' };
+  var MB_COR = { ok: 'verde', aviso: 'ambar', obra: 'ambar', calendario: 'ambar', info: 'azul', grafico: 'azul', admin: 'roxo' };
   function mensagem(opcoes) {
     opcoes = opcoes || {};
     var tipo = opcoes.icone || 'info';
-    var camada = el('div', 'ze-camada ze-escura');
+    // Opção B: cartão de vidro escuro, ícone dentro do anel, saudação, título,
+    // texto, números opcionais (ex.: dias feitos / em falta / mês) e botões.
+    var camada = el('div', 'ze-camada ze-escura ze-mb');
     camada.setAttribute('role', 'alertdialog'); camada.setAttribute('aria-modal', 'true');
     camada.style.pointerEvents = 'auto';
-    var caixa = el('div', 'ze-caixa');
-    caixa.appendChild(logoZelo());
-    var anel = criarAnel('');
-    anel.cor(CORES_MSG[tipo] || 'normal'); anel.valor(100);
-    anel.el.querySelector('.ze-brilho').style.display = 'none';
-    var num = anel.el.querySelector('.ze-num');
-    num.innerHTML = '<span style="color:' + (tipo === 'aviso' || tipo === 'obra' || tipo === 'calendario' ? '#FCD34D' : tipo === 'ok' ? '#4ADE80' : '#7DD3FC') + ';display:flex">' + (ICONES[tipo] || ICONES.info) + '</span>';
-    var msg = el('div', 'ze-msg'); msg.textContent = opcoes.titulo || 'Aviso';
-    msg.style.fontSize = '1.25rem';
-    // Mensagem curta em letras grandes (ex.: lembrete de dados em falta).
-    if (opcoes.grande) { msg.style.fontSize = 'clamp(1.45rem, 4.6vw, 2rem)'; msg.style.lineHeight = '1.25'; msg.style.fontWeight = '800'; msg.style.maxWidth = '560px'; msg.style.margin = '10px auto 0'; }
-    var nomeEl = null;
-    if (opcoes.nome) { nomeEl = el('div', 'ze-det'); nomeEl.textContent = opcoes.nome; nomeEl.style.cssText = 'margin-top:18px;font-size:1.05rem;font-weight:700;color:#BFF3FF;letter-spacing:.01em;opacity:1;'; }
+    var caixa = el('div', 'ze-caixa ze-mb-caixa ze-mb-' + (MB_COR[tipo] || 'azul'));
+    var ic = el('div', 'ze-mb-ic',
+      '<svg class="ze-mb-r" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="42" class="ze-mb-pista"/><circle cx="46" cy="46" r="42" class="ze-mb-arco" transform="rotate(-90 46 46)"/></svg>' +
+      '<div class="ze-mb-in">' + (ICONES[tipo] || ICONES.info) + '</div>');
+    caixa.appendChild(ic);
     var etiqueta = null;
-    if (opcoes.etiqueta) { etiqueta = el('div', 'ze-tag lenta'); etiqueta.textContent = opcoes.etiqueta; etiqueta.style.margin = '14px 0 0'; }
-    var det = el('div', 'ze-det'); det.style.fontSize = '.9rem'; det.style.lineHeight = '1.5'; det.style.opacity = '.9';
+    if (opcoes.etiqueta) { etiqueta = el('div', 'ze-tag lenta ze-mb-tag'); etiqueta.textContent = opcoes.etiqueta; }
+    var nomeEl = null;
+    if (opcoes.nome) { nomeEl = el('div', 'ze-mb-ola'); nomeEl.textContent = opcoes.nome; }
+    var msg = el('h2', 'ze-msg ze-mb-tit' + (opcoes.grande ? ' grande' : '')); msg.textContent = opcoes.titulo || 'Aviso';
+    var det = el('div', 'ze-det ze-mb-txt');
     det.innerHTML = opcoes.html || '';
     if (!opcoes.html) det.textContent = opcoes.texto || '';
-    var extra = el('div', 'ze-det'); extra.style.marginTop = '8px';
+    if (!opcoes.html && !opcoes.texto) det.style.display = 'none';
+    var nums = null;
+    if (opcoes.numeros && opcoes.numeros.length) {
+      nums = el('div', 'ze-mb-nums');
+      opcoes.numeros.slice(0, 3).forEach(function (x) {
+        var c = el('div', 'ze-mb-n' + (x.cor ? ' ' + x.cor : '')), bv = el('b'), sm = el('small');
+        bv.textContent = x.valor; sm.textContent = x.rotulo; c.appendChild(bv); c.appendChild(sm); nums.appendChild(c);
+      });
+    }
+    var extra = el('div', 'ze-det ze-mb-extra');
     if (opcoes.detalhe) extra.textContent = opcoes.detalhe;
-    caixa.appendChild(anel.el);
     if (etiqueta) caixa.appendChild(etiqueta);
     if (nomeEl) caixa.appendChild(nomeEl);
-    caixa.appendChild(msg); caixa.appendChild(det); caixa.appendChild(extra);
+    caixa.appendChild(msg); caixa.appendChild(det);
+    if (nums) caixa.appendChild(nums);
+    caixa.appendChild(extra);
     var bt = el('div', 'ze-botoes');
     (opcoes.botoes || [{ texto: 'Entendi', principal: true }]).forEach(function (b) {
       var e;
@@ -724,4 +816,25 @@
     avisarLenta: avisarLenta,
     gestoRecente: function (ms) { return Date.now() - ultimoGesto < (ms || 4000); }
   };
+})();
+
+/* ZELO — caixas de números sem setas, e sem mudar o valor com a roda do rato ou as setas do
+   teclado (em todo o sistema). Igual ao bloco «zelo-sem-setas» que muitas páginas já têm;
+   não faz nada duas vezes. As páginas que usam as setas para andar entre células continuam
+   a funcionar (o seu próprio tratamento corre primeiro). */
+(function () {
+  try {
+    if (!document.getElementById('zelo-sem-setas')) {
+      var st = document.createElement('style');
+      st.id = 'zelo-sem-setas';
+      st.textContent = 'input[type=number]{-moz-appearance:textfield !important;appearance:textfield !important}' +
+        'input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none !important;appearance:none !important;margin:0 !important;display:none !important}';
+      (document.head || document.documentElement).appendChild(st);
+    }
+    if (window.__zeloSemSetas) return;
+    window.__zeloSemSetas = 1;
+    var num = function (e) { return e && e.tagName === 'INPUT' && e.type === 'number'; };
+    document.addEventListener('wheel', function (e) { var t = e.target; if (num(t) && document.activeElement === t) t.blur(); }, { passive: true });
+    document.addEventListener('keydown', function (e) { if (num(e.target) && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.defaultPrevented) e.preventDefault(); });
+  } catch (e) {}
 })();

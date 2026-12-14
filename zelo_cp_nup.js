@@ -24,7 +24,7 @@
   window.__zeloCpNup = true;
 
   var SERVICOS = [['medicina_interna', 'Medicina Interna'], ['cirurgia_geral', 'Cirurgia Geral'], ['ortopedia', 'Ortopedia'], ['neurocirurgia', 'Neurocirurgia'],
-    ['maxilo_facial', 'Maxilo-Facial'], ['nefrologia', 'Nefrologia'], ['uci_intensivo', 'UCI — Intensivos'], ['uci_intermedio', 'Cuidados Intermédios']];
+    ['maxilo_facial', 'Maxilo-Facial'], ['nefrologia', 'Nefrologia'], ['uci_intensivo', 'UCI — Intensivos'], ['uci_intermedio', 'Cuidados Intermédios'], ['pequena_cirurgia', 'Pequena Cirurgia']];
   var FUNCOES = { admin: 'Administrador', chefe_servico: 'Chefe de Serviço', enfermeiro_chefe: 'Enfermeiro(a) Chefe', enfermeiro: 'Enfermeiro(a)', secretario: 'Secretário(a)', medico: 'Médico(a)' };
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -376,7 +376,7 @@
   }
   function preencherNovo(p) {
     var set = function (id, v) { var e = document.getElementById(id); if (e && v != null && v !== '') { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); } };
-    set('fNome', p.nome); set('fNUP', nupN(p.nup)); set('fGenero', p.genero); set('fIdade', idadeAtual(p));
+    set('fNome', p.nome); set('fNUP', nupN(p.nup)); set('fGenero', p.genero); set('fIdade', idadeAtual(p)); set('fDataNasc', p.dataNascimento);
     // Saiu do último internamento por transferência: a proveniência é esse serviço
     // (confirmado no servidor — o índice pode ser de antes da saída).
     var provDe = function (u) {

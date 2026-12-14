@@ -1,5 +1,18 @@
 // ZELO — proteção de página com sessão Firebase real (verifica módulo + item específico)
 import { auth, fetchUserProfileOuFalhar, prazoTentativa, onAuthStateChanged, hasModuleAccess, getModuleAccessLevel, startInactivityWatch, signOut, eMovimentoHospitalar, eControloPacientes } from './zelo_auth.js';
+// Páginas do Serviço de Estatística que o administrador pode abrir a uma pessoa
+// (igual a PAGINAS_POR_AUTORIZACAO em zelo_auth.js; repetido aqui para não
+// depender de uma versão nova de zelo_auth.js ainda em cache).
+var PAGINAS_POR_AUTORIZACAO = { 'sistemas_independentes|movimento_hospitalar_geral': 1, 'sistemas_independentes|dias_cama_doente': 1, 'sistemas_independentes|fluxograma_relatorio': 1, 'sistemas_independentes|dnh_boletim': 1, 'estatistica|internamento_diario': 1 };
+function ePaginaPorAutorizacao(mod, item) { return !!PAGINAS_POR_AUTORIZACAO[mod + '|' + (item || '')]; }
+// Só conta a caixa marcada pelo administrador (permissoes._paginas).
+function autorizadaPeloAdmin(permissoes, mod, item) { var p = permissoes && permissoes._paginas; return !!(p && p[mod + '|' + (item || '')] === true); }
+// Todas as pessoas mantêm as permissões que já tinham (as do módulo/página),
+// salvo se o administrador desmarcou a caixa da página.
+function herdadaDaFuncao(role, permissoes, mod, item) {
+  var p = permissoes && permissoes._paginas; if (p && p[mod + '|' + (item || '')] === false) return false;
+  return hasModuleAccess(role, permissoes || {}, mod, item);
+}
 
 var moduleKey = window.ZELO_MODULE || null;
 var itemKey = window.ZELO_ITEM || null;
@@ -114,7 +127,11 @@ function aplicarModoLeitura(){
 function aplicarAcesso(role, permissoes, uid, offline){
   resolvido = true;
   // Páginas do Serviço de Estatística: só administradores.
-  if (window.ZELO_SO_ADMIN && role !== 'admin') {
+  // Excepção: páginas que o administrador abriu a esta pessoa em Permissões.
+  var porAut = !!(moduleKey && itemKey && ePaginaPorAutorizacao(moduleKey, itemKey));
+  var autorizadaCaixa = porAut && autorizadaPeloAdmin(permissoes, moduleKey, itemKey);
+  var autorizada = autorizadaCaixa || (porAut && herdadaDaFuncao(role, permissoes, moduleKey, itemKey));
+  if (window.ZELO_SO_ADMIN && role !== 'admin' && !autorizada) {
     showBlockedScreen(role, permissoes, true);
     return;
   }
@@ -124,7 +141,7 @@ function aplicarAcesso(role, permissoes, uid, offline){
   }
   document.documentElement.style.visibility = 'visible';
   if (offline) mostrarAvisoOffline();
-  if (moduleKey && getModuleAccessLevel(role, permissoes || {}, moduleKey) === 'leitura') {
+  if (moduleKey && !autorizadaCaixa && getModuleAccessLevel(role, permissoes || {}, moduleKey) === 'leitura') {
     aplicarModoLeitura();
   }
   // Só na sessão real desta página (não na embutida em iframe, que já depende da
@@ -366,7 +383,16 @@ onAuthStateChanged(auth, async function (user) {
   if (entradaImediata) {
     var ei = entradaImediata; entradaImediata = null;
     if (!user) { if (embedded) { setTimeout(function () { window.top.location.href = 'index.html'; }, 4000); return; } window.location.replace('index.html'); return; }
-    if (user.uid !== ei.uid) { window.location.reload(); return; }
+    if (user.uid !== ei.uid) {
+      // Outra conta entrou neste computador: passa a ser esta a «última conta» ANTES
+      // de recarregar. Antes não se atualizava e a página recarregava sem parar
+      // (entrava sempre com a conta anterior, via que era outra e recarregava).
+      try { localStorage.setItem('zeloUltimoUid', user.uid); } catch (e) {}
+      var jaRec = null; try { jaRec = sessionStorage.getItem('zeloRecarregouConta'); } catch (e) {}
+      if (jaRec !== user.uid) { try { sessionStorage.setItem('zeloRecarregouConta', user.uid); } catch (e) {} window.location.reload(); return; }
+      // Já recarregou uma vez para esta conta: não recarrega em ciclo — confirma o
+      // perfil desta conta (e só recarrega se o acesso for diferente).
+    }
     _confirmarEmFundo(user.uid, ei.perfil);
     return;
   }
@@ -453,6 +479,9 @@ var entradaImediata = null;
     if (!uid || !sessionStorage.getItem('zeloRole') || !sessionStorage.getItem('zeloEmail')) return;
     var p = _lerPerfilCache(uid);
     if (!p || p.ativo === false) return;
+    // O perfil guardado é de outra pessoa (outra conta entrou neste computador): não entra com ele.
+    var emailSessao = String(sessionStorage.getItem('zeloEmail') || '').toLowerCase();
+    if (p.email && emailSessao && String(p.email).toLowerCase() !== emailSessao) return;
     entradaImediata = { uid: uid, perfil: p };
     entrar({ uid: uid, email: sessionStorage.getItem('zeloEmail') }, p, !navigator.onLine);
   } catch (e) { entradaImediata = null; }

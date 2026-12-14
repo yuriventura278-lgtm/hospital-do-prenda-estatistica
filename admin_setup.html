@@ -2,8 +2,8 @@
 <html lang="pt-AO">
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
-<script src="zelo_espera.js?v=18"></script>
-<script defer src="zelo_cabecalho.js?v=4"></script>
+<script src="zelo_espera.js?v=31"></script>
+<script defer src="zelo_cabecalho.js?v=8"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1"/>
 <title>Configuração Inicial · ZELO</title>
@@ -58,6 +58,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 function num(e){return e&&e.tagName==='INPUT'&&e.type==='number';}
 document.addEventListener('wheel',function(e){var t=e.target;if(num(t)&&document.activeElement===t)t.blur();},{passive:true});
 document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&!e.defaultPrevented)e.preventDefault();});})();</script>
+<script src="zelo_sem_guardar_senha.js?v=1"></script>
 </head>
 <body>
 
@@ -180,7 +181,7 @@ form.addEventListener('submit', async function(e){
 });
 </script>
 <script src="zelo_theme.js"></script>
-<script src="zelo_assistente.js?v=16"></script>
+<script src="zelo_assistente.js?v=20"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

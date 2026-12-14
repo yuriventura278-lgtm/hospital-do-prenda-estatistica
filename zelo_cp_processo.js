@@ -169,7 +169,7 @@
     var t = p.tipoSaida || 'Saída';
     return '<span class="cpp-tag" style="--t:' + (TIPO_COR[t] || '#D97706') + '">' + esc(t === 'Alta Vivo' ? 'Alta' : t) + (p.subtipo && p.subtipo !== '—' ? ' · ' + esc(p.subtipo) : '') + '</span>';
   }
-  var NOMES_SERV = { medicina_interna: 'Medicina Interna', cirurgia_geral: 'Cirurgia Geral', ortopedia: 'Ortopedia', neurocirurgia: 'Neurocirurgia', maxilo_facial: 'Maxilo-Facial', nefrologia: 'Nefrologia', uci_intensivo: 'UCI — Intensivos', uci_intermedio: 'Cuidados Intermédios' };
+  var NOMES_SERV = { medicina_interna: 'Medicina Interna', cirurgia_geral: 'Cirurgia Geral', ortopedia: 'Ortopedia', neurocirurgia: 'Neurocirurgia', maxilo_facial: 'Maxilo-Facial', nefrologia: 'Nefrologia', uci_intensivo: 'UCI — Intensivos', uci_intermedio: 'Cuidados Intermédios', pequena_cirurgia: 'Pequena Cirurgia' };
   function servAtual() { try { return window.CP_UCI ? window.CP_UCI.slug : String(FB_PACIENTES_PATH).split('/').pop(); } catch (e) { return ''; } }
   // Todos os outros internamentos do mesmo NUP: deste serviço (dados locais) e,
   // quando já lidos (remotos), dos outros serviços. Ordem cronológica.
@@ -359,7 +359,7 @@
                 '<div><span>NUP</span><b>' + esc(p.nup || '—') + '</b></div><div><span>Idade · Género</span><b>' + esc(p.idade) + ' anos · ' + esc(p.genero || '—') + '</b></div>' +
                 '<div><span>Cama / Sala</span><b>' + esc(p.cama || '—') + '</b></div><div><span>Entrada</span><b>' + fmtDH(p.dataEntrada) + '</b></div>' +
                 '<div><span>Dias internado</span><b>' + (nD == null ? '—' : nD) + '</b></div><div><span>Proveniência</span><b>' + esc(p.proveniencia || '—') + '</b></div>' +
-                '<div style="grid-column:1/-1"><span>Diagnóstico' + (diags(p).length > 1 ? 's' : '') + '</span><b>' + esc(diagsTxt(p)) + '</b></div>' +
+                '<div style="grid-column:1/-1"><span>' + (diags(p).length > 1 ? 'Diagnósticos de entrada' : 'Diagnóstico de entrada') + '</span><b>' + esc(diagsTxt(p)) + '</b></div>' +
                 '<div style="grid-column:1/-1"><span>Registado por</span><b>' + (p.registadoPor ? esc(p.registadoPor) + (p.registadoFuncao ? ' · ' + esc(p.registadoFuncao) : '') + (p.registadoEm ? ' — ' + fmtDH(p.registadoEm) : '') : '<span class="cpp-nd">Não registado (registo anterior)</span>') + '</b></div>' +
               '</div>';
           }

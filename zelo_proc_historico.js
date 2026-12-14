@@ -34,13 +34,18 @@
   }
   function aberto() { try { return currentLoadedDate; } catch (e) { return null; } }
 
-  async function puxar() {
+  async function puxar(completo) {
     if (!(await esperar(30000))) return 0;
     await dorme(1200);   // deixa terminar a leitura do armazenamento local
     var mudou = 0;
     for (var i = 0; i < slugs().length; i++) {
       var slug = slugs()[i], no = null;
-      try { no = await window.__fbGet('registos_enf/' + slug); } catch (e) { console.warn('ZELO: falha ao ler o histórico de', slug, e); continue; }
+      // Por partes: a 1.ª vez tudo; depois só os últimos 60 dias (uma vez por mês tudo outra vez).
+      try {
+        var cam = 'registos_enf/' + slug, L = window.zeloLerHistorico;
+        if (completo) { if (!(L && L.completo)) continue; no = await L.completo(cam); if (!no) continue; }
+        else no = await (typeof L === 'function' ? L(cam) : window.__fbGet(cam));
+      } catch (e) { console.warn('ZELO: falha ao ler o histórico de', slug, e); continue; }
       if (!no || typeof no !== 'object') continue;
       Object.keys(no).forEach(function (data) {
         if (!DIA.test(data)) return;
@@ -75,13 +80,22 @@
   }
   // Lembra o último relatório desenhado (para o redesenhar quando chegam dados)
   // e, se a última leitura do servidor tiver mais de 10 min, volta a ler.
+  var completoPedido = false, pedido60 = false;
   function embrulhar(nome) {
     var orig = window[nome];
     if (typeof orig !== 'function' || orig.__zeloHist) return;
     var novo = function () {
       ultimoRelatorio = { fn: orig, args: Array.prototype.slice.call(arguments) };
       var r = orig.apply(this, arguments);
-      if (Date.now() - ultimo > REPETIR_MS) puxarAgora();
+      // 1.º relatório desta abertura: lê de novo os últimos 60 dias de cada serviço (números certos).
+      if (!pedido60) {
+        pedido60 = true;
+        if (window.zeloLerHistorico && window.zeloLerHistorico.forcar60) slugs().forEach(function (sl) { window.zeloLerHistorico.forcar60('registos_enf/' + sl); });
+        // se já há uma leitura a decorrer, a dos 60 dias faz-se logo a seguir
+        (emCurso ? emCurso.catch(function () {}) : Promise.resolve()).then(function () { puxarAgora(); });
+      } else if (Date.now() - ultimo > REPETIR_MS) puxarAgora();
+      // 1.º relatório desta abertura: garante todos os dias (leitura completa no máx. 1×/dia, em segundo plano).
+      if (!completoPedido) { completoPedido = true; puxar(true).then(function (n) { if (n) redesenhar(); }, function () {}); }
       return r;
     };
     novo.__zeloHist = true;

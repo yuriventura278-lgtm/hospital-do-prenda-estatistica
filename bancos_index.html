@@ -3,8 +3,8 @@
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
-<script src="zelo_espera.js?v=18"></script>
-<script defer src="zelo_cabecalho.js?v=4"></script>
+<script src="zelo_espera.js?v=31"></script>
+<script defer src="zelo_cabecalho.js?v=8"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1"/>
 <title>ZELO · Relatório Diário · Hospital do Prenda</title>
@@ -177,6 +177,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 function num(e){return e&&e.tagName==='INPUT'&&e.type==='number';}
 document.addEventListener('wheel',function(e){var t=e.target;if(num(t)&&document.activeElement===t)t.blur();},{passive:true});
 document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&!e.defaultPrevented)e.preventDefault();});})();</script>
+<script src="zelo_sem_guardar_senha.js?v=1"></script>
 </head>
 <body>
 <div id="splash" style="position:fixed;inset:0;background:linear-gradient(145deg,#0a1628 0%,#0D1B3E 45%,#122754 100%);z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px;">
@@ -530,7 +531,8 @@ window.hasModuleAccess = hasModuleAccess;
       btnLabel.innerHTML='<span class="zaf-spin"></span> A iniciar sessão…';
       await setPersistence(auth, rememberInput.checked ? browserLocalPersistence : browserSessionPersistence);
       var credenciais = await signInWithEmailAndPassword(auth, email, pass);
-      if(window.PasswordCredential){ try{ navigator.credentials.store(new PasswordCredential({ id:email, password:pass, name:'ZELO' })); }catch(e2){} }
+      // Segurança: o ZELO NÃO pede ao navegador para guardar a palavra-passe (em computadores
+      // partilhados, «Gerir palavras-passe» do navegador mostrava as de outras pessoas).
       btnLabel.innerHTML='<span class="zaf-spin"></span> A carregar dados…';
       await completarLogin(credenciais.user);
     }catch(e2){
@@ -649,31 +651,32 @@ const CATS = [
     id:'cirurgicas', label:'Especialidades Cirúrgicas', color:'#DC2626',
     items:[
       // ocultos a pedido (sistema antigo do "banco", descomentar para restaurar):
-      // {file:'Cirurgia_Geral.html', name:'Cirurgia Geral', sub:'Registo de turno · internamento', icon:'stretcher'},
-      // {file:'Ortopedia.html', name:'Ortopedia', sub:'Registo de turno · internamento', icon:'bone'},
-      // {file:'Neurocirurgia.html', name:'Neurocirurgia', sub:'Registo de turno · internamento', icon:'brain'},
-      // {file:'Cirurgia_Maxilo_Facial.html', name:'Maxilo Facial', sub:'Registo de turno · internamento', icon:'jaw'},
+      // {file:'Cirurgia_Geral.html', name:'Cirurgia Geral', sub:'Registo de turno · internamento', icon:'stretcher'},  // apagada — dias em arquivo_registos_antigos.html
+      // {file:'Ortopedia.html', name:'Ortopedia', sub:'Registo de turno · internamento', icon:'bone'},  // apagada — dias em arquivo_registos_antigos.html
+      // {file:'Neurocirurgia.html', name:'Neurocirurgia', sub:'Registo de turno · internamento', icon:'brain'},  // apagada — dias em arquivo_registos_antigos.html
+      // {file:'Cirurgia_Maxilo_Facial.html', name:'Maxilo Facial', sub:'Registo de turno · internamento', icon:'jaw'},  // apagada — dias em arquivo_registos_antigos.html
       {file:'Oftalmologia.html', name:'Oftalmologia', sub:'Registo de turno · internamento', icon:'eye'},
       {file:'Otorrinolaringologia.html', name:'Otorrinolaringologia', sub:'Registo de turno · internamento', icon:'ear'},
-      // {file:'Bloco_Operatorio.html', name:'Bloco Operatório', sub:'Anestesia e Reanimação', icon:'scissors'},
+      {file:'controlo_pacientes_pequena_cirurgia.html', name:'Pequena Cirurgia', sub:'Banco de Urgência · controlo de pacientes', icon:'scissors'},
+      // {file:'Bloco_Operatorio.html', name:'Bloco Operatório', sub:'Anestesia e Reanimação', icon:'scissors'},  // apagada — dias em arquivo_registos_antigos.html
     ]
   },
   {
     id:'internamento', label:'Internamento & Cuidados', color:'#7C3AED',
     items:[
       // ocultos a pedido (sistema antigo do "banco", descomentar para restaurar):
-      // {file:'banco_medicina_interna_v2-2-1-2-1.html', name:'Medicina Interna', sub:'Registo de turno · internamento', icon:'heartbeat'},
-      // {file:'Banco_Nefrologia_v2-1.html', name:'Nefrologia', sub:'Hemodiálise · registo de turno', icon:'droplet'},
-      // {file:'banco_uci_v1-3-1-1.html', name:'UCI', sub:'Unidade de Cuidados Intensivos', icon:'activity'},
-      {file:'banco_fisioterapia_v1-1-1.html', name:'Fisioterapia', sub:'Registo de turno', icon:'users'},
+      // {file:'banco_medicina_interna_v2-2-1-2-1.html', name:'Medicina Interna', sub:'Registo de turno · internamento', icon:'heartbeat'},  // apagada — dias em arquivo_registos_antigos.html
+      // {file:'Banco_Nefrologia_v2-1.html', name:'Nefrologia', sub:'Hemodiálise · registo de turno', icon:'droplet'},  // apagada — dias em arquivo_registos_antigos.html
+      // {file:'banco_uci_v1-3-1-1.html', name:'UCI', sub:'Unidade de Cuidados Intensivos', icon:'activity'},  // apagada — dias em arquivo_registos_antigos.html
+      {file:'fisioterapia.html', name:'Fisioterapia', sub:'Movimento diário', icon:'users'},
     ]
   },
   {
     id:'diagnostico', label:'Diagnóstico & Laboratório', color:'#0EA5E9',
     items:[
       // ocultos a pedido (sistema antigo do "banco", descomentar para restaurar):
-      // {file:'Laboratório_Clínico.html', name:'Laboratório Clínico', sub:'Exames laboratoriais diários', icon:'flask'},
-      // {file:'Imagiologia.html', name:'Imagiologia', sub:'Exames por modalidade', icon:'scan'},
+      // {file:'Laboratório_Clínico.html', name:'Laboratório Clínico', sub:'Exames laboratoriais diários', icon:'flask'},  // apagada — dias em arquivo_registos_antigos.html
+      // {file:'Imagiologia.html', name:'Imagiologia', sub:'Exames por modalidade', icon:'scan'},  // apagada — dias em arquivo_registos_antigos.html
       // {file:'Hemoterapia.html', name:'Hemoterapia', sub:'Registo de turno', icon:'droplet', wip:true},
     ]
   },
@@ -681,16 +684,21 @@ const CATS = [
     id:'ambulatorio', label:'Ambulatório & Saúde Mental', color:'#059669',
     items:[
       // ocultos a pedido (sistema antigo do "banco", descomentar para restaurar):
-      // {file:'Consulta_Externa-2.html', name:'Consulta Externa', sub:'Registo diário de consultas', icon:'door'},
-      // {file:'psicologia_clinica_hp-1-3-1.html', name:'Psicologia Clínica', sub:'Registo de pacientes', icon:'head'},
+      // {file:'Consulta_Externa-2.html', name:'Consulta Externa', sub:'Registo diário de consultas', icon:'door'},  // apagada — dias em arquivo_registos_antigos.html
+      // {file:'psicologia_clinica_hp-1-3-1.html', name:'Psicologia Clínica', sub:'Registo de pacientes', icon:'head'},  // apagada — dias em arquivo_registos_antigos.html
+    ]
+  },
+  {
+    id:'arquivo', label:'Arquivo', color:'#0B5CAD',
+    items:[
+      {file:'arquivo_registos_antigos.html', name:'Arquivo dos registos antigos', sub:'Dias gravados nas páginas antigas · só consulta', icon:'clipboard'},
+      {file:'pequena_cirurgia.html', name:'Pequena Cirurgia · lista diária', sub:'Modelo anterior · os dias gravados continuam aqui', icon:'scissors'},
     ]
   },
   {
     id:'supervisao', label:'Supervisão & Serviços de Apoio', color:'#334155',
     items:[
-      {file:'Supervisao_Hospital.html', name:'Supervisão do Hospital', sub:'Supervisão geral · registo de turno', icon:'shield', wip:true},
-      {file:'Supervisao_Serviclean.html', name:'Supervisão Serviclean', sub:'Higiene e limpeza · registo de turno', icon:'sparkles', wip:true},
-      {file:'Supervisao_Maqueiros.html', name:'Supervisão de Maqueiros', sub:'Transporte de doentes · registo de turno', icon:'move', wip:true},
+      {file:'Supervisao_Hospital.html', name:'Supervisão do Hospital', sub:'Relatório da supervisão das 24 horas', icon:'shield'},
     ]
   },
 ];
@@ -707,10 +715,13 @@ const FILE_TO_ITEM = {
   'Cirurgia_Maxilo_Facial.html': 'maxilo_facial',
   'Oftalmologia.html': 'oftalmologia',
   'Otorrinolaringologia.html': 'otorrinolaringologia',
+  'pequena_cirurgia.html': 'pequena_cirurgia',
+  'controlo_pacientes_pequena_cirurgia.html': 'sistemas_independentes|controlo_pacientes_pequena_cirurgia',
   'Bloco_Operatorio.html': 'bloco_operatorio',
   'banco_medicina_interna_v2-2-1-2-1.html': 'medicina_interna',
   'Banco_Nefrologia_v2-1.html': 'nefrologia',
   'banco_uci_v1-3-1-1.html': 'uci_cuidados_intermedios',
+  'fisioterapia.html': 'fisioterapia',
   'banco_fisioterapia_v1-1-1.html': 'fisioterapia',
   'Laboratório_Clínico.html': 'laboratorio_clinico',
   'Imagiologia.html': 'imagiologia',
@@ -718,8 +729,6 @@ const FILE_TO_ITEM = {
   'Consulta_Externa-2.html': 'consulta_externa',
   'psicologia_clinica_hp-1-3-1.html': 'psicologia_clinica',
   'Supervisao_Hospital.html': 'supervisao_hospital',
-  'Supervisao_Serviclean.html': 'supervisao_serviclean',
-  'Supervisao_Maqueiros.html': 'supervisao_maqueiros',
 };
 
 function itemVisivel(it){
@@ -728,7 +737,9 @@ function itemVisivel(it){
   const role = sessionStorage.getItem('zeloRole') || 'funcionario';
   let permissoes = {};
   try{ permissoes = JSON.parse(sessionStorage.getItem('zeloPermissoes') || '{}'); }catch(e){}
-  return window.hasModuleAccess(role, permissoes, 'servicos', item);
+  // 'módulo|item' quando a página não é do módulo Serviços (ex.: Controlo de Pacientes).
+  const p = item.split('|');
+  return p.length === 2 ? window.hasModuleAccess(role, permissoes, p[0], p[1]) : window.hasModuleAccess(role, permissoes, 'servicos', item);
 }
 
 function render(){
@@ -775,10 +786,10 @@ window.render = render;
 render();
 </script>
 
-<script src="zelo_servicos_menu.js?v=8"></script>
-<script src="zelo_menu_flutuante.js?v=3"></script>
+<script src="zelo_servicos_menu.js?v=18"></script>
+<script src="zelo_menu_flutuante.js?v=4"></script>
 <script src="zelo_theme.js"></script>
-<script src="zelo_assistente.js?v=16"></script>
+<script src="zelo_assistente.js?v=20"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

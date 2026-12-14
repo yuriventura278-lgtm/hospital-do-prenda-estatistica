@@ -146,6 +146,8 @@
     'base_dados.html': ['Administração', 'Base de Dados'],
     'informacoes_zelo.html': ['Sobre o sistema', 'Informações'],
     'relatorios_anuais.html': ['Serviço de Estatística', 'Relatórios Anuais'],
+    'internamento_relatorio_diario.html': ['Serviço de Estatística', 'Relatório Diário do Internamento'],
+    'relatorio_hospital.html': ['Serviço de Estatística', 'Relatório Mensal do Hospital'],
     'bloco_operatorio_ficha_operatoria.html': ['Bloco Operatório', 'Ficha Operatória'],
     'psicologia_atendimento.html': ['Psicologia', 'Atendimento'],
     'Estatistica.html': ['Serviço de Estatística', 'Estatística']
@@ -216,7 +218,7 @@
     'html:not([data-zelo-theme="dark"]) .nav-item.active,html:not([data-zelo-theme="dark"]) .cpx-item.ativo{background:#E8F1FB !important;color:#0B4F94 !important;box-shadow:inset 3px 0 0 #0B5CAD !important;font-weight:700 !important;}',
     '@media(max-width:1180px){.zc-relogio{display:none;}}',
     '@media(max-width:1100px){.zc-id{flex:0 1 auto;}}',
-    '@media(max-width:600px){.zc-cab{flex-wrap:wrap !important;height:auto !important;row-gap:8px !important;}.zc-acoes{flex-wrap:wrap !important;justify-content:flex-end !important;max-width:100% !important;min-width:0 !important;row-gap:6px !important;margin-left:auto !important;}}',
+    '@media(max-width:600px){.zc-cab{flex-wrap:wrap !important;height:auto !important;row-gap:8px !important;box-sizing:border-box !important;max-width:100vw !important;}.zc-acoes{flex-wrap:wrap !important;justify-content:flex-end !important;max-width:100% !important;min-width:0 !important;row-gap:6px !important;margin-left:auto !important;}}',
     '@media(max-width:760px){.zc-zelo,.zc-sep{display:none;}.zc-id{gap:9px;}.zc-logo{width:30px;height:30px;}.zc-pag b{font-size:.9rem;}.zc-pag small{font-size:.56rem;}}'
   ].join('\n');
 
@@ -226,6 +228,31 @@
   function protegido(e) { return e.matches(PROTEGIDO) || !!e.querySelector(PROTEGIDO); }
   function seguro(e) { return !interactivo(e) && !protegido(e); }
 
+  // A barra de topo rola com a página: fica só no início e nunca tapa o
+  // conteúdo ao rolar. «fixed» passa a «absolute» (mesmo sítio e mesmo
+  // espaço reservado), «sticky» passa a «relative». Faz o mesmo às barras
+  // fixas encostadas por cima dela e tira o recuo dos menus laterais
+  // «sticky», que deixariam uma faixa vazia ao rolar.
+  function soltarTopo(h, pos) {
+    var hb = h.getBoundingClientRect().bottom;
+    function solta(e, p) {
+      if (p === 'fixed') e.style.setProperty('position', 'absolute', 'important');
+      else if (p === 'sticky') e.style.setProperty('position', 'relative', 'important');
+      e.classList.add('zc-solto');
+    }
+    if (pos === 'fixed' || pos === 'sticky') solta(h, pos);
+    var cand = [];
+    Array.prototype.forEach.call(document.body.children, function (e) { cand.push(e); Array.prototype.push.apply(cand, e.children); });
+    cand.forEach(function (e) {
+      if (e === h || e.contains(h) || h.contains(e) || e.closest('#splash,.ze-camada,[role="dialog"],.modal,dialog,#zmf-panel,#zmf-overlay,#zas-panel,#zas-overlay')) return;
+      var cs = getComputedStyle(e), r = e.getBoundingClientRect();
+      if (cs.position === 'fixed' && r.height > 0 && r.height <= 120 && r.top <= 1 && r.bottom <= hb + 1 && r.width >= window.innerWidth * 0.6) solta(e, 'fixed');
+      else if (cs.position === 'sticky' && (pos === 'fixed' || pos === 'sticky')) {
+        var t = parseFloat(cs.top) || 0;
+        if (t > 0 && t <= hb + 2) e.style.setProperty('top', '0px', 'important');
+      }
+    });
+  }
   function acharCabecalho() {
     var sel = ['header', '#topbar', '.topbar', '.top', '.header', '.app-header', '.top-bar'];
     for (var i = 0; i < sel.length; i++) {
@@ -364,6 +391,7 @@
     h.classList.add('zc-cab');
     var pos = getComputedStyle(h).position;
     if (pos === 'static') h.style.position = 'relative';
+    soltarTopo(h, pos);
     var deco = document.createElement('div'); deco.className = 'zc-deco'; deco.setAttribute('aria-hidden', 'true');
     h.insertBefore(deco, h.firstChild);
     Array.prototype.forEach.call(h.children, function (c) {
@@ -407,10 +435,19 @@
   var NOVA = { '#3e5c87': '#0B5CAD', '#2b415e': '#0A4E93', '#1f2f45': '#0A3F78', '#e9eef4': '#E8F1FB', '#5d7fad': '#1673C7', '#8fa9d1': '#5E9BDB' };
   function cores() {
     var r = document.documentElement;
-    VARS.forEach(function (v) { if (r.getAttribute('data-zc-cor' + v) != null) { r.style.removeProperty(v); r.removeAttribute('data-zc-cor' + v); } });
-    if (escuro()) return;
-    var cs = getComputedStyle(r);
+    // Tema escuro: repõe as cores originais.
+    if (escuro()) {
+      VARS.forEach(function (v) { if (r.getAttribute('data-zc-cor' + v) != null) { r.style.removeProperty(v); r.removeAttribute('data-zc-cor' + v); } });
+      return;
+    }
+    // Tema claro: só troca as cores que ainda não foram trocadas. (Antes apagava
+    // e voltava a pôr todas a cada chamada, o que obrigava o navegador a
+    // recalcular os estilos da página inteira — cerca de 1 s num telemóvel
+    // fraco nas páginas grandes. O resultado visual é o mesmo.)
+    var cs = null;
     VARS.forEach(function (v) {
+      if (r.getAttribute('data-zc-cor' + v) != null) return;
+      if (!cs) cs = getComputedStyle(r);
       var val = (cs.getPropertyValue(v) || '').trim().toLowerCase();
       if (NOVA[val]) { r.style.setProperty(v, NOVA[val]); r.setAttribute('data-zc-cor' + v, ''); }
     });

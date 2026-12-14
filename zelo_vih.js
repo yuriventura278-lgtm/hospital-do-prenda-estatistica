@@ -318,7 +318,9 @@
         if (remoto && remoto.snapshot && remoto.savedAt !== baseSavedAt) cur = mesclar(base, cur, remoto.snapshot);
       } catch (e) {}
     }
-    var agora = Date.now();
+    // Hora acertada pelo relógio do servidor (quando a página o fornece): com a hora
+    // errada num computador, as gravações dos outros deixavam de aparecer nele.
+    var agora = Date.now() + (Number(window.__fbDesvio) || 0);
     var wk = semanaDe(d);
     if (wk && wk.de === d) cur.semana = { de: wk.de, ate: wk.ate };
     var rec = { savedAt: new Date(agora).toISOString(), snapshot: clone(cur), criadoPor: { nome: sessionStorage.getItem('zeloNome') || null, email: sessionStorage.getItem('zeloEmail') || null } };

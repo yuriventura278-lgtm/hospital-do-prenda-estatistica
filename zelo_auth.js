@@ -389,6 +389,15 @@ function roleDefaultPermForModule(role, mod) {
 //     chefes, secretários e administradores.
 const ROLES_MOVIMENTO = ['admin', 'chefe_servico', 'enfermeiro_chefe'];
 const ROLES_CONTROLO_PACIENTES = ['admin', 'chefe_servico', 'enfermeiro_chefe', 'enfermeiro', 'secretario'];
+// Páginas do Serviço de Estatística que o administrador pode abrir a uma
+// pessoa em Permissões (caixa da página → permissoes._paginas['modulo|item']).
+// Sem caixa própria vale a permissão que a pessoa já tinha (módulo/página).
+const PAGINAS_POR_AUTORIZACAO = {
+  'sistemas_independentes|movimento_hospitalar_geral': 1, 'sistemas_independentes|dias_cama_doente': 1,
+  'sistemas_independentes|fluxograma_relatorio': 1, 'sistemas_independentes|dnh_boletim': 1,
+  'estatistica|internamento_diario': 1
+};
+function ePaginaPorAutorizacao(mod, itemSlug) { return !!PAGINAS_POR_AUTORIZACAO[mod + '|' + (itemSlug || '')]; }
 function eMovimentoHospitalar(mod, itemSlug) {
   return mod === 'movimento_mensal' && itemSlug !== 'banco_urgencia';
 }
@@ -396,6 +405,7 @@ function eControloPacientes(mod, itemSlug) {
   return mod === 'sistemas_independentes' && /^controlo_pacientes_/.test(itemSlug || '');
 }
 function papeisDaPagina(mod, itemSlug) {
+  if (ePaginaPorAutorizacao(mod, itemSlug)) return ['admin'];
   if (eMovimentoHospitalar(mod, itemSlug)) return ROLES_MOVIMENTO;
   if (eControloPacientes(mod, itemSlug)) return ROLES_CONTROLO_PACIENTES;
   return null;
@@ -420,8 +430,14 @@ function hasModuleAccess(role, permissoes, mod, itemSlug) {
       if (mae) explicito = permissoes._paginas[mod + '|' + mae];
     }
     if (explicito === true || explicito === false) return explicito;
+    // Sem caixa própria, todas as pessoas mantêm as permissões que já tinham
+    // nestas páginas (as do módulo/página, como antes).
+    if (ePaginaPorAutorizacao(mod, itemSlug)) return acessoPorModulo(role, permissoes, mod, itemSlug);
     return papeis.indexOf(role) !== -1;
   }
+  return acessoPorModulo(role, permissoes, mod, itemSlug);
+}
+function acessoPorModulo(role, permissoes, mod, itemSlug) {
   let modPerm = permissoes ? permissoes[mod] : undefined;
   if (modPerm === undefined) modPerm = roleDefaultPermForModule(role, mod);
   if (modPerm === false) return false;
@@ -463,7 +479,7 @@ export {
   fetchUserProfile, fetchUserProfileOuFalhar, guardarPerfilCache, lerPerfilCache, prazoTentativa, isFirstAdminNeeded, startInactivityWatch, logAuditEvent,
   checkLoginLockout, registerFailedLogin, clearLoginAttempts, touchLastAccess, escapeHtml,
   hasModuleAccess, getModuleAccessLevel, ROLE_DEFAULT_PERMISSOES, eMovimentoHospitalar,
-  eControloPacientes, papeisDaPagina, ROLES_MOVIMENTO, ROLES_CONTROLO_PACIENTES
+  eControloPacientes, papeisDaPagina, ROLES_MOVIMENTO, ROLES_CONTROLO_PACIENTES, ePaginaPorAutorizacao
 };
 
 window.ZeloAuth = {

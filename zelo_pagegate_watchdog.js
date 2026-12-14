@@ -22,6 +22,13 @@
   // carregada (era isto que fazia parecer que "não é possível entrar").
   window.addEventListener('zelo-gate-ready', remover);
 
+  // Um ficheiro da página (ex.: o Firebase, carregado pela internet) falhou
+  // de facto? Só nesse caso faz sentido recarregar sozinha; se está apenas
+  // lento, a página continua a carregar e abre quando a resposta chegar.
+  var falhou = false;
+  window.addEventListener('error', function (e) { var t = e && e.target; if (t && t.tagName === 'SCRIPT' && (t.type === 'module' || /zelo_pagegate|firebase|gstatic/.test(t.src || ''))) falhou = true; }, true);
+  function podeRecarregar() { return falhou && navigator.onLine !== false; }
+
   setTimeout(function () {
     function mostrar() {
       // Em ligações muito lentas o <body> pode ainda não existir aos 15s
@@ -32,7 +39,7 @@
       document.documentElement.style.visibility = 'visible';
       // Modelo novo (zelo_espera.js): igual ao ecrã "Sem internet".
       if (window.ZeloEspera && typeof window.ZeloEspera.ligacaoLenta === 'function') {
-        try { caixa = window.ZeloEspera.ligacaoLenta({ inicio: 'index.html' }); return; } catch (e) {}
+        try { caixa = window.ZeloEspera.ligacaoLenta({ inicio: 'index.html', podeRecarregar: podeRecarregar }); return; } catch (e) {}
       }
       overlayEl = document.createElement('div');
       overlayEl.style.cssText = 'position:fixed;inset:0;z-index:999999;background:linear-gradient(145deg,#0E141C 0%,#16222F 45%,#2B415E 100%);display:flex;align-items:center;justify-content:center;padding:24px;font-family:Arial,sans-serif;';

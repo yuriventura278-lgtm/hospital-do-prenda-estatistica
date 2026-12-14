@@ -3,18 +3,18 @@
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
-<script src="zelo_espera.js?v=18"></script>
-<script defer src="zelo_cabecalho.js?v=4"></script>
-<script src="zelo_pdf.js"></script>
+<script src="zelo_espera.js?v=31"></script>
+<script defer src="zelo_cabecalho.js?v=8"></script>
+<script src="zelo_pdf.js?v=5"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
 <script>window.ZELO_SO_ADMIN=true; // Serviço de Estatística — só administradores</script>
 <script>window.ZELO_ITEM='controlo_faltas_gepedema';</script>
-<script type="module" src="zelo_pagegate.js"></script>
+<script type="module" src="zelo_pagegate.js?v=4"></script>
 <script src="zelo_pagegate_watchdog.js"></script>
 <script src="zelo_auto_backup.js"></script>
 <script src="zelo_indexeddb.js"></script>
-<script src="zelo_sync.js?v=5"></script>
+<script src="zelo_sync.js?v=7"></script>
 <script>zeloRequestPersistentStorage();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -335,7 +335,7 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
     </div>
   </div>
   <div class="hint">Toque num dia do calendário para registar quem faltou. Tudo fica guardado automaticamente, sem precisar de internet.</div>
-  <div style="display:flex;gap:8px;margin-top:8px;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
     <a href="index.html" style="padding:6px 14px;font-size:12px;font-weight:700;border-radius:100px;border:1px solid var(--border);background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;">🏠 Início</a>
     <button id="btn-backup-trigger" style="display:none;padding:6px 14px;font-size:12px;font-weight:700;border-radius:100px;border:1px solid var(--border);background:#fff;color:var(--ink);cursor:pointer;" onclick="cfgOpenBackup()">⬇ Backup</button>
     <button style="padding:6px 14px;font-size:12px;font-weight:700;border-radius:100px;border:1px solid var(--border);background:#fff;color:var(--ink);cursor:pointer;" onclick="document.getElementById('cfgRestoreFile').click()">⬆ Restaurar</button>
@@ -1423,10 +1423,10 @@ function _zeloAtualizarBackupTrigger(){
 _zeloAtualizarBackupTrigger();
 window.addEventListener('zelo-gate-ready', _zeloAtualizarBackupTrigger);
 </script>
-<script src="zelo_servicos_menu.js?v=8"></script>
-<script src="zelo_menu_flutuante.js?v=3"></script>
+<script src="zelo_servicos_menu.js?v=18"></script>
+<script src="zelo_menu_flutuante.js?v=4"></script>
 <script src="zelo_theme.js"></script>
-<script src="zelo_assistente.js?v=16"></script>
+<script src="zelo_assistente.js?v=20"></script>
 <script>
 // ── Backup automático em pasta local (ver zelo_auto_backup.js) ──────────
 // Este módulo não sincroniza com o Firebase — os dados vivem só no

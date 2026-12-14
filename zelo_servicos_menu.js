@@ -21,33 +21,33 @@ const SERVICOS_MENU = [
   // Medicina Homem e Medicina Mulher partilham UMA só página de Controlo de
   // Pacientes (a da Medicina Interna): os dois links abrem o mesmo registo.
   { nome: 'Medicina Homem', categoria: 'internamento', grupo: 'Medicina Interna', icon: 'heartbeat', cor: '#7C3AED',
-    relatorios: [{ label: 'Controlo de Pacientes', file: 'controlo_pacientes_medicina_interna.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_medicina_interna' }], // oculto a pedido: { label: 'Relatório Diário (Homem + Mulher)', file: 'banco_medicina_interna_v2-2-1-2-1.html', modulo: 'servicos', item: 'medicina_interna' } — sistema antigo do "banco", descomentar para restaurar
+    relatorios: [{ label: 'Controlo de Pacientes', file: 'controlo_pacientes_medicina_interna.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_medicina_interna' }], // oculto a pedido: { label: 'Relatório Diário (Homem + Mulher)', file: 'banco_medicina_interna_v2-2-1-2-1.html', modulo: 'servicos', item: 'medicina_interna' } — sistema antigo do "banco", página apagada — os dias gravados estão em arquivo_registos_antigos.html
     procedimentos: [{ label: 'Procedimentos de Enfermagem', file: 'procedimentos_enfermagem_medicina_homem.html', modulo: 'procedimentos_enfermagem', item: 'medicina_homem' }],
     // Movimento preenchido por género; o somatório da Medicina Interna (só leitura)
     // abre-se a partir do Movimento Hospitalar Geral.
     movimento: [{ label: 'Movimento Hospitalar Medicina Homem', file: 'medicina_homem_movimento.html', modulo: 'movimento_mensal', item: 'medicina_homem' }] },
   { nome: 'Medicina Mulher', categoria: 'internamento', grupo: 'Medicina Interna', icon: 'heartbeat', cor: '#7C3AED',
-    relatorios: [{ label: 'Controlo de Pacientes', file: 'controlo_pacientes_medicina_interna.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_medicina_interna' }], // oculto a pedido: { label: 'Relatório Diário (Homem + Mulher)', file: 'banco_medicina_interna_v2-2-1-2-1.html', modulo: 'servicos', item: 'medicina_interna' } — sistema antigo do "banco", descomentar para restaurar
+    relatorios: [{ label: 'Controlo de Pacientes', file: 'controlo_pacientes_medicina_interna.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_medicina_interna' }], // oculto a pedido: { label: 'Relatório Diário (Homem + Mulher)', file: 'banco_medicina_interna_v2-2-1-2-1.html', modulo: 'servicos', item: 'medicina_interna' } — sistema antigo do "banco", página apagada — os dias gravados estão em arquivo_registos_antigos.html
     procedimentos: [{ label: 'Procedimentos de Enfermagem', file: 'procedimentos_enfermagem_medicina_mulher.html', modulo: 'procedimentos_enfermagem', item: 'medicina_mulher' }],
     movimento: [{ label: 'Movimento Hospitalar Medicina Mulher', file: 'medicina_mulher_movimento.html', modulo: 'movimento_mensal', item: 'medicina_mulher' }] },
   { nome: 'Cirurgia Geral', categoria: 'internamento', icon: 'stretcher', cor: '#DC2626',
-    relatorios: [{ label: 'Controlo de Pacientes', file: 'controlo_pacientes_cirurgia_geral.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_cirurgia_geral' }], // oculto a pedido: { label: 'Relatório Diário', file: 'Cirurgia_Geral.html', modulo: 'servicos', item: 'cirurgia_geral' } — sistema antigo do "banco", descomentar para restaurar
+    relatorios: [{ label: 'Controlo de Pacientes', file: 'controlo_pacientes_cirurgia_geral.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_cirurgia_geral' }], // oculto a pedido: { label: 'Relatório Diário', file: 'Cirurgia_Geral.html', modulo: 'servicos', item: 'cirurgia_geral' } — sistema antigo do "banco", página apagada — os dias gravados estão em arquivo_registos_antigos.html
     procedimentos: [{ label: 'Procedimentos de Enfermagem', file: 'procedimentos_enfermagem_cirurgia_geral.html', modulo: 'procedimentos_enfermagem', item: 'cirurgia_geral' }],
     movimento: [{ label: 'Movimento Hospitalar Cirurgia Geral', file: 'cirurgia_geral_movimento.html', modulo: 'movimento_mensal', item: 'cirurgia_geral' }] },
   { nome: 'Orto-Traumatologia', categoria: 'internamento', icon: 'bone', cor: '#DC2626',
-    relatorios: [{ label: 'Controlo de Pacientes', file: 'controlo_pacientes_ortopedia.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_ortopedia' }], // oculto a pedido: { label: 'Relatório Diário', file: 'Ortopedia.html', modulo: 'servicos', item: 'ortopedia' } — sistema antigo do "banco", descomentar para restaurar
+    relatorios: [{ label: 'Controlo de Pacientes', file: 'controlo_pacientes_ortopedia.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_ortopedia' }], // oculto a pedido: { label: 'Relatório Diário', file: 'Ortopedia.html', modulo: 'servicos', item: 'ortopedia' } — sistema antigo do "banco", página apagada — os dias gravados estão em arquivo_registos_antigos.html
     procedimentos: [{ label: 'Procedimentos de Enfermagem', file: 'procedimentos_enfermagem_ortopedia.html', modulo: 'procedimentos_enfermagem', item: 'ortopedia' }],
     movimento: [{ label: 'Movimento Hospitalar Orto-Traumatologia', file: 'ortopedia_movimento.html', modulo: 'movimento_mensal', item: 'ortopedia' }] },
   { nome: 'Neurocirurgia', categoria: 'internamento', icon: 'brain', cor: '#DC2626',
-    relatorios: [{ label: 'Controlo de Pacientes', file: 'controlo_pacientes_neurocirurgia.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_neurocirurgia' }], // oculto a pedido: { label: 'Relatório Diário', file: 'Neurocirurgia.html', modulo: 'servicos', item: 'neurocirurgia' } — sistema antigo do "banco", descomentar para restaurar
+    relatorios: [{ label: 'Controlo de Pacientes', file: 'controlo_pacientes_neurocirurgia.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_neurocirurgia' }], // oculto a pedido: { label: 'Relatório Diário', file: 'Neurocirurgia.html', modulo: 'servicos', item: 'neurocirurgia' } — sistema antigo do "banco", página apagada — os dias gravados estão em arquivo_registos_antigos.html
     procedimentos: [{ label: 'Procedimentos de Enfermagem', file: 'procedimentos_enfermagem_neurocirurgia.html', modulo: 'procedimentos_enfermagem', item: 'neurocirurgia' }],
     movimento: [{ label: 'Movimento Hospitalar Neurocirurgia', file: 'neurocirurgia_movimento.html', modulo: 'movimento_mensal', item: 'neurocirurgia' }] },
   { nome: 'Maxilo-Facial', categoria: 'internamento', icon: 'jaw', cor: '#DC2626',
-    relatorios: [{ label: 'Controlo de Pacientes', file: 'controlo_pacientes_maxilo_facial.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_maxilo_facial' }], // oculto a pedido: { label: 'Relatório Diário', file: 'Cirurgia_Maxilo_Facial.html', modulo: 'servicos', item: 'maxilo_facial' } — sistema antigo do "banco", descomentar para restaurar
+    relatorios: [{ label: 'Controlo de Pacientes', file: 'controlo_pacientes_maxilo_facial.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_maxilo_facial' }], // oculto a pedido: { label: 'Relatório Diário', file: 'Cirurgia_Maxilo_Facial.html', modulo: 'servicos', item: 'maxilo_facial' } — sistema antigo do "banco", página apagada — os dias gravados estão em arquivo_registos_antigos.html
     procedimentos: [{ label: 'Procedimentos de Enfermagem', file: 'procedimentos_enfermagem_maxilo_facial.html', modulo: 'procedimentos_enfermagem', item: 'maxilo_facial' }],
     movimento: [{ label: 'Movimento Hospitalar Maxilo-Facial', file: 'maxilo_facial_movimento.html', modulo: 'movimento_mensal', item: 'maxilo_facial' }] },
   { nome: 'Nefrologia', categoria: 'internamento', icon: 'droplet', cor: '#7C3AED',
-    relatorios: [{ label: 'Controlo de Pacientes', file: 'controlo_pacientes_nefrologia.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_nefrologia' }], // oculto a pedido: { label: 'Relatório Diário', file: 'Banco_Nefrologia_v2-1.html', modulo: 'servicos', item: 'nefrologia' } — sistema antigo do "banco", descomentar para restaurar
+    relatorios: [{ label: 'Controlo de Pacientes', file: 'controlo_pacientes_nefrologia.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_nefrologia' }], // oculto a pedido: { label: 'Relatório Diário', file: 'Banco_Nefrologia_v2-1.html', modulo: 'servicos', item: 'nefrologia' } — sistema antigo do "banco", página apagada — os dias gravados estão em arquivo_registos_antigos.html
     procedimentos: [{ label: 'Procedimentos de Enfermagem', file: 'procedimentos_enfermagem_nefrologia.html', modulo: 'procedimentos_enfermagem', item: 'nefrologia' }],
     movimento: [{ label: 'Movimento Hospitalar Nefrologia', file: 'nefrologia_movimento.html', modulo: 'movimento_mensal', item: 'nefrologia' }] },
   { nome: 'UC Intermédio', categoria: 'internamento', icon: 'activity', cor: '#7C3AED',
@@ -55,7 +55,7 @@ const SERVICOS_MENU = [
       // Cada unidade com o seu Controlo de Pacientes (a página tem também a vista da soma).
       { label: 'Controlo de Pacientes — UCI', file: 'controlo_pacientes_uci_intensivo.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_uci' },
       { label: 'Controlo de Pacientes — Cuidados Intermédios', file: 'controlo_pacientes_uci_intermedio.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_uci' },
-    ], // oculto a pedido: { label: 'Relatório Diário', file: 'banco_uci_v1-3-1-1.html', modulo: 'servicos', item: 'uci_cuidados_intermedios' } — sistema antigo do "banco", descomentar para restaurar
+    ], // oculto a pedido: { label: 'Relatório Diário', file: 'banco_uci_v1-3-1-1.html', modulo: 'servicos', item: 'uci_cuidados_intermedios' } — sistema antigo do "banco", página apagada — os dias gravados estão em arquivo_registos_antigos.html
     procedimentos: [{ label: 'Procedimentos de Enfermagem', file: 'procedimentos_enfermagem_uci_cuidados_intermedios.html', modulo: 'procedimentos_enfermagem', item: 'uci_cuidados_intermedios' }],
     // Cada unidade com o seu Movimento; no Movimento Hospitalar Geral contam
     // como um só serviço (UCI / Cuidados Intermédios = soma das duas).
@@ -64,11 +64,13 @@ const SERVICOS_MENU = [
       { label: 'Movimento Hospitalar Cuidados Intermédios', file: 'uci_intermedio_movimento.html', modulo: 'movimento_mensal', item: 'uci_intermedio' },
     ] },
   { nome: 'Banco de Urgência', categoria: 'urgencia', icon: 'shield', cor: '#059669',
+    relatorios: [{ label: 'Pequena Cirurgia · Controlo de Pacientes', file: 'controlo_pacientes_pequena_cirurgia.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_pequena_cirurgia' },
+      { label: 'Pequena Cirurgia · lista diária (modelo anterior)', file: 'pequena_cirurgia.html', modulo: 'servicos', item: 'pequena_cirurgia' }],
     procedimentos: [{ label: 'Procedimentos de Enfermagem', file: 'procedimentos_enfermagem_banco_urgencia.html', modulo: 'procedimentos_enfermagem', item: 'banco_urgencia' }],
-    movimento: [{ label: 'Movimento do Banco de Urgência', file: 'banco_urgencia.html', modulo: 'movimento_mensal', item: 'banco_urgencia' }] },
+    movimento: [{ label: 'Movimento do Banco de Urgência', file: 'banco_urgencia_movimento.html', modulo: 'movimento_mensal', item: 'banco_urgencia' }] },
   { nome: 'Bloco Operatório', categoria: 'bloco_operatorio', icon: 'scissors', cor: '#B91C1C',
     relatorios: [
-      // oculto a pedido: { label: 'Relatório Diário', file: 'Bloco_Operatorio.html', modulo: 'servicos', item: 'bloco_operatorio' } — sistema antigo do "banco", descomentar para restaurar
+      // oculto a pedido: { label: 'Relatório Diário', file: 'Bloco_Operatorio.html', modulo: 'servicos', item: 'bloco_operatorio' } — sistema antigo do "banco", página apagada — os dias gravados estão em arquivo_registos_antigos.html
       { label: 'Registo Diário', file: 'bloco_operatorio_registo_diario.html', modulo: 'sistemas_independentes', item: 'bloco_operatorio_registo_diario' },
       { label: 'Processo Operatório', file: 'bloco_operatorio_ficha_operatoria.html', modulo: 'sistemas_independentes', item: 'bloco_operatorio_ficha_operatoria' },
     ],
@@ -86,13 +88,13 @@ const SERVICOS_MENU = [
     relatorios: [{ label: 'Relatório Diário', file: 'Centro_Hemodialise.html', modulo: 'servicos', item: 'centro_hemodialise' }] },
   { nome: 'Anatomia Patológica', categoria: 'anatomia_patologica', icon: 'microscope', cor: '#9333EA', wip: true,
     relatorios: [{ label: 'Relatório Diário', file: 'Anatomia_Patologica.html', modulo: 'servicos', item: 'anatomia_patologica' }] },
-  { nome: 'Morgue', categoria: 'morgue', icon: 'cross', cor: '#475569', wip: true,
+  { nome: 'Morgue', categoria: 'morgue', icon: 'cross', cor: '#475569',
     relatorios: [{ label: 'Relatório Diário', file: 'Morgue.html', modulo: 'servicos', item: 'morgue' }] },
-  { nome: 'Lavandaria e Esterilização', categoria: 'lavandaria_esterilizacao', icon: 'washer', cor: '#0D9488', wip: true,
+  { nome: 'Lavandaria e Esterilização', categoria: 'lavandaria_esterilizacao', icon: 'washer', cor: '#0D9488',
     relatorios: [{ label: 'Relatório Diário', file: 'Lavandaria_Esterilizacao.html', modulo: 'servicos', item: 'lavandaria_esterilizacao' }] },
   { nome: 'Consulta Externa', categoria: 'consulta_externa', icon: 'door', cor: '#059669',
     relatorios: [
-      // oculto a pedido: { label: 'Relatório Diário', file: 'Consulta_Externa-2.html', modulo: 'servicos', item: 'consulta_externa' } — sistema antigo do "banco", descomentar para restaurar
+      // oculto a pedido: { label: 'Relatório Diário', file: 'Consulta_Externa-2.html', modulo: 'servicos', item: 'consulta_externa' } — sistema antigo do "banco", página apagada — os dias gravados estão em arquivo_registos_antigos.html
       { label: 'Consulta Externa', file: 'consulta_externa_geral.html', modulo: 'sistemas_independentes', item: 'consulta_externa_geral' },
     ],
     procedimentos: [{ label: 'Procedimentos de Enfermagem', file: 'procedimentos_enfermagem_consulta_externa.html', modulo: 'procedimentos_enfermagem', item: 'consulta_externa' }] },
@@ -100,13 +102,13 @@ const SERVICOS_MENU = [
     procedimentos: [{ label: 'Procedimentos de Enfermagem', file: 'procedimentos_enfermagem_hospital_dia.html', modulo: 'procedimentos_enfermagem', item: 'hospital_dia' }] },
   { nome: 'Imagiologia', categoria: 'imagiologia', icon: 'scan', cor: '#0EA5E9',
     relatorios: [
-      // oculto a pedido: { label: 'Relatório Diário', file: 'Imagiologia.html', modulo: 'servicos', item: 'imagiologia' } — sistema antigo do "banco", descomentar para restaurar
+      // oculto a pedido: { label: 'Relatório Diário', file: 'Imagiologia.html', modulo: 'servicos', item: 'imagiologia' } — sistema antigo do "banco", página apagada — os dias gravados estão em arquivo_registos_antigos.html
       { label: 'Exames Realizados', file: 'imagiologia_radiologia_geral.html', modulo: 'sistemas_independentes', item: 'imagiologia_radiologia_geral' },
     ],
     temEstatisticas: true, estatisticasFile: 'imagiologia_radiologia_geral.html' },
   { nome: 'Laboratório', categoria: 'laboratorio', icon: 'flask', cor: '#0EA5E9',
     relatorios: [
-      // oculto a pedido: { label: 'Relatório Diário', file: 'Laboratório_Clínico.html', modulo: 'servicos', item: 'laboratorio_clinico' } — sistema antigo do "banco", descomentar para restaurar
+      // oculto a pedido: { label: 'Relatório Diário', file: 'Laboratório_Clínico.html', modulo: 'servicos', item: 'laboratorio_clinico' } — sistema antigo do "banco", página apagada — os dias gravados estão em arquivo_registos_antigos.html
       { label: 'Exames Realizados', file: 'laboratorio_geral.html', modulo: 'sistemas_independentes', item: 'laboratorio_geral' },
       { label: 'Testagem de VIH', file: 'registo_vih_laboratorio.html', modulo: 'sistemas_independentes', item: 'registo_vih_laboratorio' },
     ] },
@@ -116,22 +118,21 @@ const SERVICOS_MENU = [
       { label: 'Testagem de VIH', file: 'registo_vih_hemoterapia.html', modulo: 'sistemas_independentes', item: 'registo_vih_hemoterapia' },
     ] },
   { nome: 'Fisioterapia', categoria: 'fisioterapia', icon: 'users', cor: '#059669',
-    relatorios: [{ label: 'Relatório Diário', file: 'banco_fisioterapia_v1-1-1.html', modulo: 'servicos', item: 'fisioterapia' }] },
+    relatorios: [{ label: 'Movimento Diário', file: 'fisioterapia.html', modulo: 'servicos', item: 'fisioterapia' }] },
   { nome: 'Psicologia Clínica', categoria: 'psicologia_clinica', icon: 'head', cor: '#059669',
     relatorios: [
-      // oculto a pedido: { label: 'Relatório Diário', file: 'psicologia_clinica_hp-1-3-1.html', modulo: 'servicos', item: 'psicologia_clinica' } — sistema antigo do "banco", descomentar para restaurar
+      // oculto a pedido: { label: 'Relatório Diário', file: 'psicologia_clinica_hp-1-3-1.html', modulo: 'servicos', item: 'psicologia_clinica' } — sistema antigo do "banco", página apagada — os dias gravados estão em arquivo_registos_antigos.html
       { label: 'Atendimento & Estatística', file: 'psicologia_atendimento.html', modulo: 'sistemas_independentes', item: 'psicologia_atendimento' },
     ] },
   { nome: 'Farmácia Central', categoria: 'farmacia', icon: 'bank', cor: '#0D9488',
     relatorios: [{ label: 'Movimentação de Medicamentos', file: 'farmacia_central.html', modulo: 'sistemas_independentes', item: 'farmacia_central' }] },
-  { nome: 'Supervisão do Hospital', categoria: 'supervisao', icon: 'shield', cor: '#334155', wip: true,
+  { nome: 'Supervisão do Hospital', categoria: 'supervisao', icon: 'shield', cor: '#334155',
     relatorios: [{ label: 'Relatório Diário', file: 'Supervisao_Hospital.html', modulo: 'servicos', item: 'supervisao_hospital' }] },
-  { nome: 'Supervisão Serviclean', categoria: 'supervisao', icon: 'sparkles', cor: '#334155', wip: true,
-    relatorios: [{ label: 'Relatório Diário', file: 'Supervisao_Serviclean.html', modulo: 'servicos', item: 'supervisao_serviclean' }] },
-  { nome: 'Supervisão de Maqueiros', categoria: 'supervisao', icon: 'move', cor: '#334155', wip: true,
-    relatorios: [{ label: 'Relatório Diário', file: 'Supervisao_Maqueiros.html', modulo: 'servicos', item: 'supervisao_maqueiros' }] },
   { nome: 'Secretaria Geral', categoria: 'secretaria_geral', icon: 'clipboard', cor: '#1E3A8A',
-    relatorios: [{ label: 'Secretaria Geral', file: 'secretaria_geral.html', modulo: 'sistemas_independentes', item: 'secretaria_geral' }] },
+    relatorios: [
+      { label: 'Registo de documentos', file: 'secretaria_geral.html', modulo: 'sistemas_independentes', item: 'secretaria_geral' },
+      { label: 'Relatório médico', file: 'secretaria_relatorios_medicos.html', modulo: 'sistemas_independentes', item: 'secretaria_geral' },
+    ] },
   { nome: 'Reprografia', categoria: 'reprografia', icon: 'printer', cor: '#1F5FA8',
     relatorios: [{ label: 'Controlo de Formulários Impressos', file: 'reprografia.html', modulo: 'sistemas_independentes', item: 'reprografia' }] },
 ];
@@ -202,8 +203,19 @@ const CATEGORIAS_SERVICOS = [
 // próprias páginas também o verificam
 // (window.ZELO_SO_ADMIN, em zelo_pagegate.js).
 const ZELO_SERVICO_ESTATISTICA = 'Serviço de Estatística';
+// Páginas do Serviço de Estatística que o administrador pode abrir a uma
+// pessoa (mesma lista de zelo_auth.js › PAGINAS_POR_AUTORIZACAO).
+const ZELO_PAGINAS_POR_AUTORIZACAO = {
+  'sistemas_independentes|movimento_hospitalar_geral': 1, 'sistemas_independentes|dias_cama_doente': 1,
+  'sistemas_independentes|fluxograma_relatorio': 1, 'sistemas_independentes|dnh_boletim': 1,
+  'estatistica|internamento_diario': 1
+};
 const SISTEMAS_LOCAIS_MENU = [
   { nome: 'Estatística', file: 'Estatistica.html', modulo: 'estatistica', item: null },
+  // Entradas e saídas diárias por serviço de internamento, com estudo e PDF.
+  { nome: 'Relatório Diário do Internamento', file: 'internamento_relatorio_diario.html', modulo: 'estatistica', item: 'internamento_diario' },
+  // Relatório mensal oficial do hospital (tabelas editáveis, gráficos, PDF).
+  { nome: 'Relatório Mensal do Hospital', file: 'relatorio_hospital.html', modulo: 'estatistica', item: null },
   { nome: 'Procedimentos de Enfermagem · Geral', file: 'procedimentos_enfermagem_geral.html', modulo: 'procedimentos_enfermagem', item: 'geral' },
   { nome: 'Controlo de Faltas', file: 'controlo_faltas_gepedema.html', modulo: 'sistemas_independentes', item: 'controlo_faltas_gepedema' },
   // Só leitura: Testagem de VIH do Laboratório + Hemoterapia, cada um e a soma.
@@ -309,7 +321,23 @@ function zeloPodeAbrirLink(a){
     role = sessionStorage.getItem('zeloRole') || 'funcionario';
     permissoes = JSON.parse(sessionStorage.getItem('zeloPermissoes') || '{}') || {};
   } catch (e) {}
-  if (a.dataset.soAdmin) return role === 'admin';
+  if (a.dataset.soAdmin) {
+    if (role === 'admin') return true;
+    // Páginas que o administrador abriu a esta pessoa (Permissões › caixa da página).
+    var chave = (a.dataset.modulo || '') + '|' + (a.dataset.item || '');
+    if (!ZELO_PAGINAS_POR_AUTORIZACAO[chave]) return false;
+    var pg = (permissoes && permissoes._paginas) || {};
+    if (pg[chave] === true) return true;
+    if (pg[chave] === false) return false;
+    // Sem caixa própria: mantém a permissão que a pessoa já tinha.
+    // (mesma regra de zelo_auth.js › acessoPorModulo; omissões por função
+    // só destes dois módulos: Registos dos Serviços fechado, Estatística conforme a função)
+    var mod = a.dataset.modulo, it = a.dataset.item || '', mp = permissoes ? permissoes[mod] : undefined;
+    if (mp === undefined) mp = mod === 'estatistica' ? ({ direcao: 1, supervisor: 1, chefe_servico: 1, enfermeiro_chefe: 1, funcionario: 1 }[role] ? true : false) : false;
+    if (mp === false) return false;
+    if (mp && typeof mp === 'object') return mp[it] !== false;
+    return true;
+  }
   var modulo = a.dataset.modulo || a.dataset.module;
   if (!modulo) return true;
   var fn = window.__zeloHasModuleAccess || window.hasModuleAccess || (window.ZeloAuth && window.ZeloAuth.hasModuleAccess);

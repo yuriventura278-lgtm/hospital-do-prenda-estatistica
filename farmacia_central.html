@@ -3,16 +3,17 @@
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
-<script src="zelo_espera.js?v=18"></script>
-<script defer src="zelo_cabecalho.js?v=4"></script>
+<script src="zelo_espera.js?v=31"></script>
+<script src="zelo_pbi.js?v=5"></script>
+<script defer src="zelo_cabecalho.js?v=8"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
 <script>window.ZELO_MODULE='sistemas_independentes';</script>
 <script>window.ZELO_ITEM='farmacia_central';</script>
-<script type="module" src="zelo_pagegate.js"></script>
+<script type="module" src="zelo_pagegate.js?v=4"></script>
 <script src="zelo_pagegate_watchdog.js"></script>
 <script src="zelo_indexeddb.js"></script>
-<script src="zelo_sync.js?v=5"></script>
-<script src="zelo_pdf.js"></script>
+<script src="zelo_sync.js?v=7"></script>
+<script src="zelo_pdf.js?v=5"></script>
 <script src="zelo_auto_backup.js"></script>
 <script>zeloRequestPersistentStorage();</script>
 <!-- Sincronização entre dispositivos (Firebase Realtime Database) -->
@@ -1520,6 +1521,10 @@ function renderChart7(){
     state.movimentos.forEach(function(m){if(m.data===iso&&!m.ajuste){if(m.tipo==="entrada")e+=m.qtd;else s+=m.qtd;}});
     arr.push({lbl:pad2(d.getDate())+"/"+pad2(d.getMonth()+1),e:e,s:s});
   }
+  if(window.ZeloPBI){
+    $("dChart").innerHTML=ZeloPBI.marca({type:'bar',data:{labels:arr.map(function(x){return x.lbl;}),datasets:[{label:'Entradas',data:arr.map(function(x){return x.e;}),backgroundColor:'#1AAB40',zeloManterCores:true},{label:'Saídas',data:arr.map(function(x){return x.s;}),backgroundColor:'#D64550',zeloManterCores:true}]},options:{plugins:{legend:{display:true}}}},200);
+    return;
+  }
   var max=arr.reduce(function(a,x){return Math.max(a,x.e,x.s);},0)||1;
   var W=7*46+14,H=140,ch=H-24;
   var sv='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="min-width:'+W+'px;display:block">';
@@ -2657,10 +2662,10 @@ function _zeloAtualizarBackupTrigger(){
 _zeloAtualizarBackupTrigger();
 window.addEventListener('zelo-gate-ready', _zeloAtualizarBackupTrigger);
 </script>
-<script src="zelo_servicos_menu.js?v=8"></script>
-<script src="zelo_menu_flutuante.js?v=3"></script>
+<script src="zelo_servicos_menu.js?v=18"></script>
+<script src="zelo_menu_flutuante.js?v=4"></script>
 <script src="zelo_theme.js"></script>
-<script src="zelo_assistente.js?v=16"></script>
+<script src="zelo_assistente.js?v=20"></script>
 <script src="zelo_save_feedback.js"></script>
 <script>
 // ── Backup automático em pasta local (ver zelo_auto_backup.js) ──────────

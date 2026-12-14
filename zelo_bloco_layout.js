@@ -137,7 +137,7 @@
     ['total', 'Cirurgias do dia', '#0F766E', I.bisturi],
     ['urg', 'Urgentes', URG, I.alerta],
     ['elet', 'Eletivas', ELET, I.agenda],
-    ['sus', 'Suspensas', '#D97706', I.pausa],
+    ['sus', 'Canceladas', '#D97706', I.pausa],
     ['obito', 'Óbitos', '#475569', I.obito],
     ['uci', 'Transf. UCI', '#7C3AED', I.uci]
   ];

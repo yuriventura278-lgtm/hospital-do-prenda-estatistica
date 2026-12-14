@@ -2,8 +2,8 @@
 <html lang="pt-AO">
 <head>
 <script src="zelo_ls_seguro.js?v=4"></script>
-<script src="zelo_espera.js?v=18"></script>
-<script defer src="zelo_cabecalho.js?v=4"></script>
+<script src="zelo_espera.js?v=31"></script>
+<script defer src="zelo_cabecalho.js?v=8"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1"/>
 <title>Administração de Utilizadores · ZELO</title>
@@ -136,6 +136,14 @@ tbody tr:hover{background:#EEF4FF;}
 .perm-area[data-nivel="nenhum"]{border-left-color:var(--rd);background:#FFF7F7;}
 .perm-area-nome{font-size:.86rem;font-weight:800;color:var(--tx);}
 .perm-default{font-size:.62rem;font-weight:600;color:var(--tx3);background:var(--sf);border:1px solid var(--br);border-radius:100px;padding:1px 7px;margin-left:4px;vertical-align:middle;}
+.perm-sec-box{border:1px solid var(--br);border-left:4px solid #0B5CAD;border-radius:12px;padding:12px 13px;margin:16px 0 10px;background:#fff;}
+.perm-sec-box .perm-area-desc{margin-bottom:8px;}
+.perm-sec-dirs{display:grid;grid-template-columns:1fr;gap:4px;margin-top:8px;}
+.perm-sec-dirs label{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--tx);padding:5px 6px;border-radius:8px;cursor:pointer;}
+.perm-sec-dirs label:hover{background:#F1F5FB;}
+.perm-sec-dirs.desligado label{opacity:.45;cursor:default;}
+.perm-sec-modo{display:flex;flex-direction:column;gap:4px;}
+.perm-sec-modo label{display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;color:var(--tx);cursor:pointer;}
 .perm-area-desc{font-size:.72rem;color:var(--tx3);margin:3px 0 9px;line-height:1.45;}
 .perm-seg{display:flex;width:100%;}
 .perm-seg label{flex:1;text-align:center;padding:7px 6px;font-size:.72rem;}
@@ -362,12 +370,12 @@ document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='Arro
   </div>
 </footer>
 
-<script src="zelo_pdf.js"></script>
+<script src="zelo_pdf.js?v=5"></script>
 <script type="module">
 import {
   auth, db, ref, get, set, update, remove, onValue, query, orderByChild, orderByKey, limitToLast,
   fetchUserProfile, onAuthStateChanged, signOut, sendPasswordResetEmail, logAuditEvent, escapeHtml, ROLE_DEFAULT_PERMISSOES,
-  papeisDaPagina
+  papeisDaPagina, hasModuleAccess
 } from './zelo_auth.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, createUserWithEmailAndPassword, signOut as secondarySignOut, deleteUser } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -498,8 +506,7 @@ const MODULES = [
     { slug: 'consulta_externa', label: 'Consulta Externa' },
     { slug: 'psicologia_clinica', label: 'Psicologia Clínica' },
     { slug: 'supervisao_hospital', label: 'Supervisão do Hospital' },
-    { slug: 'supervisao_serviclean', label: 'Supervisão Serviclean' },
-    { slug: 'supervisao_maqueiros', label: 'Supervisão de Maqueiros' },
+    { slug: 'pequena_cirurgia', label: 'Pequena Cirurgia (Banco de Urgência)' },
   ]},
   { key: 'procedimentos_enfermagem', label: 'Procedimentos de Enfermagem', items: [
     { slug: 'ortopedia', label: 'Ortopedia' },
@@ -550,12 +557,14 @@ const MODULES = [
     { slug: 'controlo_pacientes_maxilo_facial', label: 'Controlo de Pacientes · Maxilo-Facial' },
     { slug: 'controlo_pacientes_nefrologia', label: 'Controlo de Pacientes · Nefrologia' },
     { slug: 'controlo_pacientes_uci', label: 'Controlo de Pacientes · UCI / Cuidados Intermédios' },
+    { slug: 'controlo_pacientes_pequena_cirurgia', label: 'Controlo de Pacientes · Pequena Cirurgia' },
     { slug: 'secretaria_geral', label: 'Secretaria Geral' },
     { slug: 'reprografia', label: 'Reprografia' },
   ]},
   { key: 'estatistica', label: 'Estatística', items: [
     { slug: 'base_dados', label: 'Base de Dados' },
     { slug: 'relatorios_anuais', label: 'Relatórios Anuais' },
+    { slug: 'internamento_diario', label: 'Relatório Diário do Internamento' },
   ]},
   { key: 'informacoes_zelo', label: 'Informações do ZELO' },
 ];
@@ -607,7 +616,7 @@ const MOD_INFO = {
 };
 // Páginas do Serviço de Estatística que só abrem para administradores
 // (window.ZELO_SO_ADMIN nessas páginas) — a caixa não teria efeito.
-const SO_ADMIN_PAGINAS = { 'Estatistica.html':1, 'procedimentos_enfermagem_geral.html':1, 'controlo_faltas_gepedema.html':1, 'testagem_vih_estatistica.html':1, 'consumo_firebase.html':1, 'inquerito_satisfacao_admin.html':1, 'urgencia_24h_admin.html':1 };
+const SO_ADMIN_PAGINAS = { 'Estatistica.html':1, 'procedimentos_enfermagem_geral.html':1, 'controlo_faltas_gepedema.html':1, 'testagem_vih_estatistica.html':1, 'consumo_firebase.html':1, 'inquerito_satisfacao_admin.html':1, 'urgencia_24h_admin.html':1, 'relatorio_hospital.html':1 };
 
 function construirArvorePermissoes(){
   const menu = window.SERVICOS_MENU || [];
@@ -637,7 +646,7 @@ function construirArvorePermissoes(){
       else no.itens.forEach(function(sv){ servicos.push({ nome: no.nome + ' › ' + sv.nome, paginas: acoes(sv) }); });
     });
     blocos.push({ grupo: 'Serviços', titulo: cat.label, icon: cat.icon, servicos: servicos,
-      nota: cat.id === 'servico_estatistica' ? 'Estatística, Procedimentos · Geral, Controlo de Faltas e Testagem de VIH Geral só abrem para administradores.' : '' });
+      nota: cat.id === 'servico_estatistica' ? 'As páginas marcadas «Só administradores» não se podem abrir a outras pessoas. As restantes abrem-se a esta pessoa marcando a caixa da página.' : '' });
   });
   // Páginas com permissão própria que já não estão no menu (sistemas antigos
   // ocultos) — continuam aqui para nenhuma permissão existente se perder.
@@ -702,6 +711,24 @@ function openPermModal(uid, permissoes, nome, role){
     '</div>';
   }).join('');
 
+  // 1b) Secretaria Geral — direcções que a pessoa pode ver.
+  // Sem nada guardado = acesso a tudo (como sempre foi).
+  const secObj = (permissoes && permissoes._secretaria && typeof permissoes._secretaria === 'object') ? permissoes._secretaria : null;
+  const secPerm = (secObj && (secObj.restrito === true || secObj.areas)) ? (secObj.areas || {}) : null;
+  const secTudo = !secPerm;
+  const secDirs = [['dg','Direcção Geral (registo e despacho)'],['rh','Recursos Humanos'],['clinica','Direcção Clínica'],['cientifica','Direcção Científica e Pedagógica'],['enfermagem','Direcção de Enfermagem'],['administrativa','Direcção Administrativa']];
+  const secHtml = '<div class="perm-sec-box" id="permSecBox">' +
+      '<div class="perm-area-nome">Secretaria Geral — direcções</div>' +
+      '<div class="perm-area-desc">Cada pessoa só vê os documentos despachados para as direcções marcadas. A Direcção Geral vê todos os documentos.</div>' +
+      '<div class="perm-sec-modo">' +
+        '<label><input type="radio" name="perm-sec-modo" value="tudo" ' + (secTudo ? 'checked' : '') + '/> Acesso a tudo</label>' +
+        '<label><input type="radio" name="perm-sec-modo" value="areas" ' + (secTudo ? '' : 'checked') + '/> Só as direcções marcadas</label>' +
+      '</div>' +
+      '<div class="perm-sec-dirs' + (secTudo ? ' desligado' : '') + '" id="permSecDirs">' +
+        secDirs.map(function(d){ return '<label><input type="checkbox" class="perm-sec-dir" value="' + d[0] + '" ' + (secTudo || secPerm[d[0]] === true ? 'checked' : '') + (secTudo ? ' disabled' : '') + '/> ' + escapeHtml(d[1]) + '</label>'; }).join('') +
+      '</div>' +
+    '</div>';
+
   // 2) Páginas, com a estrutura do menu
   const blocos = construirArvorePermissoes();
   const caixa = function(p){
@@ -713,12 +740,17 @@ function openPermModal(uid, permissoes, nome, role){
     if(papeis){
       const chave = p.modulo + '|' + (p.item || '');
       const exp = permPaginas[chave];
-      const padrao = papeis.indexOf(permRole) !== -1;
+      // Páginas por autorização: cada pessoa mantém
+      // o acesso que já tinha (hasModuleAccess sem a caixa = regra da função).
+      const semCaixa = Object.assign({}, permissoes || {}); if(semCaixa._paginas){ semCaixa._paginas = Object.assign({}, semCaixa._paginas); delete semCaixa._paginas[chave]; }
+      const padrao = (papeis.length === 1 && papeis[0] === 'admin') ? hasModuleAccess(permRole, semCaixa, p.modulo, p.item || undefined) : papeis.indexOf(permRole) !== -1;
       const marcadoF = (exp === true || exp === false) ? exp : padrao;
       return '<label class="perm-pag" data-busca="' + escapeHtml((p.label||'').toLowerCase()) + '">' +
         '<input type="checkbox" class="perm-item-check perm-por-funcao" data-chave="' + escapeHtml(chave) + '" data-padrao="' + (padrao ? '1' : '0') + '" data-mod="' + p.modulo + '"' + (p.item ? ' data-item="' + p.item + '"' : ' data-sem-item="1"') + ' ' + (marcadoF ? 'checked' : '') + '/>' +
         '<span class="perm-pag-txt">' + escapeHtml(p.label) + '</span>' +
-        '<span class="perm-badge" title="Por omissão depende da função; marcar ou desmarcar aqui ganha à função.">Por função' + ((exp === true || exp === false) ? ' · alterado' : '') + '</span>' +
+        (papeis.length === 1 && papeis[0] === 'admin'
+          ? '<span class="perm-badge" title="Só abre a esta pessoa se a caixa estiver marcada.">Por autorização</span>'
+          : '<span class="perm-badge" title="Por omissão depende da função; marcar ou desmarcar aqui ganha à função.">Por função' + ((exp === true || exp === false) ? ' · alterado' : '') + '</span>') +
       '</label>';
     }
     const st = permEstado[p.modulo] || { negados: {} };
@@ -751,7 +783,7 @@ function openPermModal(uid, permissoes, nome, role){
 
   corpo.innerHTML =
     '<aside class="perm-areas"><div class="perm-sec-titulo">1. Tipo de acesso por área</div>' +
-      '<p class="perm-sec-sub">«Sem acesso» bloqueia todas as páginas dessa área. «Só ver» deixa abrir sem guardar alterações.</p>' + areasHtml + '</aside>' +
+      '<p class="perm-sec-sub">«Sem acesso» bloqueia todas as páginas dessa área. «Só ver» deixa abrir sem guardar alterações.</p>' + areasHtml + secHtml + '</aside>' +
     '<section class="perm-paginas"><div class="perm-sec-titulo">2. Páginas do menu</div>' +
       '<p class="perm-sec-sub">Desmarque as páginas a que este utilizador não deve ter acesso. Todas as páginas continuam visíveis no menu; sem permissão, a pessoa vê uma mensagem ao clicar. As páginas «Por função» (Movimento Hospitalar e Controlo de Pacientes) seguem a função da pessoa; marcar ou desmarcar aqui abre ou fecha a página só a este utilizador.</p>' +
       '<div class="perm-blocos">' + blocosHtml + '</div></section>';
@@ -791,6 +823,14 @@ function sincronizarDuplicadas(c){
 }
 document.getElementById('permModalBody').addEventListener('change', function(e){
   const t = e.target;
+  if(t.name === 'perm-sec-modo'){
+    const tudo = t.value === 'tudo';
+    const caixa = document.getElementById('permSecDirs');
+    if(caixa) caixa.classList.toggle('desligado', tudo);
+    document.querySelectorAll('.perm-sec-dir').forEach(function(c){ c.disabled = tudo; if(tudo) c.checked = true; });
+    return;
+  }
+  if(t.classList.contains('perm-sec-dir')) return;
   if(t.classList.contains('perm-item-check')) sincronizarDuplicadas(t);
   if(t.classList.contains('perm-bloco-check')){
     document.querySelectorAll('.perm-bloco[data-bloco="' + t.dataset.bloco + '"] .perm-item-check:not(:disabled)').forEach(function(c){
@@ -845,6 +885,14 @@ document.getElementById('permModalSave').addEventListener('click', async functio
     if(c.checked === padrao) delete paginas[c.dataset.chave]; else paginas[c.dataset.chave] = c.checked;
   });
   if(Object.keys(paginas).length) perms._paginas = paginas;
+  // Secretaria Geral: só se guarda quando é «Só as direcções marcadas».
+  const secModo = document.querySelector('input[name="perm-sec-modo"]:checked');
+  if(secModo && secModo.value === 'areas'){
+    const areasSec = {};
+    document.querySelectorAll('.perm-sec-dir').forEach(function(c){ if(c.checked) areasSec[c.value] = true; });
+    if(!Object.keys(areasSec).length && !confirm('Nenhuma direcção marcada: esta pessoa deixa de ver documentos na Secretaria Geral. Continuar?')) return;
+    perms._secretaria = { restrito: true, areas: areasSec };
+  }
   try{
     await update(ref(db, 'users/' + permUid), { permissoes: perms });
     await logAuditEvent(currentUid, currentEmail, 'alterar_permissoes', { alvoUid: permUid });
@@ -1385,10 +1433,10 @@ onAuthStateChanged(auth, async function(user){
   });
 });
 </script>
-<script src="zelo_servicos_menu.js?v=8"></script>
-<script src="zelo_menu_flutuante.js?v=3"></script>
+<script src="zelo_servicos_menu.js?v=18"></script>
+<script src="zelo_menu_flutuante.js?v=4"></script>
 <script src="zelo_theme.js"></script>
-<script src="zelo_assistente.js?v=16"></script>
+<script src="zelo_assistente.js?v=20"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

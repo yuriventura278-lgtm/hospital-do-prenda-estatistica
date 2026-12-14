@@ -90,7 +90,7 @@
     // Valores arquivados noutro sítio (cfg.esquecer): tirados do plano e das horas.
     function esquecido(k, plano) { try { return typeof cfg.esquecer === 'function' && !!cfg.esquecer(k, plano); } catch (e) { return false; } }
     function limparPlano(pl) { if (typeof cfg.esquecer !== 'function') return pl; Object.keys(pl).forEach(function (k) { if (esquecido(k, pl)) delete pl[k]; }); return pl; }
-    var K_TS = 'zeloSO_ts_' + cfg.chaveLocal, K_ANT = 'zeloSO_ant_' + cfg.chaveLocal;
+    var K_TS = 'zeloSO_ts_' + cfg.chaveLocal, K_ANT = 'zeloSO_ant_' + cfg.chaveLocal, K_VISTO = 'zeloSO_visto_' + cfg.chaveLocal;
     var meusTs = lerLS(K_TS, {});        // hora de alteração de cada valor, neste aparelho
     var anterior = lerLS(K_ANT, null);   // último estado conhecido (para ver o que mudou)
     var ultimoEnvio = 0, aplicando = false, emCurso = null, pendente = false;
@@ -99,6 +99,24 @@
     var ouvindo = false, ultimoRemoto = null;
     // Limpeza pedida pelo sistema (ex.: retirar um campo em todos os meses): pode esvaziar muitos de uma vez.
     var permitirMassa = false, fimPrimeira, primeiraFeita = new Promise(function (r) { fimPrimeira = r; });
+
+    // ── Abrir sem descarregar o bloco inteiro quando nada mudou ──
+    // Guarda-se a hora da última versão do servidor que este aparelho juntou e
+    // uma assinatura dos dados locais nesse momento. Ao abrir: se o servidor
+    // ainda tem essa hora E os dados daqui são os mesmos, não é preciso
+    // descarregar o bloco (todos os meses/doentes) — só se vigia a hora da
+    // última gravação. Qualquer diferença → caminho completo de sempre.
+    function assinatura() {
+      var pl = achatar(cfg.obter()), ks = Object.keys(pl).sort(), h = 5381, n = 0;
+      for (var i = 0; i < ks.length; i++) {
+        var v = vazio(pl[ks[i]]) ? null : pl[ks[i]]; if (v === null) continue; n++;
+        var t = ks[i] + '=' + JSON.stringify(v) + ';';
+        for (var j = 0; j < t.length; j++) h = ((h << 5) + h + t.charCodeAt(j)) | 0;
+      }
+      return n + ':' + h;
+    }
+    function marcarVisto(sa) { if (sa == null || sa === '') return; gravarLS(K_VISTO, { sa: String(sa), a: assinatura() }); }
+    var modoLeve = false, saServidor = null, servidorAprox = null;
 
     // Marca com a hora atual os valores que a pessoa mudou desde a última vez.
     function registarAlteracoes() {
@@ -233,7 +251,13 @@
       ultimoEnvio = savedAt;
       ultimoRemoto = JSON.parse(JSON.stringify(valor)); servidor = ultimoRemoto;
       var p = patch ? window.zeloQueueWrite(cfg.caminho, patch, 'update') : window.zeloQueueWrite(cfg.caminho, valor);
-      return p.catch(function (e) { console.warn('ZELO: falha ao sincronizar', cfg.caminho, e); });
+      return p.then(function (r) {
+        // Só fica registado como «igual ao servidor» quando o servidor confirmou.
+        // (gravação parcial confirmada: o servidor ficou igual ao que está aqui; uma gravação
+        // completa pode ter sido junta no servidor com dados de outro lado — não se marca)
+        if (patch && r && r.ok && !r.queued) marcarVisto(savedAt);
+        return r;
+      }).catch(function (e) { console.warn('ZELO: falha ao sincronizar', cfg.caminho, e); });
     }
 
     function pronto() { return window.__fbReady && typeof window.__fbGet === 'function'; }
@@ -248,10 +272,12 @@
         try {
           var remoto = null;
           if (ouvindo) remoto = ultimoRemoto;
+          else if (modoLeve && servidor && saServidor != null && String(servidor.savedAt) === saServidor) remoto = servidor; // o servidor não mudou
           else if (pronto()) { try { remoto = await window.__fbGet(cfg.caminho); servidor = remoto; } catch (e) { remoto = null; } }
           var res = juntar(remoto);
           aplicarLocal(res);
           if (res.mudouRemoto || !remoto) await escrever(cfg.obter());
+          else if (remoto && remoto !== servidorAprox) marcarVisto(remoto.savedAt);
         } finally {
           emCurso = null;
           if (pendente) { pendente = false; sincronizar(); }
@@ -272,6 +298,32 @@
       while (!pronto() && Date.now() - inicio < 30000) await new Promise(function (r) { setTimeout(r, 200); });
       if (!pronto()) return;
       if (typeof window.__fbListen !== 'function') { await sincronizar(); fimPrimeira(); return; }
+      var visto = lerLS(K_VISTO, null);
+      if (visto && visto.sa && anterior && Object.keys(anterior).length && visto.a === assinatura()) {
+        // Modo leve: vigia só a hora da última gravação (poucos bytes).
+        var primeiraSA = true, completo = false;
+        window.__fbListen(cfg.caminho + '/savedAt', function (sa) {
+          if (completo) return;
+          saServidor = sa == null ? null : String(sa);
+          if (primeiraSA) {
+            primeiraSA = false;
+            if (saServidor !== null && saServidor === visto.sa) {
+              // Nada mudou no servidor desde a última junção: os dados daqui são os do servidor.
+              servidorAprox = { savedAt: sa, snapshot: JSON.parse(JSON.stringify(cfg.obter() || {})), camposTs: tsParaServidor(meusTs) };
+              servidor = servidorAprox; modoLeve = true; fimPrimeira(); return;
+            }
+            completo = true; modoLeve = false; escutarCompleto(); return;
+          }
+          // Gravação deste aparelho: o servidor tem o que enviámos.
+          if (sa != null && (Number(sa) === ultimoEnvio || String(sa) === String(servidor && servidor.savedAt))) return;
+          // Outro computador gravou: passa à escuta completa (descarrega e junta, como sempre).
+          completo = true; modoLeve = false; escutarCompleto();
+        });
+        return;
+      }
+      escutarCompleto();
+    }
+    function escutarCompleto() {
       // Uma só leitura: a escuta em tempo real traz o valor atual logo ao
       // início e depois só as alterações.
       var primeira = true;
@@ -281,7 +333,7 @@
         if (!remoto || Number(remoto.savedAt) === ultimoEnvio) return;
         var res = juntar(remoto);
         aplicarLocal(res);
-        if (res.mudouRemoto) escrever(cfg.obter());
+        if (res.mudouRemoto) escrever(cfg.obter()); else marcarVisto(remoto.savedAt);
       });
     }
 

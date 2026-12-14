@@ -48,7 +48,7 @@
   function pacientes() { try { return (typeof data !== 'undefined' && data && Array.isArray(data.patients)) ? data.patients : []; } catch (e) { return []; } }
   function porN(n) { return pacientes().filter(function (p) { return String(p.n) === String(n); })[0]; }
   function fmt(iso) { var p = String(iso || '').slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
-  var NOMES_SERV = { medicina_interna: 'Medicina Interna', cirurgia_geral: 'Cirurgia Geral', ortopedia: 'Ortopedia', neurocirurgia: 'Neurocirurgia', maxilo_facial: 'Maxilo-Facial', nefrologia: 'Nefrologia', uci_intensivo: 'UCI — Intensivos', uci_intermedio: 'Cuidados Intermédios' };
+  var NOMES_SERV = { medicina_interna: 'Medicina Interna', cirurgia_geral: 'Cirurgia Geral', ortopedia: 'Ortopedia', neurocirurgia: 'Neurocirurgia', maxilo_facial: 'Maxilo-Facial', nefrologia: 'Nefrologia', uci_intensivo: 'UCI — Intensivos', uci_intermedio: 'Cuidados Intermédios', pequena_cirurgia: 'Pequena Cirurgia' };
 
   // ── Texto para a ficha, listas e PDF ──
   function itens(a) {
@@ -265,7 +265,9 @@
       novo = Componente('cpa-novo');
       if (!inserir('novoModal', novo)) novo = null;
       else {
-        observar('novoModal', function () { novo.definir(null); setTimeout(trazerDoProcesso, 300); });
+        // Por defeito vem marcado «Sem alergias conhecidas» (muda-se só se for preciso); no
+        // regresso de um doente, as alergias do processo substituem este valor.
+        observar('novoModal', function () { novo.definir({ estado: 'nenhuma' }, 'Já vem marcado «Sem alergias conhecidas». Só muda se for preciso.'); setTimeout(trazerDoProcesso, 300); });
         var f = document.getElementById('fNUP');
         if (f) f.addEventListener('input', function () { clearTimeout(tNup); tNup = setTimeout(trazerDoProcesso, 500); });
       }

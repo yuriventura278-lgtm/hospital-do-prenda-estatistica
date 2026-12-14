@@ -73,12 +73,15 @@
   function item() { var t = pagina(); return t === 'cp' ? itemCP() : t === 'mov' ? itemMov() : ''; }
 
   // ── Estado do fecho (cache curta) ──
-  var cache = {};
+  var cache = {}, emCurso = {};
   function lerFecho(it, m, forcar) {
     var k = it + '/' + m;
     if (!forcar && cache[k] && Date.now() - cache[k].ts < 5 * 60000) return Promise.resolve(cache[k].v);
     if (!pronto()) return Promise.resolve(cache[k] ? cache[k].v : null);
-    return window.__fbGet(BASE + 'fecho_mes/' + k).then(function (v) { cache[k] = { ts: Date.now(), v: v || null }; return v || null; }, function () { return cache[k] ? cache[k].v : null; });
+    if (emCurso[k]) return emCurso[k]; // o mesmo pedido já vai a caminho: reaproveita a resposta
+    emCurso[k] = window.__fbGet(BASE + 'fecho_mes/' + k).then(function (v) { cache[k] = { ts: Date.now(), v: v || null }; return v || null; }, function () { return cache[k] ? cache[k].v : null; });
+    emCurso[k].then(function () { delete emCurso[k]; });
+    return emCurso[k];
   }
   // Fechado = há cópia entregue, ou o prazo já passou (mesmo que ainda ninguém tenha aberto o ZELO para fechar).
   function fechadoSync(it, m) { var c = cache[it + '/' + m]; return !!(c && c.v) || agoraLocal() > prazo(m); }
@@ -129,7 +132,7 @@
     var base = 'registos_movimento/' + it + '/snapshot/';
     var get = function (c) { return window.__fbGet(c).catch(function () { return null; }); };
     return Promise.all([movAuto(), get(base + m), get(base + '__autoDesligado'), get(base + '__capacity'), get(base + '__camasForaUso/' + m), get(base + '__autoLigado')]).then(function (r) {
-      var A = r[0], md = r[1], manual = !(r[5] === true || r[2] === false), cap = Number(r[3]) || 0, fu = r[4] || {};
+      var A = r[0], md = r[1], manual = A && typeof A.ligadoDe === 'function' ? !A.ligadoDe(r[5], r[2]) : !(r[5] === true || r[2] === false), cap = Number(r[3]) || 0, fu = r[4] || {};
       var doMovimento = function (motivo) { return { campos: totais(md, m).campos, fonte: 'movimento', motivo: motivo }; };
       if (!A || manual) return doMovimento(manual ? 'Movimento preenchido à mão' : 'fórmulas indisponíveis');
       return Promise.all([A.lerPacientes(it), A.lerExternos(it)]).then(function (x) {
@@ -570,7 +573,11 @@
     var its = t === 'mhg' ? SERV_MHG : [item()];
     // O Movimento fecha primeiro (antes de recalcular com alterações feitas depois do prazo).
     fechosAutomaticos(its).then(function () {
-      if (t === 'mhg') quadroMHG(); else { mostrarFaixa(); avisoVoz(); pedidoDoPrazo(); }
+      // Os avisos do prazo (faixa no topo, janela que abre sozinha e aviso em voz) foram
+      // desligados a pedido do utilizador. O fecho automático, a cópia dos números e as
+      // retificações continuam a funcionar; as funções ficam no código (mostrarFaixa,
+      // avisoVoz, pedidoDoPrazo) para poderem voltar a ser ligadas.
+      if (t === 'mhg') quadroMHG();
       // Aberto a partir do Controlo de Pacientes com ?pdf=AAAA-MM: gera o PDF do Movimento desse mês.
       var pm = (location.search.match(/[?&]pdf=(\d{4}-\d{2})/) || [])[1];
       if (t === 'mov' && pm) setTimeout(function () { pdfNoMovimento(pm); }, 2500);
