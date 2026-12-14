@@ -47,7 +47,8 @@
   window.__urgApagar = (caminho) => Promise.all([remove(ref(db, 'urgencia_24h/' + caminho)), remove(ref(db, 'urgencia_24h_meta/' + caminho))]);
   window.dispatchEvent(new Event('urg-fb-pronto'));
 </script>
-<script src="urgencia_modelos.js?v=6"></script>
+<script src="urgencia_modelos.js?v=8"></script>
+<script src="urgencia_pdf.js?v=5"></script>
 <script src="zelo_graficos.js?v=6"></script>
 <script src="chart.umd.min.js"></script>
 <script src="lib/qrcode-generator-1.4.4.js"></script>
@@ -525,8 +526,9 @@
     return h + '</div>';
   }
 
+  var listaReg = [];
   function desenharRegistos() {
-    var lista = filtrados().slice().reverse();
+    var lista = filtrados().slice().reverse(); listaReg = lista;
     if (!lista.length) { $('lista-respostas').innerHTML = '<p class="vazio">Não há registos neste período.</p>'; return; }
     $('lista-respostas').innerHTML = '<table class="resp"><thead><tr><th>Dia</th><th>Serviço</th><th>Resumo</th><th>Preenchido por</th><th>Enviado</th><th>Turno</th><th></th></tr></thead><tbody>' +
       lista.slice(0, 500).map(function (r, i) {
@@ -534,11 +536,22 @@
           '</td><td data-l="Preenchido por">' + esc(r.preenchidoPor || '') + (r.categoria ? ' <small>(' + esc(CATEG[r.categoria] || r.categoria) + ')</small>' : '') +
           '</td><td data-l="Enviado">' + (r.ts ? new Date(r.ts).toLocaleDateString('pt-PT') + ' ' + hora(r.ts) : '') + (r.editado ? ' <small>(corrigido)</small>' : '') +
           '</td><td data-l="Turno">' + esc(CLASSIF[r.classificacao] || '') +
-          '</td><td class="acao"><button class="btn peq sec" data-ver="' + i + '">Ver ficha</button> <button class="btn peq perigo" data-apagar="' + esc(r.__caminho) + '">Apagar</button></td></tr>' +
+          '</td><td class="acao"><button class="btn peq sec" data-ver="' + i + '">Ver ficha</button> <button class="btn peq sec" data-pdf="' + i + '">PDF da ficha</button> <button class="btn peq perigo" data-apagar="' + esc(r.__caminho) + '">Apagar</button></td></tr>' +
           '<tr class="oculto" id="ficha-' + i + '"><td colspan="7">' + fichaReg(r) + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
   $('lista-respostas').addEventListener('click', function (e) {
+    var bp = e.target.closest('[data-pdf]');
+    if (bp) {
+      var r = listaReg[+bp.getAttribute('data-pdf')], sv = PORID[r && r.servico];
+      if (!sv || !window.urgGerarPDF) { toast('Não foi possível gerar o PDF'); return; }
+      var txt = bp.textContent; bp.disabled = true; bp.textContent = 'A gerar…';
+      var sc = function (src) { return new Promise(function (ok, falha) { var el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = falha; document.head.appendChild(el); }); };
+      var pronto = (window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API.autoTable) ? Promise.resolve() : sc('jspdf.umd.min.js').then(function () { return sc('jspdf.plugin.autotable.min.js'); });
+      pronto.then(function () { return window.urgGerarPDF(sv, r); }).catch(function (err) { console.error(err); toast('Não foi possível gerar o PDF'); })
+        .then(function () { bp.disabled = false; bp.textContent = txt; });
+      return;
+    }
     var ver = e.target.closest('[data-ver]');
     if (ver) { var f = $('ficha-' + ver.getAttribute('data-ver')); f.classList.toggle('oculto'); ver.textContent = f.classList.contains('oculto') ? 'Ver ficha' : 'Fechar ficha'; return; }
     var b = e.target.closest('[data-apagar]'); if (!b) return;

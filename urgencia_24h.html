@@ -37,9 +37,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Recolha de dados das 24 horas do Banco de Urgência do Hospital do Prenda.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Fraunces:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Fraunces:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="zelo_tokens.css">
-<script src="urgencia_modelos.js?v=6"></script>
+<script src="urgencia_modelos.js?v=8"></script>
+<script src="urgencia_pdf.js?v=5"></script>
 <meta name="theme-color" content="#01467F">
 <style>
   /* Mesmo design do inquérito de satisfação (inquerito_satisfacao.html). */
@@ -510,6 +511,16 @@
   #form .aviso.on,#form .info:not(.oculto){margin-left:12px;margin-right:12px;border-radius:16px}
   #form .barra-fundo{margin:4px 12px 0;border:0;border-radius:22px;box-shadow:0 1px 2px rgba(10,30,60,.06),0 10px 26px -18px rgba(10,30,60,.4)}
   @media (min-width:760px){#form section.cartao,#form .barra-fundo{margin-left:auto;margin-right:auto;max-width:860px}}
+
+  /* Letras pretas bem carregadas (tema claro) */
+  @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--zelo-ink:#05090D;--zelo-ink-soft:#1F2A33;--zelo-ink-faint:#4E5A64}}
+  :root[data-theme="light"]{--zelo-ink:#05090D;--zelo-ink-soft:#1F2A33;--zelo-ink-faint:#4E5A64}
+  body{font-weight:600}
+  label,.rot,.cont label,.gtab td:first-child,.ix,.opcoes span,.estado-sv,.nota,.escolha-cab p,.area-btn small,.dia-extenso,#diag-res li{font-weight:700}
+  input,textarea,select{font-weight:700!important}
+  input::placeholder,textarea::placeholder{font-weight:600;color:var(--zelo-ink-faint)}
+  .area-btn strong,.sec-tit h3,.escolha-cab h2,.vt-sec h4,.vt-dl dt,.lr-chips .chip{font-weight:800}
+  .vt-dl dt,.vt-cab small,.lr-chips .chip small,.grupo-tit{color:var(--zelo-ink-soft)}
   /* Aviso rápido (toast) */
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:3000;background:#14263d;color:#fff;font-weight:700;font-size:.95rem;padding:12px 18px;border-radius:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);max-width:calc(100% - 32px);text-align:center;transition:opacity .2s,transform .2s;pointer-events:none}
   .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -589,7 +600,7 @@
     <p>Ficha de recolha de dados do Serviço de Estatística, igual à ficha em papel de cada serviço.</p>
     <div class="capa-stats">
       <div><b id="capa-hoje">—</b><small>Hoje</small></div>
-      <div><b id="capa-reg">—</b><small>Registados hoje</small></div>
+      <div><b id="capa-reg">—</b><small>Registados ontem</small></div>
       <div><b id="capa-n">—</b><small>Serviços</small></div>
     </div>
     <div class="selos">
@@ -603,9 +614,9 @@
       <label class="procura-sv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="procura-sv" placeholder="Procurar serviço (ex.: ortopedia, laboratório)" autocomplete="off"></label>
       <div class="procura-vazio oculto" id="procura-vazio">Nenhum serviço com esse nome.</div></div>
     <div id="lista-areas"></div>
-    <div class="legenda-feito oculto" id="legenda-feito"><span class="feito">✓</span> Já tem registo de hoje · toque para corrigir</div>
+    <div class="legenda-feito oculto" id="legenda-feito"><span class="feito">✓</span> Já tem registo de ontem · toque para corrigir</div>
     <section class="reg-dia" id="reg-dia">
-      <div class="reg-dia-cab"><h3>Registos de hoje</h3><small id="reg-dia-txt">A verificar…</small></div>
+      <div class="reg-dia-cab"><h3>Registos de ontem</h3><small id="reg-dia-txt">A verificar…</small></div>
       <div class="reg-prog"><i id="reg-prog"></i></div>
       <div class="reg-tabs"><button type="button" class="on" data-reg="feitos">Registados</button><button type="button" data-reg="falta">Em falta</button></div>
       <div id="reg-lista"><div class="reg-vazio">A verificar…</div></div>
@@ -671,7 +682,7 @@
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-11-30a</div>
+      <div class="versao-pag">Versão urg24-2026-11-30b</div>
     </div>
   </form>
 
@@ -690,7 +701,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-11-30a</div>
+    <div class="versao-pag">Versão urg24-2026-11-30b</div>
   </div>
 </div>
 
@@ -744,7 +755,8 @@ const diasAtras = (n) => { const d = new Date(); d.setDate(d.getDate() - n); ret
 const fmtData = (s) => s.split('-').reverse().join('/');
 const hora = (ts) => { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 // Turno de 24 h que começa de manhã: até às 10h, o mais provável é estar a fechar o turno de ontem.
-const diaPorDefeito = (sv) => (sv && sv.diario ? hoje() : (new Date().getHours() < 10 ? diasAtras(1) : hoje()));
+// Abre sempre no dia anterior (o turno/dia que se está a registar); muda-se com «Hoje» ou no calendário
+const diaPorDefeito = () => diasAtras(1);
 
 const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
 let fb = null, fbUrl = '';
@@ -1662,7 +1674,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-11-30a';
+const VERSAO_PAGINA = 'urg24-2026-11-30b';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
@@ -1720,80 +1732,9 @@ function logoDataURL() {
 }
 const limparPDF = (t) => String(t == null ? '' : t).replace(/[–—]/g, '-').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x00-\xFF]/g, '');
 async function gerarPDF(sv, reg) {
+  // PDF igual à ficha em papel do Serviço de Estatística (urgencia_pdf.js)
   await carregarPDF();
-  const logo = await logoDataURL();
-  const { jsPDF } = window.jspdf;
-  const d = new jsPDF({ unit: 'mm', format: 'a4' }), W = 210, M = 14, AZUL = [1, 70, 127];
-  const T = limparPDF;
-  // Cabeçalho
-  if (logo) { try { d.addImage(logo, 'JPEG', M, 10, 20, 20); } catch (e) {} }
-  d.setTextColor(30, 30, 30); d.setFont('helvetica', 'bold'); d.setFontSize(9); d.text('MINISTÉRIO DA SAÚDE', W / 2, 13, { align: 'center' });
-  d.setFontSize(14); d.text('HOSPITAL DO PRENDA', W / 2, 19.5, { align: 'center' });
-  d.setTextColor(...AZUL); d.setFontSize(12.5); d.text(T(sv.ficha || `${sv.nome} — ${sv.diario ? 'Movimento Diário' : 'Banco de Urgência'}`), W / 2, 26.5, { align: 'center' });
-  d.setTextColor(90, 90, 90); d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.text('FICHA DE RECOLHA DE DADOS · SERVIÇO DE ESTATÍSTICA', W / 2, 31.5, { align: 'center' });
-  d.setDrawColor(...AZUL); d.setLineWidth(0.6); d.line(M, 35, W - M, 35);
-  let y = 39;
-  const tab = (o) => { d.autoTable(Object.assign({ startY: y, margin: { left: M, right: M }, theme: 'grid',
-    styles: { fontSize: 9, cellPadding: 1.8, lineColor: [190, 200, 210], lineWidth: 0.2, textColor: [25, 25, 25], overflow: 'linebreak' },
-    headStyles: { fillColor: [228, 239, 249], textColor: AZUL, fontStyle: 'bold' } }, o)); y = d.lastAutoTable.finalY + 5; };
-  const secao = (n, t) => {
-    if (y > 265) { d.addPage(); y = 16; }
-    d.setFillColor(...AZUL); d.roundedRect(M, y, W - 2 * M, 7, 1.2, 1.2, 'F');
-    d.setTextColor(255, 255, 255); d.setFont('helvetica', 'bold'); d.setFontSize(9.5); d.text(T(`${n}. ${t.toUpperCase()}`), M + 3, y + 4.8);
-    y += 9;
-  };
-  tab({ body: [[{ content: 'DATA', styles: { fontStyle: 'bold' } }, fmtData(reg.data), { content: 'TURNO', styles: { fontStyle: 'bold' } }, sv.diario ? 'DIA' : '24 HORAS',
-    { content: 'PREENCHIDO POR', styles: { fontStyle: 'bold' } }, T(reg.preenchidoPor + (reg.categoria ? ` (${(window.URG_CATEGORIAS.find((c) => c[0] === reg.categoria) || [])[1] || ''})` : ''))]] });
-  let n = 0;
-  const k = reg.contagens || {}, tx = reg.textos || {}, ls2 = reg.listas || {};
-  for (const sec of sv.secoes) {
-    if (sec.textos) {
-      const linhas = sec.textos.map(([c, r]) => [T(r), T(tx[c] || '')]);
-      secao(++n, sec.titulo);
-      tab({ body: linhas, columnStyles: { 0: { cellWidth: 55, fontStyle: 'bold', fillColor: [246, 248, 251] } } });
-    } else if (sec.grupos) {
-      secao(++n, sec.titulo);
-      const linhas = []; sec.grupos.forEach((g) => g.campos.forEach(([c, r]) => linhas.push([T(r), k[c] || 0])));
-      const st = window.urgSubtotal(sec, (c) => k[c] || 0);
-      if (st !== null && linhas.length > 1) linhas.push([{ content: 'Total', styles: { fontStyle: 'bold' } }, { content: st, styles: { fontStyle: 'bold' } }]);
-      tab({ head: [['Categoria', 'Total']], body: linhas, columnStyles: { 1: { halign: 'center', cellWidth: 30 } } });
-    } else if (sec.lista) {
-      secao(++n, sec.titulo);
-      const rows = ls2[sec.id] || [];
-      const cols = sec.lista.colunas;
-      const corpo = rows.length ? rows.map((r, i) => [i + 1].concat(cols.map(([c, , tipo, ops]) => {
-        const v = r[c]; if (tipo === 'genero') return v === 'm' ? 'M' : v === 'f' ? 'F' : '';
-        if (ops) { const o = ops.find((x) => x[0] === v); return T(o ? o[1] : (v || '')); } return T(v === undefined ? '' : v);
-      }))) : [[{ content: 'Sem registos', colSpan: cols.length + 1, styles: { textColor: [140, 140, 140], halign: 'center' } }]];
-      tab({ head: [['N.º'].concat(cols.map((c) => T(c[1])))], body: corpo, styles: { fontSize: 8.5, cellPadding: 1.6, lineColor: [190, 200, 210], lineWidth: 0.2 }, columnStyles: { 0: { cellWidth: 10, halign: 'center' } } });
-    } else if (sec.grade) {
-      secao(++n, sec.titulo);
-      const G = sec.grade;
-      let corpo = G.linhas.map(([lc, lr, gr]) => [T((gr && gr !== 'Outros' && !sv.diario ? gr + ' · ' : '') + lr)].concat(G.colunas.map(([cc, , tp]) => (tp === 'n' ? (k[lc + '_' + cc] || '') : T(tx[lc + '_' + cc] || '')))));
-      if (G.linhas.length > 10) { const cheias = corpo.filter((r) => r.slice(1).some((x) => x !== '')); corpo = cheias.length ? cheias : [[{ content: 'Sem registos', colSpan: G.colunas.length + 1, styles: { textColor: [140, 140, 140], halign: 'center' } }]]; }
-      const nums = G.colunas.filter((c) => c[2] === 'n' && c[0] !== 'idade');
-      if (nums.length) corpo.push([{ content: 'TOTAL', styles: { fontStyle: 'bold' } }].concat(G.colunas.map(([cc, , tp]) => (tp === 'n' && cc !== 'idade' ? { content: k[(G.totais ? G.totais + '_' : '') + cc] || 0, styles: { fontStyle: 'bold' } } : ''))));
-      tab({ head: [[''].concat(G.colunas.map((c) => T(c[1])))], body: corpo, styles: { fontSize: 8, cellPadding: 1.4, halign: 'center', lineColor: [190, 200, 210], lineWidth: 0.2 }, columnStyles: { 0: { halign: 'left', cellWidth: 48 } } });
-    }
-  }
-  if (reg.classificacao || reg.observacoes) {
-    secao(++n, 'Observações');
-    const cl = window.URG_CLASSIF.find((c) => c[0] === reg.classificacao);
-    tab({ body: [['Como foi o turno', T(cl ? cl[1] : '')], ['Observações', T(reg.observacoes || '')]], columnStyles: { 0: { cellWidth: 55, fontStyle: 'bold', fillColor: [246, 248, 251] } } });
-  }
-  if (sv.resumo) {
-    secao(++n, 'Resumo do turno (uso do Serviço de Estatística)');
-    tab({ head: [sv.resumo.map((r) => T(r[1]))], body: [sv.resumo.map((r) => k[r[0]] || 0)], styles: { fontSize: 8, halign: 'center', cellPadding: 1.6, lineColor: [190, 200, 210], lineWidth: 0.2 }, headStyles: { fillColor: [228, 239, 249], textColor: AZUL, fontStyle: 'bold', halign: 'center', fontSize: 7.5 } });
-  }
-  const pags = d.getNumberOfPages();
-  for (let i = 1; i <= pags; i++) {
-    d.setPage(i); d.setDrawColor(...AZUL); d.setLineWidth(0.3); d.line(M, 286, W - M, 286);
-    d.setFont('helvetica', 'normal'); d.setFontSize(8); d.setTextColor(110, 110, 110);
-    d.text('Serviço de Estatística · Hospital do Prenda', M, 290.5);
-    d.text(T(`Enviado em ${new Date(reg.ts).toLocaleString('pt-PT')}${reg.editado ? ' (corrigido)' : ''}`), W / 2, 290.5, { align: 'center' });
-    d.text(`Página ${i} de ${pags}`, W - M, 290.5, { align: 'right' });
-  }
-  d.save(`Ficha_${sv.id}_${reg.data}.pdf`);
+  return window.urgGerarPDF(sv, reg);
 }
 async function pdfDoRegisto(btn) {
   if (!atual || !anterior || anterior.deOutro) return;
