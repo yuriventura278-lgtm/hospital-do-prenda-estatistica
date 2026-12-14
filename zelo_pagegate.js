@@ -7,6 +7,12 @@ var PAGINAS_POR_AUTORIZACAO = { 'sistemas_independentes|movimento_hospitalar_ger
 function ePaginaPorAutorizacao(mod, item) { return !!PAGINAS_POR_AUTORIZACAO[mod + '|' + (item || '')]; }
 // Só conta a caixa marcada pelo administrador (permissoes._paginas).
 function autorizadaPeloAdmin(permissoes, mod, item) { var p = permissoes && permissoes._paginas; return !!(p && p[mod + '|' + (item || '')] === true); }
+// Todas as pessoas mantêm as permissões que já tinham (as do módulo/página),
+// salvo se o administrador desmarcou a caixa da página.
+function herdadaDaFuncao(role, permissoes, mod, item) {
+  var p = permissoes && permissoes._paginas; if (p && p[mod + '|' + (item || '')] === false) return false;
+  return hasModuleAccess(role, permissoes || {}, mod, item);
+}
 
 var moduleKey = window.ZELO_MODULE || null;
 var itemKey = window.ZELO_ITEM || null;
@@ -122,7 +128,9 @@ function aplicarAcesso(role, permissoes, uid, offline){
   resolvido = true;
   // Páginas do Serviço de Estatística: só administradores.
   // Excepção: páginas que o administrador abriu a esta pessoa em Permissões.
-  var autorizada = !!(moduleKey && itemKey && ePaginaPorAutorizacao(moduleKey, itemKey) && autorizadaPeloAdmin(permissoes, moduleKey, itemKey));
+  var porAut = !!(moduleKey && itemKey && ePaginaPorAutorizacao(moduleKey, itemKey));
+  var autorizadaCaixa = porAut && autorizadaPeloAdmin(permissoes, moduleKey, itemKey);
+  var autorizada = autorizadaCaixa || (porAut && herdadaDaFuncao(role, permissoes, moduleKey, itemKey));
   if (window.ZELO_SO_ADMIN && role !== 'admin' && !autorizada) {
     showBlockedScreen(role, permissoes, true);
     return;
@@ -133,7 +141,7 @@ function aplicarAcesso(role, permissoes, uid, offline){
   }
   document.documentElement.style.visibility = 'visible';
   if (offline) mostrarAvisoOffline();
-  if (moduleKey && !autorizada && getModuleAccessLevel(role, permissoes || {}, moduleKey) === 'leitura') {
+  if (moduleKey && !autorizadaCaixa && getModuleAccessLevel(role, permissoes || {}, moduleKey) === 'leitura') {
     aplicarModoLeitura();
   }
   // Só na sessão real desta página (não na embutida em iframe, que já depende da
