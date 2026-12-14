@@ -1,5 +1,12 @@
 // ZELO — proteção de página com sessão Firebase real (verifica módulo + item específico)
 import { auth, fetchUserProfileOuFalhar, prazoTentativa, onAuthStateChanged, hasModuleAccess, getModuleAccessLevel, startInactivityWatch, signOut, eMovimentoHospitalar, eControloPacientes } from './zelo_auth.js';
+// Páginas do Serviço de Estatística que o administrador pode abrir a uma pessoa
+// (igual a PAGINAS_POR_AUTORIZACAO em zelo_auth.js; repetido aqui para não
+// depender de uma versão nova de zelo_auth.js ainda em cache).
+var PAGINAS_POR_AUTORIZACAO = { 'sistemas_independentes|movimento_hospitalar_geral': 1, 'sistemas_independentes|dias_cama_doente': 1, 'sistemas_independentes|fluxograma_relatorio': 1, 'sistemas_independentes|dnh_boletim': 1, 'estatistica|internamento_diario': 1 };
+function ePaginaPorAutorizacao(mod, item) { return !!PAGINAS_POR_AUTORIZACAO[mod + '|' + (item || '')]; }
+// Só conta a caixa marcada pelo administrador (permissoes._paginas).
+function autorizadaPeloAdmin(permissoes, mod, item) { var p = permissoes && permissoes._paginas; return !!(p && p[mod + '|' + (item || '')] === true); }
 
 var moduleKey = window.ZELO_MODULE || null;
 var itemKey = window.ZELO_ITEM || null;
@@ -114,7 +121,9 @@ function aplicarModoLeitura(){
 function aplicarAcesso(role, permissoes, uid, offline){
   resolvido = true;
   // Páginas do Serviço de Estatística: só administradores.
-  if (window.ZELO_SO_ADMIN && role !== 'admin') {
+  // Excepção: páginas que o administrador abriu a esta pessoa em Permissões.
+  var autorizada = !!(moduleKey && itemKey && ePaginaPorAutorizacao(moduleKey, itemKey) && autorizadaPeloAdmin(permissoes, moduleKey, itemKey));
+  if (window.ZELO_SO_ADMIN && role !== 'admin' && !autorizada) {
     showBlockedScreen(role, permissoes, true);
     return;
   }
@@ -124,7 +133,7 @@ function aplicarAcesso(role, permissoes, uid, offline){
   }
   document.documentElement.style.visibility = 'visible';
   if (offline) mostrarAvisoOffline();
-  if (moduleKey && getModuleAccessLevel(role, permissoes || {}, moduleKey) === 'leitura') {
+  if (moduleKey && !autorizada && getModuleAccessLevel(role, permissoes || {}, moduleKey) === 'leitura') {
     aplicarModoLeitura();
   }
   // Só na sessão real desta página (não na embutida em iframe, que já depende da

@@ -616,7 +616,7 @@ const MOD_INFO = {
 };
 // Páginas do Serviço de Estatística que só abrem para administradores
 // (window.ZELO_SO_ADMIN nessas páginas) — a caixa não teria efeito.
-const SO_ADMIN_PAGINAS = { 'Estatistica.html':1, 'procedimentos_enfermagem_geral.html':1, 'controlo_faltas_gepedema.html':1, 'testagem_vih_estatistica.html':1, 'consumo_firebase.html':1, 'inquerito_satisfacao_admin.html':1, 'urgencia_24h_admin.html':1 };
+const SO_ADMIN_PAGINAS = { 'Estatistica.html':1, 'procedimentos_enfermagem_geral.html':1, 'controlo_faltas_gepedema.html':1, 'testagem_vih_estatistica.html':1, 'consumo_firebase.html':1, 'inquerito_satisfacao_admin.html':1, 'urgencia_24h_admin.html':1, 'relatorio_hospital.html':1 };
 
 function construirArvorePermissoes(){
   const menu = window.SERVICOS_MENU || [];
@@ -632,7 +632,6 @@ function construirArvorePermissoes(){
       if(a.file === 'Estatistica.html'){
         lista.push(pag({ label: 'Estatística › Base de Dados', file: 'base_dados.html', modulo: 'estatistica', item: 'base_dados' }));
         lista.push(pag({ label: 'Estatística › Relatórios Anuais', file: 'relatorios_anuais.html', modulo: 'estatistica', item: 'relatorios_anuais' }));
-        lista.push(pag({ label: 'Estatística › Relatório Diário do Internamento', file: 'internamento_relatorio_diario.html', modulo: 'estatistica', item: 'internamento_diario' }));
       }
     });
     return lista;
@@ -647,7 +646,7 @@ function construirArvorePermissoes(){
       else no.itens.forEach(function(sv){ servicos.push({ nome: no.nome + ' › ' + sv.nome, paginas: acoes(sv) }); });
     });
     blocos.push({ grupo: 'Serviços', titulo: cat.label, icon: cat.icon, servicos: servicos,
-      nota: cat.id === 'servico_estatistica' ? 'Estatística, Procedimentos · Geral, Controlo de Faltas e Testagem de VIH Geral só abrem para administradores.' : '' });
+      nota: cat.id === 'servico_estatistica' ? 'As páginas marcadas «Só administradores» não se podem abrir a outras pessoas. As restantes abrem-se a esta pessoa marcando a caixa da página.' : '' });
   });
   // Páginas com permissão própria que já não estão no menu (sistemas antigos
   // ocultos) — continuam aqui para nenhuma permissão existente se perder.
@@ -746,7 +745,9 @@ function openPermModal(uid, permissoes, nome, role){
       return '<label class="perm-pag" data-busca="' + escapeHtml((p.label||'').toLowerCase()) + '">' +
         '<input type="checkbox" class="perm-item-check perm-por-funcao" data-chave="' + escapeHtml(chave) + '" data-padrao="' + (padrao ? '1' : '0') + '" data-mod="' + p.modulo + '"' + (p.item ? ' data-item="' + p.item + '"' : ' data-sem-item="1"') + ' ' + (marcadoF ? 'checked' : '') + '/>' +
         '<span class="perm-pag-txt">' + escapeHtml(p.label) + '</span>' +
-        '<span class="perm-badge" title="Por omissão depende da função; marcar ou desmarcar aqui ganha à função.">Por função' + ((exp === true || exp === false) ? ' · alterado' : '') + '</span>' +
+        (papeis.length === 1 && papeis[0] === 'admin'
+          ? '<span class="perm-badge" title="Só abre a esta pessoa se a caixa estiver marcada.">Por autorização</span>'
+          : '<span class="perm-badge" title="Por omissão depende da função; marcar ou desmarcar aqui ganha à função.">Por função' + ((exp === true || exp === false) ? ' · alterado' : '') + '</span>') +
       '</label>';
     }
     const st = permEstado[p.modulo] || { negados: {} };
@@ -1429,7 +1430,7 @@ onAuthStateChanged(auth, async function(user){
   });
 });
 </script>
-<script src="zelo_servicos_menu.js?v=16"></script>
+<script src="zelo_servicos_menu.js?v=17"></script>
 <script src="zelo_menu_flutuante.js?v=4"></script>
 <script src="zelo_theme.js"></script>
 <script src="zelo_assistente.js?v=20"></script>
