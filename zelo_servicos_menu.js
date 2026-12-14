@@ -203,6 +203,13 @@ const CATEGORIAS_SERVICOS = [
 // próprias páginas também o verificam
 // (window.ZELO_SO_ADMIN, em zelo_pagegate.js).
 const ZELO_SERVICO_ESTATISTICA = 'Serviço de Estatística';
+// Páginas do Serviço de Estatística que o administrador pode abrir a uma
+// pessoa (mesma lista de zelo_auth.js › PAGINAS_POR_AUTORIZACAO).
+const ZELO_PAGINAS_POR_AUTORIZACAO = {
+  'sistemas_independentes|movimento_hospitalar_geral': 1, 'sistemas_independentes|dias_cama_doente': 1,
+  'sistemas_independentes|fluxograma_relatorio': 1, 'sistemas_independentes|dnh_boletim': 1,
+  'estatistica|internamento_diario': 1
+};
 const SISTEMAS_LOCAIS_MENU = [
   { nome: 'Estatística', file: 'Estatistica.html', modulo: 'estatistica', item: null },
   // Entradas e saídas diárias por serviço de internamento, com estudo e PDF.
@@ -314,7 +321,12 @@ function zeloPodeAbrirLink(a){
     role = sessionStorage.getItem('zeloRole') || 'funcionario';
     permissoes = JSON.parse(sessionStorage.getItem('zeloPermissoes') || '{}') || {};
   } catch (e) {}
-  if (a.dataset.soAdmin) return role === 'admin';
+  if (a.dataset.soAdmin) {
+    if (role === 'admin') return true;
+    // Páginas que o administrador abriu a esta pessoa (Permissões › caixa da página).
+    var chave = (a.dataset.modulo || '') + '|' + (a.dataset.item || '');
+    return !!(ZELO_PAGINAS_POR_AUTORIZACAO[chave] && permissoes && permissoes._paginas && permissoes._paginas[chave] === true);
+  }
   var modulo = a.dataset.modulo || a.dataset.module;
   if (!modulo) return true;
   var fn = window.__zeloHasModuleAccess || window.hasModuleAccess || (window.ZeloAuth && window.ZeloAuth.hasModuleAccess);
