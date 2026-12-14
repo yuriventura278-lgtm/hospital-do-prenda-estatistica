@@ -521,10 +521,6 @@
   input::placeholder,textarea::placeholder{font-weight:600;color:var(--zelo-ink-faint)}
   .area-btn strong,.sec-tit h3,.escolha-cab h2,.vt-sec h4,.vt-dl dt,.lr-chips .chip{font-weight:800}
   .vt-dl dt,.vt-cab small,.lr-chips .chip small,.grupo-tit{color:var(--zelo-ink-soft)}
-  /* Ligação de cada secção à ficha em papel */
-  .sec-papel{display:flex;align-items:center;gap:7px;margin:-6px 0 12px;font-size:.8rem;font-weight:700;color:var(--zelo-ink-soft);text-transform:none;line-height:1.3}
-  .sec-papel svg{width:15px;height:15px;flex:none;color:var(--cor,var(--zelo-accent))}
-  .sec-papel b{color:var(--zelo-ink);font-weight:800}
   /* Aviso rápido (toast) */
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:3000;background:#14263d;color:#fff;font-weight:700;font-size:.95rem;padding:12px 18px;border-radius:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);max-width:calc(100% - 32px);text-align:center;transition:opacity .2s,transform .2s;pointer-events:none}
   .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -1043,15 +1039,12 @@ function adicionarLinha(secId, vals, focar) {
 }
 
 function htmlSecoes(s) {
-  const papel = window.urgSecoesPapel ? window.urgSecoesPapel(s) : {};
   return s.secoes.map((sec, i) => {
-    const pp = papel[sec.id];
-    const chip = pp ? `<p class="sec-papel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>${pp.n ? `Na ficha em papel: <b>secção ${pp.n}</b> · ${esc(pp.sub || pp.titulo)}` : 'Na ficha em papel: no cabeçalho, ao lado da data'}</span></p>` : '';
     const temTotal = (sec.grupos && sec.total !== false) || sec.lista;
     const corpo = sec.grupos ? htmlContadores(sec) : sec.textos ? htmlTextos(sec) : sec.grade ? htmlGrade(sec) : htmlLista(sec);
     return `<section class="cartao" data-sec="${sec.id}" id="sec-${sec.id}">
       <div class="sec-tit"><b><span>${i + 2}</span></b><h3>${esc(sec.titulo)}</h3>${temTotal ? `<span class="subtotal" id="st-${sec.id}">0</span>` : ''}</div>
-      ${chip}${sec.nota ? `<p class="nota">${esc(sec.nota)}</p>` : ''}${corpo}</section>`;
+      ${sec.nota ? `<p class="nota">${esc(sec.nota)}</p>` : ''}${corpo}</section>`;
   }).join('');
 }
 
