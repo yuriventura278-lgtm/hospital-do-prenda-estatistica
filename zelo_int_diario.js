@@ -2,7 +2,7 @@
 // Escolhe-se o serviço (Medicina, Cirurgia geral, Maxilo-facial, Neurocirurgia,
 // Nefrologia, Ortopedia, UCI) e regista-se, para cada doente:
 //   • Entradas: idade, género e diagnóstico (com CID-10);
-//   • Saídas: idade, género, diagnóstico e tipo de saída (alta, transferência, óbito).
+//   • Saídas: género, diagnóstico e tipo de saída (alta, transferência, óbito); idade opcional.
 // Início (painel), Histórico, Relatórios e estudo (diário, semanal, mensal,
 // trimestral, semestral, anual) com gráficos Power BI, estudo estatístico,
 // estudo dos diagnósticos no modelo do Controlo de Pacientes (entradas, altas,
@@ -175,10 +175,10 @@
       '<p class="fs-nota">Idade em anos (menos de 1 ano: escreva 0). Carregue em Enter para adicionar; os dados também se corrigem na tabela.</p>' + tabelaRegisto(le, 'ent'),
       le.length + ' entrada(s)');
     h += cartao(2, 'Saídas — <span class="in-nm">' + esc(nm) + '</span>',
-      '<div class="fs-add in-add in-add-s" data-g="sai"><input type="number" min="0" max="130" inputmode="numeric" id="in-s-i" placeholder="Idade" aria-label="Idade em anos"><select id="in-s-s" aria-label="Género">' + optsSexo('') + '</select>' +
+      '<div class="fs-add in-add in-add-s" data-g="sai"><input type="number" min="0" max="130" inputmode="numeric" id="in-s-i" placeholder="Idade" title="Opcional nas saídas" aria-label="Idade em anos (opcional)"><select id="in-s-s" aria-label="Género">' + optsSexo('') + '</select>' +
       '<input type="text" id="in-s-d" list="in-dl" placeholder="Diagnóstico — escreva, escolha ou pesquise no CID-10…" autocomplete="off" data-cid-busca="nome"><input type="text" id="in-s-c" placeholder="CID-10" autocomplete="off" data-cid-busca="codigo">' +
       '<select id="in-s-t" aria-label="Tipo de saída">' + optsTipo('') + '</select><button type="button" class="fs-btn" data-acao="add" data-g="sai">+ Adicionar saída</button></div>' +
-      '<p class="fs-nota">Tipo de saída: alta, transferência ou óbito.</p>' + tabelaRegisto(ls, 'sai'),
+      '<p class="fs-nota">Tipo de saída: alta, transferência ou óbito. A idade é opcional nas saídas.</p>' + tabelaRegisto(ls, 'sai'),
       ls.length + ' saída(s)');
     var vz = !!(r.serv[sk] && r.serv[sk].vz);
     h += '<label class="in-vz"><input type="checkbox" id="in-vz"' + (vz ? ' checked' : '') + (le.length || ls.length ? ' disabled' : '') + '> <span><b>Sem entradas nem saídas</b> em ' + esc(nm) + ' neste dia (o dia conta como preenchido, com zero)</span></label>';
@@ -191,7 +191,7 @@
     if (!l.length) return '<p class="fs-vazio">' + (g === 'ent' ? 'Ainda sem entradas' : 'Ainda sem saídas') + ' neste serviço e neste dia.</p>';
     return '<div class="fs-wrap"><table class="fs-t in-reg"><thead><tr><th>N.º</th><th>Idade</th><th>Faixa</th><th>Género</th><th>Diagnóstico</th><th>CID-10</th>' + (g === 'sai' ? '<th>Tipo de saída</th>' : '') + '<th></th></tr></thead><tbody>' +
       l.map(function (x, i) {
-        var fx = faixa(x.i), falta = x.i == null || !x.s || !x.d || (g === 'sai' && !x.t);
+        var fx = faixa(x.i), falta = (g === 'ent' && x.i == null) || !x.s || !x.d || (g === 'sai' && !x.t);
         return '<tr' + (falta ? ' class="falta"' : '') + '><td>' + (i + 1) + '</td><td><input type="number" min="0" max="130" inputmode="numeric" class="in-i" data-f="' + g + '|' + x.id + '|i" value="' + (x.i == null ? '' : x.i) + '" aria-label="Idade"></td><td class="in-fx">' + (fx < 0 ? '—' : FX[fx]) + '</td>' +
           '<td><select data-f="' + g + '|' + x.id + '|s" aria-label="Género" class="in-sx ' + (x.s || '') + '">' + optsSexo(x.s, '—') + '</select></td>' +
           '<td class="nm"><input type="text" class="in-d" list="in-dl" data-f="' + g + '|' + x.id + '|d" value="' + esc(x.d || '') + '" aria-label="Diagnóstico" data-cid-busca="nome"></td>' +
@@ -199,7 +199,7 @@
           (g === 'sai' ? '<td><select data-f="sai|' + x.id + '|t" aria-label="Tipo de saída" class="in-tp ' + (x.t || '') + '">' + optsTipo(x.t, '—') + '</select></td>' : '') +
           '<td class="ac"><button type="button" class="fs-x" data-rem="' + g + '|' + x.id + '" aria-label="Retirar" title="Retirar esta linha">' + svg('<path d="M18 6 6 18M6 6l12 12"/>') + '</button></td></tr>';
       }).join('') + '</tbody></table></div>' +
-      (l.some(function (x) { return x.i == null || !x.s || !x.d || (g === 'sai' && !x.t); }) ? '<div class="fs-aviso">' + svg(ICO_AV) + 'Há linhas incompletas (a amarelo). Complete a idade, o género, o diagnóstico' + (g === 'sai' ? ' e o tipo de saída' : '') + '.</div>' : '');
+      (l.some(function (x) { return (g === 'ent' && x.i == null) || !x.s || !x.d || (g === 'sai' && !x.t); }) ? '<div class="fs-aviso">' + svg(ICO_AV) + 'Há linhas incompletas (a amarelo). Complete ' + (g === 'sai' ? 'o género, o diagnóstico e o tipo de saída' : 'a idade, o género e o diagnóstico') + '.</div>' : '');
   }
   function tabelaResumoDia(r) {
     var T = { ent: 0, entM: 0, entF: 0, sai: 0, alta: 0, transf: 0, obito: 0 };
@@ -218,7 +218,7 @@
     var p = g === 'ent' ? 'in-e-' : 'in-s-', ii = $(p + 'i'), si = $(p + 's'), di = $(p + 'd'), ci = $(p + 'c'), ti = $(p + 't');
     var idade = idadeV(ii.value), sexo = si.value, nome = nomeDiag(di.value), cid = String(ci.value || '').trim().toUpperCase(), tipo = ti ? ti.value : '';
     if (!nome && cid && window.ZeloCID && window.ZeloCID.porCodigo) { var pc = window.ZeloCID.porCodigo(cid); if (pc) nome = nomeDiag(pc[1]); }
-    if (idade == null) { toast('Escreva a idade (em anos; menos de 1 ano: 0).', 'erro'); ii.focus(); return; }
+    if (idade == null && g === 'ent') { toast('Escreva a idade (em anos; menos de 1 ano: 0).', 'erro'); ii.focus(); return; }
     if (!sexo) { toast('Escolha o género.', 'erro'); si.focus(); return; }
     if (!nome) { toast('Escreva o diagnóstico.', 'erro'); di.focus(); return; }
     if (g === 'sai' && !tipo) { toast('Escolha o tipo de saída: alta, transferência ou óbito.', 'erro'); ti.focus(); return; }
@@ -228,7 +228,7 @@
     s[g][id] = o; s.vz = null;
     if (_usados) _usados[kc(nome)] = cid || _usados[kc(nome)] || '';
     desenharRegisto(); mudou();
-    toast('✓ ' + (g === 'ent' ? 'Entrada' : 'Saída (' + TNOME[tipo] + ')') + ' em ' + SNOME[servAtual] + ': ' + (sexo === 'm' ? 'M' : 'F') + ', ' + idade + ' anos — ' + nome, 'ok');
+    toast('✓ ' + (g === 'ent' ? 'Entrada' : 'Saída (' + TNOME[tipo] + ')') + ' em ' + SNOME[servAtual] + ': ' + (sexo === 'm' ? 'M' : 'F') + (idade == null ? ', sem idade' : ', ' + idade + ' anos') + ' — ' + nome, 'ok');
     var n2 = $(p + 'i'); if (n2) n2.focus();
   }
   function mudou() { sujo = true; estado('Alterações por guardar…', 'pend'); clearTimeout(tAuto); tAuto = setTimeout(function () { gravar(true); }, 1200); }
@@ -584,7 +584,7 @@
     else if (p[2] === 'c') o.c = String(v || '').trim().toUpperCase();
     else if (p[2] === 'd') o.d = String(v || '').replace(/\s+/g, ' ').trimStart();
     else { o[p[2]] = v; el.className = el.className.replace(/\b(m|f|alta|transf|obito)\b/g, '').trim() + ' ' + v; }
-    var tr = el.closest('tr'); if (tr) tr.classList.toggle('falta', o.i == null || !o.s || !o.d || (p[0] === 'sai' && !o.t));
+    var tr = el.closest('tr'); if (tr) tr.classList.toggle('falta', (p[0] === 'ent' && o.i == null) || !o.s || !o.d || (p[0] === 'sai' && !o.t));
     atualizarTopo(); mudou();
   }
   function ligar() {
