@@ -518,7 +518,11 @@
       d.text(T(sv.ficha || sv.nome), W / 2, H - 7.5, { align: 'center' });
       d.text(`Página ${p} de ${pags}`, W - M, H - 7.5, { align: 'right' });
     }
-    d.save(`Ficha_${sv.id}_${reg.data}.pdf`);
+    // Nome do documento: «Relatório diário de <Serviço> DD-MM-AAAA» (dia a que o registo se refere)
+    const dm = String(reg.data || '').split('-'), dataNome = dm.length === 3 ? `${dm[2]}-${dm[1]}-${dm[0]}` : String(reg.data || '');
+    const nomeDoc = `Relatório diário de ${sv.nome} ${dataNome}`.replace(/[\\/:*?"<>|]+/g, '-');
+    try { d.setProperties({ title: nomeDoc }); } catch (e) { /* propriedades opcionais */ }
+    d.save(nomeDoc + '.pdf');
     return d;
   };
 })();

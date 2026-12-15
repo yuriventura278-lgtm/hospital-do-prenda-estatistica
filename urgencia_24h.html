@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Fraunces:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="zelo_tokens.css">
 <script src="urgencia_modelos.js?v=12"></script>
-<script src="urgencia_pdf.js?v=12"></script>
+<script src="urgencia_pdf.js?v=13"></script>
 <meta name="theme-color" content="#01467F">
 <style>
   /* Mesmo design do inquérito de satisfação (inquerito_satisfacao.html). */
@@ -905,7 +905,7 @@
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-12-16d</div>
+      <div class="versao-pag">Versão urg24-2026-12-16e</div>
     </div>
   </form>
 
@@ -924,7 +924,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-12-16d</div>
+    <div class="versao-pag">Versão urg24-2026-12-16e</div>
   </div>
 </div>
 
@@ -2064,7 +2064,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-12-16d';
+const VERSAO_PAGINA = 'urg24-2026-12-16e';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
