@@ -106,7 +106,7 @@
   (document.head || document.documentElement).appendChild(css);
 
   var OBRIG = [
-    ['fNome', 'Falta o nome.', 1]].concat(window.CP_NUP_OPCIONAL ? [] : [['fNUP', 'Falta o NUP.', 1]], [['fIdade', 'Falta a idade (ou a data de nascimento).', 1], ['fGenero', 'Escolha o género.', 1],
+    ['fNome', 'Falta o nome.', 1]].concat(window.CP_NUP_OPCIONAL ? [] : [['fNUP', 'Falta o NUP.', 1]], [['fIdade', 'Falta a idade.', 1], ['fGenero', 'Escolha o género.', 1],
     ['fDataEntrada', 'Falta a data e hora de entrada.', 2], ['fDiagnostico', 'Falta o diagnóstico de entrada.', 3]]);
   var CAMPOS = ['fNome', 'fNUP', 'fDataNasc', 'fIdade', 'fGenero', 'fCama', 'fDataEntrada', 'fProveniencia', 'fDiagnostico', 'fCid'];
   function campo(id) { var e = $(id); return e && e.closest('.field'); }
@@ -241,15 +241,9 @@
       '<div class="cpv-lst" style="margin-top:12px" id="cpv-rl"></div></div>' +
       '<div class="cpv-rs" id="cpv-rcamas" style="display:none"><h4>Camas do serviço</h4><div class="cpv-cm"><div><b id="cpv-rc1">—</b><span>Camas</span></div><div><b id="cpv-rc2">—</b><span>Internados</span></div></div><div class="cpv-cheio" id="cpv-rc3"></div></div>';
     corpo.appendChild(rs);
-    // Data de nascimento (opcional)
+    // Só o campo Idade (a data de nascimento saiu do formulário a pedido do utilizador;
+    // os registos antigos que a têm continuam guardados tal como estão).
     var fi = campo('fIdade');
-    var dnF = document.createElement('div'); dnF.className = 'field';
-    dnF.innerHTML = '<label for="fDataNasc">Data de nascimento <span class="cpv-opc">(opcional)</span></label><input type="date" id="fDataNasc" autocomplete="off">';
-    var dn = dnF.querySelector('input'); dn.max = hojeISO();
-    dn.addEventListener('input', calcIdade); dn.addEventListener('change', calcIdade);
-    var de = $('fDataEntrada'); if (de) { de.addEventListener('change', calcIdade); de.addEventListener('input', calcIdade); }
-    var dica = document.createElement('div'); dica.className = 'cpv-dica'; dica.id = 'cpv-idade-dica'; fi.appendChild(dica);
-    fi.parentNode.insertBefore(dnF, fi);
     var lbl = fi.querySelector('label'); if (lbl && !/anos/i.test(lbl.textContent)) lbl.firstChild.textContent = 'Idade (anos) ';
     // Botões
     try { var sg = $('fGenero'); sg.required = true; g = chips(sg, 'cpv-gen'); } catch (e) { $('fGenero').classList.remove('cpv-oculto'); }
@@ -276,7 +270,7 @@
     var corpo = $('novoModal').querySelector('.modal-body'), wrap = $('cpv-wrap');
     var z = function (k) { return wrap.querySelector('[data-z="' + k + '"]'); };
     mover(campo('fNome'), z('1a')); mover(campo('fNUP'), z('1a'));
-    mover($('fDataNasc').closest('.field'), z('1b')); mover(campo('fIdade'), z('1b')); mover(campo('fGenero'), z('1b'));
+    if ($('fDataNasc')) mover($('fDataNasc').closest('.field'), z('1b')); mover(campo('fIdade'), z('1b')); mover(campo('fGenero'), z('1b'));
     mover(campo('fDataEntrada'), z('2a')); mover(campo('fCama'), z('2a')); mover(campo('fProveniencia'), z('2c')); mover($('cpf-novo'), z('2b'));
     // Clínico: a linha do diagnóstico (com o CID) e TUDO o que vem a seguir na janela
     // (mais diagnósticos, alergias e o que outros módulos acrescentarem) — nada fica escondido.

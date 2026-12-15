@@ -150,22 +150,17 @@
     if (outroNome) return { ok: false, msg: 'O NUP ' + nup + ' pertence a ' + outroNome.nome + '. Cada NUP é de um só doente — verifique o número ou pesquise o doente pelo nome.' };
     // Os outros serviços ainda estão a ser lidos: espera e volta a tentar
     // sozinho (não deixa passar um NUP de outro doente por falta de dados).
-    if (!indice && aCarregar && excluirN == null && !mesmos.length) {
-      if (!soVerificar) repetirDepois(aCarregar, nup);
-      return { ok: false, msg: 'A verificar o NUP ' + nup + ' nos outros serviços… o registo continua sozinho dentro de instantes.' };
-    }
+    // (Sem espera: antes o registo ficava parado «A verificar o NUP…» até ler os outros
+    // serviços. Agora regista logo; a verificação nos outros serviços corre por trás e
+    // confirmarUnico() avisa depois se o doente estiver internado noutro serviço.)
     var internado = mesmos.filter(function (p) { return p.status === 'internado'; })[0];
     if (internado) return { ok: false, msg: internado.nome + ' (NUP ' + nup + ') já está internado neste serviço desde ' + fmt(internado.dataEntrada) + '. Registe primeiro a saída.' };
     // Internado noutro serviço? Verifica sempre no servidor (dados frescos) antes de registar.
     if (excluirN == null) {
       var c = porNUP[nup];
-      // Ao registar, a verificação tem de ser recente (o outro serviço pode ter
-      // acabado de registar a saída); durante a escrita basta a do último minuto.
-      if (!c || c.p || Date.now() - c.ts > (soVerificar ? 60000 : 5000)) {
-        if (!soVerificar) repetirDepois(c && c.p ? c.p : internamentosNUP(nup, true), nup);
-        else if (!(c && c.p)) internamentosNUP(nup, true);
-        return { ok: false, msg: 'A verificar o NUP ' + nup + ' em todos os serviços… o registo continua sozinho dentro de instantes.' };
-      }
+      // Usa o que já foi lido dos outros serviços (sem esperar pelo servidor). Se ainda não
+      // há leitura recente, pede-a por trás e deixa registar já.
+      if (!c || c.p || Date.now() - c.ts > 60000) { if (!(c && c.p)) internamentosNUP(nup, true); c = (c && !c.p && c.eps) ? c : { eps: [] }; }
       var outroDono = c.eps.filter(function (p) { return p.servico !== slug() && !mesmoNome(p.nome, nome); })[0];
       if (outroDono) return { ok: false, msg: 'O NUP ' + nup + ' pertence a ' + outroDono.nome + ' (' + nomeServ(outroDono.servico) + '). Cada NUP é de um só doente.' };
       var noutro = c.eps.filter(function (p) { return p.servico !== slug() && p.status === 'internado'; })[0];
@@ -177,7 +172,7 @@
       var atual = pacientes().filter(function (p) { return p.n === excluirN; })[0];
       if (!atual || nupN(atual.nup) !== nup) {
         var cx = porNUP[nup];
-        if (!cx || cx.p || Date.now() - cx.ts > 60000) { if (!(cx && cx.p)) internamentosNUP(nup, true); return { ok: false, msg: 'A verificar o NUP ' + nup + ' em todos os serviços… carregue em Guardar outra vez dentro de instantes.' }; }
+        if (!cx || cx.p || Date.now() - cx.ts > 60000) { if (!(cx && cx.p)) internamentosNUP(nup, true); cx = (cx && !cx.p && cx.eps) ? cx : { eps: [] }; }
         var od = cx.eps.filter(function (p) { return p.servico !== slug() && !mesmoNome(p.nome, nome); })[0];
         if (od) return { ok: false, msg: 'O NUP ' + nup + ' pertence a ' + od.nome + ' (' + nomeServ(od.servico) + '). Cada NUP é de um só doente.' };
         var oi = cx.eps.filter(function (p) { return p.servico !== slug() && p.status === 'internado'; })[0];
