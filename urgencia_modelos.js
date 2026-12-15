@@ -41,12 +41,13 @@
       contarEscolha: { funcao: { esp: 'med_especialistas', int: 'med_internos', est: 'med_estagiarios' } } },
   });
   window.URG_EQUIPA_LEGADO = { med_especialista: 'esp', med_interno_1: 'int', med_interno_2: 'int', med_interno_3: 'int', med_estagiario_1: 'est', med_estagiario_2: 'est', med_estagiario_3: 'est' };
+  // Equipe que entra: também com o botão «Adicionar médico» e a categoria de cada um
+  // (as fichas antigas tinham caixas fixas entra_especialista, entra_interno_N, entra_estagiario_N)
   const equipaEntra = (titulo, semEstagiarios) => ({
-    id: 'equipa_entra', titulo: titulo || 'Equipe que entra (turno seguinte)', textos: [
-      ['entra_especialista', 'Médico especialista'],
-      ['entra_interno_1', 'Médico interno 1'], ['entra_interno_2', 'Médico interno 2'], ['entra_interno_3', 'Médico interno 3'],
-    ].concat(semEstagiarios ? [] : [['entra_estagiario_1', 'Médico estagiário 1'], ['entra_estagiario_2', 'Médico estagiário 2'], ['entra_estagiario_3', 'Médico estagiário 3']]),
+    id: 'equipa_entra', titulo: titulo || 'Equipe que entra (turno seguinte)',
+    lista: { item: 'médico', max: 15, colunas: [['funcao', 'Categoria', 'escolha', semEstagiarios ? CAT_MEDICO.slice(0, 2) : CAT_MEDICO], ['nome', 'Nome do médico', 'texto']] },
   });
+  window.URG_EQUIPA_ENTRA_LEGADO = { entra_especialista: 'esp', entra_interno_1: 'int', entra_interno_2: 'int', entra_interno_3: 'int', entra_estagiario_1: 'est', entra_estagiario_2: 'est', entra_estagiario_3: 'est' };
   const lista = (id, titulo, item, colunas, conta, nota, max) => ({ id, titulo, nota, lista: { item, colunas, conta, max: max || 40 } });
   const TRIAGEM_CAMPOS = [['tri_vermelho', 'Vermelho'], ['tri_laranja', 'Laranja'], ['tri_amarelo', 'Amarelo'], ['tri_verde', 'Verde'], ['tri_azul', 'Azul']];
   const TRIAGEM = TRIAGEM_CAMPOS.map((c) => c[0]);

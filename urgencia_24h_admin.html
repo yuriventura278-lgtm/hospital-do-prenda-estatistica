@@ -47,8 +47,8 @@
   window.__urgApagar = (caminho) => Promise.all([remove(ref(db, 'urgencia_24h/' + caminho)), remove(ref(db, 'urgencia_24h_meta/' + caminho))]);
   window.dispatchEvent(new Event('urg-fb-pronto'));
 </script>
-<script src="urgencia_modelos.js?v=12"></script>
-<script src="urgencia_pdf.js?v=13"></script>
+<script src="urgencia_modelos.js?v=13"></script>
+<script src="urgencia_pdf.js?v=14"></script>
 <script src="zelo_graficos.js?v=6"></script>
 <script src="chart.umd.min.js"></script>
 <script src="lib/qrcode-generator-1.4.4.js"></script>
@@ -624,12 +624,13 @@
     var sv = PORID[r.servico], h = '<div class="ver-reg">';
     if (!sv) return h + 'Serviço desconhecido.</div>';
     // Fichas antigas: nomes da equipe médica (caixas fixas) continuam visíveis
-    var leg = window.URG_EQUIPA_LEGADO || {}, NOMES = { esp: 'Especialista', int: 'Interno de especialidade', est: 'Estagiário' };
-    var temLista = sv.secoes.some(function (x) { return x.id === 'equipa' && x.lista; });
-    if (temLista && r.textos && !(r.listas && r.listas.equipa)) {
+    var NOMES = { esp: 'Especialista', int: 'Interno de especialidade', est: 'Estagiário' };
+    [['equipa', window.URG_EQUIPA_LEGADO || {}], ['equipa_entra', window.URG_EQUIPA_ENTRA_LEGADO || {}]].forEach(function (par) {
+      var sl = sv.secoes.filter(function (x) { return x.id === par[0] && x.lista; })[0], leg = par[1];
+      if (!sl || !r.textos || (r.listas && r.listas[par[0]])) return;
       var ant = Object.keys(leg).filter(function (k2) { return r.textos[k2]; });
-      if (ant.length) h += '<h4>Equipe médica em serviço</h4>' + tabela(['Categoria', 'Nome'], ant.map(function (k2) { return [NOMES[leg[k2]], r.textos[k2]]; }));
-    }
+      if (ant.length) h += '<h4>' + esc(sl.titulo) + '</h4>' + tabela(['Categoria', 'Nome'], ant.map(function (k2) { return [NOMES[leg[k2]], r.textos[k2]]; }));
+    });
     var CONT = window.urgTodasContagens(sv);
     sv.secoes.forEach(function (sec) {
       if (sec.textos) {

@@ -39,8 +39,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Fraunces:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="zelo_tokens.css">
-<script src="urgencia_modelos.js?v=12"></script>
-<script src="urgencia_pdf.js?v=13"></script>
+<script src="urgencia_modelos.js?v=13"></script>
+<script src="urgencia_pdf.js?v=14"></script>
 <meta name="theme-color" content="#01467F">
 <style>
   /* Mesmo design do inquérito de satisfação (inquerito_satisfacao.html). */
@@ -803,6 +803,18 @@
   .nav-sec .ver-mini,.indice-cab .ver-mini{border:1.5px solid var(--zelo-line);background:var(--zelo-surface);color:var(--zelo-accent-ink);border-radius:10px}
   .cid-abrir{border-radius:10px}
   .add-leve{border-radius:10px}
+  .desc-cir{width:100%;min-height:120px;resize:vertical;line-height:1.45;font:inherit}
+  .desc-conta{display:block;text-align:right;font-size:.75rem;color:var(--zelo-ink-faint);margin-top:2px}
+  /* «Ver tudo»: leitura fácil — ecrã inteiro no telemóvel, letra maior, botão Fechar em baixo */
+  .ver-rodape .btn[hidden]{display:none}
+  .ver-lista{font-size:1rem}
+  .vt-dl dt{font-size:.95rem}
+  .vt-dl dd{font-size:1rem}
+  .vt-aviso{display:flex;gap:8px;align-items:flex-start;background:var(--zelo-accent-soft);color:var(--zelo-accent-ink);border-radius:12px;padding:10px 12px;margin:4px 0 12px;font-size:.9rem;line-height:1.45}
+  @media (max-width:700px){
+    #ver-sheet .cid-painel{height:100vh;height:100dvh;border-radius:0;max-width:none;padding-top:env(safe-area-inset-top)}
+    #ver-sheet .cid-pega{display:none}
+  }
 </style>
 </head>
 <body>
@@ -905,7 +917,7 @@
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-12-16e</div>
+      <div class="versao-pag">Versão urg24-2026-12-16g</div>
     </div>
   </form>
 
@@ -924,7 +936,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-12-16e</div>
+    <div class="versao-pag">Versão urg24-2026-12-16g</div>
   </div>
 </div>
 
@@ -937,6 +949,7 @@
     <div class="ver-rodape" id="ver-rodape">
       <button type="button" class="btn" data-ver-guardar="">Guardar</button>
       <button type="button" class="btn pdf" data-ver-guardar="pdf">Guardar e gerar PDF</button>
+      <button type="button" class="btn sec" data-fechar-ver id="ver-fechar-rod" hidden>Fechar</button>
     </div>
   </div>
 </div>
@@ -1358,7 +1371,8 @@ function htmlLinha(sec, vals, aberta) {
     if (tipo === 'genero') opcoes = [['m', 'M'], ['f', 'F']];
     if (tipo === 'genero' || tipo === 'escolha') return `<div class="${tipo === 'escolha' ? 'larga' : ''}"><label>${esc(rot)}</label><div class="opcoes" data-col="${cod}" data-escolha="1">${opcoes.map(([ov, ot]) => `<label><input type="radio" name="${nm}" value="${ov}"${v === ov ? ' checked' : ''}><span>${esc(ot)}</span></label>`).join('')}</div></div>`;
     if (cod === 'diag' || cod === 'causa' || cod === 'patologia') return `<div class="larga"><div class="diag-cab"><label for="${nm}">${esc(rot)}</label></div><textarea id="${nm}" class="diag" data-col="${cod}" data-diag="1" rows="2" maxlength="200" placeholder="${cod === 'causa' ? 'Preencher causa' : cod === 'patologia' ? 'Preencher patologia' : 'Preencher diagnóstico'}">${esc(v || '')}</textarea></div>`;
-    return `<div class="larga"><label for="${nm}">${esc(rot)}</label><input type="text" id="${nm}" data-col="${cod}" maxlength="${cod === 'desc' ? 200 : 120}" autocomplete="off" value="${esc(v || '')}"></div>`;
+    if (cod === 'desc') return `<div class="larga"><label for="${nm}">${esc(rot)}</label><textarea id="${nm}" class="desc-cir" data-col="${cod}" rows="5" maxlength="200" placeholder="Descrever a cirurgia">${esc(v || '')}</textarea><small class="desc-conta"></small></div>`;
+    return `<div class="larga"><label for="${nm}">${esc(rot)}</label><input type="text" id="${nm}" data-col="${cod}" maxlength="120" autocomplete="off" value="${esc(v || '')}"></div>`;
   }).join('');
   const tem = vals && Object.keys(vals).length;
   const modo = aberta || !tem ? 'aberta' : 'fechada';
@@ -1386,7 +1400,7 @@ function htmlSecoes(s) {
     const corpo = sec.grupos ? htmlContadores(sec) : sec.textos ? htmlTextos(sec) : sec.grade ? htmlGrade(sec) : htmlLista(sec);
     return `<section class="cartao" data-sec="${sec.id}" id="sec-${sec.id}">
       <div class="sec-tit"><b><span>${i + 2}</span></b><h3>${esc(sec.titulo)}</h3>${temTotal ? `<span class="subtotal" id="st-${sec.id}">0</span>` : ''}</div>
-      ${sec.nota ? `<p class="nota">${esc(sec.nota)}</p>` : ''}${corpo}</section>`;
+      ${corpo}</section>`;
   }).join('');
 }
 
@@ -1582,10 +1596,11 @@ function preencher(r) {
   for (const [cod, n] of Object.entries(r.contagens || {})) { const e = $('n-' + cod) || $('g-' + cod); if (e) e.value = n || ''; }
   for (const [cod, t] of Object.entries(r.textos || {})) { const e = $('t-' + cod) || $('g-' + cod); if (e) e.value = t; }
   // Fichas antigas: os médicos das caixas fixas entram na lista «Equipe médica em serviço»
-  const leg = window.URG_EQUIPA_LEGADO || {};
-  if ($('L-equipa') && !(r.listas && r.listas.equipa) && r.textos) {
-    const ant = Object.keys(leg).filter((k) => r.textos[k]).map((k) => ({ funcao: leg[k], nome: r.textos[k] }));
-    if (ant.length) r = Object.assign({}, r, { listas: Object.assign({ equipa: ant }, r.listas || {}) });
+  for (const [lid, leg] of [['equipa', window.URG_EQUIPA_LEGADO || {}], ['equipa_entra', window.URG_EQUIPA_ENTRA_LEGADO || {}]]) {
+    if ($('L-' + lid) && !(r.listas && r.listas[lid]) && r.textos) {
+      const ant = Object.keys(leg).filter((k) => r.textos[k]).map((k) => ({ funcao: leg[k], nome: r.textos[k] }));
+      if (ant.length) r = Object.assign({}, r, { listas: Object.assign({ [lid]: ant }, r.listas || {}) });
+    }
   }
   // Fichas antigas da Consulta Externa (grelha): cada especialidade preenchida passa a uma linha «médico»
   for (const sec of atual.secoes) {
@@ -1852,6 +1867,8 @@ function escolherDiag(i) {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
 document.addEventListener('focusin', (e) => { if (e.target.dataset && e.target.dataset.diag) carregarCID(); });
+// Descrição da cirurgia: contador de caracteres (máx. 200)
+document.addEventListener('input', (e) => { const t = e.target; if (t.classList && t.classList.contains('desc-cir') && t.nextElementSibling) t.nextElementSibling.textContent = t.value.length + ' / 200'; });
 document.addEventListener('input', (e) => {
   const el = e.target;
   if (!el.dataset || !el.dataset.diag || e.isTrusted === false) return;
@@ -1965,7 +1982,10 @@ let verLeitura = false;
 function htmlVerTudo() {
   const sv = atual, R = recolher(), dia = $('dia').value;
   const cat = marcado('categoria'), catTxt = cat ? (window.URG_CATEGORIAS.find((c) => c[0] === cat) || [, cat])[1] : '';
-  let h = `<div class="vt-cab"><div><small>Serviço</small><b>${esc(sv.nome)}</b></div><div><small>${sv.diario ? 'Dia' : 'Turno de 24 h'}</small><b>${dia ? fmtData(dia) : '—'}</b></div></div>`;
+  let h = '';
+  // Registo enviado noutro aparelho: o conteúdo fica protegido no servidor (só a administração o lê)
+  if (anterior && anterior.deOutro) h += `<div class="vt-aviso">ℹ️ <span>O registo deste dia foi enviado <b>noutro aparelho</b>. Por segurança, o seu conteúdo só pode ser lido no aparelho onde foi preenchido ou pela administração. Abaixo está apenas o que foi preenchido <b>neste</b> aparelho.</span></div>`;
+  h += `<div class="vt-cab"><div><small>Serviço</small><b>${esc(sv.nome)}</b></div><div><small>${sv.diario ? 'Dia' : 'Turno de 24 h'}</small><b>${dia ? fmtData(dia) : '—'}</b></div></div>`;
   const res = (sv.resumo || []).slice(0, 6);
   if (res.length) h += `<div class="vt-nums">${res.map(([c, t]) => `<div><b>${R.contagens[c] || 0}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
   const vazias = [];
@@ -2005,7 +2025,10 @@ function abrirVer(leitura) {
   $('ver-titulo').textContent = leitura ? 'Registo completo' : 'Tudo o que foi registado';
   $('ver-lista').innerHTML = htmlVerTudo(); $('ver-lista').scrollTop = 0;
   $('toast').classList.remove('on');
-  $('ver-rodape').hidden = !!leitura;
+  // Leitura: só o botão «Fechar» em baixo; edição: Guardar / Guardar e gerar PDF
+  $('ver-rodape').hidden = false;
+  $('ver-rodape').querySelectorAll('[data-ver-guardar]').forEach((b) => { b.hidden = !!leitura; });
+  $('ver-fechar-rod').hidden = !leitura;
   $('ver-rodape').querySelector('[data-ver-guardar=""]').textContent = $('enviar').textContent;
   $('ver-sheet').hidden = false; document.body.classList.add('sem-scroll');
 }
@@ -2064,7 +2087,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-12-16e';
+const VERSAO_PAGINA = 'urg24-2026-12-16g';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
