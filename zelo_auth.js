@@ -389,6 +389,7 @@ function roleDefaultPermForModule(role, mod) {
 //     chefes, secretários e administradores.
 const ROLES_MOVIMENTO = ['admin', 'chefe_servico', 'enfermeiro_chefe'];
 const ROLES_CONTROLO_PACIENTES = ['admin', 'chefe_servico', 'enfermeiro_chefe', 'enfermeiro', 'secretario'];
+const ROLES_CP_SEMPRE = ['enfermeiro', 'enfermeiro_chefe'];
 // Páginas do Serviço de Estatística que o administrador pode abrir a uma
 // pessoa em Permissões (caixa da página → permissoes._paginas['modulo|item']).
 // Sem caixa própria vale a permissão que a pessoa já tinha (módulo/página).
@@ -413,6 +414,10 @@ function papeisDaPagina(mod, itemSlug) {
 function hasModuleAccess(role, permissoes, mod, itemSlug) {
   if (role === 'admin') return true;
   const papeis = papeisDaPagina(mod, itemSlug);
+  // Controlo de Pacientes: TODOS os enfermeiros (e chefes de enfermagem) têm
+  // acesso, em todos os serviços — a pedido do utilizador; nenhuma caixa
+  // desmarcada em Permissões lhes tira o acesso.
+  if (eControloPacientes(mod, itemSlug) && ROLES_CP_SEMPRE.indexOf(role) !== -1) return true;
   if (papeis) {
     let explicito = permissoes && permissoes._paginas ? permissoes._paginas[mod + '|' + (itemSlug || '')] : undefined;
     // Movimentos juntos (Medicina Interna; UCI / Cuidados Intermédios): valem

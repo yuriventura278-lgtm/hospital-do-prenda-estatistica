@@ -102,7 +102,42 @@
     'html[data-zelo-theme="dark"] .cpv-chips.cpv-gen{background:#16213A}html[data-zelo-theme="dark"] .cpv-chips.cpv-gen button{background:transparent;color:#CBD5E1}html[data-zelo-theme="dark"] .cpv-chips.cpv-gen button.on{background:#5B9BE0;color:#0B1220}' +
     'html[data-zelo-theme="dark"] .cpv-pc>.c,html[data-zelo-theme="dark"] .cpv-dq button{background:#16213A;border-color:#2A3A55;color:#E6ECF5}html[data-zelo-theme="dark"] .cpv-pc>.c.on{background:#13284A;border-color:#5B9BE0;color:#93C5FD}' +
     'html[data-zelo-theme="dark"] .cpv-rs{background:#0E1626;border-color:#22304A}html[data-zelo-theme="dark"] .cpv-pess,html[data-zelo-theme="dark"] .cpv-lst,html[data-zelo-theme="dark"] .cpv-cm div{background:#111A2B;border-color:#22304A}' +
-    'html[data-zelo-theme="dark"] .cpv-pess b,html[data-zelo-theme="dark"] .cpv-ln b,html[data-zelo-theme="dark"] .cpv-cm b{color:#E6ECF5}html[data-zelo-theme="dark"] .cpv-ln{border-color:#1C2A42}html[data-zelo-theme="dark"] .cpv-ln b.falta{color:#F87171}';
+    'html[data-zelo-theme="dark"] .cpv-pess b,html[data-zelo-theme="dark"] .cpv-ln b,html[data-zelo-theme="dark"] .cpv-cm b{color:#E6ECF5}html[data-zelo-theme="dark"] .cpv-ln{border-color:#1C2A42}html[data-zelo-theme="dark"] .cpv-ln b.falta{color:#F87171}' +
+    // ── Proposta A (aprovada): ficha única em faixas, sem títulos dos blocos, resumo no rodapé ──
+    '#novoModal.cpv3 .modal-body{grid-template-columns:minmax(0,1fr)!important;gap:4px!important}' +
+    '#novoModal.cpv3 #cpv-resumo{display:none!important}' +
+    '#novoModal.cpv3 .cpv-bl{border:0!important;border-bottom:1px dashed #E2E8F0!important;border-radius:0!important;box-shadow:none!important;padding:16px 0 10px!important;margin:0!important;background:transparent!important}' +
+    '#novoModal.cpv3 .cpv-bl[data-b="3"]{border-bottom:0!important}' +
+    '#novoModal.cpv3 .cpv-bl>h3{display:none!important}' +
+    '#novoModal.cpv3 [data-z="1a"]{grid-template-columns:2.2fr 1.1fr .7fr 1.3fr}#novoModal.cpv3 [data-z="1b"]:empty{display:none}' +
+    '#novoModal.cpv3 [data-z="2a"]{grid-template-columns:1.3fr .9fr}' +
+    '#novoModal.cpv3 .cpv-chips.cpv-gen{height:46px;align-items:stretch}#novoModal.cpv3 .cpv-chips.cpv-gen button{border-radius:9px}' +
+    '#novoModal.cpv3 .cpv-chips.cpv-gen button.on{background:#fff;color:#0B5CAD;box-shadow:0 1px 3px rgba(15,23,42,.18)}' +
+    '#novoModal.cpv3 .cpv-pc{display:flex;flex-wrap:wrap;gap:8px}' +
+    '#novoModal.cpv3 .cpv-pc>.c{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:9px 16px;font-size:13.5px;flex:0 1 auto;white-space:nowrap;max-width:100%}' +
+    '#novoModal.cpv3 .cpv-pc>.c small{display:inline;margin:0;font-size:12px}#novoModal.cpv3 .cpv-pc>.c>small:empty{display:none}' +
+    '#novoModal.cpv3 .cpv-pc>.c svg{flex:none}' +
+    '#novoModal.cpv3 .cpv-dq{align-items:center;gap:6px;margin:8px 0 12px}#novoModal.cpv3 .cpv-dq small{width:auto;margin-right:2px}' +
+    '#novoModal.cpv3 .cpv-dq button{background:#F1F5F9;border-color:transparent;padding:5px 12px;font-size:12.5px;color:#334155}' +
+    '#novoModal.cpv3 .cpv-dq button.on{background:#0B5CAD;color:#fff}' +
+    '.cpv-dwrap{position:relative}.cpv-agora{position:absolute;right:42px;top:50%;transform:translateY(-50%);border:1px solid #CBD5E1;background:#fff;color:#334155;border-radius:999px;padding:4px 11px;font:600 12px Inter,Arial,sans-serif;cursor:pointer}' +
+    '.cpv-agora:hover{border-color:#0B5CAD;color:#0B5CAD}' +
+    '#novoModal.cpv3 .modal-footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#F8FAFC}' +
+    '.cpv-fs{display:flex;align-items:center;gap:12px;margin-right:auto;min-width:0;flex:1 1 300px}' +
+    '.cpv-fav{width:42px;height:42px;border-radius:50%;background:#0B5CAD;color:#fff;display:flex;align-items:center;justify-content:center;font:800 15px "Plus Jakarta Sans",Inter,Arial,sans-serif;flex:none}' +
+    '.cpv-fs b{display:block;font:800 14.5px "Plus Jakarta Sans",Inter,Arial,sans-serif;color:#0F1B2D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.cpv-fd{font:500 12.5px Inter,Arial,sans-serif;color:#475569;margin-top:2px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}' +
+    '.cpv-falta{background:#FEF3C7;color:#92400E;border-radius:999px;padding:2px 9px;font-weight:700;font-size:11.5px}.cpv-pronto{background:#DCFCE7;color:#166534;border-radius:999px;padding:2px 9px;font-weight:700;font-size:11.5px}' +
+    '#novoModal.cpv3 .cpv-rasc{margin:2px 0 0;font-size:11.5px}#novoModal.cpv3 .cpv-rasc:empty{display:none}' +
+    '.cpv-fc{display:flex;align-items:center;gap:8px;font:500 12.5px Inter,Arial,sans-serif;color:#475569;white-space:nowrap}' +
+    '.cpv-fc i{display:block;width:90px;height:7px;border-radius:9px;background:#E2E8F0;overflow:hidden}.cpv-fc i b{display:block;height:100%;background:#16A34A}.cpv-fc.cheio i b{background:#DC2626}' +
+    '@media(max-width:900px){#novoModal.cpv3 [data-z="1a"]{grid-template-columns:1fr 1fr}}' +
+    '@media(max-width:700px){#novoModal.cpv3 [data-z="1a"],#novoModal.cpv3 [data-z="2a"]{grid-template-columns:minmax(0,1fr)!important}.cpv-fs{flex-basis:100%}.cpv-fc{width:100%}}' +
+    'html[data-zelo-theme="dark"] #novoModal.cpv3 .cpv-bl{border-color:#22304A!important}html[data-zelo-theme="dark"] #novoModal.cpv3 .modal-footer{background:#0E1626}' +
+    'html[data-zelo-theme="dark"] #novoModal.cpv3 .cpv-chips.cpv-gen button.on{background:#5B9BE0;color:#0B1220}' +
+    'html[data-zelo-theme="dark"] #novoModal.cpv3 .cpv-dq button{background:#16213A;color:#E6ECF5}html[data-zelo-theme="dark"] #novoModal.cpv3 .cpv-dq button.on{background:#5B9BE0;color:#0B1220}' +
+    'html[data-zelo-theme="dark"] .cpv-agora{background:#16213A;border-color:#2A3A55;color:#E6ECF5}html[data-zelo-theme="dark"] .cpv-fs b{color:#E6ECF5}html[data-zelo-theme="dark"] .cpv-fd,html[data-zelo-theme="dark"] .cpv-fc{color:#CBD5E1}' +
+    'html[data-zelo-theme="dark"] #novoModal .cp-dx-bloco{background:#0E1626;border-color:#2A3A55}html[data-zelo-theme="dark"] .cpv-fc i{background:#22304A}html[data-zelo-theme="dark"] .cpv-falta{background:#3A2A10;color:#FCD34D}html[data-zelo-theme="dark"] .cpv-pronto{background:#12341F;color:#86EFAC}';
   (document.head || document.documentElement).appendChild(css);
 
   var OBRIG = [
@@ -141,6 +176,11 @@
   // Cada opção simples da lista é um cartão; cada grupo («Transferência entre
   // serviços») é um cartão com a escolha do serviço; o Bloco Operatório (dentro
   // do grupo) tem cartão próprio. Os valores são os da lista original.
+  var ICO = {
+    'Banco de Urgência': '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13M9 21v-6h6v6M12 7v5M9.5 9.5h5"/></svg>',
+    'T': '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>',
+    'Bloco Operatório': '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 7V5h8v2M12 10v6M9 13h6"/></svg>'
+  };
   var SUB = { 'Banco de Urgência': 'Entrada pela urgência', 'Bloco Operatório': 'Pós-cirurgia', 'Consulta Externa': 'Vem da consulta', 'Transferência de outro hospital': 'Vem de outro hospital', 'Casa': 'Vem de casa' };
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function provCartoes(sel) {
@@ -149,15 +189,15 @@
     function desenhar() {
       var h = ''; grupos = [];
       [].slice.call(sel.children).forEach(function (c) {
-        if (c.tagName === 'OPTION' && c.value) h += '<button type="button" class="c" data-v="' + esc(c.value) + '">' + esc(c.textContent) + '<small>' + esc(SUB[c.textContent.trim()] || ' ') + '</small></button>';
+        if (c.tagName === 'OPTION' && c.value) h += '<button type="button" class="c" data-v="' + esc(c.value) + '">' + (ICO[c.textContent.trim()] || '') + esc(c.textContent) + '<small>' + esc(SUB[c.textContent.trim()] || ' ') + '</small></button>';
         else if (c.tagName === 'OPTGROUP') {
           var ops = [].slice.call(c.children).filter(function (o) { return o.tagName === 'OPTION' && o.value; });
           var bloco = ops.filter(function (o) { return /bloco/i.test(o.textContent); });
           var resto = ops.filter(function (o) { return bloco.indexOf(o) < 0; });
           var gi = grupos.length; grupos.push(resto.map(function (o) { return o.value; }));
-          if (resto.length) h += '<div class="c" data-g="' + gi + '">Transferência<small data-gs>Escolhe o serviço ▾</small><select data-gsel="' + gi + '" aria-label="' + esc(c.label) + '"><option value="">Escolhe o serviço…</option>' +
+          if (resto.length) h += '<div class="c" data-g="' + gi + '">' + ICO.T + 'Transferência<small data-gs>Escolhe o serviço ▾</small><select data-gsel="' + gi + '" aria-label="' + esc(c.label) + '"><option value="">Escolhe o serviço…</option>' +
             resto.map(function (o) { return '<option value="' + esc(o.value) + '">' + esc(o.textContent) + '</option>'; }).join('') + '</select></div>';
-          bloco.forEach(function (o) { h += '<button type="button" class="c" data-v="' + esc(o.value) + '">' + esc(o.textContent) + '<small>' + esc(SUB[o.textContent.trim()] || 'Transferência') + '</small></button>'; });
+          bloco.forEach(function (o) { h += '<button type="button" class="c" data-v="' + esc(o.value) + '">' + (ICO[o.textContent.trim()] || '') + esc(o.textContent) + '<small>' + esc(SUB[o.textContent.trim()] || 'Transferência') + '</small></button>'; });
         }
       });
       box.innerHTML = h; sincronizar();
@@ -213,7 +253,7 @@
     var m = $('novoModal'), corpo = m && m.querySelector('.modal-body');
     if (!corpo || !$('fNome') || !$('fIdade') || !$('fGenero') || !$('fDiagnostico')) return false;
     if (montado) return true; montado = true;
-    m.classList.add('cpv2');
+    m.classList.add('cpv2'); m.classList.add('cpv3');
     // Cabeçalho: «Registar entrada», data de hoje e o serviço
     try {
       var h2 = m.querySelector('.modal-header h2');
@@ -257,10 +297,34 @@
     // Rodapé
     var pe = m.querySelector('.modal-footer');
     if (pe) {
-      var r = document.createElement('div'); r.className = 'cpv-rasc'; r.id = 'cpv-rasc'; pe.insertBefore(r, pe.firstChild);
+      // Proposta A: à esquerda o resumo do doente (e o rascunho), depois as camas ocupadas.
+      var fs = document.createElement('div'); fs.className = 'cpv-fs'; fs.id = 'cpv-fs';
+      fs.innerHTML = '<div class="cpv-fav" id="cpv-fav">+</div><div style="min-width:0"><b id="cpv-fn">Novo doente</b><div class="cpv-fd" id="cpv-fd"></div><div class="cpv-rasc" id="cpv-rasc"></div></div>';
+      pe.insertBefore(fs, pe.firstChild);
+      var fc = document.createElement('div'); fc.className = 'cpv-fc'; fc.id = 'cpv-fc'; fc.style.display = 'none';
+      fs.parentNode.insertBefore(fc, fs.nextSibling);
       var bt = pe.querySelector('.btn-primary');
       if (bt) [].forEach.call(bt.childNodes, function (n) { if (n.nodeType === 3 && /Criar/.test(n.textContent)) n.textContent = ' Registar entrada '; });
     }
+    // «Agora» na data de entrada
+    try {
+      var de = $('fDataEntrada');
+      if (de && !$('cpv-agora')) {
+        var dw = document.createElement('div'); dw.className = 'cpv-dwrap'; de.parentNode.insertBefore(dw, de); dw.appendChild(de);
+        var ag = document.createElement('button'); ag.type = 'button'; ag.className = 'cpv-agora'; ag.id = 'cpv-agora'; ag.textContent = 'Agora'; ag.title = 'Data e hora de agora';
+        ag.addEventListener('click', function () { var d = new Date(); de.value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); disparar(de); });
+        dw.appendChild(ag);
+      }
+    } catch (e) {}
+    // Teclado: Enter passa ao campo seguinte; Ctrl+Enter regista.
+    m.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      if (e.ctrlKey || e.metaKey) { e.preventDefault(); var b = m.querySelector('.modal-footer .btn-primary'); if (b) b.click(); return; }
+      if (e.defaultPrevented || e.shiftKey || e.altKey) return;
+      var ordem = ['fNome', 'fNUP', 'fIdade', 'fDataEntrada', 'fCama', 'fDiagnostico'], i = ordem.indexOf(e.target && e.target.id);
+      if (i < 0 || i === ordem.length - 1) return;
+      for (var k = i + 1; k < ordem.length; k++) { var nx = $(ordem[k]); if (nx && nx.offsetParent && !nx.disabled) { e.preventDefault(); try { nx.focus(); } catch (x) {} return; } }
+    });
     calcIdade();
     return true;
   }
@@ -270,7 +334,7 @@
     var corpo = $('novoModal').querySelector('.modal-body'), wrap = $('cpv-wrap');
     var z = function (k) { return wrap.querySelector('[data-z="' + k + '"]'); };
     mover(campo('fNome'), z('1a')); mover(campo('fNUP'), z('1a'));
-    if ($('fDataNasc')) mover($('fDataNasc').closest('.field'), z('1b')); mover(campo('fIdade'), z('1b')); mover(campo('fGenero'), z('1b'));
+    if ($('fDataNasc')) mover($('fDataNasc').closest('.field'), z('1b')); mover(campo('fIdade'), z('1a')); mover(campo('fGenero'), z('1a'));
     mover(campo('fDataEntrada'), z('2a')); mover(campo('fCama'), z('2a')); mover(campo('fProveniencia'), z('2c')); mover($('cpf-novo'), z('2b'));
     // Clínico: a linha do diagnóstico (com o CID) e TUDO o que vem a seguir na janela
     // (mais diagnósticos, alergias e o que outros módulos acrescentarem) — nada fica escondido.
@@ -298,8 +362,8 @@
       box.addEventListener('click', function (e) { var b = e.target.closest('button[data-d]'); if (!b) return; d.value = b.dataset.d; disparar(d); try { d.focus(); } catch (x) {} }); }
     var c = {}, nome = {};
     pacientes().forEach(function (q) { var t = String(q.diagnostico || '').trim(); if (!t || t.length > 60) return; var k = t.toLowerCase(); c[k] = (c[k] || 0) + 1; if (!nome[k]) nome[k] = t; });
-    var top = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).slice(0, 4);
-    box.innerHTML = top.length ? '<small>Mais frequentes no serviço</small>' + top.map(function (k) { return '<button type="button" data-d="' + esc(nome[k]) + '">' + esc(nome[k]) + '</button>'; }).join('') : '';
+    var top = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).slice(0, 5);
+    box.innerHTML = top.length ? '<small>Frequentes aqui:</small>' + top.map(function (k) { return '<button type="button" data-d="' + esc(nome[k]) + '">' + esc(nome[k]) + '</button>'; }).join('') : '';
     box.style.display = top.length ? '' : 'none';
   }
 
@@ -315,6 +379,15 @@
     var prov = v('fProveniencia').replace(/^Transferência - /, 'Transf. · ');
     var al = document.querySelector('#cpa-novo .cpa-est button.on'), alt = al ? al.textContent.trim().replace(/^Sem alergias conhecidas$/, 'Sem alergias') : '—';
     var dg = v('fDiagnostico');
+    try {
+      [].forEach.call(document.querySelectorAll('#cpv-dq button[data-d]'), function (b) { b.classList.toggle('on', !!dg && b.dataset.d.toLowerCase() === dg.toLowerCase()); });
+      if ($('cpv-fn')) {
+        $('cpv-fav').textContent = $('cpv-av').textContent; $('cpv-fn').textContent = nome || 'Novo doente';
+        var faltam = OBRIG.filter(function (o) { return !cheio(o[0]); }).map(function (o) { return { fNome: 'o nome', fNUP: 'o NUP', fIdade: 'a idade', fGenero: 'o género', fDataEntrada: 'a entrada', fDiagnostico: 'o diagnóstico' }[o[0]]; });
+        var det = [gen, idade !== '' ? idade + ' anos' : '', nup ? 'NUP ' + nup : '', v('fProveniencia').replace(/^Transferência - /, 'Transf. · ')].filter(Boolean).map(esc).join(' · ');
+        $('cpv-fd').innerHTML = (det ? '<span>' + det + '</span>' : '') + (faltam.length ? '<span class="cpv-falta">falta ' + esc(faltam.length > 2 ? faltam.slice(0, 2).join(', ') + '…' : faltam.join(' e ')) + '</span>' : '<span class="cpv-pronto">pronto a registar</span>');
+      }
+    } catch (e) {}
     $('cpv-rl').innerHTML =
       '<div class="cpv-ln">Entrada<b>' + esc(fmtEntrada(v('fDataEntrada'))) + '</b></div>' +
       '<div class="cpv-ln">Proveniência<b>' + esc(prov || '—') + '</b></div>' +
@@ -323,6 +396,11 @@
       '<div class="cpv-ln">Alergias<b>' + esc(alt) + '</b></div>';
     // Camas do serviço: os números do módulo das camas (só camas e internados)
     var lt = ($('cpf-lot') || {}).textContent || '', mm = /(\d+)\s*camas\s*·\s*(\d+)\s*internados/.exec(lt), bx = $('cpv-rcamas');
+    var fc = $('cpv-fc');
+    if (fc) {
+      fc.style.display = mm ? '' : 'none';
+      if (mm) { var pc = Math.min(100, Math.round(100 * (+mm[2]) / Math.max(1, +mm[1]))); fc.classList.toggle('cheio', +mm[2] >= +mm[1]); fc.innerHTML = 'Camas <i><b style="width:' + pc + '%"></b></i> ' + mm[2] + ' de ' + mm[1] + ' ocupadas'; }
+    }
     if (bx) {
       bx.style.display = mm ? '' : 'none';
       if (mm) { $('cpv-rc1').textContent = mm[1]; $('cpv-rc2').textContent = mm[2]; $('cpv-rc3').textContent = +mm[2] >= +mm[1] ? 'Lotação completa — o sistema pergunta onde fica o doente.' : ''; }
