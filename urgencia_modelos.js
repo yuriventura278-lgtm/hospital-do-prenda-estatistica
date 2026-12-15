@@ -32,12 +32,15 @@
   const VERIF = [C.nome, C.idade, C.genero, C.diag, C.hora];
 
   // ── Blocos comuns ──
-  const equipa = (comEstagiarios) => ({
-    id: 'equipa', titulo: 'Equipe médica em serviço', textos: [
-      ['med_especialista', 'Médico especialista'],
-      ['med_interno_1', 'Médico interno 1'], ['med_interno_2', 'Médico interno 2'], ['med_interno_3', 'Médico interno 3'],
-    ].concat(comEstagiarios === false ? [] : [['med_estagiario_1', 'Médico estagiário 1'], ['med_estagiario_2', 'Médico estagiário 2'], ['med_estagiario_3', 'Médico estagiário 3']]),
+  // Equipe médica em serviço: lista «Adicionar médico» com a categoria de cada um
+  // (as fichas antigas tinham caixas fixas med_especialista, med_interno_N, med_estagiario_N)
+  const CAT_MEDICO = [['esp', 'Especialista'], ['int', 'Interno de especialidade'], ['est', 'Estagiário']];
+  const equipa = () => ({
+    id: 'equipa', titulo: 'Equipe médica em serviço', nota: 'Adicione cada médico do turno e escolha a categoria.',
+    lista: { item: 'médico', max: 15, colunas: [['funcao', 'Categoria', 'escolha', CAT_MEDICO], ['nome', 'Nome do médico', 'texto']],
+      contarEscolha: { funcao: { esp: 'med_especialistas', int: 'med_internos', est: 'med_estagiarios' } } },
   });
+  window.URG_EQUIPA_LEGADO = { med_especialista: 'esp', med_interno_1: 'int', med_interno_2: 'int', med_interno_3: 'int', med_estagiario_1: 'est', med_estagiario_2: 'est', med_estagiario_3: 'est' };
   const equipaEntra = (titulo, semEstagiarios) => ({
     id: 'equipa_entra', titulo: titulo || 'Equipe que entra (turno seguinte)', textos: [
       ['entra_especialista', 'Médico especialista'],

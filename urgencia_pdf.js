@@ -128,7 +128,18 @@
     const paisagem = !!cfg.paisagem;
     const d = new jsPDF({ unit: 'mm', format: 'a4', orientation: paisagem ? 'landscape' : 'portrait' });
     const W = paisagem ? 297 : 210, H = paisagem ? 210 : 297, M = 12, CW = W - 2 * M, FUNDO = H - 16;
-    const k = reg.contagens || {}, tx = reg.textos || {}, LS = reg.listas || {};
+    const k = reg.contagens || {}, tx = Object.assign({}, reg.textos || {}), LS = reg.listas || {};
+    // Equipe médica em lista → caixas do papel (especialista, internos, estagiários)
+    const equipaPapel = (rows) => {
+      const por = { esp: [], int: [], est: [] };
+      (rows || []).forEach((r) => { if (por[r.funcao]) por[r.funcao].push(r.nome || ''); });
+      const textos = [];
+      const nEsp = Math.max(1, por.esp.length), nInt = Math.max(3, por.int.length), nEst = Math.max(3, por.est.length);
+      for (let i = 0; i < nEsp; i++) { const c = '__esp' + i; tx[c] = por.esp[i] || ''; textos.push([c, nEsp > 1 ? 'Médico especialista ' + (i + 1) : 'Médico especialista']); }
+      for (let i = 0; i < nInt; i++) { const c = '__int' + i; tx[c] = por.int[i] || ''; textos.push([c, 'Médico interno ' + (i + 1)]); }
+      for (let i = 0; i < nEst; i++) { const c = '__est' + i; tx[c] = por.est[i] || ''; textos.push([c, 'Médico estagiário ' + (i + 1)]); }
+      return { id: 'equipa', titulo: 'Equipe médica em serviço', textos };
+    };
     const v = (c) => (k[c] === undefined ? '' : k[c]);
     const vn = (c) => Number(k[c]) || 0;
     let y = 0, n = 0;
@@ -219,7 +230,7 @@
       let col = P.colunas || (curtos.length === 7 || curtos.length === 4 && /especialista/.test(curtos[0][0]) && curtos.length % 3 === 1 ? 3 : curtos.length >= 8 ? 3 : 2);
       if (col > curtos.length) col = Math.max(1, curtos.length);
       const linhas = []; let i = 0;
-      if (curtos.length % col === 1 && col > 1 && /especialista|chefe|clinico/.test(curtos[0][0])) { linhas.push([curtos[0]]); i = 1; }
+      if (curtos.length % col === 1 && col > 1 && /especialista|chefe|clinico|^__esp/.test(curtos[0][0])) { linhas.push([curtos[0]]); i = 1; }
       for (; i < curtos.length; i += col) linhas.push(curtos.slice(i, i + col));
       if (P.tabela && curtos.length) {
         const pares = []; const metade = Math.ceil(curtos.length / 2);
@@ -399,6 +410,11 @@
       if (P.totalGeral) {
         const [rot, a, b, c] = P.totalGeral;
         y = tabela({ head: [['', 'Banco de Urgência', 'Internamento', 'Total']], body: [[{ content: rot, styles: { fontStyle: 'bold' } }, { content: String(v(a)), styles: { halign: 'center' } }, { content: String(v(b)), styles: { halign: 'center' } }, { content: String(v(c)), styles: { halign: 'center', fontStyle: 'bold' } }]] }, x0, larg) + 3;
+      }
+      if (sec.id === 'equipa' && sec.lista && sec.lista.colunas[0][0] === 'funcao') {
+        let rows = LS.equipa;
+        if (!rows) { const leg = window.URG_EQUIPA_LEGADO || {}; rows = Object.keys(leg).filter((c) => tx[c]).map((c) => ({ funcao: leg[c], nome: tx[c] })); }
+        return caixaTextos(equipaPapel(rows), Object.assign({ colunas: 3 }, P), x0, larg);
       }
       if (sec.textos) return caixaTextos(sec, P, x0, larg);
       if (sec.lista) {

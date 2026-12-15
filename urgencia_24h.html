@@ -39,8 +39,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Fraunces:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="zelo_tokens.css">
-<script src="urgencia_modelos.js?v=8"></script>
-<script src="urgencia_pdf.js?v=7"></script>
+<script src="urgencia_modelos.js?v=9"></script>
+<script src="urgencia_pdf.js?v=9"></script>
 <meta name="theme-color" content="#01467F">
 <style>
   /* Mesmo design do inquérito de satisfação (inquerito_satisfacao.html). */
@@ -552,6 +552,7 @@
   .bf-ver{flex:none;border:1.5px solid var(--zelo-line-strong);background:var(--zelo-surface);color:var(--zelo-ink);border-radius:14px;min-height:48px;padding:0 14px;font:inherit;font-weight:800;font-size:.92rem;cursor:pointer}
   .bf-guardar{flex:none;border:0;border-radius:14px;min-height:48px;padding:0 22px;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;color:#fff;background:linear-gradient(180deg,var(--cor,var(--zelo-accent)),color-mix(in srgb,var(--cor,var(--zelo-accent)) 70%,#000))}
   body.com-barra{padding-bottom:84px}
+  body.com-barra .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   /* Aviso rápido (toast) */
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:3000;background:#14263d;color:#fff;font-weight:700;font-size:.95rem;padding:12px 18px;border-radius:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);max-width:calc(100% - 32px);text-align:center;transition:opacity .2s,transform .2s;pointer-events:none}
   .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -704,12 +705,10 @@
     </div>
     <div class="selos">
       <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Turno de 24 horas</span>
-      <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Só o administrador lê</span>
-      <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Pode corrigir</span>
     </div>
   </div></div>
   <div class="wrap escolha">
-    <div class="escolha-cab"><p class="ola" id="ola">Olá!</p><h2>Qual é o serviço?</h2>
+    <div class="escolha-cab"><p class="ola" id="ola">Olá!</p>
       <p class="dia-reg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span id="dia-reg">Vai registar o dia de ontem.</span></p>
       <p>Toque no serviço para abrir a ficha. Pode mudar a data dentro da ficha.</p>
       <label class="procura-sv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="procura-sv" placeholder="Procurar serviço (ex.: ortopedia, laboratório)" autocomplete="off"></label>
@@ -791,7 +790,7 @@
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-12-15b</div>
+      <div class="versao-pag">Versão urg24-2026-12-15d</div>
     </div>
   </form>
 
@@ -810,7 +809,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-12-15b</div>
+    <div class="versao-pag">Versão urg24-2026-12-15d</div>
   </div>
 </div>
 
@@ -1336,6 +1335,12 @@ function limparDados() {
 function preencher(r) {
   for (const [cod, n] of Object.entries(r.contagens || {})) { const e = $('n-' + cod) || $('g-' + cod); if (e) e.value = n || ''; }
   for (const [cod, t] of Object.entries(r.textos || {})) { const e = $('t-' + cod) || $('g-' + cod); if (e) e.value = t; }
+  // Fichas antigas: os médicos das caixas fixas entram na lista «Equipe médica em serviço»
+  const leg = window.URG_EQUIPA_LEGADO || {};
+  if ($('L-equipa') && !(r.listas && r.listas.equipa) && r.textos) {
+    const ant = Object.keys(leg).filter((k) => r.textos[k]).map((k) => ({ funcao: leg[k], nome: r.textos[k] }));
+    if (ant.length) r = Object.assign({}, r, { listas: Object.assign({ equipa: ant }, r.listas || {}) });
+  }
   for (const [secId, rows] of Object.entries(r.listas || {})) if ($('L-' + secId)) (rows || []).forEach((row) => adicionarLinha(secId, row, false));
   if (r.classificacao) marcar('classificacao', r.classificacao);
   if (r.observacoes) { $('observacoes').value = r.observacoes; $('cont').textContent = r.observacoes.length; }
@@ -1789,7 +1794,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-12-15b';
+const VERSAO_PAGINA = 'urg24-2026-12-15d';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
