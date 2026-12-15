@@ -341,8 +341,11 @@
     // ───────── Ambulatório ─────────
     { id: 'consulta_externa', ficha: 'Movimento Diário da Consulta Externa', grupo: 'ambulatorio', nome: 'Consulta Externa', desc: 'Movimento diário das consultas', diario: true, secoes: [
       { id: 'agendadas', titulo: 'Consultas agendadas no dia', total: false, grupos: [{ campos: [['agendadas', 'Consultas agendadas no dia']] }] },
-      { id: 'especialidades', titulo: 'Movimento por especialidade', nota: 'Médico e doentes atendidos (M / F) em cada especialidade. Preencha só as que tiveram consulta.', grade: {
+      { id: 'especialidades', titulo: 'Movimento por especialidade', nota: 'Toque em «Adicionar médico», escolha a especialidade e indique os doentes atendidos (M / F).', grade: {
         linhas: CE_ESP, colunas: [['medico', 'Médico', 't'], ['m', 'M', 'n'], ['f', 'F', 'n']],
+        // No formulário: «+ Adicionar médico» (especialidade, médico, M, F). Ao guardar, a lista fica em listas.especialidades
+        // e os totais por especialidade continuam nas contagens/textos da grelha (<esp>_m, <esp>_f, <esp>_medico).
+        comoLista: { item: 'médico', max: 40, colunas: [['esp', 'Especialidade', 'seleccao', CE_ESP], ['medico', 'Nome do médico', 'texto'], ['doentes_m', 'M', 'numero'], ['doentes_f', 'F', 'numero']] },
       } },
       { id: 'resumo_geral', titulo: 'Resumo geral do dia', nota: 'A consulta externa (total) vem da tabela acima; o total geral é somado automaticamente.', grupos: [{ campos: [['rg_fisioterapia', 'Fisioterapia'], ['rg_psicologia', 'Psicologia'], ['rg_nefrologia', 'Nefrologia'], ['rg_hospital_dia', 'Hospital de dia']] }] },
       { id: 'consultorios', titulo: 'Médicos nos consultórios', textos: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ['consultorio_' + n, 'Consultório ' + n]) },
@@ -454,7 +457,7 @@
     if ('obs_m' in contagens || 'obs_f' in contagens) {
       if (window.urgCampos(s).some((c) => c[0] === 'obs_m') && !window.urgCampos(s).some((c) => c[0] === 'observados')) d.observados = (Number(contagens.obs_m) || 0) + (Number(contagens.obs_f) || 0);
     }
-    if (s.id === 'consulta_externa') { d.total_m = d.m || 0; d.total_f = d.f || 0; d.total = (d.m || 0) + (d.f || 0); }
+    if (s.id === 'consulta_externa') { const m = Number(d.m ?? contagens.m) || 0, f = Number(d.f ?? contagens.f) || 0; d.total_m = m; d.total_f = f; d.total = m + f; }
     Object.entries(s.somas || {}).forEach(([k, lista]) => { d[k] = lista.reduce((a, c) => a + (Number(d[c] ?? contagens[c]) || 0), 0); });
     return d;
   };

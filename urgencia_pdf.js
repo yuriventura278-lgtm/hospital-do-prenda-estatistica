@@ -456,7 +456,8 @@
     };
 
     // ── Percorre as secções pela ordem da ficha ──
-    const secs = sv.secoes.filter((sec) => !(SEC[sec.id] || {}).cab);
+    // grelhas mostradas como lista no formulário (Consulta Externa) voltam a ser a tabela do papel
+    const secs = sv.secoes.filter((sec) => !(SEC[sec.id] || {}).cab).map((sec) => (sec.gradeOrig ? Object.assign({}, sec, { grade: sec.gradeOrig, lista: undefined }) : sec));
     for (let i = 0; i < secs.length; i++) {
       const sec = secs[i], P = Object.assign({}, SEC[sec.id] || {});
       if (!SEC[sec.id] && !cfg.secoes) P.p = sec.titulo;

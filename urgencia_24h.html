@@ -39,8 +39,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Fraunces:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="zelo_tokens.css">
-<script src="urgencia_modelos.js?v=10"></script>
-<script src="urgencia_pdf.js?v=10"></script>
+<script src="urgencia_modelos.js?v=11"></script>
+<script src="urgencia_pdf.js?v=11"></script>
 <meta name="theme-color" content="#01467F">
 <style>
   /* Mesmo design do inquérito de satisfação (inquerito_satisfacao.html). */
@@ -690,6 +690,16 @@
   :root[data-theme="light"] .topo-prog .prog{background:#e3e8ee}
   :root[data-theme="light"] .topo-prog .prog i{background:#0B5CAD}
 
+  .sel-col{width:100%;min-height:48px;font:inherit;font-size:16px;font-weight:600;color:inherit;background:var(--zelo-surface-2);border:1.5px solid var(--zelo-line);border-radius:12px;padding:10px 12px}
+  .sel-col:focus{outline:0;border-color:var(--zelo-accent);box-shadow:0 0 0 3px var(--zelo-accent-soft)}
+
+  /* Contadores: só a caixa de inserir (sem botões − / +), igual às caixas das tabelas */
+  .passo{gap:0;padding:0;border:0;border-radius:12px;background:none;box-shadow:none}
+  .passo input{width:84px;height:46px;border:1.5px solid var(--zelo-line);border-radius:12px;background:var(--zelo-surface-2);font-size:16px;font-weight:700}
+  .passo input:focus{outline:0;border-color:var(--zelo-accent);box-shadow:0 0 0 3px var(--zelo-accent-soft);background:var(--zelo-surface)}
+  .cont.tem .passo{background:none;border:0}
+  .cont.tem .passo input{border:1.5px solid var(--zelo-accent);background:var(--zelo-accent-soft);color:var(--zelo-accent-ink)}
+
   /* Botões Raio X / Ecografia / TAC (grelha com abas) */
   .g-abas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px;padding:4px;background:var(--zelo-surface-2);border-radius:14px}
   .g-aba{position:relative;min-height:46px;border:0;border-radius:11px;background:none;color:var(--zelo-ink-soft);font:inherit;font-weight:800;font-size:.98rem;cursor:pointer}
@@ -823,7 +833,7 @@
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-12-15h</div>
+      <div class="versao-pag">Versão urg24-2026-12-15j</div>
     </div>
   </form>
 
@@ -842,7 +852,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-12-15h</div>
+    <div class="versao-pag">Versão urg24-2026-12-15j</div>
   </div>
 </div>
 
@@ -882,6 +892,11 @@
 // Voltar a enviar o mesmo serviço e dia substitui o registo (correcção).
 // Para abrir directamente um serviço: urgencia_24h.html?servico=ortopedia
 const SERVICOS = window.URG_SERVICOS;
+// Grelhas com «comoLista» (Consulta Externa): no formulário são uma lista «Adicionar médico»;
+// a grelha original fica em sec.gradeOrig para gravar os totais por linha como antes.
+SERVICOS.forEach((s) => s.secoes.forEach((sec) => {
+  if (sec.grade && sec.grade.comoLista) { sec.gradeOrig = sec.grade; sec.lista = sec.grade.comoLista; delete sec.grade; }
+}));
 const PORID = Object.fromEntries(SERVICOS.map((s) => [s.id, s]));
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1028,7 +1043,7 @@ function htmlContadores(sec) {
     ${g.rotulo || g.soma ? `<div class="grupo-rot">${esc(g.rotulo || '')}${g.soma ? `<span data-soma="${g.campos.map((c) => c[0]).join(',')}">0</span>` : ''}</div>` : ''}
     ${g.campos.map(([cod, rot]) => `<div class="cont" id="r-${cod}">
       <label for="n-${cod}">${esc(rot)}</label>
-      <div class="passo"><button type="button" data-d="-1" data-c="${cod}" aria-label="Menos">−</button><input type="number" id="n-${cod}" data-c="${cod}" inputmode="numeric" min="0" max="9999" placeholder="0"><button type="button" data-d="1" data-c="${cod}" aria-label="Mais">+</button></div>
+      <div class="passo"><input type="number" id="n-${cod}" data-c="${cod}" inputmode="numeric" min="0" max="9999" placeholder="0"></div>
     </div>`).join('')}
   </div>`).join('');
 }
@@ -1140,7 +1155,7 @@ function lerLinha(l) {
 function textoValor(sec, cod, v) {
   const col = sec.lista.colunas.find((c) => c[0] === cod); if (!col) return String(v);
   if (col[2] === 'genero') return v === 'm' ? 'Masculino' : v === 'f' ? 'Feminino' : v;
-  if (col[2] === 'escolha') { const o = (col[3] || []).find((x) => x[0] === v); return o ? o[1] : v; }
+  if (col[2] === 'escolha' || col[2] === 'seleccao') { const o = (col[3] || []).find((x) => x[0] === v); return o ? o[1] : v; }
   if (col[2] === 'idade') return v + (v === 1 ? ' ano' : ' anos');
   return String(v);
 }
@@ -1188,6 +1203,12 @@ function guardarLinha(l, avisar) {
     l.classList.remove('abana'); void l.offsetWidth; l.classList.add('abana');
     return false;
   }
+  const falta = sec.lista.colunas.find((c) => c[2] === 'seleccao' && !r[c[0]]);
+  if (falta) {
+    l.querySelector('.linha-erro').textContent = `Escolha: ${falta[1]}.`;
+    l.classList.remove('abana'); void l.offsetWidth; l.classList.add('abana');
+    return false;
+  }
   const eraSalva = !!l.dataset.salvo;
   ['diag', 'causa', 'patologia'].forEach((c) => { if (r[c] && String(r[c]).trim().length > 2) lembrarDiag(String(r[c]).trim()); });
   l.dataset.salvo = JSON.stringify(r);
@@ -1216,6 +1237,7 @@ function htmlLinha(sec, vals, aberta) {
     if (tipo === 'idade') return `<div><label for="${nm}">${esc(rot)}</label><input type="number" id="${nm}" data-col="${cod}" inputmode="numeric" min="0" max="130" placeholder="anos" value="${v ?? ''}"></div>`;
     if (tipo === 'numero') return `<div><label for="${nm}">${esc(rot)}</label><input type="number" id="${nm}" data-col="${cod}" inputmode="numeric" min="0" max="9999" placeholder="0" value="${v ?? ''}"></div>`;
     if (tipo === 'hora') return `<div><label for="${nm}">${esc(rot)}</label><input type="time" id="${nm}" data-col="${cod}" value="${esc(v || '')}"></div>`;
+    if (tipo === 'seleccao') return `<div class="larga"><label for="${nm}">${esc(rot)}</label><select id="${nm}" data-col="${cod}" class="sel-col"><option value="">Escolha…</option>${opcoes.map(([ov, ot]) => `<option value="${ov}"${v === ov ? ' selected' : ''}>${esc(ot)}</option>`).join('')}</select></div>`;
     if (tipo === 'genero') opcoes = [['m', 'M'], ['f', 'F']];
     if (tipo === 'genero' || tipo === 'escolha') return `<div class="${tipo === 'escolha' ? 'larga' : ''}"><label>${esc(rot)}</label><div class="opcoes" data-col="${cod}" data-escolha="1">${opcoes.map(([ov, ot]) => `<label><input type="radio" name="${nm}" value="${ov}"${v === ov ? ' checked' : ''}><span>${esc(ot)}</span></label>`).join('')}</div></div>`;
     if (cod === 'diag' || cod === 'causa' || cod === 'patologia') return `<div class="larga"><div class="diag-cab"><label for="${nm}">${esc(rot)}</label><button type="button" class="cid-abrir" data-cid-para="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Lista CID-10</button></div><textarea id="${nm}" class="diag" data-col="${cod}" data-diag="1" rows="2" maxlength="200" placeholder="${cod === 'causa' ? 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizada).' : cod === 'patologia' ? 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizada).' : 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizado).'}">${esc(v || '')}</textarea></div>`;
@@ -1269,6 +1291,14 @@ function recolher() {
       if (Object.keys(r).length) rows.push(r);
     });
     if (rows.length) listas[sec.id] = rows;
+    if (sec.gradeOrig) {
+      // totais por especialidade, como na grelha antiga (para relatórios, admin e PDF)
+      const tot = {};
+      rows.forEach((r) => { if (!r.esp) return; const t = tot[r.esp] || (tot[r.esp] = { m: 0, f: 0, med: [] }); t.m += r.doentes_m || 0; t.f += r.doentes_f || 0; if (r.medico) t.med.push(r.medico); });
+      Object.entries(tot).forEach(([e, t]) => { if (t.m) contagens[e + '_m'] = Math.min(t.m, 9999); if (t.f) contagens[e + '_f'] = Math.min(t.f, 9999); if (t.med.length) textos[e + '_medico'] = t.med.join(' / ').slice(0, 120); });
+      const sm = rows.reduce((a, r) => a + (r.doentes_m || 0), 0), sf = rows.reduce((a, r) => a + (r.doentes_f || 0), 0);
+      if (sm) contagens.m = sm; if (sf) contagens.f = sf;
+    }
   }
   Object.assign(contagens, Object.fromEntries(Object.entries(window.urgDerivadas(s, contagens, listas, textos)).filter(([, n]) => n > 0)));
   return { contagens, textos, listas };
@@ -1439,6 +1469,15 @@ function preencher(r) {
   if ($('L-equipa') && !(r.listas && r.listas.equipa) && r.textos) {
     const ant = Object.keys(leg).filter((k) => r.textos[k]).map((k) => ({ funcao: leg[k], nome: r.textos[k] }));
     if (ant.length) r = Object.assign({}, r, { listas: Object.assign({ equipa: ant }, r.listas || {}) });
+  }
+  // Fichas antigas da Consulta Externa (grelha): cada especialidade preenchida passa a uma linha «médico»
+  for (const sec of atual.secoes) {
+    if (!sec.gradeOrig || (r.listas && r.listas[sec.id])) continue;
+    const k = r.contagens || {}, t = r.textos || {};
+    const ant = sec.gradeOrig.linhas.filter(([c]) => k[c + '_m'] || k[c + '_f'] || t[c + '_medico']).map(([c]) => {
+      const o = { esp: c }; if (t[c + '_medico']) o.medico = t[c + '_medico']; if (k[c + '_m']) o.doentes_m = k[c + '_m']; if (k[c + '_f']) o.doentes_f = k[c + '_f']; return o;
+    });
+    if (ant.length) r = Object.assign({}, r, { listas: Object.assign({ [sec.id]: ant }, r.listas || {}) });
   }
   for (const [secId, rows] of Object.entries(r.listas || {})) {
     if ($('L-' + secId)) (rows || []).forEach((row) => adicionarLinha(secId, row, false));
@@ -1898,7 +1937,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-12-15h';
+const VERSAO_PAGINA = 'urg24-2026-12-15j';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';

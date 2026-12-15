@@ -47,8 +47,8 @@
   window.__urgApagar = (caminho) => Promise.all([remove(ref(db, 'urgencia_24h/' + caminho)), remove(ref(db, 'urgencia_24h_meta/' + caminho))]);
   window.dispatchEvent(new Event('urg-fb-pronto'));
 </script>
-<script src="urgencia_modelos.js?v=10"></script>
-<script src="urgencia_pdf.js?v=10"></script>
+<script src="urgencia_modelos.js?v=11"></script>
+<script src="urgencia_pdf.js?v=11"></script>
 <script src="zelo_graficos.js?v=6"></script>
 <script src="chart.umd.min.js"></script>
 <script src="lib/qrcode-generator-1.4.4.js"></script>
@@ -603,8 +603,8 @@
     var lista = filtrados(), linhas = [['Dia', 'Serviço', 'Lista', 'N.º', 'Nome', 'NUPE', 'Idade', 'Género', 'Diagnóstico / causa', 'Unidade / especialidade', 'Hora', 'Outros'].map(cel).join(';')], n = 0;
     lista.forEach(function (r) {
       var sv = PORID[r.servico]; if (!sv) return;
-      sv.secoes.filter(function (sec) { return sec.lista || (sec.grade && sec.grade.extra); }).forEach(function (sec) {
-        var LC = (sec.lista || sec.grade.extra).colunas;
+      sv.secoes.filter(function (sec) { return sec.lista || (sec.grade && (sec.grade.extra || sec.grade.comoLista)); }).forEach(function (sec) {
+        var LC = (sec.lista || sec.grade.extra || sec.grade.comoLista).colunas;
         ((r.listas && r.listas[sec.id]) || []).forEach(function (row, i) {
           n++;
           var outros = Object.keys(row).filter(function (k) { return ['nome', 'nupe', 'idade', 'genero', 'diag', 'causa', 'unidade', 'especialidade', 'hora'].indexOf(k) < 0; })
