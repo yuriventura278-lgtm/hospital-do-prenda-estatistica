@@ -47,8 +47,8 @@
   window.__urgApagar = (caminho) => Promise.all([remove(ref(db, 'urgencia_24h/' + caminho)), remove(ref(db, 'urgencia_24h_meta/' + caminho))]);
   window.dispatchEvent(new Event('urg-fb-pronto'));
 </script>
-<script src="urgencia_modelos.js?v=9"></script>
-<script src="urgencia_pdf.js?v=9"></script>
+<script src="urgencia_modelos.js?v=10"></script>
+<script src="urgencia_pdf.js?v=10"></script>
 <script src="zelo_graficos.js?v=6"></script>
 <script src="chart.umd.min.js"></script>
 <script src="lib/qrcode-generator-1.4.4.js"></script>
@@ -418,6 +418,12 @@
         return { row: row.concat([tot]), tot: tot };
       }).filter(function (x) { return x.tot; }).map(function (x) { return x.row; });
       var total = ['Total'].concat(cols.map(function (col) { return v(S, (sec.grade.totais ? sec.grade.totais + '_' : '') + col[0]); }));
+      if (sec.grade.extra) {
+        // exames acrescentados com «+ Outro exame»: diferença entre o total da área e as linhas fixas
+        var ext = cols.map(function (col, j) { return Math.max(0, total[j + 1] - sec.grade.linhas.reduce(function (a, l) { return a + v(S, l[0] + '_' + col[0]); }, 0)); });
+        var tx = ext.reduce(function (a, b) { return a + b; }, 0);
+        if (tx) linhas.push(['Outros exames (acrescentados)'].concat(ext).concat([tx]));
+      }
       total.push(total.slice(1).reduce(function (a, b) { return a + b; }, 0));
       return { titulo: sec.titulo, cab: ['Linha'].concat(cols.map(function (col) { return col[1]; })).concat(['Total']), linhas: linhas, total: total };
     });
@@ -520,6 +526,7 @@
         var G = sec.grade, linhas = G.linhas.map(function (l) {
           return [l[1]].concat(G.colunas.map(function (col) { var k = l[0] + '_' + col[0]; return col[2] === 'n' ? (c(r, k) || '') : ((r.textos && r.textos[k]) || ''); }));
         }).filter(function (row) { return row.slice(1).some(function (x) { return x !== ''; }); });
+        if (G.extra) ((r.listas && r.listas[sec.id]) || []).forEach(function (row) { linhas.push([(row.exame || 'Outro exame') + ' (outro)'].concat(G.colunas.map(function (col) { return row[col[0]] || ''; }))); });
         if (linhas.length) h += '<h4>' + esc(sec.titulo) + '</h4>' + tabela([''].concat(G.colunas.map(function (col) { return col[1]; })), linhas);
       } else if (sec.lista) {
         var rows = (r.listas && r.listas[sec.id]) || [];
@@ -596,11 +603,12 @@
     var lista = filtrados(), linhas = [['Dia', 'Serviço', 'Lista', 'N.º', 'Nome', 'NUPE', 'Idade', 'Género', 'Diagnóstico / causa', 'Unidade / especialidade', 'Hora', 'Outros'].map(cel).join(';')], n = 0;
     lista.forEach(function (r) {
       var sv = PORID[r.servico]; if (!sv) return;
-      sv.secoes.filter(function (sec) { return sec.lista; }).forEach(function (sec) {
+      sv.secoes.filter(function (sec) { return sec.lista || (sec.grade && sec.grade.extra); }).forEach(function (sec) {
+        var LC = (sec.lista || sec.grade.extra).colunas;
         ((r.listas && r.listas[sec.id]) || []).forEach(function (row, i) {
           n++;
           var outros = Object.keys(row).filter(function (k) { return ['nome', 'nupe', 'idade', 'genero', 'diag', 'causa', 'unidade', 'especialidade', 'hora'].indexOf(k) < 0; })
-            .map(function (k) { var col = sec.lista.colunas.filter(function (cc) { return cc[0] === k; })[0]; var o = col && col[3] ? col[3].filter(function (op) { return op[0] === row[k]; })[0] : null; return (col ? col[1] : k) + ': ' + (o ? o[1] : row[k]); }).join(' | ');
+            .map(function (k) { var col = LC.filter(function (cc) { return cc[0] === k; })[0]; var o = col && col[3] ? col[3].filter(function (op) { return op[0] === row[k]; })[0] : null; return (col ? col[1] : k) + ': ' + (o ? o[1] : row[k]); }).join(' | ');
           linhas.push([fmtD(r.data), nomeSv(r.servico, r), sec.titulo, i + 1, row.nome || '', row.nupe || '', row.idade === undefined ? '' : row.idade, GEN[row.genero] || '', row.diag || row.causa || '', row.unidade || row.especialidade || '', row.hora || '', outros].map(cel).join(';'));
         });
       });

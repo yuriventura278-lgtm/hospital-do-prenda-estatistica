@@ -130,6 +130,8 @@
     ['ag_hbs', 'Ag HBs (Antigénio da hepatite B)'], ['ac_hcv', 'Ac HCV (Anticorpo do vírus da hepatite C)']];
   const COL_BU_INT = [['bu', 'B. Urgência', 'n'], ['int', 'Internamento', 'n']];
   const LAB_TOT = LAB.map((g) => g[0]).concat(['out']);
+  // «+ Outro exame» em cada área: linhas extra guardadas em listas[<id da secção>] e somadas ao subtotal da área
+  const LAB_EXTRA = { item: 'outro exame', max: 10, colunas: [['exame', 'Exame', 'texto'], ['bu', 'Banco de Urgência', 'numero'], ['int', 'Internamento', 'numero']] };
 
   // ── Hemoterapia: ficha «Estatística Diária da Hemoterapia» ──
   const GRUPOS_SANG = [['o_pos', 'ORH+'], ['o_neg', 'ORH-'], ['ab_pos', 'ABRH+'], ['ab_neg', 'ABRH-'], ['a_pos', 'ARH+'], ['a_neg', 'ARH-'], ['b_pos', 'BRH+'], ['b_neg', 'BRH-']];
@@ -274,6 +276,8 @@
       { id: 'exames', titulo: 'Exames realizados por serviço', nota: 'Ptes = pacientes. BU = Banco de Urgência. Preencha só o que houve.', grade: {
         linhas: IMAG_LINHAS,
         colunas: [['rx_p', 'Raio X · ptes', 'n'], ['rx_e', 'Raio X · exames', 'n'], ['eco_p', 'Ecografia · ptes', 'n'], ['eco_e', 'Ecografia · exames', 'n'], ['tc_p', 'TC · ptes', 'n'], ['tc_e', 'TC · exames', 'n']],
+        // botões no formulário: mostram só as colunas de uma modalidade de cada vez ([prefixo da coluna, texto do botão])
+        abas: [['Raio X', 'Raio X'], ['Ecografia', 'Ecografia'], ['TC', 'TAC']],
       } },
       { id: 'outros', titulo: 'Outros exames', grupos: [{ campos: [['ecg', 'Electrocardiograma (n.º de exames)']] }] },
       { id: 'outros_txt', titulo: 'Outros exames (especificar)', textos: [['outros_exames', 'Outros exames', 'Quais e quantos']] },
@@ -282,7 +286,7 @@
     resumo: [['total_exames', 'Total de exames'], ['rx_e', 'Raio X · exames'], ['eco_e', 'Ecografia · exames'], ['tc_e', 'TC · exames'], ['total_ptes', 'Pacientes'], ['ecg', 'Electrocardiogramas']] },
     { id: 'laboratorio', ficha: 'Relatório de Produtividade do Laboratório', grupo: 'apoio', nome: 'Laboratório', desc: 'Relatório de produtividade', secoes: LAB.map(([pre, titulo, exames], i) => ({ id: 'lab_' + pre, titulo: 'Exames realizados — ' + titulo,
       nota: i === 0 ? 'Por exame: Banco de Urgência e Internamento. O subtotal de cada área aparece no fim da tabela.' : undefined,
-      grade: { totais: pre, linhas: exames, colunas: COL_BU_INT } })).concat([
+      grade: { totais: pre, linhas: exames, colunas: COL_BU_INT, extra: LAB_EXTRA } })).concat([
       { id: 'lab_out', titulo: 'Outros exames (especificar)', lista: { item: 'exame', max: 15, colunas: [['exame', 'Exame', 'texto'], ['bu', 'Banco de Urgência', 'numero'], ['int', 'Internamento', 'numero']], somar: { bu: 'out_bu', int: 'out_int' } } },
       { id: 'lab_pos', titulo: 'Exames positivos', grade: { totais: 'pos', linhas: LAB_POSITIVOS.map(([c, t]) => ['p_' + c, t]), colunas: COL_BU_INT } },
       { id: 'equipa', titulo: 'Técnicos em serviço', textos: [['tecnico_1', 'Técnico 1'], ['tecnico_2', 'Técnico 2'], ['tecnico_3', 'Técnico 3'], ['tecnico_4', 'Técnico 4'], ['tecnico_5', 'Técnico 5'], ['tecnico_6', 'Técnico 6'], ['supervisor', 'Supervisor(a)'], ['chefe_equipa', 'Chefe de equipa']] },
@@ -443,7 +447,8 @@
       }
       if (sec.grade) {
         const nums = sec.grade.colunas.filter((c) => c[2] === 'n' && c[0] !== 'idade');
-        nums.forEach((col) => { d[(sec.grade.totais ? sec.grade.totais + '_' : '') + col[0]] = sec.grade.linhas.reduce((a, l) => a + (Number(contagens[l[0] + '_' + col[0]]) || 0), 0); });
+        const ext = sec.grade.extra ? (listas && listas[sec.id]) || [] : [];
+        nums.forEach((col) => { d[(sec.grade.totais ? sec.grade.totais + '_' : '') + col[0]] = sec.grade.linhas.reduce((a, l) => a + (Number(contagens[l[0] + '_' + col[0]]) || 0), 0) + ext.reduce((a, r) => a + (Number(r[col[0]]) || 0), 0); });
       }
     });
     if ('obs_m' in contagens || 'obs_f' in contagens) {

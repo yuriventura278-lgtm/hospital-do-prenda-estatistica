@@ -375,6 +375,17 @@
         if (totLinha) row.push({ content: String(soma || ''), styles: { halign: 'center', fontStyle: 'bold' } });
         corpo.push(row);
       });
+      // exames acrescentados com «+ Outro exame» (lista guardada com o id da secção)
+      if (G.extra && !soGrupo) (LS[sec.id] || []).forEach((r, j) => {
+        const row = [];
+        if (P.numerar) row.push({ content: String(linhasG.length + j + 1), styles: { halign: 'center' } });
+        if (temGrupoLinha) row.push('');
+        row.push({ content: T(r.exame || 'Outro exame'), styles: { fontStyle: 'bold' } });
+        let soma = 0;
+        G.colunas.forEach(([cc, , tp]) => { if (tp === 'n') { soma += Number(r[cc]) || 0; row.push({ content: String(r[cc] || ''), styles: { halign: 'center' } }); } else row.push(''); });
+        if (totLinha) row.push({ content: String(soma || ''), styles: { halign: 'center', fontStyle: 'bold' } });
+        corpo.push(row);
+      });
       if ((P.totalLinha || P.totalNome) && nums.length && !soGrupo) {
         const pre = G.totais ? G.totais + '_' : '';
         const rot = [{ content: T(P.totalNome || P.totalLinha || 'Total'), colSpan: prim.length, styles: { fontStyle: 'bold' } }];
@@ -456,7 +467,7 @@
         continue;
       }
       // reserva espaço para o título e o início da tabela (não deixa títulos sozinhos no fim da página)
-      const nLin = sec.lista ? Math.max((LS[sec.id] || []).length, P.linhas || 5) : sec.grade ? sec.grade.linhas.length : 4;
+      const nLin = sec.lista ? Math.max((LS[sec.id] || []).length, P.linhas || 5) : sec.grade ? sec.grade.linhas.length + ((sec.grade.extra && LS[sec.id]) || []).length : 4;
       if (P.p) { espaco(Math.min(P.partir ? Math.ceil(nLin / 2) : nLin, 7) * 6.2 + 26); titulo(P.p); }
       if (P.lado && secs[i + 1]) {
         const sec2 = secs[i + 1], P2 = Object.assign({}, SEC[sec2.id] || {});

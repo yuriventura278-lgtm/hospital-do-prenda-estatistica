@@ -39,8 +39,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Fraunces:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="zelo_tokens.css">
-<script src="urgencia_modelos.js?v=9"></script>
-<script src="urgencia_pdf.js?v=9"></script>
+<script src="urgencia_modelos.js?v=10"></script>
+<script src="urgencia_pdf.js?v=10"></script>
 <meta name="theme-color" content="#01467F">
 <style>
   /* Mesmo design do inquérito de satisfação (inquerito_satisfacao.html). */
@@ -689,6 +689,39 @@
   :root[data-theme="light"] .topo-prog{color:#0b2540}
   :root[data-theme="light"] .topo-prog .prog{background:#e3e8ee}
   :root[data-theme="light"] .topo-prog .prog i{background:#0B5CAD}
+
+  /* Botões Raio X / Ecografia / TAC (grelha com abas) */
+  .g-abas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px;padding:4px;background:var(--zelo-surface-2);border-radius:14px}
+  .g-aba{position:relative;min-height:46px;border:0;border-radius:11px;background:none;color:var(--zelo-ink-soft);font:inherit;font-weight:800;font-size:.98rem;cursor:pointer}
+  .g-aba.on{background:var(--zelo-accent);color:var(--sobre-acento,#fff);box-shadow:var(--zelo-shadow-sm)}
+  .g-aba:focus-visible{outline:3px solid var(--zelo-accent-soft);outline-offset:1px}
+  .g-aba i{display:none;position:absolute;top:7px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--zelo-good,#1e7a46)}
+  .g-aba.tem i{display:block}
+  .gtab.com-abas [data-gcolg]{display:none}
+  .gtab.com-abas.ga-0 [data-gcolg="0"],.gtab.com-abas.ga-1 [data-gcolg="1"],.gtab.com-abas.ga-2 [data-gcolg="2"]{display:table-cell}
+
+  /* «+ Outro exame»: botão leve (só texto) e linha extra na grelha */
+  .add-leve{display:inline-flex;align-items:center;gap:4px;margin:8px 0 0;padding:8px 6px;min-height:40px;border:0;background:none;color:var(--zelo-accent);font:inherit;font-weight:700;font-size:.92rem;cursor:pointer;border-radius:8px}
+  .add-leve:hover,.add-leve:focus-visible{background:var(--zelo-accent-soft);outline:0}
+  .gtab .gx-nome{display:flex;align-items:center;gap:4px}
+  .gtab .gx-nome .gx-txt{max-width:none;min-width:0;flex:1;text-align:left;font-weight:600;font-size:16px;padding:8px}
+  .gx-del{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--zelo-ink-soft);font-size:1.3rem;line-height:1;cursor:pointer}
+  .gx-del:hover,.gx-del:focus-visible{background:var(--zelo-surface-2);color:#b42318;outline:0}
+
+  /* Lista de doentes compacta: uma linha curta por registo guardado */
+  .linha.fechada{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;margin-bottom:6px;border-left-width:4px}
+  .linha.fechada::before{content:attr(data-num);flex:none;width:28px;height:28px;border-radius:50%;background:var(--zelo-good-soft);color:var(--zelo-good-ink);font-weight:800;font-size:.85rem;display:flex;align-items:center;justify-content:center}
+  .linha.fechada .linha-cab{display:none}
+  .linha.fechada .linha-resumo{flex:1;min-width:0;padding:0}
+  .lr-l1{display:flex;gap:8px;align-items:baseline;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95rem;line-height:1.3}
+  .lr-l1 b{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--zelo-ink);font-weight:800}
+  .lr-l1 span{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--zelo-ink-soft);font-weight:700}
+  .lr-l2{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--zelo-ink);font-weight:600;font-size:.9rem}
+  .linha.fechada .linha-acoes{flex:none;margin:0;padding:0;border:0;gap:6px;flex-wrap:nowrap}
+  .linha.fechada .la{min-height:40px;width:40px;padding:0;flex:none;border-radius:10px}
+  .linha.fechada .la .la-txt{display:none}
+  .lr-l3{margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--zelo-ink-soft);font-weight:600;font-size:.8rem}
+  .vt-item .lr-l1,.vt-item .lr-l2,.vt-item .lr-l3{white-space:normal}
 </style>
 </head>
 <body>
@@ -790,7 +823,7 @@
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-12-15d</div>
+      <div class="versao-pag">Versão urg24-2026-12-15h</div>
     </div>
   </form>
 
@@ -809,7 +842,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-12-15d</div>
+    <div class="versao-pag">Versão urg24-2026-12-15h</div>
   </div>
 </div>
 
@@ -1013,9 +1046,10 @@ function htmlGrade(sec) {
       corpo += `<tr data-gl="${lc}"><td>${esc(lr)}</td>${G.colunas.map(([cc, cr]) => `<td><input type="number" id="g-${lc}_${cc}" data-g="${lc}_${cc}" inputmode="numeric" min="0" max="9999" placeholder="0" aria-label="${esc(lr + ' · ' + cr)}"></td>`).join('')}</tr>`;
     }
     const pre = G.totais ? G.totais + '_' : '';
+    if (G.abas) return htmlGradeAbas(sec, corpo, pre);
     const larga = G.colunas.length > 3;
     return `${larga ? '<p class="gtab-dica">Deslize a tabela para o lado para ver todas as colunas →</p>' : ''}<div class="gtab-rolo${larga ? ' larga' : ''}"><table class="gtab"><thead><tr><th>${G.linhas.length > 8 ? 'Exame / item' : ''}</th>${G.colunas.map(([, cr]) => `<th>${esc(cr)}</th>`).join('')}</tr></thead><tbody>${corpo}</tbody>
-      <tfoot><tr><td>Total</td>${G.colunas.map(([cc]) => `<td data-gtot="${pre}${cc}" data-gcol="${cc}" data-gsec="${sec.id}">0</td>`).join('')}</tr></tfoot></table></div>`;
+      <tfoot><tr><td>Total</td>${G.colunas.map(([cc]) => `<td data-gtot="${pre}${cc}" data-gcol="${cc}" data-gsec="${sec.id}">0</td>`).join('')}</tr></tfoot></table></div>${G.extra ? `<button type="button" class="add-leve" data-gx-add="${sec.id}">+ ${esc(G.extra.item.charAt(0).toUpperCase() + G.extra.item.slice(1))}</button>` : ''}`;
   }
   let grupoAnt = null, h = '';
   for (const [lc, lr, grupo] of G.linhas) {
@@ -1031,6 +1065,56 @@ function htmlGrade(sec) {
   }
   return h;
 }
+// Grelha com botões (Imagiologia: Raio X / Ecografia / TAC): só as colunas da modalidade escolhida ficam visíveis
+const grupoCol = (G, c) => G.abas.findIndex(([p]) => c[1].startsWith(p + ' · '));
+function htmlGradeAbas(sec, corpo, pre) {
+  const G = sec.grade;
+  // marca cada célula com o n.º do grupo (botão) a que pertence
+  corpo = corpo.replace(/<td><input type="number" id="g-([a-z0-9_]+)"/g, (m, k) => {
+    const c = G.colunas.find(([cc]) => k.endsWith('_' + cc)); return `<td data-gcolg="${c ? grupoCol(G, c) : -1}"><input type="number" id="g-${k}"`;
+  });
+  const sub = (c) => { const s = c[1].split(' · ')[1] || c[1]; return s.charAt(0).toUpperCase() + s.slice(1); };
+  return `<div class="g-abas" role="group" aria-label="Escolha o tipo de exame">${G.abas.map(([, rot], i) => `<button type="button" class="g-aba${i ? '' : ' on'}" data-gaba="${i}" data-gaba-sec="${sec.id}" aria-pressed="${i ? 'false' : 'true'}">${esc(rot)}<i></i></button>`).join('')}</div>
+    <div class="gtab-rolo"><table class="gtab com-abas ga-0" id="gt-${sec.id}"><thead><tr><th>${G.linhas.length > 8 ? 'Serviço' : ''}</th>${G.colunas.map((c) => `<th data-gcolg="${grupoCol(G, c)}">${esc(sub(c))}</th>`).join('')}</tr></thead><tbody>${corpo}</tbody>
+      <tfoot><tr><td>Total</td>${G.colunas.map((c) => `<td data-gcolg="${grupoCol(G, c)}" data-gtot="${pre}${c[0]}" data-gcol="${c[0]}" data-gsec="${sec.id}">0</td>`).join('')}</tr></tfoot></table></div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-gaba]'); if (!b) return;
+  const t = $('gt-' + b.dataset.gabaSec); if (!t) return;
+  t.className = t.className.replace(/\bga-\d+\b/, 'ga-' + b.dataset.gaba);
+  b.parentNode.querySelectorAll('.g-aba').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+});
+// Ponto no botão quando a modalidade já tem números
+function marcarAbas() {
+  document.querySelectorAll('.g-abas').forEach((box) => {
+    const t = $('gt-' + box.querySelector('[data-gaba]').dataset.gabaSec); if (!t) return;
+    box.querySelectorAll('.g-aba').forEach((b) => b.classList.toggle('tem', [...t.querySelectorAll(`td[data-gcolg="${b.dataset.gaba}"] input`)].some((i) => parseInt(i.value, 10) > 0)));
+  });
+}
+// Linha extra de uma grelha («+ Outro exame»): nome escrito + uma caixa por coluna
+function htmlLinhaExtra(sec, r) {
+  r = r || {};
+  return `<tr class="gx" data-gx="${sec.id}"><td><div class="gx-nome"><input type="text" class="gx-txt" maxlength="60" autocomplete="off" placeholder="Nome do exame" aria-label="Nome do outro exame" value="${esc(r.exame || '')}"><button type="button" class="gx-del" aria-label="Remover este exame" title="Remover">×</button></div></td>${sec.grade.colunas.map(([cc, cr]) => `<td><input type="number" data-gxc="${cc}" inputmode="numeric" min="0" max="9999" placeholder="0" aria-label="${esc('Outro exame · ' + cr)}" value="${r[cc] ? Number(r[cc]) : ''}"></td>`).join('')}</tr>`;
+}
+function linhasExtra(sec) {
+  return [...document.querySelectorAll(`#sec-${sec.id} tr[data-gx]`)].map((tr) => {
+    const r = {}, nm = tr.querySelector('.gx-txt').value.trim();
+    if (nm) r.exame = nm.slice(0, 60);
+    tr.querySelectorAll('[data-gxc]').forEach((e) => { const n = parseInt(e.value, 10); if (n > 0) r[e.dataset.gxc] = Math.min(n, 9999); });
+    return r;
+  }).filter((r) => Object.keys(r).length);
+}
+function adicionarExtra(secId, r, focar) {
+  const sec = atual.secoes.find((x) => x.id === secId); if (!sec || !sec.grade.extra) return;
+  const tb = document.querySelector(`#sec-${secId} .gtab tbody`);
+  if (tb.querySelectorAll('tr[data-gx]').length >= (sec.grade.extra.max || 10)) { toast(`Máximo de ${sec.grade.extra.max || 10} exames extra nesta área.`); return; }
+  tb.insertAdjacentHTML('beforeend', htmlLinhaExtra(sec, r));
+  if (focar) { const i = tb.lastElementChild.querySelector('.gx-txt'); i.focus({ preventScroll: true }); tb.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-gx-add]'); if (a) { adicionarExtra(a.dataset.gxAdd, null, true); return; }
+  const d = e.target.closest('.gx-del'); if (d) { d.closest('tr').remove(); atualizarTotais(); guardarRascunho(); }
+});
 function htmlLista(sec) {
   return `<div id="L-${sec.id}" data-lista="${sec.id}" data-vazio="Ainda sem registos. Se houver, toque em «Adicionar» aqui em baixo."></div>
     <button type="button" class="add" data-add="${sec.id}"><span class="mais">+</span>Adicionar ${esc(sec.lista.item)}</button>`;
@@ -1065,15 +1149,25 @@ function htmlResumoLinha(sec, r) {
   if (!cols.length) return '<span class="lr-vazio">Sem dados</span>';
   const pr = cols.find((c) => ['diag', 'causa', 'desc', 'patologia', 'exame'].includes(c[0]));
   const nm = cols.find((c) => c[0] === 'nome' || c[0] === 'tecnico' || c[0] === 'medico');
-  const chips = cols.filter((c) => c !== pr && c !== nm).map((c) => `<span class="chip"><small>${esc(c[1])}</small>${esc(textoValor(sec, c[0], r[c[0]]))}</span>`).join('');
-  return `${nm ? `<p class="lr-nome">${esc(r[nm[0]])}</p>` : ''}${pr ? `<p class="lr-principal">${esc(r[pr[0]])}</p>` : ''}${chips ? `<div class="lr-chips">${chips}</div>` : ''}`;
+  // Resumo compacto: 1.ª linha nome · idade · género · …; 2.ª linha diagnóstico/causa
+  const resto = cols.filter((c) => c !== pr && c !== nm).map((c) => {
+    const v = r[c[0]];
+    if (c[2] === 'genero') return v === 'm' ? 'M' : v === 'f' ? 'F' : v;
+    if (c[2] === 'idade') return v + (v === 1 ? ' ano' : ' anos');
+    if (c[0] === 'nupe') return `NUPE ${v}`;
+    if (c[2] === 'numero' || c[2] === 'hora') return `${c[1]}: ${v}`;
+    return textoValor(sec, c[0], v);
+  });
+  // Nome · diagnóstico · dados pequenos (género, idade, NUPE) — cada um numa linha curta
+  const meta = resto.length ? `<div class="lr-l3">${esc(resto.join(' · '))}</div>` : '';
+  return (nm ? `<div class="lr-l1"><b>${esc(r[nm[0]])}</b></div>` : '') + (pr ? `<div class="lr-l2">${esc(r[pr[0]])}</div>` : '') + meta;
 }
 const nomeItem = (sec) => sec.lista.item.charAt(0).toUpperCase() + sec.lista.item.slice(1);
 function acoesLinha(l) {
   const aberta = l.classList.contains('aberta'), salva = !!l.dataset.salvo;
   l.classList.toggle('nova', aberta && !salva);
   l.querySelector('.estado').textContent = !aberta ? '✓ Guardado' : salva ? 'A editar' : 'Novo · por guardar';
-  const b = (acao, cls, txt) => `<button type="button" class="la ${cls}" data-la="${acao}">${ICO[acao]}${txt}</button>`;
+  const b = (acao, cls, txt) => `<button type="button" class="la ${cls}" data-la="${acao}" aria-label="${txt}" title="${txt}">${ICO[acao]}<span class="la-txt">${txt}</span></button>`;
   l.querySelector('.linha-acoes').innerHTML = !aberta
     ? b('editar', 'edit', 'Editar') + b('eliminar', 'del', 'Eliminar')
     : salva
@@ -1095,6 +1189,7 @@ function guardarLinha(l, avisar) {
     return false;
   }
   const eraSalva = !!l.dataset.salvo;
+  ['diag', 'causa', 'patologia'].forEach((c) => { if (r[c] && String(r[c]).trim().length > 2) lembrarDiag(String(r[c]).trim()); });
   l.dataset.salvo = JSON.stringify(r);
   l.querySelector('.linha-erro').textContent = '';
   l.querySelector('.linha-resumo').innerHTML = htmlResumoLinha(sec, r);
@@ -1123,7 +1218,7 @@ function htmlLinha(sec, vals, aberta) {
     if (tipo === 'hora') return `<div><label for="${nm}">${esc(rot)}</label><input type="time" id="${nm}" data-col="${cod}" value="${esc(v || '')}"></div>`;
     if (tipo === 'genero') opcoes = [['m', 'M'], ['f', 'F']];
     if (tipo === 'genero' || tipo === 'escolha') return `<div class="${tipo === 'escolha' ? 'larga' : ''}"><label>${esc(rot)}</label><div class="opcoes" data-col="${cod}" data-escolha="1">${opcoes.map(([ov, ot]) => `<label><input type="radio" name="${nm}" value="${ov}"${v === ov ? ' checked' : ''}><span>${esc(ot)}</span></label>`).join('')}</div></div>`;
-    if (cod === 'diag' || cod === 'causa' || cod === 'patologia') return `<div class="larga"><div class="diag-cab"><label for="${nm}">${esc(rot)}</label><button type="button" class="cid-abrir" data-cid-para="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Lista CID-10</button></div><textarea id="${nm}" class="diag" data-col="${cod}" data-diag="1" rows="2" maxlength="200" placeholder="${cod === 'causa' ? 'Escreva a causa do óbito (código ou nome CID-10) ou toque em «Lista CID-10». Se não estiver na lista, escreva-a.' : cod === 'patologia' ? 'Escreva a patologia (código ou nome CID-10) ou toque em «Lista CID-10». Se não estiver na lista, escreva-a.' : 'Escreva o diagnóstico (código ou nome CID-10) ou toque em «Lista CID-10». Se não estiver na lista, escreva-o.'}">${esc(v || '')}</textarea></div>`;
+    if (cod === 'diag' || cod === 'causa' || cod === 'patologia') return `<div class="larga"><div class="diag-cab"><label for="${nm}">${esc(rot)}</label><button type="button" class="cid-abrir" data-cid-para="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Lista CID-10</button></div><textarea id="${nm}" class="diag" data-col="${cod}" data-diag="1" rows="2" maxlength="200" placeholder="${cod === 'causa' ? 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizada).' : cod === 'patologia' ? 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizada).' : 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizado).'}">${esc(v || '')}</textarea></div>`;
     return `<div class="larga"><label for="${nm}">${esc(rot)}</label><input type="text" id="${nm}" data-col="${cod}" maxlength="${cod === 'desc' ? 200 : 120}" autocomplete="off" value="${esc(v || '')}"></div>`;
   }).join('');
   const tem = vals && Object.keys(vals).length;
@@ -1134,7 +1229,7 @@ function htmlLinha(sec, vals, aberta) {
 function renumerar(secId) {
   const sec = atual.secoes.find((x) => x.id === secId), box = $('L-' + secId);
   const linhas = box.querySelectorAll('.linha');
-  linhas.forEach((l, i) => { l.querySelector('.n').textContent = `${nomeItem(sec)} ${i + 1}`; acoesLinha(l); });
+  linhas.forEach((l, i) => { l.querySelector('.n').textContent = `${nomeItem(sec)} ${i + 1}`; l.dataset.num = i + 1; acoesLinha(l); });
   const st = $('st-' + secId); if (st) st.textContent = linhas.length;
   const add = document.querySelector(`[data-add="${secId}"]`);
   if (add) add.disabled = linhas.length >= (sec.lista.max || 40);
@@ -1166,6 +1261,7 @@ function recolher() {
   document.querySelectorAll('#secoes [data-g]').forEach((e) => { const n = parseInt(e.value, 10); if (n > 0) contagens[e.dataset.g] = Math.min(n, 9999); });
   document.querySelectorAll('#secoes [data-t], #secoes [data-gt]').forEach((e) => { const t = e.value.trim(); if (t) textos[e.dataset.t || e.dataset.gt] = t.slice(0, e.tagName === 'TEXTAREA' || e.dataset.diag ? 1000 : 120); });
   for (const sec of s.secoes) {
+    if (sec.grade && sec.grade.extra) { const ex = linhasExtra(sec); if (ex.length) listas[sec.id] = ex; continue; }
     if (!sec.lista) continue;
     const rows = [];
     $('L-' + sec.id).querySelectorAll('.linha').forEach((l) => {
@@ -1256,9 +1352,11 @@ function atualizarTotais() {
   document.querySelectorAll('.cont').forEach((r) => r.classList.toggle('tem', val(r.id.slice(2)) > 0));
   document.querySelectorAll('.gcampos input, .gtab input').forEach((e) => e.classList.toggle('tem', !!e.value.trim() && e.value !== '0'));
   document.querySelectorAll('.gtab tr[data-gl]').forEach((tr) => tr.classList.toggle('tem', !!tr.querySelector('input.tem')));
+  marcarAbas();
   document.querySelectorAll('[data-gtot]').forEach((td) => {
     const sec = atual.secoes.find((x) => x.id === td.dataset.gsec);
-    td.textContent = sec.grade.linhas.reduce((a, l) => a + val(l[0] + '_' + td.dataset.gcol), 0);
+    td.textContent = sec.grade.linhas.reduce((a, l) => a + val(l[0] + '_' + td.dataset.gcol), 0)
+      + [...document.querySelectorAll(`#sec-${sec.id} [data-gxc="${td.dataset.gcol}"]`)].reduce((a, e) => a + (parseInt(e.value, 10) > 0 ? parseInt(e.value, 10) : 0), 0);
   });
   estadoSecoes();
   const R = recolher(), p = principalTxt(atual);
@@ -1329,6 +1427,7 @@ function limpar() {
 function limparDados() {
   document.querySelectorAll('#secoes input[data-c], #secoes input[data-g], #secoes [data-t], #secoes [data-gt]').forEach((e) => { e.value = ''; });
   for (const sec of atual.secoes) if (sec.lista) { $('L-' + sec.id).innerHTML = ''; renumerar(sec.id); }
+  document.querySelectorAll('#secoes tr[data-gx]').forEach((tr) => tr.remove());
   document.querySelectorAll('input[name=classificacao]').forEach((e) => { e.checked = false; });
   $('observacoes').value = ''; $('cont').textContent = '0';
 }
@@ -1341,7 +1440,10 @@ function preencher(r) {
     const ant = Object.keys(leg).filter((k) => r.textos[k]).map((k) => ({ funcao: leg[k], nome: r.textos[k] }));
     if (ant.length) r = Object.assign({}, r, { listas: Object.assign({ equipa: ant }, r.listas || {}) });
   }
-  for (const [secId, rows] of Object.entries(r.listas || {})) if ($('L-' + secId)) (rows || []).forEach((row) => adicionarLinha(secId, row, false));
+  for (const [secId, rows] of Object.entries(r.listas || {})) {
+    if ($('L-' + secId)) (rows || []).forEach((row) => adicionarLinha(secId, row, false));
+    else if (document.querySelector(`[data-gx-add="${secId}"]`)) (rows || []).forEach((row) => adicionarExtra(secId, row, false));
+  }
   if (r.classificacao) marcar('classificacao', r.classificacao);
   if (r.observacoes) { $('observacoes').value = r.observacoes; $('cont').textContent = r.observacoes.length; }
 }
@@ -1432,6 +1534,7 @@ function avisosCoerencia(R) {
   }
   for (const [secId, rows] of Object.entries(R.listas)) {
     const sec = atual.secoes.find((x) => x.id === secId);
+    if (!sec || !sec.lista) continue;
     const temIdade = sec.lista.colunas.some((c) => c[2] === 'idade'), temGen = sec.lista.colunas.some((c) => c[2] === 'genero');
     const inc = rows.filter((r) => (temIdade && r.idade === undefined) || (temGen && !r.genero)).length;
     if (inc) out.push(`em «${sec.titulo}» há ${inc} linha(s) sem idade ou género`);
@@ -1566,8 +1669,8 @@ function mostrarDiag(el) {
   if (!dg) { dg = document.createElement('div'); dg.className = 'dg-lista'; dg.setAttribute('role', 'listbox'); document.body.appendChild(dg); }
   dgAlvo = el; dgAtivo = -1;
   const exato = dgItens.some((x) => norm(x[1]) === qn || norm(`${x[0]} – ${x[1]}`) === qn);
-  let h = exato ? '' : `<button type="button" class="dg-livre" data-livre="1">✎ Usar «${esc(q.slice(0, 60))}» — escrito por si (não está na lista CID-10)</button>`, gr = '';
-  const NOMES = { usado: 'Usados neste telemóvel', esp: `CID-10 · ${atual && atual.cid ? atual.nome : 'recomendados'}`, cid: 'CID-10 · outras especialidades' };
+  let h = '', gr = '';
+  const NOMES = { usado: 'Escritos antes (memorizados)', esp: `CID-10 · ${atual && atual.cid ? atual.nome : 'recomendados'}`, cid: 'CID-10 · outras especialidades' };
   dgItens.forEach(([c, d, g], i) => {
     if (g !== gr) { h += `<div class="dg-gr">${esc(NOMES[g])}</div>`; gr = g; }
     h += `<button type="button" class="dg-it" data-i="${i}">${c ? `<code>${esc(c)}</code>` : ''}<span>${esc(d)}</span></button>`;
@@ -1621,14 +1724,14 @@ function indiceCID() {
 function desenharTabs() {
   const tabs = [];
   if (atual && atual.cid) tabs.push(['esp', atual.nome]);
-  tabs.push(['todos', 'Todos os CID-10'], ['usados', 'Usados']);
+  tabs.push(['todos', 'Todos os CID-10'], ['usados', 'Memorizados']);
   if (!tabs.some((t) => t[0] === cidTab)) cidTab = tabs[0][0];
   $('cid-tabs').innerHTML = tabs.map(([k, t]) => `<button type="button" data-tab="${k}" class="${k === cidTab ? 'on' : ''}">${esc(t)}</button>`).join('');
 }
 function filtrarCID() {
   const q = $('cid-q').value.trim(), qn = window.ZeloCID ? window.ZeloCID.normalizar(q) : norm(q);
   const livre = $('cid-livre');
-  if (q) { livre.hidden = false; livre.innerHTML = `✎ Usar «${esc(q.slice(0, 70))}» — diagnóstico fora do CID`; } else livre.hidden = true;
+  livre.hidden = true;
   if (cidTab === 'usados') {
     cidItens = usados().filter((t) => !qn || norm(t).includes(norm(q))).map((t) => ({ c: '', d: t }));
   } else {
@@ -1639,7 +1742,7 @@ function filtrarCID() {
       && (!pal.length || (codigo ? x.c.replace('.', '').startsWith(codigo.replace('.', '')) : pal.every((w) => x.n.includes(' ' + w) || x.n.includes(w)))));
   }
   $('cid-info').textContent = cidTab === 'usados'
-    ? `${cidItens.length} diagnóstico(s) usados neste telemóvel`
+    ? `${cidItens.length} diagnóstico(s) escritos antes e memorizados`
     : `${cidItens.length.toLocaleString('pt-PT')} diagnóstico(s) CID-10${cidTab === 'esp' ? ' recomendados para ' + atual.nome : ''}${q ? ' com «' + q + '»' : ''}`;
   cidMostrados = 0;
   $('cid-lista').innerHTML = '';
@@ -1714,7 +1817,8 @@ function htmlVerTudo() {
       const G = sec.grade;
       const vl = (lc, cc) => (($('g-' + lc + '_' + cc) || {}).value || '').trim();
       const linhas = G.linhas.filter(([lc]) => G.colunas.some(([cc]) => { const v = vl(lc, cc); return v && v !== '0'; }));
-      if (linhas.length) corpo = `<div class="vt-rolo"><table class="vt-tab"><thead><tr><th></th>${G.colunas.map(([, cr]) => `<th>${esc(cr)}</th>`).join('')}</tr></thead><tbody>${linhas.map(([lc, lr, gr]) => `<tr><td>${esc((gr && gr !== 'Outros' && G.linhas.length > 10 ? gr + ' · ' : '') + lr)}</td>${G.colunas.map(([cc]) => `<td>${esc(vl(lc, cc) || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      const ext = G.extra ? linhasExtra(sec) : [];
+      if (linhas.length || ext.length) corpo = `<div class="vt-rolo"><table class="vt-tab"><thead><tr><th></th>${G.colunas.map(([, cr]) => `<th>${esc(cr)}</th>`).join('')}</tr></thead><tbody>${linhas.map(([lc, lr, gr]) => `<tr><td>${esc((gr && gr !== 'Outros' && G.linhas.length > 10 ? gr + ' · ' : '') + lr)}</td>${G.colunas.map(([cc]) => `<td>${esc(vl(lc, cc) || '')}</td>`).join('')}</tr>`).join('')}${ext.map((r) => `<tr><td>${esc(r.exame || 'Outro exame')}</td>${G.colunas.map(([cc]) => `<td>${r[cc] || ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     } else if (sec.lista) {
       const rows = [...$('L-' + sec.id).querySelectorAll('.linha')].map((l) => [l, lerLinha(l)]).filter(([, r]) => Object.keys(r).length);
       if (rows.length) corpo = rows.map(([l, r]) => `<div class="vt-item"><div class="vt-item-cab"><b>${esc(l.querySelector('.n').textContent)}</b>${verLeitura ? '' : `<span><button type="button" data-vt-editar="${l.id}">Editar</button><button type="button" class="del" data-vt-eliminar="${l.id}">Eliminar</button></span>`}</div>${htmlResumoLinha(sec, r)}</div>`).join('');
@@ -1794,7 +1898,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-12-15d';
+const VERSAO_PAGINA = 'urg24-2026-12-15h';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
