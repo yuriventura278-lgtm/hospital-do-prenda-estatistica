@@ -761,7 +761,12 @@ function openPermModal(uid, permissoes, nome, role){
     }
     const st = permEstado[p.modulo] || { negados: {} };
     const temItem = !!p.item;
-    const marcado = temItem ? st.negados[p.item] !== false : true;
+    // Banco de Trauma sem caixa própria guardada: segue o Banco de Urgência (Clínico),
+    // tal como em zelo_auth.js — quem regista no BU regista também no Trauma.
+    const HERDA_ITEM = { 'procedimentos_enfermagem|banco_trauma': 'banco_urgencia' };
+    const herdado = HERDA_ITEM[p.modulo + '|' + p.item];
+    const valorItem = (temItem && st.negados[p.item] === undefined && herdado) ? st.negados[herdado] : (temItem ? st.negados[p.item] : undefined);
+    const marcado = temItem ? valorItem !== false : true;
     return '<label class="perm-pag" data-busca="' + escapeHtml((p.label||'').toLowerCase()) + '">' +
       '<input type="checkbox" class="perm-item-check" data-mod="' + p.modulo + '"' + (temItem ? ' data-item="' + p.item + '"' : ' data-sem-item="1"') + ' ' + (marcado ? 'checked' : '') + '/>' +
       '<span class="perm-pag-txt">' + escapeHtml(p.label) + '</span>' +
@@ -1443,7 +1448,7 @@ onAuthStateChanged(auth, async function(user){
 <script src="zelo_servicos_menu.js?v=19"></script>
 <script src="zelo_menu_flutuante.js?v=4"></script>
 <script src="zelo_theme.js"></script>
-<script src="zelo_assistente.js?v=20"></script>
+<script src="zelo_assistente.js?v=21"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
