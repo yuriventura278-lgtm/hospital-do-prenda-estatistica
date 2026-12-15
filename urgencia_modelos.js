@@ -32,12 +32,15 @@
   const VERIF = [C.nome, C.idade, C.genero, C.diag, C.hora];
 
   // ── Blocos comuns ──
-  const equipa = (comEstagiarios) => ({
-    id: 'equipa', titulo: 'Equipe médica em serviço', textos: [
-      ['med_especialista', 'Médico especialista'],
-      ['med_interno_1', 'Médico interno 1'], ['med_interno_2', 'Médico interno 2'], ['med_interno_3', 'Médico interno 3'],
-    ].concat(comEstagiarios === false ? [] : [['med_estagiario_1', 'Médico estagiário 1'], ['med_estagiario_2', 'Médico estagiário 2'], ['med_estagiario_3', 'Médico estagiário 3']]),
+  // Equipe médica em serviço: lista «Adicionar médico» com a categoria de cada um
+  // (as fichas antigas tinham caixas fixas med_especialista, med_interno_N, med_estagiario_N)
+  const CAT_MEDICO = [['esp', 'Especialista'], ['int', 'Interno de especialidade'], ['est', 'Estagiário']];
+  const equipa = () => ({
+    id: 'equipa', titulo: 'Equipe médica em serviço', nota: 'Adicione cada médico do turno e escolha a categoria.',
+    lista: { item: 'médico', max: 15, colunas: [['funcao', 'Categoria', 'escolha', CAT_MEDICO], ['nome', 'Nome do médico', 'texto']],
+      contarEscolha: { funcao: { esp: 'med_especialistas', int: 'med_internos', est: 'med_estagiarios' } } },
   });
+  window.URG_EQUIPA_LEGADO = { med_especialista: 'esp', med_interno_1: 'int', med_interno_2: 'int', med_interno_3: 'int', med_estagiario_1: 'est', med_estagiario_2: 'est', med_estagiario_3: 'est' };
   const equipaEntra = (titulo, semEstagiarios) => ({
     id: 'equipa_entra', titulo: titulo || 'Equipe que entra (turno seguinte)', textos: [
       ['entra_especialista', 'Médico especialista'],
@@ -127,6 +130,8 @@
     ['ag_hbs', 'Ag HBs (Antigénio da hepatite B)'], ['ac_hcv', 'Ac HCV (Anticorpo do vírus da hepatite C)']];
   const COL_BU_INT = [['bu', 'B. Urgência', 'n'], ['int', 'Internamento', 'n']];
   const LAB_TOT = LAB.map((g) => g[0]).concat(['out']);
+  // «+ Outro exame» em cada área: linhas extra guardadas em listas[<id da secção>] e somadas ao subtotal da área
+  const LAB_EXTRA = { item: 'outro exame', max: 10, colunas: [['exame', 'Exame', 'texto'], ['bu', 'Banco de Urgência', 'numero'], ['int', 'Internamento', 'numero']] };
 
   // ── Hemoterapia: ficha «Estatística Diária da Hemoterapia» ──
   const GRUPOS_SANG = [['o_pos', 'ORH+'], ['o_neg', 'ORH-'], ['ab_pos', 'ABRH+'], ['ab_neg', 'ABRH-'], ['a_pos', 'ARH+'], ['a_neg', 'ARH-'], ['b_pos', 'BRH+'], ['b_neg', 'BRH-']];
@@ -271,6 +276,8 @@
       { id: 'exames', titulo: 'Exames realizados por serviço', nota: 'Ptes = pacientes. BU = Banco de Urgência. Preencha só o que houve.', grade: {
         linhas: IMAG_LINHAS,
         colunas: [['rx_p', 'Raio X · ptes', 'n'], ['rx_e', 'Raio X · exames', 'n'], ['eco_p', 'Ecografia · ptes', 'n'], ['eco_e', 'Ecografia · exames', 'n'], ['tc_p', 'TC · ptes', 'n'], ['tc_e', 'TC · exames', 'n']],
+        // botões no formulário: mostram só as colunas de uma modalidade de cada vez ([prefixo da coluna, texto do botão])
+        abas: [['Raio X', 'Raio X'], ['Ecografia', 'Ecografia'], ['TC', 'TAC']],
       } },
       { id: 'outros', titulo: 'Outros exames', grupos: [{ campos: [['ecg', 'Electrocardiograma (n.º de exames)']] }] },
       { id: 'outros_txt', titulo: 'Outros exames (especificar)', textos: [['outros_exames', 'Outros exames', 'Quais e quantos']] },
@@ -279,7 +286,7 @@
     resumo: [['total_exames', 'Total de exames'], ['rx_e', 'Raio X · exames'], ['eco_e', 'Ecografia · exames'], ['tc_e', 'TC · exames'], ['total_ptes', 'Pacientes'], ['ecg', 'Electrocardiogramas']] },
     { id: 'laboratorio', ficha: 'Relatório de Produtividade do Laboratório', grupo: 'apoio', nome: 'Laboratório', desc: 'Relatório de produtividade', secoes: LAB.map(([pre, titulo, exames], i) => ({ id: 'lab_' + pre, titulo: 'Exames realizados — ' + titulo,
       nota: i === 0 ? 'Por exame: Banco de Urgência e Internamento. O subtotal de cada área aparece no fim da tabela.' : undefined,
-      grade: { totais: pre, linhas: exames, colunas: COL_BU_INT } })).concat([
+      grade: { totais: pre, linhas: exames, colunas: COL_BU_INT, extra: LAB_EXTRA } })).concat([
       { id: 'lab_out', titulo: 'Outros exames (especificar)', lista: { item: 'exame', max: 15, colunas: [['exame', 'Exame', 'texto'], ['bu', 'Banco de Urgência', 'numero'], ['int', 'Internamento', 'numero']], somar: { bu: 'out_bu', int: 'out_int' } } },
       { id: 'lab_pos', titulo: 'Exames positivos', grade: { totais: 'pos', linhas: LAB_POSITIVOS.map(([c, t]) => ['p_' + c, t]), colunas: COL_BU_INT } },
       { id: 'equipa', titulo: 'Técnicos em serviço', textos: [['tecnico_1', 'Técnico 1'], ['tecnico_2', 'Técnico 2'], ['tecnico_3', 'Técnico 3'], ['tecnico_4', 'Técnico 4'], ['tecnico_5', 'Técnico 5'], ['tecnico_6', 'Técnico 6'], ['supervisor', 'Supervisor(a)'], ['chefe_equipa', 'Chefe de equipa']] },
@@ -334,8 +341,11 @@
     // ───────── Ambulatório ─────────
     { id: 'consulta_externa', ficha: 'Movimento Diário da Consulta Externa', grupo: 'ambulatorio', nome: 'Consulta Externa', desc: 'Movimento diário das consultas', diario: true, secoes: [
       { id: 'agendadas', titulo: 'Consultas agendadas no dia', total: false, grupos: [{ campos: [['agendadas', 'Consultas agendadas no dia']] }] },
-      { id: 'especialidades', titulo: 'Movimento por especialidade', nota: 'Médico e doentes atendidos (M / F) em cada especialidade. Preencha só as que tiveram consulta.', grade: {
+      { id: 'especialidades', titulo: 'Movimento por especialidade', nota: 'Toque em «Adicionar médico», escolha a especialidade e indique os doentes atendidos (M / F).', grade: {
         linhas: CE_ESP, colunas: [['medico', 'Médico', 't'], ['m', 'M', 'n'], ['f', 'F', 'n']],
+        // No formulário: «+ Adicionar médico» (especialidade, médico, M, F). Ao guardar, a lista fica em listas.especialidades
+        // e os totais por especialidade continuam nas contagens/textos da grelha (<esp>_m, <esp>_f, <esp>_medico).
+        comoLista: { item: 'médico', max: 40, colunas: [['esp', 'Especialidade', 'seleccao', CE_ESP], ['medico', 'Nome do médico', 'texto'], ['doentes_m', 'M', 'numero'], ['doentes_f', 'F', 'numero']] },
       } },
       { id: 'resumo_geral', titulo: 'Resumo geral do dia', nota: 'A consulta externa (total) vem da tabela acima; o total geral é somado automaticamente.', grupos: [{ campos: [['rg_fisioterapia', 'Fisioterapia'], ['rg_psicologia', 'Psicologia'], ['rg_nefrologia', 'Nefrologia'], ['rg_hospital_dia', 'Hospital de dia']] }] },
       { id: 'consultorios', titulo: 'Médicos nos consultórios', textos: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ['consultorio_' + n, 'Consultório ' + n]) },
@@ -370,9 +380,10 @@
       triagem('Observados por triagem de Manchester'),
       { id: 'transf_recebidas', titulo: 'Transferências recebidas', nota: 'O total de pacientes recebidos é a soma das quantidades.', lista: { item: 'transferência', max: 16,
         colunas: [['unidade', 'Unidade de origem', 'texto'], ['quant', 'Quant.', 'numero'], ['especialidade', 'Especialidade', 'texto']], somar: { quant: 'transf_recebidas' } } },
-      { id: 'existencia', titulo: 'Existência de pacientes nos serviços', nota: 'Total, pacientes de outras especialidades (enfermaria e cama), entrados, altas e vagas (especificar as camas).', grade: {
+      { id: 'existencia', titulo: 'Existência de pacientes nos serviços', nota: 'Total, entrados e altas por serviço. «+ Vagas…» abre as vagas (camas) e as outras especialidades dessa linha.', grade: {
         totais: 'exi', linhas: SUP_EXIST,
-        colunas: [['total', 'Total', 'n'], ['outras', 'Outras especialidades (enf. e cama)', 't'], ['entrados', 'Entrados', 'n'], ['altas', 'Altas', 'n'], ['vagas', 'Vagas (camas)', 't']] } },
+        colunas: [['total', 'Total', 'n'], ['outras', 'Outras especialidades (enf. e cama)', 't'], ['entrados', 'Entrados', 'n'], ['altas', 'Altas', 'n'], ['vagas', 'Vagas (camas)', 't']],
+        compacta: true, semTexto: ['BU de Medicina', 'Banco de Urgência (Trauma)'] } },  // no banco não há outras especialidades nem vagas
       lista('transf_efetuadas', 'Transferências efectuadas', 'transferência', [['destino', 'Destino', 'texto'], ['nome', 'Nome do paciente', 'texto'], C.idade, C.diag], 'transf_efetuadas', 'O total de pacientes transferidos é o n.º de linhas.', 10),
       { id: 'obitos', titulo: 'Óbitos — certificados e verificações', grade: { totais: 'ob', linhas: SUP_OBITOS, colunas: [['certif', 'Certif.', 'n'], ['verif', 'Verif.', 'n']] } },
       lista('graves', 'Pacientes graves nos serviços', 'paciente', [['servico', 'Serviço', 'texto'], ['cama', 'Quarto / cama', 'texto'], C.nome, C.idade, ['diag', 'Diagnóstico médico (CID-10)', 'texto']], 'graves', null, 11),
@@ -440,13 +451,14 @@
       }
       if (sec.grade) {
         const nums = sec.grade.colunas.filter((c) => c[2] === 'n' && c[0] !== 'idade');
-        nums.forEach((col) => { d[(sec.grade.totais ? sec.grade.totais + '_' : '') + col[0]] = sec.grade.linhas.reduce((a, l) => a + (Number(contagens[l[0] + '_' + col[0]]) || 0), 0); });
+        const ext = sec.grade.extra ? (listas && listas[sec.id]) || [] : [];
+        nums.forEach((col) => { d[(sec.grade.totais ? sec.grade.totais + '_' : '') + col[0]] = sec.grade.linhas.reduce((a, l) => a + (Number(contagens[l[0] + '_' + col[0]]) || 0), 0) + ext.reduce((a, r) => a + (Number(r[col[0]]) || 0), 0); });
       }
     });
     if ('obs_m' in contagens || 'obs_f' in contagens) {
       if (window.urgCampos(s).some((c) => c[0] === 'obs_m') && !window.urgCampos(s).some((c) => c[0] === 'observados')) d.observados = (Number(contagens.obs_m) || 0) + (Number(contagens.obs_f) || 0);
     }
-    if (s.id === 'consulta_externa') { d.total_m = d.m || 0; d.total_f = d.f || 0; d.total = (d.m || 0) + (d.f || 0); }
+    if (s.id === 'consulta_externa') { const m = Number(d.m ?? contagens.m) || 0, f = Number(d.f ?? contagens.f) || 0; d.total_m = m; d.total_f = f; d.total = m + f; }
     Object.entries(s.somas || {}).forEach(([k, lista]) => { d[k] = lista.reduce((a, c) => a + (Number(d[c] ?? contagens[c]) || 0), 0); });
     return d;
   };
