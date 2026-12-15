@@ -905,7 +905,7 @@
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-12-16c</div>
+      <div class="versao-pag">Versão urg24-2026-12-16d</div>
     </div>
   </form>
 
@@ -924,7 +924,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-12-16c</div>
+    <div class="versao-pag">Versão urg24-2026-12-16d</div>
   </div>
 </div>
 
@@ -1147,7 +1147,7 @@ function htmlGrade(sec) {
       return tipo === 'n'
         ? `<div><label for="g-${k}">${esc(cr)}</label><input type="number" id="g-${k}" data-g="${k}" inputmode="numeric" min="0" max="9999" placeholder="0"></div>`
         : cc === 'diag'
-          ? `<div class="gt"><div class="diag-cab"><label for="g-${k}">${esc(cr)}</label></div><input type="text" id="g-${k}" data-gt="${k}" class="diag" data-diag="1" placeholder="Código ou nome CID-10, ou outro diagnóstico" maxlength="200" autocomplete="off"></div>`
+          ? `<div class="gt"><div class="diag-cab"><label for="g-${k}">${esc(cr)}</label></div><input type="text" id="g-${k}" data-gt="${k}" class="diag" data-diag="1" placeholder="Preencher diagnóstico" maxlength="200" autocomplete="off"></div>`
           : `<div class="gt"><label for="g-${k}">${esc(cr)}</label><input type="text" id="g-${k}" data-gt="${k}" maxlength="120" autocomplete="off"></div>`;
     }).join('')}</div></div>`;
   }
@@ -1306,6 +1306,7 @@ function faltasLinha(sec, r) {
     if (tipo === 'idade' && (r[c] === undefined || r[c] === '')) f.push('idade');
     else if (tipo === 'genero' && !r[c]) f.push('género');
     else if (OBRIG_DIAG.includes(c) && !String(r[c] || '').trim()) f.push(c === 'causa' ? 'causa' : c === 'patologia' ? 'patologia' : 'diagnóstico');
+    else if (tipo === 'hora' && !r[c]) f.push('hora');
   });
   return f;
 }
@@ -1349,14 +1350,14 @@ function htmlLinha(sec, vals, aberta) {
   const id = 'ln' + (++nLinha);
   const campos = sec.lista.colunas.map(([cod, rot, tipo, opcoes]) => {
     const v = vals ? vals[cod] : undefined, nm = `${id}-${cod}`;
-    if (tipo === 'idade' || tipo === 'genero' || OBRIG_DIAG.includes(cod)) rot += ' *';  // obrigatório
+    if (tipo === 'idade' || tipo === 'genero' || tipo === 'hora' || OBRIG_DIAG.includes(cod)) rot += ' *';  // obrigatório
     if (tipo === 'idade') return `<div><label for="${nm}">${esc(rot)}</label><input type="number" id="${nm}" data-col="${cod}" inputmode="numeric" min="0" max="130" placeholder="anos" value="${v ?? ''}"></div>`;
     if (tipo === 'numero') return `<div><label for="${nm}">${esc(rot)}</label><input type="number" id="${nm}" data-col="${cod}" inputmode="numeric" min="0" max="9999" placeholder="0" value="${v ?? ''}"></div>`;
     if (tipo === 'hora') return `<div><label for="${nm}">${esc(rot)}</label><input type="time" id="${nm}" data-col="${cod}" value="${esc(v || '')}"></div>`;
     if (tipo === 'seleccao') return `<div class="larga"><label for="${nm}">${esc(rot)}</label><select id="${nm}" data-col="${cod}" class="sel-col"><option value="">Escolha…</option>${opcoes.map(([ov, ot]) => `<option value="${ov}"${v === ov ? ' selected' : ''}>${esc(ot)}</option>`).join('')}</select></div>`;
     if (tipo === 'genero') opcoes = [['m', 'M'], ['f', 'F']];
     if (tipo === 'genero' || tipo === 'escolha') return `<div class="${tipo === 'escolha' ? 'larga' : ''}"><label>${esc(rot)}</label><div class="opcoes" data-col="${cod}" data-escolha="1">${opcoes.map(([ov, ot]) => `<label><input type="radio" name="${nm}" value="${ov}"${v === ov ? ' checked' : ''}><span>${esc(ot)}</span></label>`).join('')}</div></div>`;
-    if (cod === 'diag' || cod === 'causa' || cod === 'patologia') return `<div class="larga"><div class="diag-cab"><label for="${nm}">${esc(rot)}</label></div><textarea id="${nm}" class="diag" data-col="${cod}" data-diag="1" rows="2" maxlength="200" placeholder="${cod === 'causa' ? 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizada).' : cod === 'patologia' ? 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizada).' : 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizado).'}">${esc(v || '')}</textarea></div>`;
+    if (cod === 'diag' || cod === 'causa' || cod === 'patologia') return `<div class="larga"><div class="diag-cab"><label for="${nm}">${esc(rot)}</label></div><textarea id="${nm}" class="diag" data-col="${cod}" data-diag="1" rows="2" maxlength="200" placeholder="${cod === 'causa' ? 'Preencher causa' : cod === 'patologia' ? 'Preencher patologia' : 'Preencher diagnóstico'}">${esc(v || '')}</textarea></div>`;
     return `<div class="larga"><label for="${nm}">${esc(rot)}</label><input type="text" id="${nm}" data-col="${cod}" maxlength="${cod === 'desc' ? 200 : 120}" autocomplete="off" value="${esc(v || '')}"></div>`;
   }).join('');
   const tem = vals && Object.keys(vals).length;
@@ -1714,7 +1715,7 @@ $('form').addEventListener('submit', async (e) => {
   for (const sec of s.secoes) {
     if (!sec.lista || !$('L-' + sec.id)) continue;
     const inc = [...$('L-' + sec.id).querySelectorAll('.linha')].filter((l) => { const r = lerLinha(l); return Object.keys(r).length && faltasLinha(sec, r).length; });
-    if (inc.length) { faltas.push(`idade, género e diagnóstico em «${sec.titulo}» (${inc.length} linha${inc.length > 1 ? 's' : ''})`); if (!primeiraIncompleta) primeiraIncompleta = [sec, inc[0]]; }
+    if (inc.length) { faltas.push(`${sec.lista.colunas.some((c) => c[2] === 'hora') ? 'idade, género, diagnóstico e hora' : 'idade, género e diagnóstico'} em «${sec.titulo}» (${inc.length} linha${inc.length > 1 ? 's' : ''})`); if (!primeiraIncompleta) primeiraIncompleta = [sec, inc[0]]; }
   }
   if (primeiraIncompleta) {
     const [sec, l] = primeiraIncompleta;
@@ -1835,14 +1836,11 @@ function mostrarDiag(el) {
   if (!dg) { dg = document.createElement('div'); dg.className = 'dg-lista'; dg.setAttribute('role', 'listbox'); document.body.appendChild(dg); }
   dgAlvo = el; dgAtivo = -1;
   const exato = dgItens.some((x) => norm(x[1]) === qn || norm(`${x[0]} – ${x[1]}`) === qn);
-  let h = '', gr = '';
-  const NOMES = { usado: 'Escritos antes (memorizados)', esp: `CID-10 · ${atual && atual.cid ? atual.nome : 'recomendados'}`, cid: 'CID-10 · outras especialidades' };
-  dgItens.forEach(([c, d, g], i) => {
-    if (g !== gr) { h += `<div class="dg-gr">${esc(NOMES[g])}</div>`; gr = g; }
+  let h = '';
+  dgItens.forEach(([c, d], i) => {
     h += `<button type="button" class="dg-it" data-i="${i}">${c ? `<code>${esc(c)}</code>` : ''}<span>${esc(d)}</span></button>`;
   });
   if (!dgItens.length && !window.ZeloCID) h += '<div class="dg-vz">A carregar a lista de diagnósticos…</div>';
-  h += '<button type="button" class="dg-todos" data-todos="1">📋 Ver todos os diagnósticos CID-10…</button>';
   dg.innerHTML = h;
   posicionarDiag();
 }
@@ -2066,7 +2064,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-12-16c';
+const VERSAO_PAGINA = 'urg24-2026-12-16d';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
