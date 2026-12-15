@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="pt" data-theme="light">
+<head>
+<script src="zelo_ls_seguro.js?v=4"></script>
+<script src="zelo_consumo.js"></script>
+<script src="zelo_espera.js?v=31"></script>
+<script defer src="zelo_cabecalho.js?v=8"></script>
+<script>document.documentElement.style.visibility='hidden';</script>
+<script>window.ZELO_MODULE='procedimentos_enfermagem';</script>
+<script>window.ZELO_ITEM='banco_trauma';
+// Tabela 13 e Tabela B desta página somam também o Banco Clínico (Banco de Urgência = Clínico + Trauma).
+window.ZELO_REL_COMPANHEIROS=[{slug:'banco_urgencia', ids:['banco_urg'], nome:'Banco Clínico'}];</script>
+<script type="module" src="zelo_pagegate.js?v=4"></script>
+<script src="zelo_pagegate_watchdog.js"></script>
+<script src="zelo_indexeddb.js"></script>
+<script src="zelo_sync.js?v=7"></script>
+<script src="zelo_pdf.js?v=5"></script>
+<script src="zelo_feriados.js"></script>
+<script src="zelo_auto_backup.js"></script>
+<script>zeloRequestPersistentStorage();</script>
+<!-- Sincronização entre dispositivos (Firebase Realtime Database) -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getDatabase, ref, set, update, get, onValue, query, orderByKey, startAt, endAt } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+  import { firebaseConfig } from './zelo_firebase_config.js';
+  try{
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    window.__fbSet = (path,val)=>set(ref(db,path),val);
+    window.__fbUpdate = (path,val)=>update(ref(db,path),val);
+    window.__fbGet = (path)=>get(ref(db,path)).then(snap=>snap.exists()?snap.val():null);
+    window.__fbGetRange = (path,de,ate)=>get(query(ref(db,path), orderByKey(), startAt(de), endAt(ate))).then(snap=>snap.exists()?snap.val():null);
+    window.__fbListen = (path,cb)=>onValue(ref(db,path), snap=>cb(snap.exists()?snap.val():null));
+    window.__fbReady = true;
+  }catch(e){
+    console.warn('Firebase indisponível — a sincronização entre dispositivos fica desactivada, mas o registo local continua a funcionar normalmente.', e);
+    window.__fbReady = false;
+  }
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Procedimentos — Banco de Trauma</title>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&display=swap"></noscript>
+<link rel="stylesheet" href="zelo_tokens.css">
+<script src="zelo_pdf_tardio.js?v=2" data-at="3.8.2"></script>
+<!-- Excel: tenta 4 CDNs em cascata para garantir carregamento -->
+<script>
+(function(){
+  var tried=0;
+  var cdns=[
+    'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx-js-style.min.js',
+    'https://unpkg.com/xlsx-js-style@1.2.0/dist/xlsx-js-style.min.js',
+    'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
+    'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'
+  ];
+  function tryLoad(i){
+    if(i>=cdns.length)return;
+    var s=document.createElement('script');
+    s.src=cdns[i];
+    s.onload=function(){ window._xlsxLoaded=true; };
+    s.onerror=function(){ tryLoad(i+1); };
+    document.head.appendChild(s);
+  }
+  tryLoad(0);
+})();
+</script>
+<style>
+/* ════ CLINICAL MINIMAL v1 ════ */
+:root{
+  --bg:var(--zelo-bg, #fafaf9);--surface:var(--zelo-surface, #ffffff);
+  --border:var(--zelo-line, oklch(92% 0.003 50));
+  --text:var(--zelo-ink, #0a0a0a);--muted:var(--zelo-ink-soft, #6b6b6b);
+  --accent:var(--zelo-accent, #3E5C87);
+  --accent-tint:var(--zelo-accent-soft, #E9EEF4);
+  --accent-ring:#B9C6D9;
+  /* compat */
+  --accent2:var(--muted);--surface2:var(--zelo-surface-2, #f5f5f4);
+  --danger:#c0392b;--warn:#b45309;
+  --green:#047857;--purple:#5b21b6;--orange:#c2410c;
+  --font-head:var(--zelo-font-body, 'Source Sans 3', sans-serif);
+  --font-body:var(--zelo-font-mono, 'IBM Plex Mono', monospace);
+  --nav-w:220px;--hdr-h:56px;--top-h:var(--hdr-h);
+}
+
+/* SVG ICON HELPERS */
+.svc-icon{display:inline-block;width:13px;height:13px;stroke:currentColor;fill:none;
+  stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;flex-shrink:0;}
+.ni-icon{display:flex;align-items:center;justify-content:center;width:18px;height:18px;color:var(--muted);}
+.ni-icon .svc-icon{width:15px;height:15px;}
+.nav-item.active .ni-icon,.nav-item:hover .ni-icon{color:var(--accent);}
+.spec-hdr-icon{display:flex;align-items:center;justify-content:center;
+  width:36px;height:36px;border-radius:8px;background:var(--accent-tint);border:1px solid var(--accent-ring);flex-shrink:0;}
+.spec-hdr-icon .svc-icon{width:22px;height:22px;color:var(--accent);}
+.btn-h .svc-icon{width:13px;height:13px;vertical-align:-1px;}
+.card-label .svc-icon{width:12px;height:12px;}
+.tl .svc-icon,.tot-lbl .svc-icon,.sum-label .svc-icon{width:11px;height:11px;vertical-align:-1px;}
+.med-notice .svc-icon{width:14px;height:14px;flex-shrink:0;margin-top:1px;color:var(--accent);}
+.sync-info .svc-icon{width:12px;height:12px;color:var(--green);}
+
+/* SPLASH — anel de progresso circular */
+#splash{position:fixed;inset:0;z-index:9999;background:var(--bg);
+  display:flex;align-items:center;justify-content:center;}
+.splash-inner{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;}
+.splash-img-ring{position:relative;width:100px;height:100px;flex-shrink:0;}
+.splash-img-circle{position:absolute;inset:8px;border-radius:50%;overflow:hidden;
+  background:var(--surface);border:1px solid var(--border);}
+.splash-img-circle img{width:100%;height:100%;object-fit:cover;}
+.splash-progress-svg{position:absolute;inset:0;width:100px;height:100px;transform:rotate(-90deg);}
+.spl-ring-bg{fill:none;stroke:var(--border);stroke-width:4;}
+.spl-ring-fg{fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round;}
+.splash-hosp-lbl{font-family:var(--font-head);font-size:.55rem;font-weight:600;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--muted);}
+.splash-svc-lbl{font-family:var(--font-head);font-size:.95rem;font-weight:700;color:var(--text);
+  max-width:300px;line-height:1.35;}
+.splash-pct{font-family:var(--font-body);font-size:.65rem;color:var(--accent);
+  font-weight:600;letter-spacing:.05em;}
+/* esconde elementos do splash original */
+.splash-logo-wrap,.splash-hospital,.splash-name,.splash-country,.splash-divider,
+.splash-dept,.splash-title,.splash-sub,.splash-service,.splash-bar-wrap,.splash-timer{display:none!important;}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;overflow-x:hidden;}
+
+/* HEADER */
+header{position:fixed;top:0;left:0;right:0;z-index:200;height:var(--hdr-h);padding:0 20px;
+  background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.logo-area{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.logo-text h1{font-family:var(--font-head);font-size:.88rem;font-weight:700;color:var(--accent);}
+.logo-text p{font-size:.46rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-top:1px;}
+.hdr-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.hdr-date{display:flex;align-items:center;gap:6px;}
+.hdr-date label{font-size:.5rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);}
+.hdr-date input[type=date]{background:var(--surface);border:1px solid var(--border);color:var(--text);
+  font-family:var(--font-body);font-size:.68rem;padding:4px 8px;border-radius:4px;outline:none;cursor:pointer;}
+.hdr-date input[type=date]:focus{border-color:var(--accent);}
+.zdp-wrap{position:relative;display:inline-block;}
+.zdp-btn{background:var(--surface);border:1px solid var(--border);color:var(--text);
+  font-family:var(--font-body);font-size:.68rem;padding:4px 9px;border-radius:4px;outline:none;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;}
+.zdp-btn:hover,.zdp-btn:focus{border-color:var(--accent);}
+.zdp-pop{position:absolute;top:calc(100% + 6px);left:0;z-index:500;background:var(--surface);
+  border:1px solid var(--border);border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.18);
+  padding:10px;width:230px;opacity:0;transform:translateY(-6px) scale(.98);pointer-events:none;
+  transition:opacity .15s ease,transform .15s ease;}
+.zdp-pop.open{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}
+.zdp-hdr{display:flex;align-items:center;gap:4px;margin-bottom:8px;}
+.zdp-nav{background:none;border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--text);
+  font-size:.8rem;line-height:1;padding:3px 7px;font-family:var(--font-body);}
+.zdp-nav:hover{border-color:var(--accent);color:var(--accent);}
+.zdp-mes-sel{flex:1.4;}
+.zdp-ano-sel{flex:1;}
+.zdp-mes-sel,.zdp-ano-sel{background:var(--surface);border:1px solid var(--border);color:var(--text);
+  font-family:var(--font-body);font-size:.66rem;padding:3px 4px;border-radius:4px;outline:none;cursor:pointer;min-width:0;}
+.zdp-dows{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:2px;}
+.zdp-dow{font-size:.58rem;color:var(--muted);text-align:center;padding:2px 0;font-weight:700;}
+.zdp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;}
+.zdp-day{font-size:.7rem;text-align:center;padding:6px 0;border-radius:5px;cursor:pointer;
+  background:none;border:none;color:var(--text);font-family:var(--font-body);}
+.zdp-day:hover{background:var(--accent);color:#fff;}
+.zdp-day.other{opacity:.3;cursor:default;}
+.zdp-day.other:hover{background:none;color:var(--text);}
+.zdp-day.today{box-shadow:inset 0 0 0 1.5px var(--accent);}
+.zdp-day.selected{background:var(--accent);color:#fff;font-weight:700;}
+.zdp-today{width:100%;margin-top:8px;padding:6px;background:none;border:1px dashed var(--border);
+  border-radius:6px;color:var(--accent);font-family:var(--font-head);font-size:.62rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:.4px;cursor:pointer;}
+.zdp-today:hover{border-color:var(--accent);background:var(--accent-tint);}
+.date-disp{font-size:.66rem;color:var(--accent);font-family:var(--font-head);font-weight:600;white-space:nowrap;}
+.btn-h{padding:5px 11px;border-radius:4px;cursor:pointer;font-family:var(--font-head);font-size:.57rem;
+  font-weight:600;letter-spacing:.4px;text-transform:uppercase;transition:all .13s;white-space:nowrap;border:none;
+  display:inline-flex;align-items:center;gap:5px;}
+.btn-save{background:var(--accent);color:#fff;}
+.btn-save:hover{opacity:.83;}
+.btn-out{background:transparent;border:1px solid var(--border)!important;color:var(--muted);}
+.btn-out:hover{border-color:var(--accent)!important;color:var(--accent);}
+.sync-info{font-size:.53rem;color:var(--green);
+  background:oklch(97% 0.01 155);border:1px solid oklch(91% 0.02 155);
+  padding:3px 8px;border-radius:4px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;}
+
+/* Chip "Última alteração" — visual próprio (não confundir com o "Guardado" a
+   verde: aqui é sempre informativo, nunca uma confirmação de sucesso), em
+   forma de pill para se distinguir dos botões quadrados vizinhos. Clicável —
+   leva directamente ao Histórico completo. */
+.last-saved-chip{font-family:var(--font-body);font-size:.56rem;color:var(--accent);
+  background:var(--accent-tint);border:1px solid var(--accent-ring);
+  padding:3px 10px;border-radius:100px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;
+  cursor:pointer;transition:background .13s,border-color .13s;}
+.last-saved-chip:hover{background:oklch(93% 0.025 230);border-color:var(--accent);}
+.last-saved-chip .svc-icon{width:11px;height:11px;flex-shrink:0;opacity:.85;}
+.last-saved-chip .lsc-label{font-family:var(--font-head);font-weight:700;font-size:.5rem;
+  text-transform:uppercase;letter-spacing:.5px;opacity:.7;}
+.last-saved-chip .lsc-sep{opacity:.35;}
+.last-saved-chip .lsc-name{font-weight:700;}
+.last-saved-chip .lsc-when{font-variant-numeric:tabular-nums;opacity:.9;}
+header .last-saved-chip{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff;}
+header .last-saved-chip:hover{background:rgba(255,255,255,.2);border-color:#fff;}
+
+/* LAYOUT */
+.app-shell{display:flex;padding-top:var(--top-h);min-height:100vh;}
+
+/* SIDEBAR */
+.sidebar{position:fixed;top:var(--top-h);left:0;bottom:0;width:var(--nav-w);
+  background:var(--surface);border-right:1px solid var(--border);
+  overflow-y:auto;z-index:100;display:flex;flex-direction:column;}
+.sidebar::-webkit-scrollbar{width:3px;}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border);}
+.sb-hdr{padding:10px 14px 8px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);}
+.sb-hdr span{font-family:var(--font-head);font-size:.48rem;font-weight:600;text-transform:uppercase;letter-spacing:2.5px;color:var(--muted);}
+.nav-list{padding:6px 8px;display:flex;flex-direction:column;gap:1px;}
+.nav-item{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:5px;
+  cursor:pointer;transition:background .12s;user-select:none;border:1px solid transparent;}
+.nav-item:hover{background:var(--accent-tint);}
+.nav-item.active{background:var(--accent-tint);border-color:var(--accent-ring);}
+.nav-item .ni-label{font-family:var(--font-head);font-size:.56rem;font-weight:500;text-transform:uppercase;
+  letter-spacing:.7px;color:var(--muted);transition:color .12s;}
+.nav-item.active .ni-label,.nav-item:hover .ni-label{color:var(--accent);}
+.nav-item .ni-badge{margin-left:auto;min-width:18px;height:16px;background:var(--accent-tint);
+  border:1px solid var(--accent-ring);border-radius:8px;padding:0 4px;
+  font-size:.49rem;font-weight:700;color:var(--accent);display:none;align-items:center;justify-content:center;}
+.ni-badge.on{display:flex;}
+.nav-item .ni-done{margin-left:auto;display:none;align-items:center;color:var(--green);}
+.nav-item .ni-done.on{display:flex;}
+.nav-item .ni-done .svc-icon{width:13px;height:13px;}
+.nav-item .ni-done + .ni-badge{margin-left:6px;}
+.sb-divider{margin:4px 10px;border:none;border-top:1px solid var(--border);}
+.sb-sec{padding:6px 14px 2px;font-size:.46rem;text-transform:uppercase;letter-spacing:2px;
+  color:var(--muted);font-family:var(--font-head);font-weight:600;}
+.nav-item.rpt.active{background:var(--accent-tint);border-color:var(--accent-ring);}
+.nav-item.rpt.active .ni-label{color:var(--accent);}
+
+/* MAIN */
+.main-content{margin-left:var(--nav-w);flex:1;padding:28px 32px 80px;}
+
+/* SECTIONS */
+.section{display:none;animation:fadeIn .16s ease;}
+.section.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+
+/* SPEC HEADER */
+.spec-hdr{display:flex;align-items:center;gap:12px;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+.spec-hdr h2{font-family:var(--font-head);font-size:1.1rem;font-weight:700;color:var(--text);}
+.spec-hdr p{font-size:.5rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-top:2px;}
+.spec-totals{margin-left:auto;display:flex;gap:8px;}
+.spec-lock-badge{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-head);
+  font-size:.58rem;font-weight:700;letter-spacing:.4px;text-transform:uppercase;
+  color:var(--green);background:#f0fdf4;border:1px solid #bbf7d0;border-radius:100px;padding:4px 11px;white-space:nowrap;}
+.spec-lock-badge .svc-icon{width:12px;height:12px;}
+.btn-edit-spec{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-head);
+  font-size:.58rem;font-weight:700;letter-spacing:.4px;text-transform:uppercase;cursor:pointer;
+  color:var(--accent);background:var(--accent-tint);border:1px solid var(--accent-ring);border-radius:100px;padding:4px 11px;white-space:nowrap;transition:background .13s;}
+.btn-edit-spec:hover{background:oklch(93% 0.025 230);border-color:var(--accent);}
+.btn-edit-spec .svc-icon{width:12px;height:12px;}
+input[readonly].locked-field,textarea[readonly].locked-field{background:var(--surface2)!important;color:var(--muted);cursor:not-allowed;}
+html.dark .spec-lock-badge{background:rgba(4,120,87,.15);border-color:rgba(4,120,87,.35);}
+.tot-box{border-radius:5px;padding:8px 12px;text-align:center;flex-shrink:0;}
+.tot-box.day{background:var(--accent-tint);border:1px solid var(--accent-ring);}
+.tot-box.night{background:#f7f7f7;border:1px solid #e8e8e8;}
+.tot-box.grand{background:oklch(96% 0.02 230);border:1px solid oklch(89% 0.04 230);}
+.tot-lbl{font-size:.45rem;text-transform:uppercase;letter-spacing:1.5px;font-family:var(--font-head);
+  font-weight:600;display:flex;align-items:center;justify-content:center;gap:3px;margin-bottom:3px;color:var(--muted);}
+.tot-val{font-size:1.35rem;font-weight:300;color:var(--text);line-height:1;font-family:var(--font-body);}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:18px;margin-bottom:14px;}
+.card-label{font-family:var(--font-head);font-size:.5rem;font-weight:600;text-transform:uppercase;
+  letter-spacing:2px;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:5px;}
+
+/* PROC TABLE */
+.proc-table{width:100%;border-collapse:collapse;}
+.proc-table-head{display:grid;grid-template-columns:1fr 82px 82px 64px;gap:0;
+  padding:5px 8px;border-bottom:1px solid var(--border);margin-bottom:4px;}
+.proc-table-head span{font-family:var(--font-head);font-size:.46rem;font-weight:600;text-transform:uppercase;
+  letter-spacing:1.5px;text-align:center;color:var(--muted);
+  display:flex;align-items:center;justify-content:center;gap:3px;}
+.proc-table-head .ph-name{text-align:left;justify-content:flex-start;}
+.proc-table-head .ph-dia{color:var(--accent);}
+.proc-row{display:grid;grid-template-columns:1fr 82px 82px 64px;gap:0;align-items:center;
+  border-bottom:1px solid var(--border);transition:background .1s;min-height:40px;}
+.proc-row:nth-child(even){background:oklch(99.2% 0.002 230);}
+html.dark .proc-row:nth-child(even){background:rgba(255,255,255,.014);}
+.proc-chk-cell{display:none;align-items:center;justify-content:center;padding:3px 0;}
+.sel-mode .proc-table-head,.sel-mode .proc-row{grid-template-columns:30px 1fr 82px 82px 64px;}
+.sel-mode .proc-chk-cell{display:flex;}
+.proc-table-head .proc-chk-cell{display:none;}
+.sel-mode .proc-table-head .proc-chk-cell{display:flex;}
+.sel-toolbar .sel-mode-only{display:none;}
+.sel-mode .sel-toolbar .sel-mode-only{display:flex;}
+.proc-row-chk,.sel-all-chk{width:20px;height:20px;accent-color:var(--accent);cursor:pointer;}
+.sel-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:8px 12px;
+  background:var(--surface2);border:1px solid var(--border);border-radius:8px;transition:background .15s,border-color .15s;}
+.sel-toolbar.has-selection{background:var(--accent-tint);border-color:var(--accent-ring);}
+.sel-all{display:flex;align-items:center;gap:6px;font-family:var(--font-head);font-size:.66rem;
+  font-weight:700;color:var(--text);cursor:pointer;}
+.sel-count{color:var(--muted);font-weight:700;background:var(--surface);border:1px solid var(--border);
+  border-radius:100px;padding:2px 9px;font-size:.62rem;transition:color .15s,border-color .15s;}
+.sel-toolbar.has-selection .sel-count{color:var(--accent);border-color:var(--accent-ring);}
+.btn-sel{background:var(--surface);border:1px solid var(--border);color:var(--text);
+  font-family:var(--font-head);font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;
+  padding:6px 12px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;}
+.btn-sel:hover{border-color:var(--accent);color:var(--accent);}
+.btn-sel.danger:hover{border-color:var(--danger);color:var(--danger);}
+.btn-sel[disabled]{opacity:.45;cursor:default;pointer-events:none;}
+.proc-row:hover{background:oklch(98.5% 0.003 230)!important;}
+.proc-row:last-child{border-bottom:none;}
+.proc-name{padding:8px 8px;font-size:.87rem;font-family:var(--font-head);font-weight:400;
+  color:var(--text);line-height:1.35;}
+.proc-name .proc-num{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:1px;}
+.proc-cell{padding:6px 5px;display:flex;flex-direction:column;align-items:center;gap:1px;}
+.proc-cell input[type=number]{width:100%;max-width:70px;background:var(--surface);border:1px solid var(--border);
+  border-radius:4px;color:var(--text);font-family:var(--font-body);font-size:.9rem;font-weight:400;
+  padding:4px 2px;outline:none;text-align:center;-moz-appearance:textfield;transition:border-color .12s;}
+.proc-cell input[type=number]::-webkit-outer-spin-button,
+.proc-cell input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
+.proc-cell input[type=number]:focus{border-color:var(--accent);}
+.proc-cell input.night-inp:focus{border-color:#999;}
+.proc-cell input[readonly]{opacity:.35;cursor:not-allowed;background:var(--bg);}
+.proc-cell input.cell-selected{background:var(--accent-tint)!important;border-color:var(--accent)!important;
+  box-shadow:inset 0 0 0 1px var(--accent);}
+.proc-row,.proc-name,.proc-table-head{user-select:none;}
+.proc-total-val{font-size:.92rem;font-weight:600;color:var(--accent);text-align:center;
+  min-width:0;width:100%;box-sizing:border-box;font-family:var(--font-body);background:var(--accent-tint);
+  border:1px solid var(--accent-ring);border-radius:6px;padding:5px 4px;display:block;}
+
+/* TOTAL BAR */
+.total-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;
+  margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
+.t-box{background:var(--accent-tint);border:1px solid var(--accent-ring);border-radius:5px;padding:9px;text-align:center;}
+.t-box.night{background:#f7f7f7;border-color:#e8e8e8;}
+.t-box.grand{background:oklch(96% 0.02 230);border-color:oklch(89% 0.04 230);}
+.tl{font-size:.44rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);
+  font-family:var(--font-head);font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:3px;margin-bottom:3px;}
+.tv{font-size:1.5rem;font-weight:300;color:var(--text);line-height:1;font-family:var(--font-body);}
+
+/* NOTES */
+.notes-area textarea{width:100%;background:var(--surface);border:1px solid var(--border);
+  color:var(--text);font-family:var(--font-body);font-size:.72rem;padding:9px;
+  border-radius:4px;outline:none;resize:vertical;min-height:64px;line-height:1.6;}
+.notes-area textarea:focus{border-color:var(--accent);}
+
+/* NOTICE */
+.med-notice{margin-bottom:13px;padding:9px 14px;
+  background:var(--accent-tint);border:1px solid var(--accent-ring);
+  border-radius:5px;font-size:.62rem;color:var(--muted);font-family:var(--font-head);
+  letter-spacing:.3px;display:flex;align-items:flex-start;gap:7px;}
+
+/* ATRASO — aviso de preenchimento em falta */
+.atraso-banner{display:none;align-items:center;gap:9px;margin-bottom:16px;padding:11px 15px;
+  background:rgba(217,119,6,.08);border:1px solid rgba(217,119,6,.35);border-radius:7px;
+  color:var(--warn);font-family:var(--font-head);font-size:.76rem;font-weight:700;}
+.atraso-banner .svc-icon{width:15px;height:15px;flex-shrink:0;color:var(--warn);}
+
+/* REPORTS */
+.rpt-hdr{display:flex;align-items:center;gap:12px;margin-bottom:18px;}
+.rpt-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:3px;
+  font-size:.5rem;font-weight:600;text-transform:uppercase;letter-spacing:2px;font-family:var(--font-head);}
+.rb-day{background:var(--accent-tint);color:var(--accent);border:1px solid var(--accent-ring);}
+.rb-week{background:#f0fdf4;color:var(--green);border:1px solid #bbf7d0;}
+.rb-month{background:#f5f3ff;color:var(--purple);border:1px solid #ddd6fe;}
+.rb-q{background:#fffbeb;color:var(--warn);border:1px solid #fde68a;}
+.rb-sem{background:#fff7ed;color:var(--orange);border:1px solid #fed7aa;}
+.rb-year{background:#fef2f2;color:var(--danger);border:1px solid #fecaca;}
+.rb-cmp{background:oklch(96% 0.02 230);color:var(--accent);border:1px solid oklch(89% 0.04 230);}
+.rpt-title{font-family:var(--font-head);font-size:1rem;font-weight:700;color:var(--text);}
+.period-row{display:flex;align-items:center;gap:9px;margin-bottom:16px;flex-wrap:wrap;}
+.period-row label{font-size:.5rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);}
+.period-row input[type=date],.period-row input[type=month],.period-row select{
+  background:var(--surface);border:1px solid var(--border);color:var(--text);
+  font-family:var(--font-body);font-size:.68rem;padding:5px 8px;border-radius:4px;outline:none;}
+.period-row input:focus,.period-row select:focus{border-color:var(--accent);}
+.btn-load{padding:6px 14px;background:var(--accent);color:#fff;border:none;border-radius:4px;
+  font-family:var(--font-head);font-size:.58rem;font-weight:600;letter-spacing:.4px;
+  text-transform:uppercase;cursor:pointer;transition:opacity .13s;display:inline-flex;align-items:center;gap:5px;}
+.btn-load:hover{opacity:.83;}
+
+/* REPORT TABLE */
+.rpt-wrap{overflow-x:auto;}
+.rpt-table{width:100%;border-collapse:collapse;font-size:.7rem;}
+.rpt-table thead tr{background:var(--bg);}
+.rpt-table th{padding:8px 10px;text-align:left;font-family:var(--font-head);font-size:.48rem;
+  font-weight:600;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);
+  border-bottom:1px solid var(--border);}
+.rpt-table td{padding:7px 10px;border-bottom:1px solid var(--border);font-family:var(--font-body);}
+.rpt-table tbody tr:hover{background:oklch(98.5% 0.003 230);}
+.rpt-table .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:500;}
+.rpt-table .num.d{color:var(--accent);}
+.rpt-table .num.n{color:var(--muted);}
+.rpt-total-row td{font-weight:600;background:var(--bg);color:var(--text);border-top:1px solid var(--border);}
+
+/* SUMMARY CARDS */
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px;}
+.sum-card{border-radius:5px;padding:13px;text-align:center;}
+.sum-card.c1{background:var(--accent-tint);border:1px solid var(--accent-ring);}
+.sum-card.c2{background:#f7f7f7;border:1px solid #e8e8e8;}
+.sum-card.c3{background:oklch(96% 0.02 230);border:1px solid oklch(89% 0.04 230);}
+.sum-label{font-size:.44rem;text-transform:uppercase;letter-spacing:1.5px;font-family:var(--font-head);
+  font-weight:600;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:3px;margin-bottom:4px;}
+.sum-val{font-size:1.7rem;font-weight:300;color:var(--text);line-height:1;font-family:var(--font-body);}
+.sum-sub{font-size:.5rem;color:var(--muted);margin-top:3px;font-family:var(--font-head);}
+
+/* COMPARAÇÃO */
+.cmp-boxes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:14px;}
+.cmp-box{border-radius:5px;padding:11px;text-align:center;}
+.cmp-box.a{background:var(--accent-tint);border:1px solid var(--accent-ring);}
+.cmp-box.b{background:#f7f7f7;border:1px solid #e8e8e8;}
+.cmp-box.diff{background:var(--bg);border:1px solid var(--border);}
+.cmp-lbl{font-size:.44rem;text-transform:uppercase;letter-spacing:1.5px;font-family:var(--font-head);
+  font-weight:600;display:block;margin-bottom:3px;color:var(--muted);}
+.cmp-val{font-size:1.6rem;font-weight:300;line-height:1;color:var(--text);font-family:var(--font-body);}
+.diff-pos{color:var(--green)!important;font-weight:600;}
+.diff-neg{color:var(--danger)!important;font-weight:600;}
+.diff-neu{color:var(--muted)!important;}
+.cmp-period-row{display:flex;flex-direction:column;gap:6px;
+  background:var(--accent-tint);border:1px solid var(--accent-ring);border-radius:5px;padding:9px 13px;}
+.cmp-period-row.b-side{background:#f7f7f7;border-color:#e8e8e8;}
+.cmp-period-lbl{font-size:.44rem;text-transform:uppercase;letter-spacing:2px;
+  color:var(--muted);font-family:var(--font-head);font-weight:600;}
+
+/* NO DATA */
+.no-data{text-align:center;padding:40px 20px;color:var(--muted);font-family:var(--font-head);}
+.no-data span{font-size:1.5rem;display:block;margin-bottom:8px;opacity:.4;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);
+  background:var(--text);color:#fff;padding:8px 18px;border-radius:5px;
+  font-family:var(--font-head);font-size:.66rem;font-weight:500;
+  opacity:0;transition:all .22s;z-index:9999;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);backdrop-filter:blur(3px);
+  z-index:1000;display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:24px;width:480px;max-width:94vw;max-height:88vh;overflow-y:auto;
+  box-shadow:0 4px 24px rgba(0,0,0,.07);}
+.modal-box h3{font-family:var(--font-head);font-size:.95rem;font-weight:700;margin-bottom:8px;color:var(--text);}
+.modal-box p{font-size:.68rem;color:var(--muted);margin-bottom:18px;line-height:1.6;font-family:var(--font-head);}
+.modal-btns{display:flex;gap:9px;justify-content:flex-end;}
+.mbtn{padding:7px 16px;border-radius:4px;font-family:var(--font-head);font-size:.6rem;
+  font-weight:600;letter-spacing:.4px;text-transform:uppercase;cursor:pointer;border:none;}
+.mbtn.cancel{background:var(--bg);color:var(--muted);border:1px solid var(--border);}
+.mbtn.cancel:hover{color:var(--text);}
+.mbtn.confirm{background:var(--danger);color:#fff;}
+.mbtn.confirm:hover{opacity:.85;}
+.backup-opts{display:flex;flex-direction:column;gap:8px;}
+.bopt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:6px;
+  border:1px solid var(--border);background:var(--bg);cursor:pointer;text-align:left;width:100%;}
+.bopt:hover{border-color:var(--accent,#3E5C87);background:var(--surface);}
+.bopt strong{font-family:var(--font-head);font-size:.78rem;font-weight:700;color:var(--text);}
+.bopt span{font-family:var(--font-head);font-size:.66rem;color:var(--muted);}
+
+/* SAVE BAR */
+.save-bar{position:fixed;bottom:0;left:var(--nav-w);right:0;height:44px;z-index:50;
+  background:var(--surface);border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:0 24px;}
+.save-status{font-size:.57rem;color:var(--muted);font-family:var(--font-head);}
+.save-status span{color:var(--accent);font-weight:600;}
+
+/* AUTO-SAVE */
+.as-dot{display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--green);margin-right:5px;opacity:0;transition:opacity .3s;}
+.as-dot.saving{opacity:1;animation:pulse .6s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+@media(max-width:768px){
+  .sidebar{left:calc(-1 * var(--nav-w));transition:left .25s;}
+  .sidebar.open{left:0;}
+  .main-content{margin-left:0;}
+  .save-bar{left:0;}
+  .spec-totals{display:none;}
+}
+
+@media(max-width:480px){
+  .proc-table-head,.proc-row{grid-template-columns:1fr 54px 54px 46px;}
+  .sel-mode .proc-table-head,.sel-mode .proc-row{grid-template-columns:24px 1fr 54px 54px 46px;}
+  .proc-table-head span{font-size:.4rem;letter-spacing:.5px;gap:1px;padding:0 1px;}
+  .proc-name{padding:7px 4px;font-size:.78rem;}
+  .proc-cell{padding:4px 2px;}
+  .proc-cell input[type=number]{max-width:48px;font-size:.76rem;padding:4px 1px;}
+  .proc-total-val{font-size:.72rem;padding:5px 2px;}
+}
+
+/* DARK MODE */
+html.dark{
+  --bg:#0c0f14;--surface:#141820;--surface2:#0f1520;
+  --border:#1e2840;--text:#e2e8f0;--muted:#64748b;
+  --accent:oklch(62% 0.12 230);
+  --accent-tint:rgba(59,130,246,.1);
+  --accent-ring:rgba(59,130,246,.25);
+}
+html.dark header,html.dark .sidebar,html.dark .save-bar{background:var(--surface);}
+html.dark .sb-hdr{background:var(--surface);}
+html.dark .card{background:var(--surface);}
+html.dark .modal-box{background:var(--surface);}
+html.dark .btn-out{background:var(--surface);}
+html.dark .tot-box.night,.html.dark .t-box.night{background:#1a1f2e;border-color:var(--border);}
+html.dark .t-box.night{background:#1a1f2e;border-color:var(--border);}
+html.dark .proc-row:hover{background:rgba(255,255,255,.03);}
+html.dark .rpt-table tbody tr:hover{background:rgba(255,255,255,.03);}
+html.dark .hdr-date input[type=date]{background:var(--surface);}
+html.dark .period-row input,.html.dark .period-row select{background:var(--surface);}
+html.dark .period-row input,.period-row select{background:var(--surface);}
+html.dark #theme-toggle{color:var(--accent);border-color:var(--accent-ring)!important;}
+</style>
+<script>/* tema carregado após init */</script>
+<style id="zelo-sem-setas">/* ZELO: nenhuma caixa de preenchimento com setas (em todo o sistema) */
+input[type=number]{-moz-appearance:textfield !important;appearance:textfield !important}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none !important;appearance:none !important;margin:0 !important;display:none !important}</style>
+<script id="zelo-sem-setas-js">/* A roda do rato e as setas do teclado não mudam números sem querer
+   (as páginas que usam as setas para andar entre células continuam a funcionar). */
+(function(){if(window.__zeloSemSetas)return;window.__zeloSemSetas=1;
+function num(e){return e&&e.tagName==='INPUT'&&e.type==='number';}
+document.addEventListener('wheel',function(e){var t=e.target;if(num(t)&&document.activeElement===t)t.blur();},{passive:true});
+document.addEventListener('keydown',function(e){if(num(e.target)&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&!e.defaultPrevented)e.preventDefault();});})();</script>
+</head>
+<body>
+<svg id="svg-sprite" xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <!-- Serviços -->
+  <symbol id="i-bone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5.5" cy="5.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
+    <line x1="7.5" y1="7.5" x2="16.5" y2="16.5"/>
+    <circle cx="18.5" cy="5.5" r="2.5"/><circle cx="5.5" cy="18.5" r="2.5"/>
+    <line x1="16.5" y1="7.5" x2="7.5" y2="16.5"/>
+  </symbol>
+  <symbol id="i-bed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 7v11M3 18h18M21 18v-5a2 2 0 0 0-2-2H7v7"/><path d="M3 12h18M8 12V9a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v3"/>
+  </symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/>
+    <path d="M3.22 12H9.5l1.5-3 2 6 1.5-3h4.28"/>
+  </symbol>
+  <symbol id="i-scalpel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 3h4l10 10-4 4L5 7z"/><path d="M5 3l2 2M13 17l2-2"/>
+    <circle cx="17.5" cy="6.5" r="2.5"/>
+  </symbol>
+  <symbol id="i-tooth" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2C9 2 6 4 6 7c0 2 .8 3.5 1 5.5S6 18 7 21h2c.5-2 1-4.5 3-4.5S15 19 15.5 21H18c1-3 .8-6 1-8.5S18 9 18 7c0-3-3-5-6-5z"/>
+  </symbol>
+  <symbol id="i-lamp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="4"/>
+    <line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/>
+    <line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/>
+    <line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+    <line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/>
+  </symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="9" y="2" width="6" height="4" rx="1"/>
+    <path d="M9 4H5a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-4"/>
+    <line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/>
+  </symbol>
+  <symbol id="i-droplet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+  </symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4" width="18" height="18" rx="2"/>
+    <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+    <line x1="3" y1="10" x2="21" y2="10"/>
+    <circle cx="8" cy="14" r=".5" fill="currentColor"/><circle cx="12" cy="14" r=".5" fill="currentColor"/>
+    <circle cx="16" cy="14" r=".5" fill="currentColor"/><circle cx="8" cy="18" r=".5" fill="currentColor"/>
+    <circle cx="12" cy="18" r=".5" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24A2.5 2.5 0 0 1 9.5 2z"/>
+    <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24A2.5 2.5 0 0 0 14.5 2z"/>
+  </symbol>
+  <symbol id="i-ear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 8.5a6 6 0 1 1 11.5 2.3c-.6 1.4-1.5 2.2-2.5 3.7-.7 1-1 2.5-1 3.5M9 15c.5 1 1.5 2 3 2a3 3 0 0 0 3-3"/>
+  </symbol>
+  <symbol id="i-cross-sq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="3" width="18" height="18" rx="3"/>
+    <line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+  </symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m10.5 20.5-7-7a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7z"/>
+    <line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/>
+  </symbol>
+  <!-- UI -->
+  <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+    <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+  </symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+    <polyline points="14 2 14 8 20 8"/>
+    <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+    <polyline points="10 9 9 9 8 9"/>
+  </symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+    <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+  </symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+    <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+  </symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="4"/>
+    <line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/>
+    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+    <line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/>
+    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+  </symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+  </symbol>
+  <symbol id="i-sigma" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="18 4 6 4 12 12 6 20 18 20"/>
+  </symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+    <line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/>
+  </symbol>
+  <symbol id="i-notes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+    <polyline points="14 2 14 8 20 8"/>
+    <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+    <line x1="10" y1="9" x2="8" y2="9"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="20 6 9 17 4 12"/>
+  </symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10"/>
+    <line x1="12" y1="8" x2="12" y2="8"/><line x1="12" y1="12" x2="12" y2="16"/>
+  </symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+    <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+    <line x1="4" y1="4" x2="9" y2="9"/>
+  </symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9.5"/>
+    <polyline points="7.5 12.3 10.4 15.2 16.5 8.7"/>
+  </symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 20h9"/>
+    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>
+  </symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16 14"/>
+  </symbol>
+</svg>
+
+
+<!-- ════ SPLASH SCREEN ════ -->
+<div id="splash">
+  <div class="splash-inner">
+    <div class="splash-img-ring">
+      <div class="splash-img-circle">
+        <img src="icons/logo.png" alt="ZELO">
+      </div>
+      <svg class="splash-progress-svg" viewBox="0 0 100 100">
+        <circle class="spl-ring-bg" cx="50" cy="50" r="42"/>
+        <circle class="spl-ring-fg" id="spl-ring" cx="50" cy="50" r="42" stroke-dasharray="263.9" stroke-dashoffset="263.9"/>
+      </svg>
+    </div>
+    <p class="splash-hosp-lbl">Hospital do Prenda · Luanda</p>
+    <h1 class="splash-svc-lbl" id="splash-svc-title">Procedimentos — Banco de Trauma</h1>
+    <div class="splash-pct" id="spl-pct">0%</div>
+  </div>
+</div>
+<header>
+  <div class="logo-area">
+    <div style="width:36px;height:36px;border-radius:8px;overflow:hidden;flex-shrink:0;">
+      <img src="icons/logo.png" style="width:100%;height:100%;object-fit:cover;display:block;">
+    </div>
+    <div class="logo-text">
+      <h1>ZELO</h1>
+      <p>Procedimentos de Enfermagem · Banco de Trauma</p>
+    </div>
+    <button type="button" class="btn-h btn-out" onclick="history.back()" title="Voltar à página anterior" aria-label="Voltar à página anterior"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <button type="button" class="btn-h btn-out" onclick="location.reload()" title="Actualizar página" aria-label="Actualizar página"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button>
+        <a class="btn-h btn-out" href="index.html" title="Voltar ao Início" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Início</a>
+  </div>
+  <div class="hdr-right">
+        <button class="btn-h btn-out" id="theme-toggle" onclick="toggleTheme()" title="Tema claro/escuro"><svg class="svc-icon" aria-hidden="true"><use href="#i-moon"/></svg> Tema</button>
+    <div class="hdr-date">
+      <label>Data</label>
+      <input type="date" id="regDate">
+    </div>
+    <span class="date-disp" id="date-disp">—</span>
+    <span class="sync-info" id="sync-info"><svg class="svc-icon" aria-hidden="true"><use href="#i-check"/></svg> Guardado</span>
+    <span class="last-saved-chip" id="last-saved-status" style="display:none;" onclick="abrirHistoricoAlteracoes()" title="Clique para ver o histórico completo de alterações">
+      <svg class="svc-icon" aria-hidden="true"><use href="#i-clock"/></svg>
+      <span class="lsc-label">Última alteração</span>
+      <span class="lsc-sep">·</span>
+      <span class="lsc-name" id="last-saved-name">—</span>
+      <span class="lsc-sep">·</span>
+      <span class="lsc-when"><span id="last-saved-date">—</span> às <span id="last-saved-time">—</span></span>
+    </span>
+    <button class="btn-h btn-out" id="ver-historico-btn" style="display:none;" onclick="abrirHistoricoAlteracoes()"><svg class="svc-icon" aria-hidden="true"><use href="#i-notes"/></svg> Histórico</button>
+    <button class="btn-h btn-save" onclick="saveAll()"><svg class="svc-icon" aria-hidden="true"><use href="#i-save"/></svg> Guardar</button>
+    <button class="btn-h btn-out wa" onclick="acaoWA()" title="Enviar PDF por WhatsApp"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg> WhatsApp</button>
+    <button class="btn-h btn-out email" onclick="acaoEmail()" title="Enviar PDF por Email"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> Email</button>
+    <button class="btn-h btn-out pdf" onclick="exportPDF()"><svg class="svc-icon" aria-hidden="true"><use href="#i-pdf"/></svg> PDF</button>
+    <input type="file" id="restoreInput" accept=".json" style="display:none" onchange="restoreFromFile(this)">
+  </div>
+</header>
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-hdr"><span>Serviços</span></div>
+    <div class="nav-list" id="spec-nav"></div>
+    <hr class="sb-divider">
+    <div class="sb-sec">Relatórios</div>
+    <div class="nav-list" id="rpt-nav">
+      <div class="nav-item rpt" data-view="resumo-dia"><span class="ni-icon"><svg class="svc-icon" aria-hidden="true"><use href="#i-sun"/></svg></span><span class="ni-label">Resumo Diário</span></div>
+      <div class="nav-item rpt" data-view="semanal"><span class="ni-icon"><svg class="svc-icon" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="ni-label">Semanal</span></div>
+      <div class="nav-item rpt" data-view="mensal"><span class="ni-icon"><svg class="svc-icon" aria-hidden="true"><use href="#i-calendar"/></svg></span><span class="ni-label">Mensal</span></div>
+      <div class="nav-item rpt" data-view="trimestral"><span class="ni-icon"><svg class="svc-icon" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="ni-label">Trimestral</span></div>
+      <div class="nav-item rpt" data-view="semestral"><span class="ni-icon"><svg class="svc-icon" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="ni-label">Semestral</span></div>
+      <div class="nav-item rpt" data-view="anual"><span class="ni-icon"><svg class="svc-icon" aria-hidden="true"><use href="#i-calendar"/></svg></span><span class="ni-label">Anual</span></div>
+      <div class="nav-item rpt" data-view="comparacao"><span class="ni-icon"><svg class="svc-icon" aria-hidden="true"><use href="#i-shuffle"/></svg></span><span class="ni-label">Comparação</span></div>
+      <div class="nav-item rpt" data-view="tabela13"><span class="ni-icon"><svg class="svc-icon" aria-hidden="true"><use href="#i-notes"/></svg></span><span class="ni-label">Tabela 13</span></div>
+      <div class="nav-item rpt" data-view="supervisao"><span class="ni-icon"><svg class="svc-icon" aria-hidden="true"><use href="#i-notes"/></svg></span><span class="ni-label">Supervisão</span></div>
+    </div>
+
+    <!-- Cópia de Segurança — só administradores (ver _zeloAtualizarBackupTrigger).
+         padding-bottom evita que o botão flutuante do menu (canto inferior
+         esquerdo, position:fixed) tape estes itens quando se chega ao fim
+         da barra lateral. -->
+    <div id="backup-menu-section" style="display:none;padding-bottom:70px;">
+      <hr class="sb-divider">
+      <div class="sb-sec">Cópia de Segurança</div>
+      <div class="nav-list">
+        <div class="nav-item" onclick="openBackup()"><span class="ni-icon"><svg class="svc-icon" aria-hidden="true"><use href="#i-download"/></svg></span><span class="ni-label">Exportar Backup</span></div>
+        <div class="nav-item" onclick="document.getElementById('restoreInput').click()"><span class="ni-icon"><svg class="svc-icon" aria-hidden="true"><use href="#i-upload"/></svg></span><span class="ni-label">Restaurar Backup</span></div>
+        <div class="nav-item" onclick="abrirBackupAutoModal()"><span class="ni-icon"><svg class="svc-icon" aria-hidden="true"><use href="#i-clock"/></svg></span><span class="ni-label">Backup Automático</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="atraso-banner" id="atraso-banner">
+      <svg class="svc-icon" aria-hidden="true"><use href="#i-info"/></svg>
+      <span id="atraso-banner-text"></span>
+    </div>
+    <!-- Specialty sections built by JS -->
+    <div id="spec-sections"></div>
+
+    <!-- REPORTS -->
+    <div class="section" id="sec-resumo-dia">
+      <div class="rpt-hdr"><span class="rpt-badge rb-day"><svg class="svc-icon" aria-hidden="true"><use href="#i-sun"/></svg> Resumo Diário</span><h2 class="rpt-title">Resumo do Dia</h2></div>
+      <div class="period-row">
+        <label>Data</label><input type="date" id="rpt-day-date">
+        <label>Serviço</label><select id="rpt-day-spec"><option value="all">Todos</option></select>
+        <button class="btn-load" onclick="loadDiario()">Carregar</button>
+        <button class="btn-load" onclick="exportDiarioPDF()"><svg class="svc-icon" aria-hidden="true"><use href="#i-pdf"/></svg> Exportar PDF</button>
+        <button class="email-btn" onclick="emailReport('rpt-day-content','Resumo Diário')"><svg class="svc-icon" aria-hidden="true"><use href="#i-notes"/></svg> Email</button>
+        <button class="btn-load" onclick="zeloNarrarRelatorioProcedimentos('rpt-day-content')">🔊 Ler em voz</button>
+      </div>
+      <div id="rpt-day-content"><div class="no-data">Seleccione uma data e clique em Carregar.</div></div>
+      <div id="rpt-day-chart-wrap" class="chart-wrap" style="display:none">
+  <div class="chart-canvas-wrap"><canvas id="rpt-day-chart"></canvas></div>
+  <div class="interp-box" id="rpt-day-interp"></div>
+</div>
+    </div>
+
+    <div class="section" id="sec-semanal">
+      <div class="rpt-hdr"><span class="rpt-badge rb-week">📊 Semanal</span><h2 class="rpt-title">Relatório Semanal</h2></div>
+      <div class="period-row">
+        <label>De</label><input type="date" id="sem-start">
+        <label>a</label><input type="date" id="sem-end">
+        <label>Serviço</label><select id="sem-spec"><option value="all">Todos</option></select>
+        <button class="btn-load" onclick="loadSemanal()">Carregar</button>
+        <button class="btn-load" onclick="exportSemanalPDF()"><svg class="svc-icon" aria-hidden="true"><use href="#i-pdf"/></svg> Exportar PDF</button>
+        <button class="email-btn" onclick="emailReport('sem-content','Semanal')"><svg class="svc-icon" aria-hidden="true"><use href="#i-notes"/></svg> Email</button>
+      </div>
+      <div id="sem-content"><div class="no-data">Seleccione o intervalo e clique em Carregar.</div></div>
+      <div id="sem-chart-wrap" class="chart-wrap" style="display:none">
+  <div class="chart-canvas-wrap"><canvas id="sem-chart"></canvas></div>
+  <div class="interp-box" id="sem-interp"></div>
+</div>
+    </div>
+
+    <div class="section" id="sec-mensal">
+      <div class="rpt-hdr"><span class="rpt-badge rb-month">📆 Mensal</span><h2 class="rpt-title">Relatório Mensal</h2></div>
+      <div class="period-row">
+        <label>Mês</label><input type="month" id="men-month">
+        <label>Serviço</label><select id="men-spec"><option value="all">Todos</option></select>
+        <button class="btn-load" onclick="loadMensal()">Carregar</button>
+        <button class="btn-load" onclick="exportMensalPDF()"><svg class="svc-icon" aria-hidden="true"><use href="#i-pdf"/></svg> Exportar PDF</button>
+        <button class="email-btn" onclick="emailReport('men-content','Mensal')"><svg class="svc-icon" aria-hidden="true"><use href="#i-notes"/></svg> Email</button>
+        <button class="btn-load" onclick="zeloNarrarRelatorioProcedimentos('men-content')">🔊 Ler em voz</button>
+      </div>
+      <div id="men-content"><div class="no-data">Seleccione o mês e clique em Carregar.</div></div>
+      <div id="men-chart-wrap" class="chart-wrap" style="display:none">
+  <div class="chart-canvas-wrap"><canvas id="men-chart"></canvas></div>
+  <div class="interp-box" id="men-interp"></div>
+</div>
+    </div>
+
+    <div class="section" id="sec-trimestral">
+      <div class="rpt-hdr"><span class="rpt-badge rb-q">📈 Trimestral</span><h2 class="rpt-title">Relatório Trimestral</h2></div>
+      <div class="period-row">
+        <label>Ano</label><input type="number" id="tri-year" style="width:80px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--font-body);font-size:.72rem;padding:6px 10px;border-radius:6px;outline:none;">
+        <label>Trimestre</label>
+        <select id="tri-q"><option value="1">T1 (Jan–Mar)</option><option value="2">T2 (Abr–Jun)</option><option value="3">T3 (Jul–Set)</option><option value="4">T4 (Out–Dez)</option></select>
+        <label>Serviço</label><select id="tri-spec"><option value="all">Todos</option></select>
+        <button class="btn-load" onclick="loadTrimestral()">Carregar</button>
+        <button class="btn-load" onclick="exportTrimestralPDF()"><svg class="svc-icon" aria-hidden="true"><use href="#i-pdf"/></svg> Exportar PDF</button>
+        <button class="email-btn" onclick="emailReport('tri-content','Trimestral')"><svg class="svc-icon" aria-hidden="true"><use href="#i-notes"/></svg> Email</button>
+        <button class="btn-load" onclick="zeloNarrarRelatorioProcedimentos('tri-content')">🔊 Ler em voz</button>
+      </div>
+      <div id="tri-content"><div class="no-data">Seleccione o trimestre e clique em Carregar.</div></div>
+      <div id="tri-chart-wrap" class="chart-wrap" style="display:none">
+  <div class="chart-canvas-wrap"><canvas id="tri-chart"></canvas></div>
+  <div class="interp-box" id="tri-interp"></div>
+</div>
+    </div>
+
+    <div class="section" id="sec-semestral">
+      <div class="rpt-hdr"><span class="rpt-badge rb-sem">📉 Semestral</span><h2 class="rpt-title">Relatório Semestral</h2></div>
+      <div class="period-row">
+        <label>Ano</label><input type="number" id="seme-year" style="width:80px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--font-body);font-size:.72rem;padding:6px 10px;border-radius:6px;outline:none;">
+        <label>Semestre</label>
+        <select id="seme-h"><option value="1">S1 (Jan–Jun)</option><option value="2">S2 (Jul–Dez)</option></select>
+        <label>Serviço</label><select id="seme-spec"><option value="all">Todos</option></select>
+        <button class="btn-load" onclick="loadSemestral()">Carregar</button>
+        <button class="btn-load" onclick="exportSemestralPDF()"><svg class="svc-icon" aria-hidden="true"><use href="#i-pdf"/></svg> Exportar PDF</button>
+        <button class="email-btn" onclick="emailReport('seme-content','Semestral')"><svg class="svc-icon" aria-hidden="true"><use href="#i-notes"/></svg> Email</button>
+        <button class="btn-load" onclick="zeloNarrarRelatorioProcedimentos('seme-content')">🔊 Ler em voz</button>
+      </div>
+      <div id="seme-content"><div class="no-data">Seleccione o semestre e clique em Carregar.</div></div>
+      <div id="seme-chart-wrap" class="chart-wrap" style="display:none">
+  <div class="chart-canvas-wrap"><canvas id="seme-chart"></canvas></div>
+  <div class="interp-box" id="seme-interp"></div>
+</div>
+    </div>
+
+    <div class="section" id="sec-anual">
+      <div class="rpt-hdr"><span class="rpt-badge rb-year"><svg class="svc-icon" aria-hidden="true"><use href="#i-calendar"/></svg> Anual</span><h2 class="rpt-title">Relatório Anual</h2></div>
+      <div class="period-row">
+        <label>Ano</label><input type="number" id="anu-year" style="width:80px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--font-body);font-size:.72rem;padding:6px 10px;border-radius:6px;outline:none;">
+        <label>Serviço</label><select id="anu-spec"><option value="all">Todos</option></select>
+        <button class="btn-load" onclick="loadAnual()">Carregar</button>
+        <button class="btn-load" onclick="exportAnualPDF()"><svg class="svc-icon" aria-hidden="true"><use href="#i-pdf"/></svg> Exportar PDF</button>
+        <button class="email-btn" onclick="emailReport('anu-content','Anual')"><svg class="svc-icon" aria-hidden="true"><use href="#i-notes"/></svg> Email</button>
+        <button class="btn-load" onclick="zeloNarrarRelatorioProcedimentos('anu-content')">🔊 Ler em voz</button>
+      </div>
+      <div id="anu-content"><div class="no-data">Introduza o ano e clique em Carregar.</div></div>
+      <div id="anu-chart-wrap" class="chart-wrap" style="display:none">
+  <div class="chart-canvas-wrap"><canvas id="anu-chart"></canvas></div>
+  <div class="interp-box" id="anu-interp"></div>
+</div>
+    </div>
+
+    <div class="section" id="sec-comparacao">
+      <div class="rpt-hdr"><span class="rpt-badge rb-cmp">🔀 Comparação</span><h2 class="rpt-title">Comparação de Períodos</h2></div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+        <div class="cmp-period-row">
+          <span class="cmp-period-lbl">🟢 Período A</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label style="font-size:.55rem;color:var(--muted);">De</label><input type="date" id="cmp-a-start">
+            <label style="font-size:.55rem;color:var(--muted);">a</label><input type="date" id="cmp-a-end">
+          </div>
+        </div>
+        <div class="cmp-period-row b-side">
+          <span class="cmp-period-lbl">🔵 Período B</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label style="font-size:.55rem;color:var(--muted);">De</label><input type="date" id="cmp-b-start">
+            <label style="font-size:.55rem;color:var(--muted);">a</label><input type="date" id="cmp-b-end">
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-size:.55rem;color:var(--muted);">Serviço</label>
+          <select id="cmp-spec"><option value="all">Todos</option></select>
+        </div>
+        <button class="btn-load" style="align-self:flex-end;" onclick="loadComparacao()">Comparar</button>
+        <button class="email-btn" onclick="emailReport('cmp-content','Comparação')"><svg class="svc-icon" aria-hidden="true"><use href="#i-notes"/></svg> Email</button>
+      </div>
+      <div id="cmp-content"><div class="no-data">Seleccione dois períodos e clique em Comparar.</div></div>
+      <div id="cmp-chart-wrap" class="chart-wrap" style="display:none">
+  <div class="chart-canvas-wrap"><canvas id="cmp-chart"></canvas></div>
+  <div class="interp-box" id="cmp-interp"></div>
+</div>
+    </div>
+
+    <!-- TABELA 13 -->
+    <div class="section" id="sec-tabela13">
+      <div class="rpt-hdr"><span class="rpt-badge rb-month">📋 Tabela 13</span><h2 class="rpt-title">Tabela 13 — Banco de Urgência / Internamento</h2></div>
+      <div class="period-row">
+        <label>Mês</label><input type="month" id="t13-month">
+        <button class="btn-load" onclick="exportTabela13PDF()"><svg class="svc-icon" aria-hidden="true"><use href="#i-pdf"/></svg> Exportar PDF Tabela 13</button>
+      </div>
+      <div style="margin:18px 0 0 0;padding:14px 18px;background:var(--accent-tint);border:1px solid var(--accent-ring);border-radius:8px;font-size:.75rem;color:var(--accent);">
+        <strong>Tabela 13</strong> — Relatório mensal com totais por <strong>Ambulatório</strong>, <strong>Banco de Urgência</strong> e <strong>Internamento</strong>, na ordem oficial dos procedimentos.
+      </div>
+    </div>
+
+    <!-- TABELA DE SUPERVISÃO -->
+    <div class="section" id="sec-supervisao">
+      <div class="rpt-hdr"><span class="rpt-badge rb-month">🗂️ Supervisão</span><h2 class="rpt-title">Tabela de Supervisão — ZELO</h2></div>
+      <div class="period-row">
+        <label>Mês</label><input type="month" id="sup-month">
+        <button class="btn-load" onclick="exportSupervisaoPDF()"><svg class="svc-icon" aria-hidden="true"><use href="#i-pdf"/></svg> Exportar PDF Supervisão</button>
+      </div>
+      <div style="margin:18px 0 0 0;padding:14px 18px;background:var(--accent-tint);border:1px solid var(--accent-ring);border-radius:8px;font-size:.75rem;color:var(--accent);">
+        <strong>Tabela de Supervisão</strong> — Reproduz exactamente o formato e a ordem do relatório oficial de supervisão:<br>
+        • <strong>Tabela A</strong> — cuidados prestados por serviço (MED, ORT, MAX-F, NEUROC, UROLO, CIRURGIA, UCI, UCM, NEFROL, TOTAL), em ordem alfabética.<br>
+        • <strong>Tabela B</strong> — cuidados prestados por Banco de Urgência (BU) / Bloco Operatório (BO), na ordem oficial dos procedimentos.<br>
+        A coluna <strong>UROLO</strong> não tem serviço correspondente na aplicação, pelo que surge sempre com valor <strong>0</strong>. Seleccione o mês e exporte — funciona para qualquer mês.
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="save-bar">
+  <div class="save-status">
+    <span class="as-dot" id="as-dot"></span>
+    Activo: <span id="active-label">—</span>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <button class="btn-h btn-save" style="font-size:.58rem;padding:5px 12px;" onclick="saveAll()"><svg class="svc-icon" aria-hidden="true"><use href="#i-save"/></svg> Guardar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- RESTORE CONFIRM MODAL -->
+<!-- HISTÓRICO DE ALTERAÇÕES DO DIA -->
+<div class="modal-overlay" id="historico-alteracoes-modal">
+  <div class="modal-box">
+    <h3>🕘 Histórico de Alterações — <span id="historico-alteracoes-date">—</span></h3>
+    <div id="historico-alteracoes-lista" style="max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;margin:12px 0;">
+      <div style="color:var(--muted);font-size:.85rem;padding:12px 4px;">A carregar…</div>
+    </div>
+    <div class="modal-btns">
+      <button class="mbtn cancel" onclick="fecharHistoricoAlteracoes()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="restoreModal">
+  <div class="modal-box">
+    <h3>Restaurar Backup</h3>
+    <p>Isto irá sobrescrever todos os dados actuais pelos dados do ficheiro de backup. Esta acção não pode ser desfeita.</p>
+    <div class="modal-btns">
+      <button class="mbtn cancel" onclick="closeRestoreModal()">Cancelar</button>
+      <button class="mbtn confirm" id="confirmRestoreBtn">Restaurar</button>
+    </div>
+  </div>
+</div>
+
+<!-- BACKUP OPTIONS MODAL -->
+<div class="modal-overlay" id="backupModal">
+  <div class="modal-box">
+    <h3>Exportar Backup</h3>
+    <p>Escolhe o que queres exportar.</p>
+    <div class="backup-opts">
+      <button class="bopt" onclick="doBackupDiario()">
+        <strong>Diário</strong><span id="bopt-diario-sub">Só o dia atualmente aberto</span>
+      </button>
+      <button class="bopt" onclick="toggleBackupSemanaPicker()">
+        <strong>Semanal</strong><span>Escolher uma semana</span>
+      </button>
+      <button class="bopt" onclick="toggleBackupMesPicker()">
+        <strong>Mensal</strong><span>Escolher um mês</span>
+      </button>
+      <button class="bopt" onclick="doBackupGeral()">
+        <strong>Geral</strong><span>Todos os registos guardados</span>
+      </button>
+      <button class="bopt" id="btn-admin-reenviar-tudo" style="display:none;" onclick="reenviarTudoParaFirebase()">
+        <strong>Reenviar p/ Firebase</strong><span>Envia todos os dias guardados neste dispositivo</span>
+      </button>
+    </div>
+    <div id="backupSemanaPicker" style="display:none;margin-top:12px;display:flex;gap:8px;align-items:center;">
+      <input type="date" id="backupSemanaInput" style="flex:1;padding:8px;border-radius:4px;border:1px solid var(--border);font-family:var(--font-head);"/>
+      <button class="mbtn confirm" onclick="doBackupSemanal()">Exportar</button>
+    </div>
+    <div id="backupMesPicker" style="display:none;margin-top:12px;display:flex;gap:8px;align-items:center;">
+      <input type="month" id="backupMesInput" style="flex:1;padding:8px;border-radius:4px;border:1px solid var(--border);font-family:var(--font-head);"/>
+      <button class="mbtn confirm" onclick="doBackupMensal()">Exportar</button>
+    </div>
+    <div class="modal-btns">
+      <button class="mbtn cancel" onclick="closeBackupModal()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="backupAutoModal">
+  <div class="modal-box">
+    <h3>Backup Automático</h3>
+    <p id="bkauto-suporte-msg" style="display:none;color:var(--danger);font-size:.72rem;">
+      O seu navegador não suporta esta funcionalidade — funciona apenas no Google Chrome ou Microsoft Edge (computador).
+    </p>
+    <div id="bkauto-corpo">
+      <p style="font-size:.72rem;color:var(--muted);">
+        Escolha uma pasta no computador. O sistema grava automaticamente cópias
+        (JSON + PDF) do período mais recente já terminado — Diário, Semanal,
+        Mensal, Trimestral, Semestral e Anual — sempre que este separador
+        estiver aberto à volta da meia-noite, ou assim que o abrir de novo.
+      </p>
+      <div id="bkauto-status" style="margin:10px 0;padding:10px 12px;background:var(--surface2);border-radius:6px;font-size:.68rem;">
+        <div id="bkauto-pasta-nome">A verificar…</div>
+      </div>
+      <div id="bkauto-cadencias" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:.66rem;color:var(--muted);margin-bottom:10px;"></div>
+      <div class="backup-opts" style="margin-top:8px;">
+        <button class="bopt" onclick="_bkAutoEscolherPasta()">
+          <strong>Escolher pasta</strong><span>Selecionar onde gravar os backups</span>
+        </button>
+        <button class="bopt" onclick="_bkAutoVerificarAgora()">
+          <strong>Verificar agora</strong><span>Grava já qualquer período em falta</span>
+        </button>
+        <button class="bopt" onclick="_bkAutoEsquecerPasta()">
+          <strong>Esquecer pasta</strong><span>Desliga o backup automático</span>
+        </button>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="mbtn cancel" onclick="closeBackupAutoModal()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script src="zelo_proc_modelo.js?v=7"></script>
+<script>/* Código da página = código comum (guardado no aparelho) + o que é só deste serviço. */
+(function(){var S=[["  { id:'banco_trauma', label:'Banco de Trauma', icon:'<svg class=\"svc-icon\" aria-hidden=\"true\"><use href=\"#i-bone\"/><\/svg>' },"], ["", "// ── ZELO — ligação ao Firebase para a Monitorização de Procedimentos do", "// Dashboard (registos_enf/<slug>/<data>) — segue o mesmo esquema (sub →", "// cats → {d[],n[]}) já usado pelo Dashboard.html, para que os registos", "// apareçam lá sem alterações ao Dashboard.", "const FB_SLUG = 'banco_trauma';", "", "// ── Aviso de preenchimento em atraso ──────────────────────", "// Verifica se o último dia útil (segunda a sexta, sem contar hoje) tem", "// registo guardado no Firebase para este serviço; se não tiver, mostra um", "// aviso discreto no topo da página. Não substitui o Controlo de", "// Enfermagem (que vê todos os serviços) — é só um lembrete local, por", "// serviço, para quem está a usar esta página.", "function diaUtilAnterior(){", "  const d = new Date();", "  d.setDate(d.getDate() - 1);", "  while(d.getDay() === 0 || d.getDay() === 6){ d.setDate(d.getDate() - 1); }", "  return d;", "}", "async function verificarPreenchimentoAtrasado(){", "  if(!window.__fbReady || !window.__fbGet) return;", "  try{", "    const dia = diaUtilAnterior();", "    const y = dia.getFullYear(), m = String(dia.getMonth()+1).padStart(2,'0'), dd = String(dia.getDate()).padStart(2,'0');", "    const dateKey = y + '-' + m + '-' + dd;", "    const reg = await window.__fbGet('registos_enf/' + FB_SLUG + '/' + dateKey);", "    if(!reg || !reg.snapshot){", "      const banner = document.getElementById('atraso-banner');", "      const txt = document.getElementById('atraso-banner-text');", "      if(banner && txt){", "        txt.textContent = 'O registo de ' + dd + '/' + m + '/' + y + ' ainda não foi submetido.';", "        banner.style.display = 'flex';", "      }", "    }", "  }catch(e){ /* falha silenciosa — não bloqueia a página */ }", "}", "setTimeout(verificarPreenchimentoAtrasado, 1200);", "function buildFirebaseSnapshot(rawData){", "  const sub = {};", "  SPECIALTIES.forEach(sp=>{", "    if(sp.id === 'medicina' || sp.id === 'bloco_op') return; // calculado — não enviar", "    const cats = {};", "    CATEGORIES.forEach(cat=>{", "      const d = [], n = [];", "      cat.procs.forEach(proc=>{", "        const elD = document.getElementById(iid(sp.id,'dia',cat.id,proc));", "        const elN = document.getElementById(iid(sp.id,'noite',cat.id,proc));", "        d.push(elD && elD.value.trim()!=='' ? (parseInt(elD.value)||0) : 0);", "        n.push(elN && elN.value.trim()!=='' ? (parseInt(elN.value)||0) : 0);", "      });", "      cats[cat.id] = {d,n};", "    });", "    const notesD = document.getElementById('notes-dia-'+sp.id);", "    const notesN = document.getElementById('notes-noite-'+sp.id);", "    sub[sp.id] = {cats, notesD: notesD ? notesD.value : '', notesN: notesN ? notesN.value : ''};", "  });", "  return {sub, raw: rawData};", "}"], ["                 'neurocirurgia','medicina','bloco_op'];"], ["var SKIP_IDS = new Set([]);"], [], ["//  ZELO — seletor de data Dia/Mês/Ano"], ["//  Substitui cada campo por 3 selects que fixam sempre Dia/Mês/Ano,", "//  mantendo o input original (agora escondido, mesmo id) como fonte de", "//  verdade — todo o código já existente que lê/escreve .value ou ouve", "//  'change' nesse id continua a funcionar sem alterações."], ["var _IDB_NAME  = 'HospPrendaEnf_banco_trauma';"], ["function autoSave() {"], [], [], ["// persist: lê o DOM e escreve no localStorage", "// Carimbo de hora por campo — permite à mesclagem entre dispositivos (ver", "// _mesclarDadosDia) distinguir \"apagado de propósito agora\" de \"nunca foi", "// preenchido\": todo o campo que muda de valor nesta gravação (incluindo", "// ficar vazio, ex. o botão Eliminar) recebe o carimbo desta gravação; os", "// que não mudam mantêm o carimbo que já tinham."], [], [], ["    zeloQueueUpdate('registos_enf/' + FB_SLUG + '/' + d, {savedAt: _fbSavedAt, snapshot: buildFirebaseSnapshot(data)});"], [], [], [], ["  const ddmm = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}`;", "  const nomeFinal = nome || sessionStorage.getItem('zeloNome') || 'Utilizador';"], ["  const dateEl = document.getElementById('last-saved-date');"], ["  if (nameEl) nameEl.textContent = nomeFinal;", "  if (dateEl) dateEl.textContent = ddmm;"], ["  if (wrapEl) {", "    wrapEl.style.display = 'inline-flex';", "    const dataCompleta = now.toLocaleDateString('pt-PT', { day:'2-digit', month:'long', year:'numeric' });", "    wrapEl.title = `${nomeFinal} gravou em ${dataCompleta} às ${hhmm} · clique para ver o histórico completo`;", "  }"], ["      const ddmm = dt ? `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}` : '—';"], ["        <div style=\"font-weight:700;color:var(--accent);\">${ddmm} às ${hhmm} · ${_escHtml(e.nome || 'Utilizador')}<\/div>"], ["// clearDayState: zera todos os inputs", "function clearDayState() {", "  SPECIALTIES.forEach(sp => {", "    TURNOS.forEach(turno => {", "      CATEGORIES.forEach(cat => {", "        cat.procs.forEach(proc => {", "          const el = document.getElementById(iid(sp.id, turno, cat.id, proc));", "          if(el) el.value = '';", "        });", "      });", "      const notesEl = document.getElementById('notes-' + turno + '-' + sp.id);", "      if(notesEl) notesEl.value = '';", "    });", "    recalc(sp.id);", "  });", "  recalcMedicina();", "  recalcBlocoOp();", "}", "", "// loadFromStorage: lê localStorage e preenche o DOM", "function loadFromStorage() {", "  _diaAlterado = false; // ★ abrir/recarregar um dia nunca conta como alteração", "  const raw = _storageGet(storageKey());", "  if(!raw) {", "    clearDayState();", "    setSyncInfo('📭 Sem dados para esta data');", "    const wrapEl = document.getElementById('last-saved-status');", "    const histBtn = document.getElementById('ver-historico-btn');", "    if (wrapEl) wrapEl.style.display = 'none';", "    if (histBtn) histBtn.style.display = 'none';", "    _resetBloqueiosParaDia(null);", "    _fbEscutarDia(currentLoadedDate);", "    return;", "  }", "  try {", "    _popularProcedimentos(JSON.parse(raw));", "    setSyncInfo('✅ Carregado ' + fmtDate(currentLoadedDate));", "  } catch(e) {", "    console.error('Erro ao carregar dados:', e);", "    clearDayState();", "    _resetBloqueiosParaDia(null);", "  }", "  _fbEscutarDia(currentLoadedDate);", "}", "", "// ── Concluído + bloqueio de edição ──────────────────────────────────────", "// Ao clicar em Guardar, cada serviço com dados fica marcado como concluído:", "// ícone verde junto ao total no menu lateral, e os seus campos passam a", "// só-leitura, para evitar alterações acidentais num serviço já dado como", "// terminado. Só volta a ficar editável clicando em \"Editar\" — e o próximo", "// clique em Guardar volta a bloquear. O autosave (em segundo plano, a cada", "// pausa a escrever) nunca bloqueia nada — só o clique explícito em Guardar."], [], [], ["  const locked = _specConcluido.has(specId) && !_specUnlocked.has(specId);"], ["  if (badge) badge.style.display = locked ? 'inline-flex' : 'none';", "  if (editBtn) editBtn.style.display = locked ? 'inline-flex' : 'none';"], [], [], [], [], [], [], ["  if(el) el.innerHTML = msg;"], ["// ★ BEFOREUNLOAD — guarda antes de fechar/refrescar"], [], [], ["          <textarea id=\"notes-dia-${sp.id}\" placeholder=\"Observações do turno dia…\" oninput=\"autoSave()\"><\/textarea><\/div>"], ["          <textarea id=\"notes-noite-${sp.id}\" placeholder=\"Observações do turno noite…\" oninput=\"autoSave()\"><\/textarea><\/div>"], ["    ORDERED_PROCS.forEach(({proc, catId}, procIdx) => {"], ["      nameDiv.innerHTML = '<span class=\"proc-num\">' + (procIdx + 1) + '.<\/span> ' + _escHtml(proc);"], ["      else { inpDia.setAttribute('oninput', \"recalc('\" + sp.id + \"');autoSave();\"); }"], ["      else { inpNoite.setAttribute('oninput', \"recalc('\" + sp.id + \"');autoSave();\"); }"], [], ["// ════════════════════════════════════════════════════════════", "//  AGGREGATE (para relatórios)", "// ════════════════════════════════════════════════════════════"], [], ["    const _cEl=document.getElementById(containerId); if(_cEl) _cEl.innerHTML = `<div class=\"no-data\"><span>📭<\/span>Sem dados para este período.<\/div>`;"], [], [], ["  // Por procedimento — TODOS os procedimentos, sempre, na ordem oficial (0 se não preenchido)"], ["  ORDERED_PROCS.forEach(({proc, catId}) => {", "    const c = CATEGORIES.find(cc=>cc.id===catId);", "    const k = catId+'||'+proc;", "    const d=procD[k]||0, n=procN[k]||0;", "    rows.push({proc, cat:c?c.label:'', d, n, t:d+n});"], [], ["    html += `<div class=\"card\"><div class=\"card-label\">Procedimentos<\/div>"], [], ["  const _svcs = filteredSpecs;"], ["      ORDERED_PROCS.forEach(function(op){", "        const proc = op.proc;", "        const pk = op.catId+'||'+proc;", "        const v = specData[sp.id][pk] || {d:0,n:0};", "        spD+=v.d; spN+=v.n;", "        html+=`<tr><td style=\"color:var(--muted);font-size:.63rem;white-space:nowrap;\">${sp.label}<\/td><td>${proc}<\/td><td class=\"num d\">${v.d}<\/td><td class=\"num n\">${v.n}<\/td><td class=\"num\">${v.d+v.n}<\/td><\/tr>`;"], ["      html+=`<tr class=\"rpt-total-row\"><td colspan=\"2\">${sp.label} — SUBTOTAL<\/td><td class=\"num\">${spD}<\/td><td class=\"num\">${spN}<\/td><td class=\"num\">${spD+spN}<\/td><\/tr>`;"], [], [], ["  ORDERED_PROCS.forEach(({proc, catId}) => {", "    const c = CATEGORIES.find(cc=>cc.id===catId);", "    const k = catId+'||'+proc;", "    const d=procD[k]||0, n=procN[k]||0;", "    topRows.push({proc, cat:c?c.label:'', d, n, t:d+n});"], [], ["    html += `<div class=\"card\"><div class=\"card-label\">Procedimentos<\/div>"], ["  const _svcs = filteredSpecs;"], ["      ORDERED_PROCS.forEach(function(op){", "        const proc = op.proc;", "        const pk = op.catId+'||'+proc;", "        const monthVals = monthMeta.map(m => {", "          const mv = m.agg.specData[sp.id] ? m.agg.specData[sp.id][pk] : null;", "          return mv ? mv.d+mv.n : 0;"], ["        const rowTotal = monthVals.reduce((a,b)=>a+b,0);", "        monthVals.forEach((v,i)=>svcMonthTotals[i]+=v);", "        svcGrandTotal += rowTotal;", "        html+=`<tr><td style=\"color:var(--muted);font-size:.63rem;white-space:nowrap;\">${sp.label}<\/td><td>${proc}<\/td>${monthVals.map(v=>`<td class=\"num\">${v}<\/td>`).join('')}<td class=\"num\">${rowTotal}<\/td><\/tr>`;"], ["      html+=`<tr class=\"rpt-total-row\"><td colspan=\"2\">${sp.label} — SUBTOTAL<\/td>${svcMonthTotals.map(v=>`<td class=\"num\">${v}<\/td>`).join('')}<td class=\"num\">${svcGrandTotal}<\/td><\/tr>`;"], ["  const rows = ORDERED_PROCS.map(({proc, catId}) => {", "    const k = catId+'||'+proc;"], ["  });"], [], [], ["    ZeloAutoBackup.gravarNaPasta('procedimentos_banco_trauma', subpasta, nomeFicheiro, blob).then(function (r) {"], [], [], ["    if (fimISO >= hojeISO) return;"], ["  return { nome: `backup_banco_trauma_${cadencia}_${fimISO2}.json`, conteudo: all };"], ["  const filename = `relatorio_banco_trauma_${cadencia}_${fimISO2}.pdf`;"], ["  if (!docCapturado) return null;"], ["    const marca = localStorage.getItem('zbk_marca_procedimentos_banco_trauma_' + c);"], ["    ZeloAutoBackup.verificarEExecutar('procedimentos_banco_trauma').then(_bkAutoAtualizarStatus);"], ["  const r = await ZeloAutoBackup.verificarEExecutar('procedimentos_banco_trauma');"], ["  if (sessionStorage.getItem('zeloRole') !== 'admin'){", "    if (typeof showToast === 'function') showToast('Só administradores podem usar esta opção');", "    input.value = '';", "    return;", "  }"], ["function construirPDF() {"], ["  const _lsData = document.getElementById('last-saved-date')?.textContent?.trim();"], ["    ? `Registado por: ${_lsNome} em ${_lsData} às ${_lsHora}`"], ["      rows.push([proc, dv, nv, dv+nv]);"], ["  const __zeloTopo = ZeloPDF.cabecalho(doc, ('Procedimentos — Banco de Trauma'), [(`Data: ${dateStr}`)].filter(Boolean).join(' · ')); // modelo geral de PDF (zelo_pdf.js)"], ["    { label:'Banco de Trauma',              ids:['banco_trauma'],               cor:'red'   }"], [], ["  //  PROCEDIMENTOS DO DIA — tabela única (esta página já é de um único", "  //  serviço, por isso já não duplica \"por serviço\" + \"total geral\")"], ["  var cs = COLOR_SETS[RELATORIO_SERVICOS[0].cor] || COLOR_SETS.blue;"], ["    'PROCEDIMENTOS DO DIA — ' + RELATORIO_SERVICOS[0].label.toUpperCase(),", "    cs[0], cs[1], cs[2], cs[3]);"], ["  const catRows = CATEGORIES.map(c=>([c.label,catD[c.id]||0,catN[c.id]||0,(catD[c.id]||0)+(catN[c.id]||0)]));"], [], ["  return doc;", "}", "", "function pdfFileName(date){", "  return `Procedimentos_Banco_de_Urgencia_${date}.pdf`;", "}", "", "function exportPDF() {", "  const doc = construirPDF();", "  if (!doc) return;", "  doc.save(pdfFileName(currentLoadedDate));"], ["", "async function compartilhar(canal) {", "  const doc = construirPDF();", "  if (!doc) return;", "  const nome = pdfFileName(currentLoadedDate);", "  try {", "    const blob = doc.output('blob');", "    const file = new File([blob], nome, {type:'application/pdf'});", "    if (navigator.canShare && navigator.canShare({files:[file]})) {", "      await navigator.share({files:[file], title:'Procedimentos de Enfermagem', text: nome});", "      showToast('✓ PDF enviado.');", "      return;", "    }", "  } catch(e) {", "    if (e && e.name === 'AbortError') return;", "    console.error(e);", "  }", "  doc.save(nome);", "  showToast('PDF guardado — anexe manualmente.');", "  if (canal === 'wa') { setTimeout(() => window.open('https://wa.me/', '_blank'), 400); }", "  if (canal === 'email') {", "    const sub = encodeURIComponent('Procedimentos de Enfermagem — ' + nome);", "    const bod = encodeURIComponent('Exmo(a) Senhor(a),\\n\\nSegue em anexo o registo de procedimentos de enfermagem.\\n\\nAtenciosamente,\\nDepartamento de Estatística Médica — ZELO');", "    setTimeout(() => window.open('mailto:estatisticahp@gmail.com?subject=' + sub + '&body=' + bod, '_blank'), 400);", "  }", "}", "async function acaoWA(){ await compartilhar('wa'); }", "async function acaoEmail(){ await compartilhar('email'); }"], [], ["    svcSummaryRows.push([sp.label, spT]);"], ["    allProcRows.push([op.proc, t]);"], ["      rows.push([op.proc, g.procD[k]||0, g.procN[k]||0, t]);"], [], ["  if(grand === 0) { showToast('⚠️ Sem dados para este período'); return; }"], ["  const __zeloTopo = ZeloPDF.cabecalho(doc, ('Procedimentos — Banco de Trauma'), [(`Data: ${dateStr}`), ('RESUMO DIÁRIO'), (`Serviço: ${specLabel}`)].filter(Boolean).join(' · ')); // modelo geral de PDF (zelo_pdf.js)"], ["  const catRows=CATEGORIES.map(c=>([c.label,catD[c.id]||0,catN[c.id]||0,(catD[c.id]||0)+(catN[c.id]||0)]));"], ["  ORDERED_PROCS.forEach(function(op){const k=op.catId+'||'+op.proc;const dv=procD[k]||0,nv=procN[k]||0;pRows.push([op.proc,dv,nv,dv+nv]);});"], [], [], [], ["  if (typeof ZeloAutoBackup !== 'undefined') ZeloAutoBackup.iniciar('procedimentos_banco_trauma');"]];
+if(!window.ZELO_PROC_MODELO){document.write('<p style="padding:20px;font:600 15px Arial;color:#991B1B">Não foi possível carregar a página. Verifique a internet e recarregue.</p>');return;}
+var o=[];window.ZELO_PROC_MODELO.split('\n').forEach(function(l){var m=/^@@S(\d+)@@$/.exec(l);if(m)Array.prototype.push.apply(o,S[+m[1]]);else o.push(l);});var c=o.join('\n');
+var e=document.createElement('script');e.text=c;(document.currentScript&&document.currentScript.parentNode||document.head).appendChild(e);})();</script>
+<script src="zelo_proc_historico.js?v=3"></script>
+<script src="zelo_proc_quem.js?v=6"></script>
+<script src="zelo_proc_bloqueio.js?v=2"></script>
+<script>
+function _zeloAtualizarBackupTrigger(){
+  var el = document.getElementById('backup-menu-section');
+  if (el) el.style.display = (sessionStorage.getItem('zeloRole') === 'admin') ? '' : 'none';
+}
+_zeloAtualizarBackupTrigger();
+window.addEventListener('zelo-gate-ready', _zeloAtualizarBackupTrigger);
+</script>
+<script src="zelo_servicos_menu.js?v=19"></script>
+<script src="zelo_proc_layout.js?v=3"></script>
+<script src="zelo_proc_claro.js?v=2"></script>
+<script src="zelo_proc_pdf.js?v=4"></script>
+<script src="zelo_menu_flutuante.js?v=4"></script>
+<script src="zelo_theme.js"></script>
+<script src="zelo_assistente.js?v=20"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').then((reg) => {
+        if (reg && reg.update) reg.update().catch(() => {});
+      }).catch(() => {});
+    });
+  }
+</script>
+<script src="zelo_video_movimento.js?v=18"></script>
+<script src="zelo_video_setores.js?v=4"></script>
+</body>
+</html>

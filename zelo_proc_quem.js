@@ -18,7 +18,7 @@
   window.__zeloProcQuem = true;
 
   var SERVICOS = [
-    ['banco_urgencia', 'Banco de Urgência'], ['bloco_operatorio', 'Bloco Operatório'], ['cirurgia', 'Cirurgia Geral'],
+    ['banco_urgencia', 'Banco Clínico'], ['banco_trauma', 'Banco de Trauma'], ['bloco_operatorio', 'Bloco Operatório'], ['cirurgia', 'Cirurgia Geral'],
     ['consulta_externa', 'Consulta Externa'], ['hospital_dia', 'Hospital de Dia'], ['maxilo_facial', 'Maxilo-Facial'],
     ['medicina_homem', 'Medicina Homem'], ['medicina_mulher', 'Medicina Mulher'], ['nefrologia', 'Nefrologia'],
     ['neurocirurgia', 'Neurocirurgia'], ['ortopedia', 'Ortopedia'], ['uci_intermedio', 'UCI / Cuidados Intermédios'],

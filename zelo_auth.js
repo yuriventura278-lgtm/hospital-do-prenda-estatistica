@@ -450,7 +450,9 @@ function acessoPorModulo(role, permissoes, mod, itemSlug) {
   if (typeof modPerm === 'object') {
     if (!itemSlug) return true;
     // Registos de VIH: sem permissão própria, seguem a página-mãe do serviço.
-    const HERDA = { registo_vih_laboratorio: 'laboratorio_geral', registo_vih_hemoterapia: 'hemoterapia' };
+    const HERDA = { registo_vih_laboratorio: 'laboratorio_geral', registo_vih_hemoterapia: 'hemoterapia',
+      // Procedimentos — Banco de Trauma: sem caixa própria, segue o Banco de Urgência.
+      banco_trauma: 'banco_urgencia' };
     if (modPerm[itemSlug] === undefined && HERDA[itemSlug]) return modPerm[HERDA[itemSlug]] !== false;
     return modPerm[itemSlug] !== false;
   }

@@ -17,7 +17,8 @@
 
   // Página de Procedimentos → identificadores de serviço que ela grava.
   var PAGINAS = [
-    { slug: 'banco_urgencia', nome: 'Banco de Urgência', ids: ['banco_urg'] },
+    { slug: 'banco_urgencia', nome: 'Banco Clínico', ids: ['banco_urg'] },
+    { slug: 'banco_trauma', nome: 'Banco de Trauma', ids: ['banco_trauma'] },
     { slug: 'bloco_operatorio', nome: 'Bloco Operatório', ids: ['bloco_electiva', 'bloco_urgente'] },
     { slug: 'cirurgia', nome: 'Cirurgia Geral', ids: ['cirurgia'] },
     { slug: 'consulta_externa', nome: 'Consulta Externa', ids: ['consulta_ext'] },
@@ -215,7 +216,8 @@
 
   var SRC_MAP = {
     'medicina': ['med_homem','med_mulher'],
-    'bloco_op': ['bloco_urgente','bloco_electiva']
+    'bloco_op': ['bloco_urgente','bloco_electiva'],
+    'banco_auto': ['banco_urg','banco_trauma']
   };
 
   function pKey(catId, proc) {
@@ -239,7 +241,7 @@
     var hasDataA = colTotals.some(function(arr){ return arr.some(function(v){ return v>0; }); });
 
     // ── Totais BU / BO (Tabela B) ──
-    var buTotals = aggSpecTotalsForSup('banco_urg', dates);
+    var buTotals = aggSpecTotalsForSup('banco_auto', dates);
     var boTotals = aggSpecTotalsForSup('bloco_op', dates);
     var hasDataB = buTotals.some(function(v){return v>0;}) || boTotals.some(function(v){return v>0;});
 
@@ -484,7 +486,7 @@
     var out = $('se-corpo'); if (!out) return;
     var dates = datasDoMes(m);
     var colT = SUPERVISAO_COLS.map(function (c) { return aggSpecTotalsForSup(c.specId, dates); });
-    var bu = aggSpecTotalsForSup('banco_urg', dates), bo = aggSpecTotalsForSup('bloco_op', dates);
+    var bu = aggSpecTotalsForSup('banco_auto', dates), bo = aggSpecTotalsForSup('bloco_op', dates);
     var somaA = SUPERVISAO_COLS.map(function (_, i) { return colT[i].reduce(function (a, v) { return a + v; }, 0); });
     var totA = somaA.reduce(function (a, v) { return a + v; }, 0);
     var totBU = bu.reduce(function (a, v) { return a + v; }, 0), totBO = bo.reduce(function (a, v) { return a + v; }, 0);

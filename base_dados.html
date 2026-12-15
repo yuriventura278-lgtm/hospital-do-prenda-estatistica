@@ -297,7 +297,7 @@ const BANK_SERVICES = [
 const PROC_LABELS = {
   cirurgia:'Cirurgia', ortopedia:'Ortopedia', neurocirurgia:'Neurocirurgia', maxilo_facial:'Maxilo Facial',
   nefrologia:'Nefrologia', uci_intermedio:'UCI / Cuidados Intermédios', medicina_homem:'Medicina Homem',
-  medicina_mulher:'Medicina Mulher', bloco_operatorio:'Bloco Operatório', banco_urgencia:'Banco de Urgência',
+  medicina_mulher:'Medicina Mulher', bloco_operatorio:'Bloco Operatório', banco_urgencia:'Banco Clínico', banco_trauma:'Banco de Trauma',
   hospital_dia:'Hospital de Dia', consulta_externa:'Consulta Externa',
 };
 const PROC_SERVICES = Object.entries(PROC_LABELS).map(([slug,name])=>({id:slug, name, cat:'procedimentos'}));
@@ -792,7 +792,7 @@ window.addEventListener('DOMContentLoaded', async ()=>{
   }
 });
 </script>
-<script src="zelo_servicos_menu.js?v=18"></script>
+<script src="zelo_servicos_menu.js?v=19"></script>
 <script src="zelo_menu_flutuante.js?v=4"></script>
 <script src="zelo_theme.js"></script>
 <script src="zelo_assistente.js?v=20"></script>

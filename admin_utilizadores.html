@@ -518,7 +518,8 @@ const MODULES = [
     { slug: 'medicina_homem', label: 'Medicina Homem' },
     { slug: 'medicina_mulher', label: 'Medicina Mulher' },
     { slug: 'hospital_dia', label: 'Hospital de Dia' },
-    { slug: 'banco_urgencia', label: 'Banco de Urgência' },
+    { slug: 'banco_urgencia', label: 'Banco Clínico' },
+    { slug: 'banco_trauma', label: 'Banco de Trauma' },
     { slug: 'bloco_operatorio', label: 'Bloco Operatório' },
     { slug: 'consulta_externa', label: 'Consulta Externa' },
     { slug: 'geral', label: 'Todos os Serviços (resumo)' },
@@ -1074,6 +1075,7 @@ const AVISO_TIPO_LABELS = {
 };
 const AVISO_ESPECIALIDADE_LABELS = {
   banco_urgencia: 'Banco de Urgência',
+  banco_trauma: 'Banco de Trauma',
   bloco_operatorio: 'Bloco Operatório',
   cirurgia: 'Cirurgia Geral',
   consulta_externa: 'Consulta Externa',
@@ -1438,7 +1440,7 @@ onAuthStateChanged(auth, async function(user){
   });
 });
 </script>
-<script src="zelo_servicos_menu.js?v=18"></script>
+<script src="zelo_servicos_menu.js?v=19"></script>
 <script src="zelo_menu_flutuante.js?v=4"></script>
 <script src="zelo_theme.js"></script>
 <script src="zelo_assistente.js?v=20"></script>
