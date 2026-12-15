@@ -380,9 +380,10 @@
       triagem('Observados por triagem de Manchester'),
       { id: 'transf_recebidas', titulo: 'Transferências recebidas', nota: 'O total de pacientes recebidos é a soma das quantidades.', lista: { item: 'transferência', max: 16,
         colunas: [['unidade', 'Unidade de origem', 'texto'], ['quant', 'Quant.', 'numero'], ['especialidade', 'Especialidade', 'texto']], somar: { quant: 'transf_recebidas' } } },
-      { id: 'existencia', titulo: 'Existência de pacientes nos serviços', nota: 'Total, pacientes de outras especialidades (enfermaria e cama), entrados, altas e vagas (especificar as camas).', grade: {
+      { id: 'existencia', titulo: 'Existência de pacientes nos serviços', nota: 'Total, entrados e altas por serviço. «+ Vagas…» abre as vagas (camas) e as outras especialidades dessa linha.', grade: {
         totais: 'exi', linhas: SUP_EXIST,
-        colunas: [['total', 'Total', 'n'], ['outras', 'Outras especialidades (enf. e cama)', 't'], ['entrados', 'Entrados', 'n'], ['altas', 'Altas', 'n'], ['vagas', 'Vagas (camas)', 't']] } },
+        colunas: [['total', 'Total', 'n'], ['outras', 'Outras especialidades (enf. e cama)', 't'], ['entrados', 'Entrados', 'n'], ['altas', 'Altas', 'n'], ['vagas', 'Vagas (camas)', 't']],
+        compacta: true, semTexto: ['BU de Medicina', 'Banco de Urgência (Trauma)'] } },  // no banco não há outras especialidades nem vagas
       lista('transf_efetuadas', 'Transferências efectuadas', 'transferência', [['destino', 'Destino', 'texto'], ['nome', 'Nome do paciente', 'texto'], C.idade, C.diag], 'transf_efetuadas', 'O total de pacientes transferidos é o n.º de linhas.', 10),
       { id: 'obitos', titulo: 'Óbitos — certificados e verificações', grade: { totais: 'ob', linhas: SUP_OBITOS, colunas: [['certif', 'Certif.', 'n'], ['verif', 'Verif.', 'n']] } },
       lista('graves', 'Pacientes graves nos serviços', 'paciente', [['servico', 'Serviço', 'texto'], ['cama', 'Quarto / cama', 'texto'], C.nome, C.idade, ['diag', 'Diagnóstico médico (CID-10)', 'texto']], 'graves', null, 11),
