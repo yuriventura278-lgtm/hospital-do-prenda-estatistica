@@ -905,7 +905,7 @@
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-12-16b</div>
+      <div class="versao-pag">Versão urg24-2026-12-16c</div>
     </div>
   </form>
 
@@ -924,7 +924,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-12-16b</div>
+    <div class="versao-pag">Versão urg24-2026-12-16c</div>
   </div>
 </div>
 
@@ -1147,7 +1147,7 @@ function htmlGrade(sec) {
       return tipo === 'n'
         ? `<div><label for="g-${k}">${esc(cr)}</label><input type="number" id="g-${k}" data-g="${k}" inputmode="numeric" min="0" max="9999" placeholder="0"></div>`
         : cc === 'diag'
-          ? `<div class="gt"><div class="diag-cab"><label for="g-${k}">${esc(cr)}</label><button type="button" class="cid-abrir" data-cid-para="g-${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Lista CID-10</button></div><input type="text" id="g-${k}" data-gt="${k}" class="diag" data-diag="1" placeholder="Código ou nome CID-10, ou outro diagnóstico" maxlength="200" autocomplete="off"></div>`
+          ? `<div class="gt"><div class="diag-cab"><label for="g-${k}">${esc(cr)}</label></div><input type="text" id="g-${k}" data-gt="${k}" class="diag" data-diag="1" placeholder="Código ou nome CID-10, ou outro diagnóstico" maxlength="200" autocomplete="off"></div>`
           : `<div class="gt"><label for="g-${k}">${esc(cr)}</label><input type="text" id="g-${k}" data-gt="${k}" maxlength="120" autocomplete="off"></div>`;
     }).join('')}</div></div>`;
   }
@@ -1356,7 +1356,7 @@ function htmlLinha(sec, vals, aberta) {
     if (tipo === 'seleccao') return `<div class="larga"><label for="${nm}">${esc(rot)}</label><select id="${nm}" data-col="${cod}" class="sel-col"><option value="">Escolha…</option>${opcoes.map(([ov, ot]) => `<option value="${ov}"${v === ov ? ' selected' : ''}>${esc(ot)}</option>`).join('')}</select></div>`;
     if (tipo === 'genero') opcoes = [['m', 'M'], ['f', 'F']];
     if (tipo === 'genero' || tipo === 'escolha') return `<div class="${tipo === 'escolha' ? 'larga' : ''}"><label>${esc(rot)}</label><div class="opcoes" data-col="${cod}" data-escolha="1">${opcoes.map(([ov, ot]) => `<label><input type="radio" name="${nm}" value="${ov}"${v === ov ? ' checked' : ''}><span>${esc(ot)}</span></label>`).join('')}</div></div>`;
-    if (cod === 'diag' || cod === 'causa' || cod === 'patologia') return `<div class="larga"><div class="diag-cab"><label for="${nm}">${esc(rot)}</label><button type="button" class="cid-abrir" data-cid-para="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Lista CID-10</button></div><textarea id="${nm}" class="diag" data-col="${cod}" data-diag="1" rows="2" maxlength="200" placeholder="${cod === 'causa' ? 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizada).' : cod === 'patologia' ? 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizada).' : 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizado).'}">${esc(v || '')}</textarea></div>`;
+    if (cod === 'diag' || cod === 'causa' || cod === 'patologia') return `<div class="larga"><div class="diag-cab"><label for="${nm}">${esc(rot)}</label></div><textarea id="${nm}" class="diag" data-col="${cod}" data-diag="1" rows="2" maxlength="200" placeholder="${cod === 'causa' ? 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizada).' : cod === 'patologia' ? 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizada).' : 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizado).'}">${esc(v || '')}</textarea></div>`;
     return `<div class="larga"><label for="${nm}">${esc(rot)}</label><input type="text" id="${nm}" data-col="${cod}" maxlength="${cod === 'desc' ? 200 : 120}" autocomplete="off" value="${esc(v || '')}"></div>`;
   }).join('');
   const tem = vals && Object.keys(vals).length;
@@ -2066,7 +2066,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-12-16b';
+const VERSAO_PAGINA = 'urg24-2026-12-16c';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
