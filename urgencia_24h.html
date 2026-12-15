@@ -39,8 +39,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Fraunces:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="zelo_tokens.css">
-<script src="urgencia_modelos.js?v=12"></script>
-<script src="urgencia_pdf.js?v=12"></script>
+<script src="urgencia_modelos.js?v=13"></script>
+<script src="urgencia_pdf.js?v=14"></script>
 <meta name="theme-color" content="#01467F">
 <style>
   /* Mesmo design do inquérito de satisfação (inquerito_satisfacao.html). */
@@ -803,6 +803,32 @@
   .nav-sec .ver-mini,.indice-cab .ver-mini{border:1.5px solid var(--zelo-line);background:var(--zelo-surface);color:var(--zelo-accent-ink);border-radius:10px}
   .cid-abrir{border-radius:10px}
   .add-leve{border-radius:10px}
+  .desc-cir{width:100%;min-height:120px;resize:vertical;line-height:1.45;font:inherit}
+  .desc-conta{display:block;text-align:right;font-size:.75rem;color:var(--zelo-ink-faint);margin-top:2px}
+  /* «Ver tudo»: leitura fácil — ecrã inteiro no telemóvel, letra maior, botão Fechar em baixo */
+  .ver-rodape .btn[hidden]{display:none}
+  .ver-lista{font-size:1rem}
+  .vt-dl dt{font-size:.95rem}
+  .vt-dl dd{font-size:1rem}
+  .vt-aviso{display:flex;gap:8px;align-items:flex-start;background:var(--zelo-accent-soft);color:var(--zelo-accent-ink);border-radius:12px;padding:10px 12px;margin:4px 0 12px;font-size:.9rem;line-height:1.45}
+  @media (max-width:700px){
+    #ver-sheet .cid-painel{height:100vh;height:100dvh;border-radius:0;max-width:none;padding-top:env(safe-area-inset-top)}
+    #ver-sheet .cid-pega{display:none}
+  }
+  /* Histórico (24 horas) */
+  .hist-bt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--zelo-line);background:var(--zelo-surface);border-radius:14px;padding:12px 14px;margin:4px 0 10px;cursor:pointer;font:inherit;color:var(--zelo-ink)}
+  .hist-bt:hover{border-color:var(--zelo-accent)}
+  .hist-bt svg{flex:none;width:22px;height:22px;color:var(--zelo-accent)}
+  .hist-bt span{flex:1;min-width:0}.hist-bt b{display:block}.hist-bt small{color:var(--zelo-ink-soft);font-size:.82rem}
+  .hist-bt em{font-style:normal;font-weight:800;font-size:.8rem;background:var(--zelo-accent-soft);color:var(--zelo-accent-ink);border-radius:999px;padding:2px 9px}
+  .hist-bt em:empty{display:none}
+  .hist-it{display:flex;align-items:center;gap:12px;border:1px solid var(--zelo-line);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:var(--zelo-surface)}
+  .hist-it i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--cor)}
+  .hist-it .t{flex:1;min-width:0}.hist-it b{display:block}.hist-it small{display:block;color:var(--zelo-ink-soft);font-size:.84rem}
+  .hist-it .res{color:var(--zelo-ink);margin-top:2px}
+  .hist-ver{flex:none;border:1.5px solid var(--zelo-line-strong);background:var(--zelo-surface);color:var(--zelo-accent-ink);border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+  .btn-limpar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:8px;border-radius:12px;border:1.5px solid var(--zelo-line);background:var(--zelo-surface);color:var(--zelo-warn-ink);font:inherit;font-weight:700;cursor:pointer}
+  .btn-limpar svg{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -828,7 +854,8 @@
       <div class="mn-prog" aria-hidden="true"><i id="mn-prog"></i></div><p class="mn-progt" id="mn-progt">A verificar os registos…</p>
       <label class="procura-sv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="procura-sv" placeholder="Procurar serviço (ex.: ortopedia, laboratório)" autocomplete="off"></label>
       <div class="procura-vazio oculto" id="procura-vazio">Nenhum serviço com esse nome.</div></div>
-    <section class="continuar oculto" id="continuar"><h3>Continuar onde parou</h3><p>Fichas começadas neste telemóvel e ainda não enviadas.</p><div id="lista-rasc"></div></section>
+    <button type="button" class="hist-bt" id="hist-bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span><b>Histórico</b><small>Últimas 24 horas</small></span><em id="hist-n"></em></button>
+    <section class="continuar oculto" id="continuar"><h3>Continuar onde parou</h3><p>Fichas começadas e ainda não enviadas.</p><div id="lista-rasc"></div></section>
     <div id="lista-areas"></div>
     <div class="legenda-feito oculto" id="legenda-feito"><span class="feito">✓</span> Já tem registo de ontem · toque para corrigir</div>
     <section class="reg-dia" id="reg-dia">
@@ -858,7 +885,7 @@
     <div class="aviso" id="aviso" role="alert"></div>
 
     <div class="boas-vindas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-      <p><b>Preencha só o que aconteceu.</b> O que escreve fica guardado neste telemóvel enquanto preenche; no fim toque em «Guardar» para enviar.</p></div>
+      <p><b>Preencha só o que aconteceu.</b> No fim toque em «Guardar» para enviar.</p></div>
     <section class="cartao" id="sec-turno">
       <div class="sec-tit"><b>1</b><h3>Turno</h3></div>
       <div class="campo" id="c-dia">
@@ -900,12 +927,13 @@
     <div class="barra-fundo" id="barra-fundo">
       <div class="conta"><b id="total-txt">0</b>observados</div>
       <button type="button" class="btn-ver" data-ver-tudo><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Ver tudo o que foi registado</button>
+      <button type="button" class="btn-limpar" id="limpar-form"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Limpar o formulário</button>
       <div class="botoes">
         <button type="submit" class="btn" id="enviar">Guardar</button>
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-12-16c</div>
+      <div class="versao-pag">Versão urg24-2026-12-16i</div>
     </div>
   </form>
 
@@ -924,7 +952,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-12-16c</div>
+    <div class="versao-pag">Versão urg24-2026-12-16i</div>
   </div>
 </div>
 
@@ -937,6 +965,7 @@
     <div class="ver-rodape" id="ver-rodape">
       <button type="button" class="btn" data-ver-guardar="">Guardar</button>
       <button type="button" class="btn pdf" data-ver-guardar="pdf">Guardar e gerar PDF</button>
+      <button type="button" class="btn sec" data-fechar-ver id="ver-fechar-rod" hidden>Fechar</button>
     </div>
   </div>
 </div>
@@ -972,10 +1001,23 @@ SERVICOS.forEach((s) => s.secoes.forEach((sec) => {
 const PORID = Object.fromEntries(SERVICOS.map((s) => [s.id, s]));
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Dados sensíveis: NADA da ficha fica guardado no aparelho. Rascunhos, cópias do que foi enviado
+// (Histórico) e o nome de quem preenche ficam só na memória da página aberta e desaparecem ao fechá-la.
+// Só a lista de NOMES de diagnósticos escritos (sem dados do doente) fica no aparelho, para sugestões.
+const NO_APARELHO = new Set(['urg24:diags']);
+const MEM = new Map();
 const ls = {
-  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  get(k) { if (NO_APARELHO.has(k)) { try { return localStorage.getItem(k); } catch (e) { return null; } } return MEM.has(k) ? MEM.get(k) : null; },
+  set(k, v) { if (NO_APARELHO.has(k)) { try { localStorage.setItem(k, v); } catch (e) {} return; } MEM.set(k, String(v)); },
+  del(k) { MEM.delete(k); },
+  chaves() { return [...MEM.keys()]; },
 };
+// Apaga deste aparelho as cópias e rascunhos de fichas guardados por versões anteriores (o servidor fica intacto)
+try {
+  const velhas = [];
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ''; if (/^urg24:/.test(k) && !NO_APARELHO.has(k)) velhas.push(k); }
+  velhas.forEach((k) => localStorage.removeItem(k));
+} catch (e) {}
 const pad = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const hoje = () => iso(new Date());
@@ -1147,7 +1189,7 @@ function htmlGrade(sec) {
       return tipo === 'n'
         ? `<div><label for="g-${k}">${esc(cr)}</label><input type="number" id="g-${k}" data-g="${k}" inputmode="numeric" min="0" max="9999" placeholder="0"></div>`
         : cc === 'diag'
-          ? `<div class="gt"><div class="diag-cab"><label for="g-${k}">${esc(cr)}</label></div><input type="text" id="g-${k}" data-gt="${k}" class="diag" data-diag="1" placeholder="Código ou nome CID-10, ou outro diagnóstico" maxlength="200" autocomplete="off"></div>`
+          ? `<div class="gt"><div class="diag-cab"><label for="g-${k}">${esc(cr)}</label></div><input type="text" id="g-${k}" data-gt="${k}" class="diag" data-diag="1" placeholder="Preencher diagnóstico" maxlength="200" autocomplete="off"></div>`
           : `<div class="gt"><label for="g-${k}">${esc(cr)}</label><input type="text" id="g-${k}" data-gt="${k}" maxlength="120" autocomplete="off"></div>`;
     }).join('')}</div></div>`;
   }
@@ -1306,6 +1348,7 @@ function faltasLinha(sec, r) {
     if (tipo === 'idade' && (r[c] === undefined || r[c] === '')) f.push('idade');
     else if (tipo === 'genero' && !r[c]) f.push('género');
     else if (OBRIG_DIAG.includes(c) && !String(r[c] || '').trim()) f.push(c === 'causa' ? 'causa' : c === 'patologia' ? 'patologia' : 'diagnóstico');
+    else if (tipo === 'hora' && !r[c]) f.push('hora');
   });
   return f;
 }
@@ -1349,15 +1392,16 @@ function htmlLinha(sec, vals, aberta) {
   const id = 'ln' + (++nLinha);
   const campos = sec.lista.colunas.map(([cod, rot, tipo, opcoes]) => {
     const v = vals ? vals[cod] : undefined, nm = `${id}-${cod}`;
-    if (tipo === 'idade' || tipo === 'genero' || OBRIG_DIAG.includes(cod)) rot += ' *';  // obrigatório
+    if (tipo === 'idade' || tipo === 'genero' || tipo === 'hora' || OBRIG_DIAG.includes(cod)) rot += ' *';  // obrigatório
     if (tipo === 'idade') return `<div><label for="${nm}">${esc(rot)}</label><input type="number" id="${nm}" data-col="${cod}" inputmode="numeric" min="0" max="130" placeholder="anos" value="${v ?? ''}"></div>`;
     if (tipo === 'numero') return `<div><label for="${nm}">${esc(rot)}</label><input type="number" id="${nm}" data-col="${cod}" inputmode="numeric" min="0" max="9999" placeholder="0" value="${v ?? ''}"></div>`;
     if (tipo === 'hora') return `<div><label for="${nm}">${esc(rot)}</label><input type="time" id="${nm}" data-col="${cod}" value="${esc(v || '')}"></div>`;
     if (tipo === 'seleccao') return `<div class="larga"><label for="${nm}">${esc(rot)}</label><select id="${nm}" data-col="${cod}" class="sel-col"><option value="">Escolha…</option>${opcoes.map(([ov, ot]) => `<option value="${ov}"${v === ov ? ' selected' : ''}>${esc(ot)}</option>`).join('')}</select></div>`;
     if (tipo === 'genero') opcoes = [['m', 'M'], ['f', 'F']];
     if (tipo === 'genero' || tipo === 'escolha') return `<div class="${tipo === 'escolha' ? 'larga' : ''}"><label>${esc(rot)}</label><div class="opcoes" data-col="${cod}" data-escolha="1">${opcoes.map(([ov, ot]) => `<label><input type="radio" name="${nm}" value="${ov}"${v === ov ? ' checked' : ''}><span>${esc(ot)}</span></label>`).join('')}</div></div>`;
-    if (cod === 'diag' || cod === 'causa' || cod === 'patologia') return `<div class="larga"><div class="diag-cab"><label for="${nm}">${esc(rot)}</label></div><textarea id="${nm}" class="diag" data-col="${cod}" data-diag="1" rows="2" maxlength="200" placeholder="${cod === 'causa' ? 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizada).' : cod === 'patologia' ? 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizada).' : 'Comece a escrever: aparecem as sugestões CID-10. Se não existir, escreva normalmente (fica memorizado).'}">${esc(v || '')}</textarea></div>`;
-    return `<div class="larga"><label for="${nm}">${esc(rot)}</label><input type="text" id="${nm}" data-col="${cod}" maxlength="${cod === 'desc' ? 200 : 120}" autocomplete="off" value="${esc(v || '')}"></div>`;
+    if (cod === 'diag' || cod === 'causa' || cod === 'patologia') return `<div class="larga"><div class="diag-cab"><label for="${nm}">${esc(rot)}</label></div><textarea id="${nm}" class="diag" data-col="${cod}" data-diag="1" rows="2" maxlength="200" placeholder="${cod === 'causa' ? 'Preencher causa' : cod === 'patologia' ? 'Preencher patologia' : 'Preencher diagnóstico'}">${esc(v || '')}</textarea></div>`;
+    if (cod === 'desc') return `<div class="larga"><label for="${nm}">${esc(rot)}</label><textarea id="${nm}" class="desc-cir" data-col="${cod}" rows="5" maxlength="200" placeholder="Descrever a cirurgia">${esc(v || '')}</textarea><small class="desc-conta"></small></div>`;
+    return `<div class="larga"><label for="${nm}">${esc(rot)}</label><input type="text" id="${nm}" data-col="${cod}" maxlength="120" autocomplete="off" value="${esc(v || '')}"></div>`;
   }).join('');
   const tem = vals && Object.keys(vals).length;
   const modo = aberta || !tem ? 'aberta' : 'fechada';
@@ -1385,7 +1429,7 @@ function htmlSecoes(s) {
     const corpo = sec.grupos ? htmlContadores(sec) : sec.textos ? htmlTextos(sec) : sec.grade ? htmlGrade(sec) : htmlLista(sec);
     return `<section class="cartao" data-sec="${sec.id}" id="sec-${sec.id}">
       <div class="sec-tit"><b><span>${i + 2}</span></b><h3>${esc(sec.titulo)}</h3>${temTotal ? `<span class="subtotal" id="st-${sec.id}">0</span>` : ''}</div>
-      ${sec.nota ? `<p class="nota">${esc(sec.nota)}</p>` : ''}${corpo}</section>`;
+      ${corpo}</section>`;
   }).join('');
 }
 
@@ -1581,10 +1625,11 @@ function preencher(r) {
   for (const [cod, n] of Object.entries(r.contagens || {})) { const e = $('n-' + cod) || $('g-' + cod); if (e) e.value = n || ''; }
   for (const [cod, t] of Object.entries(r.textos || {})) { const e = $('t-' + cod) || $('g-' + cod); if (e) e.value = t; }
   // Fichas antigas: os médicos das caixas fixas entram na lista «Equipe médica em serviço»
-  const leg = window.URG_EQUIPA_LEGADO || {};
-  if ($('L-equipa') && !(r.listas && r.listas.equipa) && r.textos) {
-    const ant = Object.keys(leg).filter((k) => r.textos[k]).map((k) => ({ funcao: leg[k], nome: r.textos[k] }));
-    if (ant.length) r = Object.assign({}, r, { listas: Object.assign({ equipa: ant }, r.listas || {}) });
+  for (const [lid, leg] of [['equipa', window.URG_EQUIPA_LEGADO || {}], ['equipa_entra', window.URG_EQUIPA_ENTRA_LEGADO || {}]]) {
+    if ($('L-' + lid) && !(r.listas && r.listas[lid]) && r.textos) {
+      const ant = Object.keys(leg).filter((k) => r.textos[k]).map((k) => ({ funcao: leg[k], nome: r.textos[k] }));
+      if (ant.length) r = Object.assign({}, r, { listas: Object.assign({ [lid]: ant }, r.listas || {}) });
+    }
   }
   // Fichas antigas da Consulta Externa (grelha): cada especialidade preenchida passa a uma linha «médico»
   for (const sec of atual.secoes) {
@@ -1626,7 +1671,7 @@ async function carregarExistente() {
     if (rasc.categoria) marcar('categoria', rasc.categoria);
     $('ja-existe').innerHTML = `✎ <span>Recuperado o rascunho de ${hora(rasc.ts)} (ainda não guardado no servidor). Reveja e toque em «Guardar».</span>`;
     $('ja-existe').classList.remove('oculto');
-    $('rascunho').textContent = `✎ Rascunho guardado neste telemóvel às ${hora(rasc.ts)} (ainda não enviado)`;
+    $('rascunho').textContent = `✎ Ainda não enviado`;
     atualizarTotais();
     return;
   }
@@ -1666,7 +1711,7 @@ function abrir(id, hist) {
 
 $('dia').addEventListener('change', () => { mostrarDia(); carregarExistente(); });
 $('observacoes').addEventListener('input', (e) => { $('cont').textContent = e.target.value.length; });
-function voltar() { history.pushState({}, '', location.pathname); atual = null; desenharServicos(); mostrar('ecra-areas'); }
+function voltar() { history.pushState({}, '', location.pathname); atual = null; desenharServicos(); mostrar('ecra-areas'); contarHistorico(); }
 $('mudar').addEventListener('click', voltar);
 $('inicio').addEventListener('click', voltar);
 $('editar').addEventListener('click', () => { if (atual) { const d = anterior && anterior.data; abrir(atual.id, false); if (d) { $('dia').value = d; carregarExistente(); } } });
@@ -1714,7 +1759,7 @@ $('form').addEventListener('submit', async (e) => {
   for (const sec of s.secoes) {
     if (!sec.lista || !$('L-' + sec.id)) continue;
     const inc = [...$('L-' + sec.id).querySelectorAll('.linha')].filter((l) => { const r = lerLinha(l); return Object.keys(r).length && faltasLinha(sec, r).length; });
-    if (inc.length) { faltas.push(`idade, género e diagnóstico em «${sec.titulo}» (${inc.length} linha${inc.length > 1 ? 's' : ''})`); if (!primeiraIncompleta) primeiraIncompleta = [sec, inc[0]]; }
+    if (inc.length) { faltas.push(`${sec.lista.colunas.some((c) => c[2] === 'hora') ? 'idade, género, diagnóstico e hora' : 'idade, género e diagnóstico'} em «${sec.titulo}» (${inc.length} linha${inc.length > 1 ? 's' : ''})`); if (!primeiraIncompleta) primeiraIncompleta = [sec, inc[0]]; }
   }
   if (primeiraIncompleta) {
     const [sec, l] = primeiraIncompleta;
@@ -1764,10 +1809,16 @@ $('form').addEventListener('submit', async (e) => {
     if (!fb && !fbUrl) throw new Error('sem ligação ao servidor');
     const novo = !(mesmo && anterior.criado);
     await gravar(caminho(dia, s.id), { ...reg, ts: HORA_SERVIDOR, criado: novo ? HORA_SERVIDOR : reg.criado }, 10000);
-    try { await gravar(caminhoMeta(dia, s.id), { ...meta, ts: HORA_SERVIDOR, criado: novo ? HORA_SERVIDOR : meta.criado }, 6000); } catch (e) { console.warn('resumo público não guardado', e); }
+    let tsSrv = 0;
+    try {
+      await gravar(caminhoMeta(dia, s.id), { ...meta, ts: HORA_SERVIDOR, criado: novo ? HORA_SERVIDOR : meta.criado }, 6000);
+      // hora do servidor deste envio: a cópia na página não parece mais antiga que o resumo (relógios diferentes)
+      if (fb) { const sn = await comPrazo(fb.get(fb.ref(fb.db, caminhoMeta(dia, s.id))), 4000); if (sn.exists() && sn.val().ts > 0) tsSrv = sn.val().ts; }
+    } catch (e) { console.warn('resumo público não guardado', e); }
     anterior = reg;
-    ls.set(`urg24:${dia}:${s.id}`, JSON.stringify(reg));
-    try { localStorage.removeItem(`urg24:rasc:${dia}:${s.id}`); } catch (e) {}
+    ls.set(`urg24:${dia}:${s.id}`, JSON.stringify(tsSrv ? { ...reg, ts: Math.max(reg.ts, tsSrv) } : reg));
+    clearTimeout(tRasc); // um rascunho agendado (ao sair do campo) não volta a aparecer depois de enviado
+    ls.del(`urg24:rasc:${dia}:${s.id}`);
     $('rascunho').textContent = '';
     if (reg.preenchidoPor !== 'Não indicado') ls.set('urg24:nome', reg.preenchidoPor);
     if (cat) ls.set('urg24:categoria', cat);
@@ -1782,9 +1833,9 @@ $('form').addEventListener('submit', async (e) => {
     querPDF = false;
     const negado = ehRecusa(err), motivo = String((err && err.message) || err || '').slice(0, 90);
     const msg = negado
-      ? 'O servidor recusou a gravação (regras do Firebase). O rascunho ficou guardado neste telemóvel. Avise o administrador para publicar as regras da «Urgência 24 horas».'
-      : !fb ? 'Sem ligação ao servidor. O rascunho ficou guardado neste telemóvel — verifique a internet e toque outra vez em «Guardar».'
-        : 'Não foi possível guardar no servidor. O rascunho ficou guardado neste telemóvel — verifique a internet e toque outra vez em «Guardar».';
+      ? 'O servidor recusou a gravação (regras do Firebase). O que escreveu continua no ecrã (não feche a página). Avise o administrador para publicar as regras da «Urgência 24 horas».'
+      : !fb ? 'Sem ligação ao servidor. O que escreveu continua no ecrã (não feche a página) — verifique a internet e toque outra vez em «Guardar».'
+        : 'Não foi possível guardar no servidor. O que escreveu continua no ecrã (não feche a página) — verifique a internet e toque outra vez em «Guardar».';
     mostrarAviso(msg + (motivo ? ` (Motivo: ${motivo})` : ''));
     $('aviso').insertAdjacentHTML('beforeend', '<div class="diag-box"><button type="button" class="btn sec" id="testar-ligacao">Testar ligação ao servidor</button><div id="diag-res"></div></div>');
     toast(negado ? 'O servidor recusou a gravação' : 'Não foi possível guardar');
@@ -1835,14 +1886,11 @@ function mostrarDiag(el) {
   if (!dg) { dg = document.createElement('div'); dg.className = 'dg-lista'; dg.setAttribute('role', 'listbox'); document.body.appendChild(dg); }
   dgAlvo = el; dgAtivo = -1;
   const exato = dgItens.some((x) => norm(x[1]) === qn || norm(`${x[0]} – ${x[1]}`) === qn);
-  let h = '', gr = '';
-  const NOMES = { usado: 'Escritos antes (memorizados)', esp: `CID-10 · ${atual && atual.cid ? atual.nome : 'recomendados'}`, cid: 'CID-10 · outras especialidades' };
-  dgItens.forEach(([c, d, g], i) => {
-    if (g !== gr) { h += `<div class="dg-gr">${esc(NOMES[g])}</div>`; gr = g; }
+  let h = '';
+  dgItens.forEach(([c, d], i) => {
     h += `<button type="button" class="dg-it" data-i="${i}">${c ? `<code>${esc(c)}</code>` : ''}<span>${esc(d)}</span></button>`;
   });
   if (!dgItens.length && !window.ZeloCID) h += '<div class="dg-vz">A carregar a lista de diagnósticos…</div>';
-  h += '<button type="button" class="dg-todos" data-todos="1">📋 Ver todos os diagnósticos CID-10…</button>';
   dg.innerHTML = h;
   posicionarDiag();
 }
@@ -1854,6 +1902,8 @@ function escolherDiag(i) {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
 document.addEventListener('focusin', (e) => { if (e.target.dataset && e.target.dataset.diag) carregarCID(); });
+// Descrição da cirurgia: contador de caracteres (máx. 200)
+document.addEventListener('input', (e) => { const t = e.target; if (t.classList && t.classList.contains('desc-cir') && t.nextElementSibling) t.nextElementSibling.textContent = t.value.length + ' / 200'; });
 document.addEventListener('input', (e) => {
   const el = e.target;
   if (!el.dataset || !el.dataset.diag || e.isTrusted === false) return;
@@ -1967,8 +2017,11 @@ let verLeitura = false;
 function htmlVerTudo() {
   const sv = atual, R = recolher(), dia = $('dia').value;
   const cat = marcado('categoria'), catTxt = cat ? (window.URG_CATEGORIAS.find((c) => c[0] === cat) || [, cat])[1] : '';
-  let h = `<div class="vt-cab"><div><small>Serviço</small><b>${esc(sv.nome)}</b></div><div><small>${sv.diario ? 'Dia' : 'Turno de 24 h'}</small><b>${dia ? fmtData(dia) : '—'}</b></div></div>`;
-  const res = (sv.resumo || []).slice(0, 6);
+  let h = '';
+  // Registo enviado noutro aparelho: o conteúdo fica protegido no servidor (só a administração o lê)
+  if (anterior && anterior.deOutro) h += `<div class="vt-aviso">ℹ️ <span>O registo deste dia foi enviado <b>noutro aparelho</b>. Por segurança, o seu conteúdo só pode ser lido no aparelho onde foi preenchido ou pela administração. Abaixo está apenas o que foi preenchido <b>neste</b> aparelho.</span></div>`;
+  h += `<div class="vt-cab"><div><small>Serviço</small><b>${esc(sv.nome)}</b></div><div><small>${sv.diario ? 'Dia' : 'Turno de 24 h'}</small><b>${dia ? fmtData(dia) : '—'}</b></div></div>`;
+  const res = (sv.resumo || []).filter(([c]) => Number(R.contagens[c]) > 0).slice(0, 6);
   if (res.length) h += `<div class="vt-nums">${res.map(([c, t]) => `<div><b>${R.contagens[c] || 0}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
   const vazias = [];
   sv.secoes.forEach((sec, i) => {
@@ -1998,7 +2051,7 @@ function htmlVerTudo() {
     const clTxt = cl ? (window.URG_CLASSIF.find((c) => c[0] === cl) || [, cl])[1] : '';
     h += `<section class="vt-sec"><h4><i>✓</i><span class="t">Para terminar</span></h4><dl class="vt-dl txt">${clTxt ? `<div><dt>Como foi o turno</dt><dd>${esc(clTxt)}</dd></div>` : ''}${obs ? `<div><dt>Observações</dt><dd>${esc(obs)}</dd></div>` : ''}</dl></section>`;
   }
-  if (vazias.length) h += `<div class="vt-vazias"><b>Secções sem dados (${vazias.length})</b>${vazias.map(esc).join(' · ')}</div>`;
+  if (!h.includes('class="vt-sec"') && !res.length) h += '<div class="vt-vazias">Ainda não há nada registado nesta ficha.</div>';
   return h;
 }
 function abrirVer(leitura) {
@@ -2007,7 +2060,10 @@ function abrirVer(leitura) {
   $('ver-titulo').textContent = leitura ? 'Registo completo' : 'Tudo o que foi registado';
   $('ver-lista').innerHTML = htmlVerTudo(); $('ver-lista').scrollTop = 0;
   $('toast').classList.remove('on');
-  $('ver-rodape').hidden = !!leitura;
+  // Leitura: só o botão «Fechar» em baixo; edição: Guardar / Guardar e gerar PDF
+  $('ver-rodape').hidden = false;
+  $('ver-rodape').querySelectorAll('[data-ver-guardar]').forEach((b) => { b.hidden = !!leitura; });
+  $('ver-fechar-rod').hidden = !leitura;
   $('ver-rodape').querySelector('[data-ver-guardar=""]').textContent = $('enviar').textContent;
   $('ver-sheet').hidden = false; document.body.classList.add('sem-scroll');
 }
@@ -2066,7 +2122,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-12-16c';
+const VERSAO_PAGINA = 'urg24-2026-12-16i';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
@@ -2105,10 +2161,10 @@ function desenharAcolhimento() {
   $('dia-reg').innerHTML = 'Vai registar <b>ontem, ' + esc(ont.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })) + '</b>.';
   const rasc = [];
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i), m = /^urg24:rasc:(\d{4}-\d{2}-\d{2}):([a-z_]+)$/.exec(k || '');
+    for (const k of ls.chaves()) {
+      const m = /^urg24:rasc:(\d{4}-\d{2}-\d{2}):([a-z_]+)$/.exec(k || '');
       if (!m || !PORID[m[2]]) continue;
-      let r = null; try { r = JSON.parse(localStorage.getItem(k)); } catch (e) {}
+      let r = null; try { r = JSON.parse(ls.get(k)); } catch (e) {}
       if (r) rasc.push({ dia: m[1], sv: PORID[m[2]], ts: r.ts || 0 });
     }
   } catch (e) {}
@@ -2123,13 +2179,57 @@ $('lista-rasc').addEventListener('click', (e) => {
 });
 setTimeout(desenharAcolhimento, 0);
 
+// ── Histórico: só os registos enviados NESTE aparelho nas últimas 24 horas (só leitura).
+// Fica só na memória da página aberta (nada no aparelho); a administração vê tudo no servidor.
+// Registar de novo um dia já registado substitui o registo anterior desse serviço e dia.
+const H24 = 24 * 3600 * 1000;
+function historico24() {
+  const out = [], lim = Date.now() - H24;
+  try {
+    for (const k of ls.chaves()) {
+      const m = /^urg24:(\d{4}-\d{2}-\d{2}):([a-z_]+)$/.exec(k || '');
+      if (!m || !PORID[m[2]]) continue;
+      let r = null; try { r = JSON.parse(ls.get(k)); } catch (e) {}
+      if (r && Number(r.ts) >= lim) out.push({ dia: m[1], sv: PORID[m[2]], r });
+    }
+  } catch (e) {}
+  return out.sort((a, b) => b.r.ts - a.r.ts);
+}
+function resumoHist(sv, r) {
+  const k = r.contagens || {};
+  const it = (sv.resumo || []).filter(([c]) => k[c]).slice(0, 3).map(([c, t]) => `${t}: ${k[c]}`);
+  return it.length ? it.join(' · ') : 'Sem números registados';
+}
+function abrirHistorico() {
+  const l = historico24();
+  $('ver-titulo').textContent = 'Histórico — últimas 24 horas';
+  $('ver-lista').innerHTML = (l.length ? l.map((x) => `<div class="hist-it" style="--cor:${CORES[x.sv.id] || '#0B62A8'}"><i></i><div class="t"><b>${esc(x.sv.nome)}</b><small>${x.sv.diario ? 'Dia' : 'Turno de'} ${fmtData(x.dia)} · enviado às ${hora(x.r.ts)}${x.r.editado ? ' · corrigido' : ''}</small><small class="res">${esc(resumoHist(x.sv, x.r))}</small></div><button type="button" class="hist-ver" data-hist-ver="${x.sv.id}" data-dia="${x.dia}">Ler</button></div>`).join('')
+      : '<div class="vt-vazias">Nenhum registo enviado nas últimas 24 horas desde que abriu esta página.</div>');
+  $('ver-lista').scrollTop = 0;
+  $('ver-rodape').hidden = false;
+  $('ver-rodape').querySelectorAll('[data-ver-guardar]').forEach((b) => { b.hidden = true; });
+  $('ver-fechar-rod').hidden = false;
+  $('ver-sheet').hidden = false; document.body.classList.add('sem-scroll');
+}
+function contarHistorico() { const n = historico24().length; $('hist-n').textContent = n ? String(n) : ''; }
+$('hist-bt').addEventListener('click', abrirHistorico);
+$('ver-lista').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-hist-ver]'); if (!b) return;
+  fecharVer();
+  abrir(b.dataset.histVer, true);
+  if ($('dia').value !== b.dataset.dia) { $('dia').value = b.dataset.dia; mostrarDia(); }
+  await carregarExistente();
+  abrirVer(true);
+});
+setTimeout(contarHistorico, 0);
+
 // ── Barra fixa no fundo do formulário (some quando os botões do fim estão à vista) ──
 $('bf-guardar').addEventListener('click', () => { if ($('form').requestSubmit) $('form').requestSubmit($('enviar')); else $('enviar').click(); });
 if ('IntersectionObserver' in window) {
   new IntersectionObserver((ents) => ents.forEach((en) => $('barra-fixa').classList.toggle('esconde', en.isIntersecting)), { rootMargin: '0px 0px -40px 0px' }).observe($('barra-fundo'));
 }
 
-// ── Rascunho automático neste telemóvel ──
+// ── Rascunho automático (só na memória da página; nada no aparelho) ──
 const chaveRasc = () => (atual ? `urg24:rasc:${$('dia').value}:${atual.id}` : null);
 let tRasc = null;
 function guardarRascunho() {
@@ -2138,10 +2238,26 @@ function guardarRascunho() {
   const tem = Object.keys(R.contagens).length || Object.keys(R.textos).length || Object.keys(R.listas).length || $('observacoes').value.trim();
   if (!tem) return;
   ls.set(k, JSON.stringify({ ...R, classificacao: marcado('classificacao'), observacoes: $('observacoes').value, preenchidoPor: $('nome').value.trim(), categoria: marcado('categoria'), ts: Date.now() }));
-  $('rascunho').textContent = `✎ Rascunho guardado neste telemóvel às ${hora(Date.now())} (ainda não enviado)`;
+  $('rascunho').textContent = `✎ Ainda não enviado — toque em «Guardar» antes de fechar a página`;
 }
 $('form').addEventListener('input', () => { clearTimeout(tRasc); tRasc = setTimeout(guardarRascunho, 700); });
+// Nada fica no aparelho: avisa antes de fechar a página com fichas por enviar
+window.addEventListener('beforeunload', (e) => { if (ls.chaves().some((k) => k.startsWith('urg24:rasc:'))) { e.preventDefault(); e.returnValue = ''; } });
 $('form').addEventListener('change', () => { clearTimeout(tRasc); tRasc = setTimeout(guardarRascunho, 700); });
+// Limpar o formulário todo (só o que está no ecrã e o rascunho deste aparelho; registos já enviados não são apagados)
+$('limpar-form').addEventListener('click', () => {
+  if (!atual) return;
+  if (!confirm('Limpar todo o formulário?\n\nApaga o que está escrito neste ecrã. Os registos já enviados não são apagados.')) return;
+  clearTimeout(tRasc);
+  limparDados();
+  ls.del(chaveRasc());
+  $('rascunho').textContent = '';
+  mostrarAviso('');
+  atualizarTotais();
+  if (typeof marcarAbas === 'function') marcarAbas();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  toast('Formulário limpo');
+});
 
 // ── PDF da ficha (como a ficha em papel) ──
 let pdfLib = null;
