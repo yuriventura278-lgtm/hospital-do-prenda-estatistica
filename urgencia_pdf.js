@@ -168,7 +168,7 @@
     y += 6;
     d.setFont('helvetica', 'normal'); d.setFontSize(7.5); d.setTextColor(60);
     const cat = reg.categoria && (window.URG_CATEGORIAS.find((c) => c[0] === reg.categoria) || [])[1];
-    d.text(T(`Preenchido por: ${reg.preenchidoPor || ''}${cat ? ' (' + cat + ')' : ''}`), M + 2, y);
+    if (reg.preenchidoPor && reg.preenchidoPor !== 'Não indicado') d.text(T(`Preenchido por: ${reg.preenchidoPor}${cat ? ' (' + cat + ')' : ''}`), M + 2, y);
     d.setTextColor(0); y += 5;
 
     // ── Peças de desenho ──

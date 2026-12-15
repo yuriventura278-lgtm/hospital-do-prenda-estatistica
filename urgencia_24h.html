@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Fraunces:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="zelo_tokens.css">
 <script src="urgencia_modelos.js?v=8"></script>
-<script src="urgencia_pdf.js?v=6"></script>
+<script src="urgencia_pdf.js?v=7"></script>
 <meta name="theme-color" content="#01467F">
 <style>
   /* Mesmo design do inquérito de satisfação (inquerito_satisfacao.html). */
@@ -749,10 +749,10 @@
       <div class="sec-tit"><b>1</b><h3>Turno</h3></div>
       <div class="campo" id="c-dia">
         <label class="rot" for="dia">Dia em que começou o turno de 24 horas <span class="obr">*</span></label>
-        <div class="dia-linha"><input type="date" id="dia" required><div class="dia-atalhos"><button type="button" data-dias="1">Ontem</button><button type="button" data-dias="0">Hoje</button></div></div>
+        <div class="dia-linha"><input type="date" id="dia" required><div class="dia-atalhos"><button type="button" data-dias="1">Ontem</button></div></div>
         <div class="dia-extenso" id="dia-extenso"></div>
       </div>
-      <div class="campo" id="c-nome">
+      <div class="campo" id="c-nome" hidden>
         <label class="rot" for="nome">Quem preenche <span class="obr">*</span></label>
         <input type="text" id="nome" maxlength="80" autocomplete="name" placeholder="O seu nome">
       </div>
@@ -791,7 +791,7 @@
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-12-15a</div>
+      <div class="versao-pag">Versão urg24-2026-12-15b</div>
     </div>
   </form>
 
@@ -810,7 +810,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-12-15a</div>
+    <div class="versao-pag">Versão urg24-2026-12-15b</div>
   </div>
 </div>
 
@@ -1375,7 +1375,7 @@ async function carregarExistente() {
     $('ja-existe').classList.remove('oculto');
   } else if (meta) {
     anterior = { data: dia, criado: meta.criado, editado: meta.editado, deOutro: true };
-    $('ja-existe').innerHTML = `⚠ <span>Já existe registo de ${esc(s.nome)} para ${fmtData(dia)}, enviado por ${esc(meta.preenchidoPor || '—')} às ${hora(meta.ts)} noutro aparelho. Se enviar, o seu substitui esse registo.</span>`;
+    $('ja-existe').innerHTML = `⚠ <span>Já existe registo de ${esc(s.nome)} para ${fmtData(dia)}, enviado${meta.preenchidoPor && meta.preenchidoPor !== 'Não indicado' ? ' por ' + esc(meta.preenchidoPor) : ''} às ${hora(meta.ts)} noutro aparelho. Se enviar, o seu substitui esse registo.</span>`;
     $('ja-existe').classList.remove('oculto');
   }
   atualizarTotais();
@@ -1444,8 +1444,8 @@ $('form').addEventListener('submit', async (e) => {
   const faltas = [];
   const dia = $('dia').value;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || dia > hoje() || dia < diasAtras(7)) { faltas.push('o dia (até 7 dias atrás)'); $('c-dia').classList.add('falta'); }
-  const nome = $('nome').value.trim();
-  if (nome.length < 2) { faltas.push('quem preenche'); $('c-nome').classList.add('falta'); }
+  // «Quem preenche» foi retirado do formulário; o servidor exige o campo, por isso vai «Não indicado»
+  const nome = $('nome').value.trim().length >= 2 ? $('nome').value.trim() : 'Não indicado';
   if (faltas.length) {
     querPDF = false;
     fecharVer();
@@ -1495,7 +1495,7 @@ $('form').addEventListener('submit', async (e) => {
     ls.set(`urg24:${dia}:${s.id}`, JSON.stringify(reg));
     try { localStorage.removeItem(`urg24:rasc:${dia}:${s.id}`); } catch (e) {}
     $('rascunho').textContent = '';
-    ls.set('urg24:nome', reg.preenchidoPor);
+    if (reg.preenchidoPor !== 'Não indicado') ls.set('urg24:nome', reg.preenchidoPor);
     if (cat) ls.set('urg24:categoria', cat);
     $('obrigado-txt').textContent = `${s.nome} · ${s.diario ? 'dia' : 'turno de'} ${fmtData(dia)}${mesmo ? ' (corrigido)' : ''}`;
     const res = (s.resumo || []).slice(0, 8).map(([c, t]) => [t, R.contagens[c] || 0]);
@@ -1693,7 +1693,7 @@ let verLeitura = false;
 function htmlVerTudo() {
   const sv = atual, R = recolher(), dia = $('dia').value;
   const cat = marcado('categoria'), catTxt = cat ? (window.URG_CATEGORIAS.find((c) => c[0] === cat) || [, cat])[1] : '';
-  let h = `<div class="vt-cab"><div><small>Serviço</small><b>${esc(sv.nome)}</b></div><div><small>${sv.diario ? 'Dia' : 'Turno de 24 h'}</small><b>${dia ? fmtData(dia) : '—'}</b></div><div><small>Preenchido por</small><b>${esc($('nome').value.trim() || '—')}${catTxt ? ` · ${esc(catTxt)}` : ''}</b></div></div>`;
+  let h = `<div class="vt-cab"><div><small>Serviço</small><b>${esc(sv.nome)}</b></div><div><small>${sv.diario ? 'Dia' : 'Turno de 24 h'}</small><b>${dia ? fmtData(dia) : '—'}</b></div></div>`;
   const res = (sv.resumo || []).slice(0, 6);
   if (res.length) h += `<div class="vt-nums">${res.map(([c, t]) => `<div><b>${R.contagens[c] || 0}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
   const vazias = [];
@@ -1755,7 +1755,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ver-
 let regDia = { feitos: [], falta: [] }, regTab = 'feitos', regPedido = 0;
 function desenharRegDia() {
   const L = regDia[regTab];
-  $('reg-lista').innerHTML = L.length ? L.map(({ s, m, dia }) => `<button type="button" class="reg-it" style="--cor:${CORES[s.id] || '#0B62A8'}" data-reg-abrir="${s.id}"><i></i><span class="t"><b>${esc(s.nome)}</b><small>${m ? `${esc(m.preenchidoPor || '')} · ${fmtData(dia)} às ${hora(m.ts || m.criado)}${m.editado ? ' · corrigido' : ''}` : `${s.diario ? 'Dia' : 'Turno de'} ${fmtData(dia)} · ainda sem registo`}</small></span>${m ? '<span class="ok">✓ Registado</span>' : '<span class="pend">Em falta</span>'}</button>`).join('')
+  $('reg-lista').innerHTML = L.length ? L.map(({ s, m, dia }) => `<button type="button" class="reg-it" style="--cor:${CORES[s.id] || '#0B62A8'}" data-reg-abrir="${s.id}"><i></i><span class="t"><b>${esc(s.nome)}</b><small>${m ? `${m.preenchidoPor && m.preenchidoPor !== 'Não indicado' ? esc(m.preenchidoPor) + ' · ' : ''}${fmtData(dia)} às ${hora(m.ts || m.criado)}${m.editado ? ' · corrigido' : ''}` : `${s.diario ? 'Dia' : 'Turno de'} ${fmtData(dia)} · ainda sem registo`}</small></span>${m ? '<span class="ok">✓ Registado</span>' : '<span class="pend">Em falta</span>'}</button>`).join('')
     : `<div class="reg-vazio">${regTab === 'feitos' ? 'Ainda nenhum serviço registou.' : 'Todos os serviços já registaram. 🎉'}</div>`;
   document.querySelectorAll('[data-reg]').forEach((b) => { b.classList.toggle('on', b.dataset.reg === regTab); b.innerHTML = `${b.dataset.reg === 'feitos' ? 'Registados' : 'Em falta'} (${regDia[b.dataset.reg].length})`; });
 }
@@ -1777,7 +1777,7 @@ async function carregarRegDia() {
   for (const { s: sv, m } of regDia.feitos) {
     const b = document.querySelector(`.area-btn[data-sv="${sv.id}"]`); if (!b) continue;
     const est = b.querySelector('.estado-sv');
-    if (est) { est.classList.add('feito-sv'); est.textContent = `✓ ${m.preenchidoPor || 'Registado'} · ${hora(m.ts || m.criado)}`; }
+    if (est) { est.classList.add('feito-sv'); est.textContent = `✓ ${m.preenchidoPor && m.preenchidoPor !== 'Não indicado' ? m.preenchidoPor : 'Registado'} · ${hora(m.ts || m.criado)}`; }
   }
   if (n) $('legenda-feito').classList.remove('oculto');
   desenharRegDia();
@@ -1789,7 +1789,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-12-15a';
+const VERSAO_PAGINA = 'urg24-2026-12-15b';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
@@ -1822,7 +1822,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('#testar-ligaca
 
 // ── Início acolhedor: saudação, dia a registar e rascunhos por enviar ──
 function desenharAcolhimento() {
-  const h = new Date().getHours(), nome = (ls.get('urg24:nome') || '').trim();
+  const h = new Date().getHours(), nome = (ls.get('urg24:nome') || '').trim().replace(/^Não indicado$/, '');
   $('ola').textContent = (h < 12 ? 'Bom dia' : h < 19 ? 'Boa tarde' : 'Boa noite') + (nome ? ', ' + nome.split(' ').slice(0, 2).join(' ') : '') + '!';
   const ont = new Date(diaPorDefeito() + 'T12:00:00');
   $('dia-reg').innerHTML = 'Vai registar <b>ontem, ' + esc(ont.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })) + '</b>.';
