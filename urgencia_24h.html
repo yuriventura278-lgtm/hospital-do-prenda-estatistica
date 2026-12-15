@@ -855,7 +855,7 @@
       <label class="procura-sv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="procura-sv" placeholder="Procurar serviço (ex.: ortopedia, laboratório)" autocomplete="off"></label>
       <div class="procura-vazio oculto" id="procura-vazio">Nenhum serviço com esse nome.</div></div>
     <button type="button" class="hist-bt" id="hist-bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span><b>Histórico</b><small>Últimas 24 horas</small></span><em id="hist-n"></em></button>
-    <section class="continuar oculto" id="continuar"><h3>Continuar onde parou</h3><p>Fichas começadas neste telemóvel e ainda não enviadas.</p><div id="lista-rasc"></div></section>
+    <section class="continuar oculto" id="continuar"><h3>Continuar onde parou</h3><p>Fichas começadas e ainda não enviadas.</p><div id="lista-rasc"></div></section>
     <div id="lista-areas"></div>
     <div class="legenda-feito oculto" id="legenda-feito"><span class="feito">✓</span> Já tem registo de ontem · toque para corrigir</div>
     <section class="reg-dia" id="reg-dia">
@@ -885,7 +885,7 @@
     <div class="aviso" id="aviso" role="alert"></div>
 
     <div class="boas-vindas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-      <p><b>Preencha só o que aconteceu.</b> O que escreve fica guardado neste telemóvel enquanto preenche; no fim toque em «Guardar» para enviar.</p></div>
+      <p><b>Preencha só o que aconteceu.</b> Por segurança, nada fica guardado no telemóvel: no fim toque em «Guardar» para enviar.</p></div>
     <section class="cartao" id="sec-turno">
       <div class="sec-tit"><b>1</b><h3>Turno</h3></div>
       <div class="campo" id="c-dia">
@@ -933,7 +933,7 @@
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-12-16h</div>
+      <div class="versao-pag">Versão urg24-2026-12-16i</div>
     </div>
   </form>
 
@@ -952,7 +952,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-12-16h</div>
+    <div class="versao-pag">Versão urg24-2026-12-16i</div>
   </div>
 </div>
 
@@ -1001,10 +1001,23 @@ SERVICOS.forEach((s) => s.secoes.forEach((sec) => {
 const PORID = Object.fromEntries(SERVICOS.map((s) => [s.id, s]));
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Dados sensíveis: NADA da ficha fica guardado no aparelho. Rascunhos, cópias do que foi enviado
+// (Histórico) e o nome de quem preenche ficam só na memória da página aberta e desaparecem ao fechá-la.
+// Só a lista de NOMES de diagnósticos escritos (sem dados do doente) fica no aparelho, para sugestões.
+const NO_APARELHO = new Set(['urg24:diags']);
+const MEM = new Map();
 const ls = {
-  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  get(k) { if (NO_APARELHO.has(k)) { try { return localStorage.getItem(k); } catch (e) { return null; } } return MEM.has(k) ? MEM.get(k) : null; },
+  set(k, v) { if (NO_APARELHO.has(k)) { try { localStorage.setItem(k, v); } catch (e) {} return; } MEM.set(k, String(v)); },
+  del(k) { MEM.delete(k); },
+  chaves() { return [...MEM.keys()]; },
 };
+// Apaga deste aparelho as cópias e rascunhos de fichas guardados por versões anteriores (o servidor fica intacto)
+try {
+  const velhas = [];
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ''; if (/^urg24:/.test(k) && !NO_APARELHO.has(k)) velhas.push(k); }
+  velhas.forEach((k) => localStorage.removeItem(k));
+} catch (e) {}
 const pad = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const hoje = () => iso(new Date());
@@ -1658,7 +1671,7 @@ async function carregarExistente() {
     if (rasc.categoria) marcar('categoria', rasc.categoria);
     $('ja-existe').innerHTML = `✎ <span>Recuperado o rascunho de ${hora(rasc.ts)} (ainda não guardado no servidor). Reveja e toque em «Guardar».</span>`;
     $('ja-existe').classList.remove('oculto');
-    $('rascunho').textContent = `✎ Rascunho guardado neste telemóvel às ${hora(rasc.ts)} (ainda não enviado)`;
+    $('rascunho').textContent = `✎ Ainda não enviado`;
     atualizarTotais();
     return;
   }
@@ -1796,10 +1809,16 @@ $('form').addEventListener('submit', async (e) => {
     if (!fb && !fbUrl) throw new Error('sem ligação ao servidor');
     const novo = !(mesmo && anterior.criado);
     await gravar(caminho(dia, s.id), { ...reg, ts: HORA_SERVIDOR, criado: novo ? HORA_SERVIDOR : reg.criado }, 10000);
-    try { await gravar(caminhoMeta(dia, s.id), { ...meta, ts: HORA_SERVIDOR, criado: novo ? HORA_SERVIDOR : meta.criado }, 6000); } catch (e) { console.warn('resumo público não guardado', e); }
+    let tsSrv = 0;
+    try {
+      await gravar(caminhoMeta(dia, s.id), { ...meta, ts: HORA_SERVIDOR, criado: novo ? HORA_SERVIDOR : meta.criado }, 6000);
+      // hora do servidor deste envio: a cópia na página não parece mais antiga que o resumo (relógios diferentes)
+      if (fb) { const sn = await comPrazo(fb.get(fb.ref(fb.db, caminhoMeta(dia, s.id))), 4000); if (sn.exists() && sn.val().ts > 0) tsSrv = sn.val().ts; }
+    } catch (e) { console.warn('resumo público não guardado', e); }
     anterior = reg;
-    ls.set(`urg24:${dia}:${s.id}`, JSON.stringify(reg));
-    try { localStorage.removeItem(`urg24:rasc:${dia}:${s.id}`); } catch (e) {}
+    ls.set(`urg24:${dia}:${s.id}`, JSON.stringify(tsSrv ? { ...reg, ts: Math.max(reg.ts, tsSrv) } : reg));
+    clearTimeout(tRasc); // um rascunho agendado (ao sair do campo) não volta a aparecer depois de enviado
+    ls.del(`urg24:rasc:${dia}:${s.id}`);
     $('rascunho').textContent = '';
     if (reg.preenchidoPor !== 'Não indicado') ls.set('urg24:nome', reg.preenchidoPor);
     if (cat) ls.set('urg24:categoria', cat);
@@ -1814,9 +1833,9 @@ $('form').addEventListener('submit', async (e) => {
     querPDF = false;
     const negado = ehRecusa(err), motivo = String((err && err.message) || err || '').slice(0, 90);
     const msg = negado
-      ? 'O servidor recusou a gravação (regras do Firebase). O rascunho ficou guardado neste telemóvel. Avise o administrador para publicar as regras da «Urgência 24 horas».'
-      : !fb ? 'Sem ligação ao servidor. O rascunho ficou guardado neste telemóvel — verifique a internet e toque outra vez em «Guardar».'
-        : 'Não foi possível guardar no servidor. O rascunho ficou guardado neste telemóvel — verifique a internet e toque outra vez em «Guardar».';
+      ? 'O servidor recusou a gravação (regras do Firebase). O que escreveu continua no ecrã (não feche a página). Avise o administrador para publicar as regras da «Urgência 24 horas».'
+      : !fb ? 'Sem ligação ao servidor. O que escreveu continua no ecrã (não feche a página) — verifique a internet e toque outra vez em «Guardar».'
+        : 'Não foi possível guardar no servidor. O que escreveu continua no ecrã (não feche a página) — verifique a internet e toque outra vez em «Guardar».';
     mostrarAviso(msg + (motivo ? ` (Motivo: ${motivo})` : ''));
     $('aviso').insertAdjacentHTML('beforeend', '<div class="diag-box"><button type="button" class="btn sec" id="testar-ligacao">Testar ligação ao servidor</button><div id="diag-res"></div></div>');
     toast(negado ? 'O servidor recusou a gravação' : 'Não foi possível guardar');
@@ -2103,7 +2122,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-12-16h';
+const VERSAO_PAGINA = 'urg24-2026-12-16i';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
@@ -2142,10 +2161,10 @@ function desenharAcolhimento() {
   $('dia-reg').innerHTML = 'Vai registar <b>ontem, ' + esc(ont.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })) + '</b>.';
   const rasc = [];
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i), m = /^urg24:rasc:(\d{4}-\d{2}-\d{2}):([a-z_]+)$/.exec(k || '');
+    for (const k of ls.chaves()) {
+      const m = /^urg24:rasc:(\d{4}-\d{2}-\d{2}):([a-z_]+)$/.exec(k || '');
       if (!m || !PORID[m[2]]) continue;
-      let r = null; try { r = JSON.parse(localStorage.getItem(k)); } catch (e) {}
+      let r = null; try { r = JSON.parse(ls.get(k)); } catch (e) {}
       if (r) rasc.push({ dia: m[1], sv: PORID[m[2]], ts: r.ts || 0 });
     }
   } catch (e) {}
@@ -2161,16 +2180,16 @@ $('lista-rasc').addEventListener('click', (e) => {
 setTimeout(desenharAcolhimento, 0);
 
 // ── Histórico: só os registos enviados NESTE aparelho nas últimas 24 horas (só leitura).
-// Os mais antigos continuam guardados (no servidor e neste aparelho) e a administração vê tudo.
+// Fica só na memória da página aberta (nada no aparelho); a administração vê tudo no servidor.
 // Registar de novo um dia já registado substitui o registo anterior desse serviço e dia.
 const H24 = 24 * 3600 * 1000;
 function historico24() {
   const out = [], lim = Date.now() - H24;
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i), m = /^urg24:(\d{4}-\d{2}-\d{2}):([a-z_]+)$/.exec(k || '');
+    for (const k of ls.chaves()) {
+      const m = /^urg24:(\d{4}-\d{2}-\d{2}):([a-z_]+)$/.exec(k || '');
       if (!m || !PORID[m[2]]) continue;
-      let r = null; try { r = JSON.parse(localStorage.getItem(k)); } catch (e) {}
+      let r = null; try { r = JSON.parse(ls.get(k)); } catch (e) {}
       if (r && Number(r.ts) >= lim) out.push({ dia: m[1], sv: PORID[m[2]], r });
     }
   } catch (e) {}
@@ -2185,7 +2204,7 @@ function abrirHistorico() {
   const l = historico24();
   $('ver-titulo').textContent = 'Histórico — últimas 24 horas';
   $('ver-lista').innerHTML = (l.length ? l.map((x) => `<div class="hist-it" style="--cor:${CORES[x.sv.id] || '#0B62A8'}"><i></i><div class="t"><b>${esc(x.sv.nome)}</b><small>${x.sv.diario ? 'Dia' : 'Turno de'} ${fmtData(x.dia)} · enviado às ${hora(x.r.ts)}${x.r.editado ? ' · corrigido' : ''}</small><small class="res">${esc(resumoHist(x.sv, x.r))}</small></div><button type="button" class="hist-ver" data-hist-ver="${x.sv.id}" data-dia="${x.dia}">Ler</button></div>`).join('')
-      : '<div class="vt-vazias">Nenhum registo enviado neste aparelho nas últimas 24 horas.</div>');
+      : '<div class="vt-vazias">Nenhum registo enviado nas últimas 24 horas desde que abriu esta página.</div>');
   $('ver-lista').scrollTop = 0;
   $('ver-rodape').hidden = false;
   $('ver-rodape').querySelectorAll('[data-ver-guardar]').forEach((b) => { b.hidden = true; });
@@ -2210,7 +2229,7 @@ if ('IntersectionObserver' in window) {
   new IntersectionObserver((ents) => ents.forEach((en) => $('barra-fixa').classList.toggle('esconde', en.isIntersecting)), { rootMargin: '0px 0px -40px 0px' }).observe($('barra-fundo'));
 }
 
-// ── Rascunho automático neste telemóvel ──
+// ── Rascunho automático (só na memória da página; nada no aparelho) ──
 const chaveRasc = () => (atual ? `urg24:rasc:${$('dia').value}:${atual.id}` : null);
 let tRasc = null;
 function guardarRascunho() {
@@ -2219,9 +2238,11 @@ function guardarRascunho() {
   const tem = Object.keys(R.contagens).length || Object.keys(R.textos).length || Object.keys(R.listas).length || $('observacoes').value.trim();
   if (!tem) return;
   ls.set(k, JSON.stringify({ ...R, classificacao: marcado('classificacao'), observacoes: $('observacoes').value, preenchidoPor: $('nome').value.trim(), categoria: marcado('categoria'), ts: Date.now() }));
-  $('rascunho').textContent = `✎ Rascunho guardado neste telemóvel às ${hora(Date.now())} (ainda não enviado)`;
+  $('rascunho').textContent = `✎ Ainda não enviado — toque em «Guardar» antes de fechar a página`;
 }
 $('form').addEventListener('input', () => { clearTimeout(tRasc); tRasc = setTimeout(guardarRascunho, 700); });
+// Nada fica no aparelho: avisa antes de fechar a página com fichas por enviar
+window.addEventListener('beforeunload', (e) => { if (ls.chaves().some((k) => k.startsWith('urg24:rasc:'))) { e.preventDefault(); e.returnValue = ''; } });
 $('form').addEventListener('change', () => { clearTimeout(tRasc); tRasc = setTimeout(guardarRascunho, 700); });
 // Limpar o formulário todo (só o que está no ecrã e o rascunho deste aparelho; registos já enviados não são apagados)
 $('limpar-form').addEventListener('click', () => {
@@ -2229,7 +2250,7 @@ $('limpar-form').addEventListener('click', () => {
   if (!confirm('Limpar todo o formulário?\n\nApaga o que está escrito neste ecrã e o rascunho deste aparelho. Os registos já enviados não são apagados.')) return;
   clearTimeout(tRasc);
   limparDados();
-  try { localStorage.removeItem(chaveRasc()); } catch (e) {}
+  ls.del(chaveRasc());
   $('rascunho').textContent = '';
   mostrarAviso('');
   atualizarTotais();
