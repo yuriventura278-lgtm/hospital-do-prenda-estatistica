@@ -737,6 +737,11 @@ function openPermModal(uid, permissoes, nome, role){
       return '<div class="perm-pag perm-pag-admin" data-busca="' + escapeHtml((p.label||'').toLowerCase()) + '"><span class="perm-pag-txt">' + escapeHtml(p.label) + '</span><span class="perm-badge admin">Só administradores</span></div>';
     }
     const papeis = papeisDaPagina(p.modulo, p.item || undefined);
+    // Controlo de Pacientes: todos os enfermeiros têm sempre acesso (não se desmarca).
+    if(papeis && /^controlo_pacientes_/.test(p.item || '') && (permRole === 'enfermeiro' || permRole === 'enfermeiro_chefe')){
+      return '<label class="perm-pag" data-busca="' + escapeHtml((p.label||'').toLowerCase()) + '"><input type="checkbox" checked disabled/>' +
+        '<span class="perm-pag-txt">' + escapeHtml(p.label) + '</span><span class="perm-badge" title="Todos os enfermeiros têm acesso ao Controlo de Pacientes.">Todos os enfermeiros</span></label>';
+    }
     if(papeis){
       const chave = p.modulo + '|' + (p.item || '');
       const exp = permPaginas[chave];
