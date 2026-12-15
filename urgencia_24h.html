@@ -815,6 +815,20 @@
     #ver-sheet .cid-painel{height:100vh;height:100dvh;border-radius:0;max-width:none;padding-top:env(safe-area-inset-top)}
     #ver-sheet .cid-pega{display:none}
   }
+  /* Histórico (24 horas) */
+  .hist-bt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--zelo-line);background:var(--zelo-surface);border-radius:14px;padding:12px 14px;margin:4px 0 10px;cursor:pointer;font:inherit;color:var(--zelo-ink)}
+  .hist-bt:hover{border-color:var(--zelo-accent)}
+  .hist-bt svg{flex:none;width:22px;height:22px;color:var(--zelo-accent)}
+  .hist-bt span{flex:1;min-width:0}.hist-bt b{display:block}.hist-bt small{color:var(--zelo-ink-soft);font-size:.82rem}
+  .hist-bt em{font-style:normal;font-weight:800;font-size:.8rem;background:var(--zelo-accent-soft);color:var(--zelo-accent-ink);border-radius:999px;padding:2px 9px}
+  .hist-bt em:empty{display:none}
+  .hist-it{display:flex;align-items:center;gap:12px;border:1px solid var(--zelo-line);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:var(--zelo-surface)}
+  .hist-it i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--cor)}
+  .hist-it .t{flex:1;min-width:0}.hist-it b{display:block}.hist-it small{display:block;color:var(--zelo-ink-soft);font-size:.84rem}
+  .hist-it .res{color:var(--zelo-ink);margin-top:2px}
+  .hist-ver{flex:none;border:1.5px solid var(--zelo-line-strong);background:var(--zelo-surface);color:var(--zelo-accent-ink);border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+  .btn-limpar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:8px;border-radius:12px;border:1.5px solid var(--zelo-line);background:var(--zelo-surface);color:var(--zelo-warn-ink);font:inherit;font-weight:700;cursor:pointer}
+  .btn-limpar svg{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -840,6 +854,7 @@
       <div class="mn-prog" aria-hidden="true"><i id="mn-prog"></i></div><p class="mn-progt" id="mn-progt">A verificar os registos…</p>
       <label class="procura-sv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="procura-sv" placeholder="Procurar serviço (ex.: ortopedia, laboratório)" autocomplete="off"></label>
       <div class="procura-vazio oculto" id="procura-vazio">Nenhum serviço com esse nome.</div></div>
+    <button type="button" class="hist-bt" id="hist-bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span><b>Histórico</b><small>Últimas 24 horas</small></span><em id="hist-n"></em></button>
     <section class="continuar oculto" id="continuar"><h3>Continuar onde parou</h3><p>Fichas começadas neste telemóvel e ainda não enviadas.</p><div id="lista-rasc"></div></section>
     <div id="lista-areas"></div>
     <div class="legenda-feito oculto" id="legenda-feito"><span class="feito">✓</span> Já tem registo de ontem · toque para corrigir</div>
@@ -912,12 +927,13 @@
     <div class="barra-fundo" id="barra-fundo">
       <div class="conta"><b id="total-txt">0</b>observados</div>
       <button type="button" class="btn-ver" data-ver-tudo><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Ver tudo o que foi registado</button>
+      <button type="button" class="btn-limpar" id="limpar-form"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Limpar o formulário</button>
       <div class="botoes">
         <button type="submit" class="btn" id="enviar">Guardar</button>
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-12-16g</div>
+      <div class="versao-pag">Versão urg24-2026-12-16h</div>
     </div>
   </form>
 
@@ -936,7 +952,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-12-16g</div>
+    <div class="versao-pag">Versão urg24-2026-12-16h</div>
   </div>
 </div>
 
@@ -1682,7 +1698,7 @@ function abrir(id, hist) {
 
 $('dia').addEventListener('change', () => { mostrarDia(); carregarExistente(); });
 $('observacoes').addEventListener('input', (e) => { $('cont').textContent = e.target.value.length; });
-function voltar() { history.pushState({}, '', location.pathname); atual = null; desenharServicos(); mostrar('ecra-areas'); }
+function voltar() { history.pushState({}, '', location.pathname); atual = null; desenharServicos(); mostrar('ecra-areas'); contarHistorico(); }
 $('mudar').addEventListener('click', voltar);
 $('inicio').addEventListener('click', voltar);
 $('editar').addEventListener('click', () => { if (atual) { const d = anterior && anterior.data; abrir(atual.id, false); if (d) { $('dia').value = d; carregarExistente(); } } });
@@ -1986,7 +2002,7 @@ function htmlVerTudo() {
   // Registo enviado noutro aparelho: o conteúdo fica protegido no servidor (só a administração o lê)
   if (anterior && anterior.deOutro) h += `<div class="vt-aviso">ℹ️ <span>O registo deste dia foi enviado <b>noutro aparelho</b>. Por segurança, o seu conteúdo só pode ser lido no aparelho onde foi preenchido ou pela administração. Abaixo está apenas o que foi preenchido <b>neste</b> aparelho.</span></div>`;
   h += `<div class="vt-cab"><div><small>Serviço</small><b>${esc(sv.nome)}</b></div><div><small>${sv.diario ? 'Dia' : 'Turno de 24 h'}</small><b>${dia ? fmtData(dia) : '—'}</b></div></div>`;
-  const res = (sv.resumo || []).slice(0, 6);
+  const res = (sv.resumo || []).filter(([c]) => Number(R.contagens[c]) > 0).slice(0, 6);
   if (res.length) h += `<div class="vt-nums">${res.map(([c, t]) => `<div><b>${R.contagens[c] || 0}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
   const vazias = [];
   sv.secoes.forEach((sec, i) => {
@@ -2016,7 +2032,7 @@ function htmlVerTudo() {
     const clTxt = cl ? (window.URG_CLASSIF.find((c) => c[0] === cl) || [, cl])[1] : '';
     h += `<section class="vt-sec"><h4><i>✓</i><span class="t">Para terminar</span></h4><dl class="vt-dl txt">${clTxt ? `<div><dt>Como foi o turno</dt><dd>${esc(clTxt)}</dd></div>` : ''}${obs ? `<div><dt>Observações</dt><dd>${esc(obs)}</dd></div>` : ''}</dl></section>`;
   }
-  if (vazias.length) h += `<div class="vt-vazias"><b>Secções sem dados (${vazias.length})</b>${vazias.map(esc).join(' · ')}</div>`;
+  if (!h.includes('class="vt-sec"') && !res.length) h += '<div class="vt-vazias">Ainda não há nada registado nesta ficha.</div>';
   return h;
 }
 function abrirVer(leitura) {
@@ -2087,7 +2103,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-12-16g';
+const VERSAO_PAGINA = 'urg24-2026-12-16h';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
@@ -2144,6 +2160,50 @@ $('lista-rasc').addEventListener('click', (e) => {
 });
 setTimeout(desenharAcolhimento, 0);
 
+// ── Histórico: só os registos enviados NESTE aparelho nas últimas 24 horas (só leitura).
+// Os mais antigos continuam guardados (no servidor e neste aparelho) e a administração vê tudo.
+// Registar de novo um dia já registado substitui o registo anterior desse serviço e dia.
+const H24 = 24 * 3600 * 1000;
+function historico24() {
+  const out = [], lim = Date.now() - H24;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i), m = /^urg24:(\d{4}-\d{2}-\d{2}):([a-z_]+)$/.exec(k || '');
+      if (!m || !PORID[m[2]]) continue;
+      let r = null; try { r = JSON.parse(localStorage.getItem(k)); } catch (e) {}
+      if (r && Number(r.ts) >= lim) out.push({ dia: m[1], sv: PORID[m[2]], r });
+    }
+  } catch (e) {}
+  return out.sort((a, b) => b.r.ts - a.r.ts);
+}
+function resumoHist(sv, r) {
+  const k = r.contagens || {};
+  const it = (sv.resumo || []).filter(([c]) => k[c]).slice(0, 3).map(([c, t]) => `${t}: ${k[c]}`);
+  return it.length ? it.join(' · ') : 'Sem números registados';
+}
+function abrirHistorico() {
+  const l = historico24();
+  $('ver-titulo').textContent = 'Histórico — últimas 24 horas';
+  $('ver-lista').innerHTML = (l.length ? l.map((x) => `<div class="hist-it" style="--cor:${CORES[x.sv.id] || '#0B62A8'}"><i></i><div class="t"><b>${esc(x.sv.nome)}</b><small>${x.sv.diario ? 'Dia' : 'Turno de'} ${fmtData(x.dia)} · enviado às ${hora(x.r.ts)}${x.r.editado ? ' · corrigido' : ''}</small><small class="res">${esc(resumoHist(x.sv, x.r))}</small></div><button type="button" class="hist-ver" data-hist-ver="${x.sv.id}" data-dia="${x.dia}">Ler</button></div>`).join('')
+      : '<div class="vt-vazias">Nenhum registo enviado neste aparelho nas últimas 24 horas.</div>');
+  $('ver-lista').scrollTop = 0;
+  $('ver-rodape').hidden = false;
+  $('ver-rodape').querySelectorAll('[data-ver-guardar]').forEach((b) => { b.hidden = true; });
+  $('ver-fechar-rod').hidden = false;
+  $('ver-sheet').hidden = false; document.body.classList.add('sem-scroll');
+}
+function contarHistorico() { const n = historico24().length; $('hist-n').textContent = n ? String(n) : ''; }
+$('hist-bt').addEventListener('click', abrirHistorico);
+$('ver-lista').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-hist-ver]'); if (!b) return;
+  fecharVer();
+  abrir(b.dataset.histVer, true);
+  if ($('dia').value !== b.dataset.dia) { $('dia').value = b.dataset.dia; mostrarDia(); }
+  await carregarExistente();
+  abrirVer(true);
+});
+setTimeout(contarHistorico, 0);
+
 // ── Barra fixa no fundo do formulário (some quando os botões do fim estão à vista) ──
 $('bf-guardar').addEventListener('click', () => { if ($('form').requestSubmit) $('form').requestSubmit($('enviar')); else $('enviar').click(); });
 if ('IntersectionObserver' in window) {
@@ -2163,6 +2223,20 @@ function guardarRascunho() {
 }
 $('form').addEventListener('input', () => { clearTimeout(tRasc); tRasc = setTimeout(guardarRascunho, 700); });
 $('form').addEventListener('change', () => { clearTimeout(tRasc); tRasc = setTimeout(guardarRascunho, 700); });
+// Limpar o formulário todo (só o que está no ecrã e o rascunho deste aparelho; registos já enviados não são apagados)
+$('limpar-form').addEventListener('click', () => {
+  if (!atual) return;
+  if (!confirm('Limpar todo o formulário?\n\nApaga o que está escrito neste ecrã e o rascunho deste aparelho. Os registos já enviados não são apagados.')) return;
+  clearTimeout(tRasc);
+  limparDados();
+  try { localStorage.removeItem(chaveRasc()); } catch (e) {}
+  $('rascunho').textContent = '';
+  mostrarAviso('');
+  atualizarTotais();
+  if (typeof marcarAbas === 'function') marcarAbas();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  toast('Formulário limpo');
+});
 
 // ── PDF da ficha (como a ficha em papel) ──
 let pdfLib = null;
