@@ -12,8 +12,8 @@
 // • Fecho automático real: dia 8 às 23:59 (margem não mostrada aos serviços) —
 //   o primeiro computador que abrir o ZELO depois fecha sozinho.
 // • Depois do fecho: registar/alterar/anular doentes com datas nesse mês é
-//   uma RETIFICAÇÃO — só chefe de serviço, enfermeiro(a) chefe ou
-//   administrador, com motivo obrigatório. Fica registada (quem, quando,
+//   LIVRE no Controlo de Pacientes (sem pedir motivo — a pedido do utilizador;
+//   antes era só chefe/administrador com motivo obrigatório). Fica registada (quem, quando,
 //   porquê, doente) e o Movimento recalcula; a cópia entregue nunca muda.
 //   A «Nota de retificação» mostra entregue / atual / diferença.
 // Firebase (nunca se apaga nada):
@@ -584,7 +584,11 @@
       // meses fechados em cache para as verificações das retificações
       var h = mesDe(hojeISO()); [mesAnterior(h), mesAnterior(mesAnterior(h))].forEach(function (m) { its.forEach(function (it) { lerFecho(it, m); }); });
     });
-    if (t === 'cp') { var k = 0, iv2 = setInterval(function () { k++; if (ligarCP() || k > 80) clearInterval(iv2); }, 250); }
+    // Registar doentes de outro mês no Controlo de Pacientes é livre (a pedido do utilizador):
+    // já não se pede motivo nem se exige chefe quando o mês está fechado. O Movimento volta a
+    // calcular sozinho (zelo_cp_arquivo.js); a cópia entregue à Estatística não muda.
+    // ligarCP() fica no código para poder voltar a ser ligado.
+    if (t === 'cp' && window.ZELO_FECHO_PEDIR_MOTIVO === true) { var k = 0, iv2 = setInterval(function () { k++; if (ligarCP() || k > 80) clearInterval(iv2); }, 250); }
   }, 250);
   window.ZeloFechoMes = { fechar: fechar, revisao: abrirRevisao, retificacoes: abrirRetificacoes, prazo: prazo, mesAlvo: mesAlvo };
 })();
