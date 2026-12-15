@@ -37,9 +37,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Recolha de dados das 24 horas do Banco de Urgência do Hospital do Prenda.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Fraunces:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Fraunces:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="zelo_tokens.css">
-<script src="urgencia_modelos.js?v=6"></script>
+<script src="urgencia_modelos.js?v=13"></script>
+<script src="urgencia_pdf.js?v=14"></script>
 <meta name="theme-color" content="#01467F">
 <style>
   /* Mesmo design do inquérito de satisfação (inquerito_satisfacao.html). */
@@ -256,6 +257,7 @@
   .dica-diag{font-size:.78rem;color:var(--zelo-ink-faint);margin-top:3px}
   .dg-livre{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;border-radius:10px;padding:10px;background:var(--zelo-warn-soft);color:var(--zelo-warn-ink);font-weight:700;font-size:.92rem;cursor:pointer;margin-bottom:4px}
   .dg-livre[hidden]{display:none}
+  #form [hidden]{display:none!important}
   .dg-todos{display:block;width:100%;border:0;border-top:1px solid var(--zelo-line);background:none;color:var(--zelo-accent-ink);font-weight:700;padding:12px 10px;cursor:pointer;text-align:left}
   .diag-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
   .diag-cab label{margin:0!important}
@@ -510,6 +512,47 @@
   #form .aviso.on,#form .info:not(.oculto){margin-left:12px;margin-right:12px;border-radius:16px}
   #form .barra-fundo{margin:4px 12px 0;border:0;border-radius:22px;box-shadow:0 1px 2px rgba(10,30,60,.06),0 10px 26px -18px rgba(10,30,60,.4)}
   @media (min-width:760px){#form section.cartao,#form .barra-fundo{margin-left:auto;margin-right:auto;max-width:860px}}
+
+  /* Letras pretas bem carregadas (tema claro) */
+  @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--zelo-ink:#05090D;--zelo-ink-soft:#1F2A33;--zelo-ink-faint:#4E5A64}}
+  :root[data-theme="light"]{--zelo-ink:#05090D;--zelo-ink-soft:#1F2A33;--zelo-ink-faint:#4E5A64}
+  body{font-weight:600}
+  label,.rot,.cont label,.gtab td:first-child,.ix,.opcoes span,.estado-sv,.nota,.escolha-cab p,.area-btn small,.dia-extenso,#diag-res li{font-weight:700}
+  input,textarea,select{font-weight:700!important}
+  input::placeholder,textarea::placeholder{font-weight:600;color:var(--zelo-ink-faint)}
+  .area-btn strong,.sec-tit h3,.escolha-cab h2,.vt-sec h4,.vt-dl dt,.lr-chips .chip{font-weight:800}
+  .vt-dl dt,.vt-cab small,.lr-chips .chip small,.grupo-tit{color:var(--zelo-ink-soft)}
+
+  /* ═════ Mais acolhedor e fácil ═════ */
+  @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--zelo-bg:#f4f3ef}}
+  :root[data-theme="light"]{--zelo-bg:#f4f3ef}
+  .ola{margin:0 0 2px;font-weight:800;color:var(--zelo-accent-ink);font-size:1rem}
+  .dia-reg{display:flex;align-items:center;gap:10px;margin:10px 0 8px!important;padding:10px 12px;border-radius:14px;background:var(--zelo-accent-soft);color:var(--zelo-accent-ink)!important;font-weight:700;font-size:.98rem!important}
+  .dia-reg svg{width:22px;height:22px;flex:none}
+  .dia-reg b{color:var(--zelo-ink)}
+  .continuar{margin:4px 0 6px;background:var(--zelo-surface);border-radius:22px;padding:16px;box-shadow:0 1px 2px rgba(10,30,60,.06),0 8px 22px -14px rgba(10,30,60,.35);border-left:6px solid #d9822b}
+  .continuar h3{margin:0;font-family:var(--zelo-font-display);font-size:1.12rem}
+  .continuar p{margin:2px 0 10px;color:var(--zelo-ink-soft);font-size:.9rem;font-weight:600}
+  .rasc-it{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--zelo-line);background:var(--zelo-surface-2);border-radius:14px;padding:10px 12px;margin-top:8px;cursor:pointer;font:inherit;color:var(--zelo-ink)}
+  .rasc-it i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--cor)}
+  .rasc-it .t{flex:1;min-width:0}
+  .rasc-it .t b{display:block}
+  .rasc-it .t small{color:var(--zelo-ink-soft);font-weight:600}
+  .rasc-it .ir{flex:none;font-weight:800;color:var(--zelo-accent-ink);font-size:.88rem}
+  .boas-vindas{display:flex;gap:12px;align-items:flex-start;margin:0 12px 14px;padding:14px 16px;border-radius:18px;background:var(--zelo-good-soft);color:var(--zelo-good-ink)}
+  .boas-vindas svg{width:24px;height:24px;flex:none;margin-top:1px}
+  .boas-vindas p{margin:0;font-size:.95rem;line-height:1.45;color:var(--zelo-ink)}
+  .boas-vindas b{color:var(--zelo-good-ink)}
+  [data-lista]:empty::before{background:var(--zelo-surface-2);color:var(--zelo-ink-soft)!important;font-weight:700}
+  .barra-fixa{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;align-items:center;gap:10px;padding:10px max(12px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right));background:color-mix(in srgb,var(--zelo-surface) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--zelo-line);box-shadow:0 -8px 24px -16px rgba(10,30,60,.45);transition:transform .2s}
+  .barra-fixa[hidden]{display:none}
+  .barra-fixa.esconde{transform:translateY(120%)}
+  .bf-prog{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;color:var(--zelo-ink-soft);font-weight:700;font-size:.86rem;line-height:1.2}
+  .bf-prog b{font-family:var(--zelo-font-display);font-size:1.4rem;color:var(--cor,var(--zelo-accent-ink))}
+  .bf-ver{flex:none;border:1.5px solid var(--zelo-line-strong);background:var(--zelo-surface);color:var(--zelo-ink);border-radius:14px;min-height:48px;padding:0 14px;font:inherit;font-weight:800;font-size:.92rem;cursor:pointer}
+  .bf-guardar{flex:none;border:0;border-radius:14px;min-height:48px;padding:0 22px;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;color:#fff;background:linear-gradient(180deg,var(--cor,var(--zelo-accent)),color-mix(in srgb,var(--cor,var(--zelo-accent)) 70%,#000))}
+  body.com-barra{padding-bottom:84px}
+  body.com-barra .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   /* Aviso rápido (toast) */
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:3000;background:#14263d;color:#fff;font-weight:700;font-size:.95rem;padding:12px 18px;border-radius:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);max-width:calc(100% - 32px);text-align:center;transition:opacity .2s,transform .2s;pointer-events:none}
   .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -578,6 +621,214 @@
   .reg-vazio{padding:14px 4px;color:var(--zelo-ink-soft);text-align:center}
   .area-btn .por{font-size:.74rem;font-weight:700;color:var(--zelo-good-ink);margin-top:-4px}
   @media (max-width:360px){.passo button{width:42px;height:42px}.passo input{width:54px}}
+  /* ═════ Estilo «Clínico claro» (tema claro; o tema escuro fica como estava) ═════ */
+  @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--zelo-bg:#ffffff}
+  :root:not([data-theme="dark"]) .capa{background:#fff;color:#0b2540;padding-bottom:20px;border-radius:0;border-bottom:1px solid #e3e8ee}
+  :root:not([data-theme="dark"]) .capa h1,:root:not([data-theme="dark"]) .capa p,:root:not([data-theme="dark"]) .marca span{color:#0b2540}
+  :root:not([data-theme="dark"]) .marca img{width:64px;height:64px;box-shadow:none}
+  :root:not([data-theme="dark"]) .capa-stats div{background:#eef4fb;border-color:#d6e4f3;backdrop-filter:none}
+  :root:not([data-theme="dark"]) .capa-stats b{color:#01467F}
+  :root:not([data-theme="dark"]) .capa-stats small{color:#3a4a5a;opacity:1}
+  :root:not([data-theme="dark"]) .selo{background:#f2f5f8;color:#0b2540;border-color:#dfe6ee}
+  :root:not([data-theme="dark"]) .escolha{margin-top:0}
+  :root:not([data-theme="dark"]) .escolha-cab{box-shadow:none;border:1px solid #e3e8ee}
+  :root:not([data-theme="dark"]) .area-btn{box-shadow:none;border:1.5px solid #e3e8ee;min-height:120px}
+  :root:not([data-theme="dark"]) .area-btn::before{height:0}
+  :root:not([data-theme="dark"]) .area-btn .ico{background:#eef4fb;color:#0B5CAD}
+  :root:not([data-theme="dark"]) .area-btn:hover,:root:not([data-theme="dark"]) .area-btn:focus-visible{box-shadow:0 0 0 2px #0B5CAD}
+  :root:not([data-theme="dark"]) .reg-dia,:root:not([data-theme="dark"]) .continuar{box-shadow:none;border:1px solid #e3e8ee}
+  :root:not([data-theme="dark"]) .continuar{border-left:6px solid #0B5CAD}
+  :root:not([data-theme="dark"]) #form .barra-topo{background:#fff;color:#0b2540;border-bottom:1px solid #e3e8ee;box-shadow:none}
+  :root:not([data-theme="dark"]) #form .barra-topo .titulo-area small,:root:not([data-theme="dark"]) #form .barra-topo .titulo-area h2,:root:not([data-theme="dark"]) #form .barra-topo #prog-sec-txt{color:#0b2540}
+  :root:not([data-theme="dark"]) #form .barra-topo .voltar{background:#f2f5f8;border-color:#dfe6ee;color:#0b2540}
+  :root:not([data-theme="dark"]) .topo-ico{background:#eef4fb;border-color:#d6e4f3;color:#0B5CAD}
+  :root:not([data-theme="dark"]) #form section.cartao{box-shadow:none;border:1px solid #e3e8ee;border-radius:14px}
+  :root:not([data-theme="dark"]) #form section.cartao .sec-tit b{background:#0B5CAD;box-shadow:none}
+  :root:not([data-theme="dark"]) #form section.cartao.cheia .sec-tit b{background:var(--zelo-good)}
+  :root:not([data-theme="dark"]) .nav-sec .ix.atual{background:#0B5CAD;border-color:#0B5CAD}
+  :root:not([data-theme="dark"]) .boas-vindas{background:#eef4fb}
+  :root:not([data-theme="dark"]) .boas-vindas b{color:#01467F}
+  :root:not([data-theme="dark"]) .boas-vindas svg{color:#0B5CAD}
+  :root:not([data-theme="dark"]) .bf-guardar{background:#0B5CAD}
+  :root:not([data-theme="dark"]) .bf-prog b{color:#0B5CAD}
+  :root:not([data-theme="dark"]) #form .barra-fundo{box-shadow:none;border:1px solid #e3e8ee}
+  :root:not([data-theme="dark"]) .topo-prog{color:#0b2540}
+  :root:not([data-theme="dark"]) .topo-prog .prog{background:#e3e8ee}
+  :root:not([data-theme="dark"]) .topo-prog .prog i{background:#0B5CAD}
+  }
+  :root[data-theme="light"]{--zelo-bg:#ffffff}
+  :root[data-theme="light"] .capa{background:#fff;color:#0b2540;padding-bottom:20px;border-radius:0;border-bottom:1px solid #e3e8ee}
+  :root[data-theme="light"] .capa h1,:root[data-theme="light"] .capa p,:root[data-theme="light"] .marca span{color:#0b2540}
+  :root[data-theme="light"] .marca img{width:64px;height:64px;box-shadow:none}
+  :root[data-theme="light"] .capa-stats div{background:#eef4fb;border-color:#d6e4f3;backdrop-filter:none}
+  :root[data-theme="light"] .capa-stats b{color:#01467F}
+  :root[data-theme="light"] .capa-stats small{color:#3a4a5a;opacity:1}
+  :root[data-theme="light"] .selo{background:#f2f5f8;color:#0b2540;border-color:#dfe6ee}
+  :root[data-theme="light"] .escolha{margin-top:0}
+  :root[data-theme="light"] .escolha-cab{box-shadow:none;border:1px solid #e3e8ee}
+  :root[data-theme="light"] .area-btn{box-shadow:none;border:1.5px solid #e3e8ee;min-height:120px}
+  :root[data-theme="light"] .area-btn::before{height:0}
+  :root[data-theme="light"] .area-btn .ico{background:#eef4fb;color:#0B5CAD}
+  :root[data-theme="light"] .area-btn:hover,:root[data-theme="light"] .area-btn:focus-visible{box-shadow:0 0 0 2px #0B5CAD}
+  :root[data-theme="light"] .reg-dia,:root[data-theme="light"] .continuar{box-shadow:none;border:1px solid #e3e8ee}
+  :root[data-theme="light"] .continuar{border-left:6px solid #0B5CAD}
+  :root[data-theme="light"] #form .barra-topo{background:#fff;color:#0b2540;border-bottom:1px solid #e3e8ee;box-shadow:none}
+  :root[data-theme="light"] #form .barra-topo .titulo-area small,:root[data-theme="light"] #form .barra-topo .titulo-area h2,:root[data-theme="light"] #form .barra-topo #prog-sec-txt{color:#0b2540}
+  :root[data-theme="light"] #form .barra-topo .voltar{background:#f2f5f8;border-color:#dfe6ee;color:#0b2540}
+  :root[data-theme="light"] .topo-ico{background:#eef4fb;border-color:#d6e4f3;color:#0B5CAD}
+  :root[data-theme="light"] #form section.cartao{box-shadow:none;border:1px solid #e3e8ee;border-radius:14px}
+  :root[data-theme="light"] #form section.cartao .sec-tit b{background:#0B5CAD;box-shadow:none}
+  :root[data-theme="light"] #form section.cartao.cheia .sec-tit b{background:var(--zelo-good)}
+  :root[data-theme="light"] .nav-sec .ix.atual{background:#0B5CAD;border-color:#0B5CAD}
+  :root[data-theme="light"] .boas-vindas{background:#eef4fb}
+  :root[data-theme="light"] .boas-vindas b{color:#01467F}
+  :root[data-theme="light"] .boas-vindas svg{color:#0B5CAD}
+  :root[data-theme="light"] .bf-guardar{background:#0B5CAD}
+  :root[data-theme="light"] .bf-prog b{color:#0B5CAD}
+  :root[data-theme="light"] #form .barra-fundo{box-shadow:none;border:1px solid #e3e8ee}
+  :root[data-theme="light"] .topo-prog{color:#0b2540}
+  :root[data-theme="light"] .topo-prog .prog{background:#e3e8ee}
+  :root[data-theme="light"] .topo-prog .prog i{background:#0B5CAD}
+
+  .sel-col{width:100%;min-height:48px;font:inherit;font-size:16px;font-weight:600;color:inherit;background:var(--zelo-surface-2);border:1.5px solid var(--zelo-line);border-radius:12px;padding:10px 12px}
+  .sel-col:focus{outline:0;border-color:var(--zelo-accent);box-shadow:0 0 0 3px var(--zelo-accent-soft)}
+
+  /* Contadores: só a caixa de inserir (sem botões − / +), igual às caixas das tabelas */
+  .passo{gap:0;padding:0;border:0;border-radius:12px;background:none;box-shadow:none}
+  .passo input{width:84px;height:46px;border:1.5px solid var(--zelo-line);border-radius:12px;background:var(--zelo-surface-2);font-size:16px;font-weight:700}
+  .passo input:focus{outline:0;border-color:var(--zelo-accent);box-shadow:0 0 0 3px var(--zelo-accent-soft);background:var(--zelo-surface)}
+  .cont.tem .passo{background:none;border:0}
+  .cont.tem .passo input{border:1.5px solid var(--zelo-accent);background:var(--zelo-accent-soft);color:var(--zelo-accent-ink)}
+
+  /* Botões Raio X / Ecografia / TAC (grelha com abas) */
+  .g-abas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px;padding:4px;background:var(--zelo-surface-2);border-radius:14px}
+  .g-aba{position:relative;min-height:46px;border:0;border-radius:11px;background:none;color:var(--zelo-ink-soft);font:inherit;font-weight:800;font-size:.98rem;cursor:pointer}
+  .g-aba.on{background:var(--zelo-accent);color:var(--sobre-acento,#fff);box-shadow:var(--zelo-shadow-sm)}
+  .g-aba:focus-visible{outline:3px solid var(--zelo-accent-soft);outline-offset:1px}
+  .g-aba i{display:none;position:absolute;top:7px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--zelo-good,#1e7a46)}
+  .g-aba.tem i{display:block}
+  .gtab.com-abas [data-gcolg]{display:none}
+  .gtab.com-abas.ga-0 [data-gcolg="0"],.gtab.com-abas.ga-1 [data-gcolg="1"],.gtab.com-abas.ga-2 [data-gcolg="2"]{display:table-cell}
+
+  /* «+ Outro exame»: botão leve (só texto) e linha extra na grelha */
+  .add-leve{display:inline-flex;align-items:center;gap:4px;margin:8px 0 0;padding:8px 6px;min-height:40px;border:0;background:none;color:var(--zelo-accent);font:inherit;font-weight:700;font-size:.92rem;cursor:pointer;border-radius:8px}
+  .add-leve:hover,.add-leve:focus-visible{background:var(--zelo-accent-soft);outline:0}
+  .gtab .gx-nome{display:flex;align-items:center;gap:4px}
+  .gtab .gx-nome .gx-txt{max-width:none;min-width:0;flex:1;text-align:left;font-weight:600;font-size:16px;padding:8px}
+  .gx-del{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--zelo-ink-soft);font-size:1.3rem;line-height:1;cursor:pointer}
+  .gx-del:hover,.gx-del:focus-visible{background:var(--zelo-surface-2);color:#b42318;outline:0}
+
+  /* Lista de doentes compacta: uma linha curta por registo guardado */
+  .linha.fechada{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;margin-bottom:6px;border-left-width:4px}
+  .linha.fechada::before{content:attr(data-num);flex:none;width:28px;height:28px;border-radius:50%;background:var(--zelo-good-soft);color:var(--zelo-good-ink);font-weight:800;font-size:.85rem;display:flex;align-items:center;justify-content:center}
+  .linha.fechada .linha-cab{display:none}
+  .linha.fechada .linha-resumo{flex:1;min-width:0;padding:0}
+  .lr-l1{display:flex;gap:8px;align-items:baseline;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95rem;line-height:1.3}
+  .lr-l1 b{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--zelo-ink);font-weight:800}
+  .lr-l1 span{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--zelo-ink-soft);font-weight:700}
+  .lr-l2{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--zelo-ink);font-weight:600;font-size:.9rem}
+  .linha.fechada .linha-acoes{flex:none;margin:0;padding:0;border:0;gap:6px;flex-wrap:nowrap}
+  .linha.fechada .la{min-height:40px;width:40px;padding:0;flex:none;border-radius:10px}
+  .linha.fechada .la .la-txt{display:none}
+  .lr-l3{margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--zelo-ink-soft);font-weight:600;font-size:.8rem}
+  .vt-item .lr-l1,.vt-item .lr-l2,.vt-item .lr-l3{white-space:normal}
+  /* Grelha mista compacta (Supervisão · existência de pacientes) */
+  .gtab-mista td:first-child{padding:6px 8px 6px 0}
+  .gm-nome{display:block}
+  .gm-mais{display:inline-block;margin-top:2px;padding:2px 0;border:0;background:none;color:var(--zelo-accent);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;text-align:left}
+  .gm-mais[aria-expanded="true"]{color:var(--zelo-ink-soft)}
+  .gtab-mista tr.gm-txt td{padding:0 0 10px;border-bottom:1px solid var(--zelo-line)}
+  .gm-campos{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;background:var(--zelo-surface-2);border-radius:12px}
+  .gm-campos label{font-size:.78rem;font-weight:700;color:var(--zelo-ink-soft);display:flex;flex-direction:column;gap:4px}
+  .gm-campos input{max-width:none;width:100%;text-align:left;font-weight:600;min-height:42px;padding:8px 10px;background:var(--zelo-surface)}
+  .gtab-mista tr[data-gl]:has(+ tr.gm-txt:not([hidden])) td{border-bottom:0}
+
+  /* ═══ Página inicial · Opção 1 «Lista compacta» ═══
+     Cabeçalho pequeno (logótipo + título), dia, progresso, procura e uma linha por serviço. */
+  .capa{padding:calc(14px + env(safe-area-inset-top)) 16px 14px!important;border-radius:0!important;background:var(--zelo-surface)!important;color:var(--zelo-ink)!important;box-shadow:0 1px 0 var(--zelo-line)}
+  .capa .capa-in{display:grid;grid-template-columns:40px 1fr;column-gap:12px;row-gap:2px;align-items:center;text-align:left}
+  .capa .marca{display:contents}
+  #ecra-areas .capa .marca img{grid-row:1/3;grid-column:1;width:40px!important;height:40px!important}
+  .capa .marca span{grid-column:2;grid-row:1;align-self:end}
+  .capa h1{grid-column:2;grid-row:2;align-self:start;text-align:left}
+  .escolha-cab .dia-reg{padding:10px 12px!important;font-size:.9rem!important;border-radius:12px!important}
+  .capa .marca img{width:40px;height:40px;border-radius:11px;box-shadow:none;animation:none}
+  .capa .marca span{font-size:.72rem;letter-spacing:.08em;opacity:1;color:var(--zelo-ink-soft)}
+  .capa h1{font-size:1.1rem;margin:0;color:var(--zelo-ink)}
+  .capa p,.capa-stats,.capa .selos{display:none!important}
+  .wrap.escolha{margin-top:12px!important}
+  .escolha-cab{padding:14px!important}
+  .escolha-cab .ola,.escolha-cab > p:not(.dia-reg):not(.mn-progt){display:none}
+  .mn-prog{height:6px;border-radius:9px;background:var(--zelo-surface-2);margin:12px 0 4px;overflow:hidden}
+  .mn-prog i{display:block;height:100%;width:0;background:var(--zelo-good,#1E7A46);transition:width .4s}
+  .mn-progt{margin:6px 0 10px!important;font-size:.84rem;color:var(--zelo-ink-soft);font-weight:600}
+  .mn-progt b{color:var(--zelo-ink)}
+  .legenda-feito{display:none!important}
+  #lista-areas .grupo-tit{margin:18px 4px 6px;font-size:.7rem;color:var(--zelo-ink-soft)}
+  #lista-areas .grupo-tit::after{display:none}
+  #lista-areas .grupo-tit em{background:none;color:var(--zelo-ink-soft);padding:0}
+  #lista-areas .areas{display:flex;flex-direction:column;gap:0;background:var(--zelo-surface);border:1px solid var(--zelo-line);border-radius:14px;overflow:hidden}
+  #lista-areas .area-btn{flex-direction:row;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border:0;border-bottom:1px solid var(--zelo-line);border-radius:0;box-shadow:none;background:var(--zelo-surface)}
+  #lista-areas .area-btn:last-child{border-bottom:0}
+  #lista-areas .area-btn::before{display:none}
+  #lista-areas .area-btn:hover,#lista-areas .area-btn:focus-visible{box-shadow:inset 3px 0 0 var(--cor);background:var(--zelo-surface-2)}
+  #lista-areas .area-btn .ico{width:34px;height:34px;border-radius:9px;flex:none;background:color-mix(in srgb,var(--cor) 12%,transparent);color:var(--cor)}
+  #lista-areas .area-btn .ico svg{width:20px;height:20px}
+  #lista-areas .area-btn strong{flex:1;margin:0;font-size:.98rem}
+  #lista-areas .area-btn small{display:none}
+  #lista-areas .area-btn .estado-sv{margin:0;padding:3px 9px;border-radius:999px;background:none;color:var(--zelo-ink-soft);font-size:.76rem;font-weight:600;white-space:nowrap;position:static}
+  #lista-areas .area-btn .estado-sv.feito-sv{background:var(--zelo-good-soft,#E5F3EA);color:var(--zelo-good-ink,#1E7A46);font-weight:700}
+  #lista-areas .area-btn .seta-sv{position:static;margin:0;flex:none;color:var(--zelo-ink-soft);opacity:.6}
+
+  /* ═══ Botões padronizados · Proposta A «Contorno fino» ═══
+     Principal: azul cheio · Secundário: branco com linha fina · Activo/escolhido: azul claro com linha azul ·
+     Ícones: quadrado branco com linha · Leve: só texto. Cantos 12px (ícones 10px). */
+  .btn,.bf-guardar{background:var(--zelo-accent)!important;border:0;border-radius:12px;box-shadow:none;min-height:48px;font-weight:700;letter-spacing:0}
+  .btn.sec,.btn.pdf,.bf-ver,.btn-ver{background:var(--zelo-surface)!important;color:var(--zelo-ink);border:1.5px solid var(--zelo-line);border-radius:12px;box-shadow:none;min-height:48px;font-weight:700}
+  .btn.pdf,.btn-ver{color:var(--zelo-accent-ink)}
+  .add{min-height:46px;border:1.5px solid var(--zelo-accent);border-style:solid;border-radius:12px;background:var(--zelo-surface);box-shadow:none;color:var(--zelo-accent-ink);font-weight:700;gap:6px}
+  .add .mais{width:auto;height:auto;background:none;color:inherit;font-size:1.15rem;font-weight:700}
+  .add:disabled{opacity:.5}
+  .la{border-radius:12px;box-shadow:none;font-weight:700}
+  .la.prim{background:var(--zelo-accent);border:1.5px solid var(--zelo-accent);box-shadow:none}
+  .la.edit{background:var(--zelo-surface);border:1.5px solid var(--zelo-line);color:var(--zelo-accent-ink)}
+  .la.del{background:var(--zelo-surface);border:1.5px solid var(--zelo-line);color:#B42318}
+  .la:not(.prim):not(.edit):not(.del){background:var(--zelo-surface);border:1.5px solid var(--zelo-line)}
+  .linha.fechada .la{min-height:38px;width:38px;border-radius:10px}
+  .opcoes span{border:1.5px solid var(--zelo-line);border-radius:10px;background:var(--zelo-surface);min-height:42px}
+  .opcoes input:checked + span{background:var(--zelo-accent-soft);border-color:var(--zelo-accent);color:var(--zelo-accent-ink)}
+  .g-abas{background:none;padding:0;gap:8px}
+  .g-aba{min-height:42px;border:1.5px solid var(--zelo-line);border-radius:10px;background:var(--zelo-surface);color:var(--zelo-ink-soft);box-shadow:none}
+  .g-aba.on{background:var(--zelo-accent-soft);border-color:var(--zelo-accent);color:var(--zelo-accent-ink);box-shadow:none}
+  .nav-sec .ver-mini,.indice-cab .ver-mini{border:1.5px solid var(--zelo-line);background:var(--zelo-surface);color:var(--zelo-accent-ink);border-radius:10px}
+  .cid-abrir{border-radius:10px}
+  .add-leve{border-radius:10px}
+  .desc-cir{width:100%;min-height:120px;resize:vertical;line-height:1.45;font:inherit}
+  .desc-conta{display:block;text-align:right;font-size:.75rem;color:var(--zelo-ink-faint);margin-top:2px}
+  /* «Ver tudo»: leitura fácil — ecrã inteiro no telemóvel, letra maior, botão Fechar em baixo */
+  .ver-rodape .btn[hidden]{display:none}
+  .ver-lista{font-size:1rem}
+  .vt-dl dt{font-size:.95rem}
+  .vt-dl dd{font-size:1rem}
+  .vt-aviso{display:flex;gap:8px;align-items:flex-start;background:var(--zelo-accent-soft);color:var(--zelo-accent-ink);border-radius:12px;padding:10px 12px;margin:4px 0 12px;font-size:.9rem;line-height:1.45}
+  @media (max-width:700px){
+    #ver-sheet .cid-painel{height:100vh;height:100dvh;border-radius:0;max-width:none;padding-top:env(safe-area-inset-top)}
+    #ver-sheet .cid-pega{display:none}
+  }
+  /* Histórico (24 horas) */
+  .hist-bt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--zelo-line);background:var(--zelo-surface);border-radius:14px;padding:12px 14px;margin:4px 0 10px;cursor:pointer;font:inherit;color:var(--zelo-ink)}
+  .hist-bt:hover{border-color:var(--zelo-accent)}
+  .hist-bt svg{flex:none;width:22px;height:22px;color:var(--zelo-accent)}
+  .hist-bt span{flex:1;min-width:0}.hist-bt b{display:block}.hist-bt small{color:var(--zelo-ink-soft);font-size:.82rem}
+  .hist-bt em{font-style:normal;font-weight:800;font-size:.8rem;background:var(--zelo-accent-soft);color:var(--zelo-accent-ink);border-radius:999px;padding:2px 9px}
+  .hist-bt em:empty{display:none}
+  .hist-it{display:flex;align-items:center;gap:12px;border:1px solid var(--zelo-line);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:var(--zelo-surface)}
+  .hist-it i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--cor)}
+  .hist-it .t{flex:1;min-width:0}.hist-it b{display:block}.hist-it small{display:block;color:var(--zelo-ink-soft);font-size:.84rem}
+  .hist-it .res{color:var(--zelo-ink);margin-top:2px}
+  .hist-ver{flex:none;border:1.5px solid var(--zelo-line-strong);background:var(--zelo-surface);color:var(--zelo-accent-ink);border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+  .btn-limpar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:8px;border-radius:12px;border:1.5px solid var(--zelo-line);background:var(--zelo-surface);color:var(--zelo-warn-ink);font:inherit;font-weight:700;cursor:pointer}
+  .btn-limpar svg{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -589,23 +840,26 @@
     <p>Ficha de recolha de dados do Serviço de Estatística, igual à ficha em papel de cada serviço.</p>
     <div class="capa-stats">
       <div><b id="capa-hoje">—</b><small>Hoje</small></div>
-      <div><b id="capa-reg">—</b><small>Registados hoje</small></div>
+      <div><b id="capa-reg">—</b><small>Registados ontem</small></div>
       <div><b id="capa-n">—</b><small>Serviços</small></div>
     </div>
     <div class="selos">
       <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Turno de 24 horas</span>
-      <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Só o administrador lê</span>
-      <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Pode corrigir</span>
     </div>
   </div></div>
   <div class="wrap escolha">
-    <div class="escolha-cab"><h2>Qual é o serviço?</h2><p>Toque no serviço para abrir o formulário das 24 horas.</p>
+    <div class="escolha-cab"><p class="ola" id="ola">Olá!</p>
+      <p class="dia-reg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span id="dia-reg">Vai registar o dia de ontem.</span></p>
+      <p>Toque no serviço para abrir a ficha. Pode mudar a data dentro da ficha.</p>
+      <div class="mn-prog" aria-hidden="true"><i id="mn-prog"></i></div><p class="mn-progt" id="mn-progt">A verificar os registos…</p>
       <label class="procura-sv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="procura-sv" placeholder="Procurar serviço (ex.: ortopedia, laboratório)" autocomplete="off"></label>
       <div class="procura-vazio oculto" id="procura-vazio">Nenhum serviço com esse nome.</div></div>
+    <button type="button" class="hist-bt" id="hist-bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span><b>Histórico</b><small>Últimas 24 horas</small></span><em id="hist-n"></em></button>
+    <section class="continuar oculto" id="continuar"><h3>Continuar onde parou</h3><p>Fichas começadas e ainda não enviadas.</p><div id="lista-rasc"></div></section>
     <div id="lista-areas"></div>
-    <div class="legenda-feito oculto" id="legenda-feito"><span class="feito">✓</span> Já tem registo de hoje · toque para corrigir</div>
+    <div class="legenda-feito oculto" id="legenda-feito"><span class="feito">✓</span> Já tem registo de ontem · toque para corrigir</div>
     <section class="reg-dia" id="reg-dia">
-      <div class="reg-dia-cab"><h3>Registos de hoje</h3><small id="reg-dia-txt">A verificar…</small></div>
+      <div class="reg-dia-cab"><h3>Registos de ontem</h3><small id="reg-dia-txt">A verificar…</small></div>
       <div class="reg-prog"><i id="reg-prog"></i></div>
       <div class="reg-tabs"><button type="button" class="on" data-reg="feitos">Registados</button><button type="button" data-reg="falta">Em falta</button></div>
       <div id="reg-lista"><div class="reg-vazio">A verificar…</div></div>
@@ -630,18 +884,20 @@
     <div class="info oculto" id="ja-existe"></div>
     <div class="aviso" id="aviso" role="alert"></div>
 
+    <div class="boas-vindas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      <p><b>Preencha só o que aconteceu.</b> No fim toque em «Guardar» para enviar.</p></div>
     <section class="cartao" id="sec-turno">
       <div class="sec-tit"><b>1</b><h3>Turno</h3></div>
       <div class="campo" id="c-dia">
         <label class="rot" for="dia">Dia em que começou o turno de 24 horas <span class="obr">*</span></label>
-        <div class="dia-linha"><input type="date" id="dia" required><div class="dia-atalhos"><button type="button" data-dias="1">Ontem</button><button type="button" data-dias="0">Hoje</button></div></div>
+        <div class="dia-linha"><input type="date" id="dia" required><div class="dia-atalhos"><button type="button" data-dias="1">Ontem</button></div></div>
         <div class="dia-extenso" id="dia-extenso"></div>
       </div>
-      <div class="campo" id="c-nome">
+      <div class="campo" id="c-nome" hidden>
         <label class="rot" for="nome">Quem preenche <span class="obr">*</span></label>
         <input type="text" id="nome" maxlength="80" autocomplete="name" placeholder="O seu nome">
       </div>
-      <div class="campo" id="c-categoria">
+      <div class="campo" id="c-categoria" hidden>
         <span class="rot">Categoria</span>
         <div class="opcoes" id="categorias"></div>
       </div>
@@ -651,27 +907,33 @@
     <div id="secoes"></div>
 
     <section class="cartao" id="sec-fim">
-      <div class="sec-tit"><b id="num-fim">9</b><h3>Para terminar</h3></div>
-      <div class="campo">
+      <div class="sec-tit"><b id="num-fim">9</b><h3>Observações</h3></div>
+      <div class="campo" hidden>
         <span class="rot">Como foi o turno?</span>
         <div class="opcoes" id="classif"></div>
       </div>
       <div class="campo">
-        <label class="rot" for="observacoes">Observações <small>(opcional)</small></label>
-        <textarea id="observacoes" maxlength="1000" placeholder="Faltas de material, ocorrências, equipa incompleta…"></textarea>
+        <label class="rot" for="observacoes">Ocorrências e observações do dia <small>(opcional)</small></label>
+        <textarea id="observacoes" maxlength="1000" placeholder="Escreva as ocorrências e observações do dia"></textarea>
         <div class="contador"><span id="cont">0</span>/1000</div>
       </div>
     </section>
 
-    <div class="barra-fundo">
+    <div class="barra-fixa" id="barra-fixa" hidden>
+      <div class="bf-prog"><b id="bf-n">0</b><span id="bf-txt">de 0 secções</span></div>
+      <button type="button" class="bf-ver" data-ver-tudo>Ver tudo</button>
+      <button type="button" class="bf-guardar" id="bf-guardar">Guardar</button>
+    </div>
+    <div class="barra-fundo" id="barra-fundo">
       <div class="conta"><b id="total-txt">0</b>observados</div>
       <button type="button" class="btn-ver" data-ver-tudo><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Ver tudo o que foi registado</button>
+      <button type="button" class="btn-limpar" id="limpar-form"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Limpar o formulário</button>
       <div class="botoes">
         <button type="submit" class="btn" id="enviar">Guardar</button>
         <button type="button" class="btn pdf" id="enviar-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Guardar e gerar PDF</button>
       </div>
       <div class="rascunho" id="rascunho"></div>
-      <div class="versao-pag">Versão urg24-2026-11-30a</div>
+      <div class="versao-pag">Versão urg24-2026-12-16i</div>
     </div>
   </form>
 
@@ -690,7 +952,7 @@
       <button type="button" class="btn sec" id="inicio">Registar outro serviço</button>
     </div>
     <div class="assinatura"><img src="icons/hospital_prenda_192.png" alt="">Hospital do Prenda<br><small>Banco de Urgência · Estatística</small></div>
-    <div class="versao-pag">Versão urg24-2026-11-30a</div>
+    <div class="versao-pag">Versão urg24-2026-12-16i</div>
   </div>
 </div>
 
@@ -703,6 +965,7 @@
     <div class="ver-rodape" id="ver-rodape">
       <button type="button" class="btn" data-ver-guardar="">Guardar</button>
       <button type="button" class="btn pdf" data-ver-guardar="pdf">Guardar e gerar PDF</button>
+      <button type="button" class="btn sec" data-fechar-ver id="ver-fechar-rod" hidden>Fechar</button>
     </div>
   </div>
 </div>
@@ -730,13 +993,31 @@
 // Voltar a enviar o mesmo serviço e dia substitui o registo (correcção).
 // Para abrir directamente um serviço: urgencia_24h.html?servico=ortopedia
 const SERVICOS = window.URG_SERVICOS;
+// Grelhas com «comoLista» (Consulta Externa): no formulário são uma lista «Adicionar médico»;
+// a grelha original fica em sec.gradeOrig para gravar os totais por linha como antes.
+SERVICOS.forEach((s) => s.secoes.forEach((sec) => {
+  if (sec.grade && sec.grade.comoLista) { sec.gradeOrig = sec.grade; sec.lista = sec.grade.comoLista; delete sec.grade; }
+}));
 const PORID = Object.fromEntries(SERVICOS.map((s) => [s.id, s]));
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Dados sensíveis: NADA da ficha fica guardado no aparelho. Rascunhos, cópias do que foi enviado
+// (Histórico) e o nome de quem preenche ficam só na memória da página aberta e desaparecem ao fechá-la.
+// Só a lista de NOMES de diagnósticos escritos (sem dados do doente) fica no aparelho, para sugestões.
+const NO_APARELHO = new Set(['urg24:diags']);
+const MEM = new Map();
 const ls = {
-  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  get(k) { if (NO_APARELHO.has(k)) { try { return localStorage.getItem(k); } catch (e) { return null; } } return MEM.has(k) ? MEM.get(k) : null; },
+  set(k, v) { if (NO_APARELHO.has(k)) { try { localStorage.setItem(k, v); } catch (e) {} return; } MEM.set(k, String(v)); },
+  del(k) { MEM.delete(k); },
+  chaves() { return [...MEM.keys()]; },
 };
+// Apaga deste aparelho as cópias e rascunhos de fichas guardados por versões anteriores (o servidor fica intacto)
+try {
+  const velhas = [];
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ''; if (/^urg24:/.test(k) && !NO_APARELHO.has(k)) velhas.push(k); }
+  velhas.forEach((k) => localStorage.removeItem(k));
+} catch (e) {}
 const pad = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const hoje = () => iso(new Date());
@@ -744,7 +1025,8 @@ const diasAtras = (n) => { const d = new Date(); d.setDate(d.getDate() - n); ret
 const fmtData = (s) => s.split('-').reverse().join('/');
 const hora = (ts) => { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 // Turno de 24 h que começa de manhã: até às 10h, o mais provável é estar a fechar o turno de ontem.
-const diaPorDefeito = (sv) => (sv && sv.diario ? hoje() : (new Date().getHours() < 10 ? diasAtras(1) : hoje()));
+// Abre sempre no dia anterior (o turno/dia que se está a registar); muda-se com «Hoje» ou no calendário
+const diaPorDefeito = () => diasAtras(1);
 
 const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
 let fb = null, fbUrl = '';
@@ -833,7 +1115,7 @@ function desenharServicos() {
       algum = algum || ja;
       b.setAttribute('aria-label', s.nome + (ja ? ' (já tem registo)' : ''));
       b.dataset.procura = (s.nome + ' ' + s.desc + ' ' + s.id).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      b.innerHTML = `<span class="ico">${svg(ICONES[s.id] || ICONES.uci)}</span><strong>${esc(s.nome)}</strong><small>${esc(s.desc)}</small><span class="estado-sv${ja ? ' feito-sv' : ''}">${ja ? '✓ Registado' : 'Por registar'}</span><span class="seta-sv">${svg('<path d="m9 18 6-6-6-6"/>')}</span>`;
+      b.innerHTML = `<span class="ico">${svg(ICONES[s.id] || ICONES.uci)}</span><strong>${esc(s.nome)}</strong><small>${esc(s.desc)}</small><span class="estado-sv${ja ? ' feito-sv' : ''}">${ja ? '✓ Feito' : 'Por registar'}</span><span class="seta-sv">${svg('<path d="m9 18 6-6-6-6"/>')}</span>`;
       b.addEventListener('click', () => abrir(s.id, true));
       grid.appendChild(b);
     }
@@ -875,7 +1157,7 @@ function htmlContadores(sec) {
     ${g.rotulo || g.soma ? `<div class="grupo-rot">${esc(g.rotulo || '')}${g.soma ? `<span data-soma="${g.campos.map((c) => c[0]).join(',')}">0</span>` : ''}</div>` : ''}
     ${g.campos.map(([cod, rot]) => `<div class="cont" id="r-${cod}">
       <label for="n-${cod}">${esc(rot)}</label>
-      <div class="passo"><button type="button" data-d="-1" data-c="${cod}" aria-label="Menos">−</button><input type="number" id="n-${cod}" data-c="${cod}" inputmode="numeric" min="0" max="9999" placeholder="0"><button type="button" data-d="1" data-c="${cod}" aria-label="Mais">+</button></div>
+      <div class="passo"><input type="number" id="n-${cod}" data-c="${cod}" inputmode="numeric" min="0" max="9999" placeholder="0"></div>
     </div>`).join('')}
   </div>`).join('');
 }
@@ -893,10 +1175,12 @@ function htmlGrade(sec) {
       corpo += `<tr data-gl="${lc}"><td>${esc(lr)}</td>${G.colunas.map(([cc, cr]) => `<td><input type="number" id="g-${lc}_${cc}" data-g="${lc}_${cc}" inputmode="numeric" min="0" max="9999" placeholder="0" aria-label="${esc(lr + ' · ' + cr)}"></td>`).join('')}</tr>`;
     }
     const pre = G.totais ? G.totais + '_' : '';
+    if (G.abas) return htmlGradeAbas(sec, corpo, pre);
     const larga = G.colunas.length > 3;
     return `${larga ? '<p class="gtab-dica">Deslize a tabela para o lado para ver todas as colunas →</p>' : ''}<div class="gtab-rolo${larga ? ' larga' : ''}"><table class="gtab"><thead><tr><th>${G.linhas.length > 8 ? 'Exame / item' : ''}</th>${G.colunas.map(([, cr]) => `<th>${esc(cr)}</th>`).join('')}</tr></thead><tbody>${corpo}</tbody>
-      <tfoot><tr><td>Total</td>${G.colunas.map(([cc]) => `<td data-gtot="${pre}${cc}" data-gcol="${cc}" data-gsec="${sec.id}">0</td>`).join('')}</tr></tfoot></table></div>`;
+      <tfoot><tr><td>Total</td>${G.colunas.map(([cc]) => `<td data-gtot="${pre}${cc}" data-gcol="${cc}" data-gsec="${sec.id}">0</td>`).join('')}</tr></tfoot></table></div>${G.extra ? `<button type="button" class="add-leve" data-gx-add="${sec.id}">+ ${esc(G.extra.item.charAt(0).toUpperCase() + G.extra.item.slice(1))}</button>` : ''}`;
   }
+  if (G.compacta) return htmlGradeMista(sec);
   let grupoAnt = null, h = '';
   for (const [lc, lr, grupo] of G.linhas) {
     if (grupo && grupo !== grupoAnt) { h += `<div class="grade-grupo">${esc(grupo)}</div>`; grupoAnt = grupo; }
@@ -905,14 +1189,94 @@ function htmlGrade(sec) {
       return tipo === 'n'
         ? `<div><label for="g-${k}">${esc(cr)}</label><input type="number" id="g-${k}" data-g="${k}" inputmode="numeric" min="0" max="9999" placeholder="0"></div>`
         : cc === 'diag'
-          ? `<div class="gt"><div class="diag-cab"><label for="g-${k}">${esc(cr)}</label><button type="button" class="cid-abrir" data-cid-para="g-${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Lista CID-10</button></div><input type="text" id="g-${k}" data-gt="${k}" class="diag" data-diag="1" placeholder="Código ou nome CID-10, ou outro diagnóstico" maxlength="200" autocomplete="off"></div>`
+          ? `<div class="gt"><div class="diag-cab"><label for="g-${k}">${esc(cr)}</label></div><input type="text" id="g-${k}" data-gt="${k}" class="diag" data-diag="1" placeholder="Preencher diagnóstico" maxlength="200" autocomplete="off"></div>`
           : `<div class="gt"><label for="g-${k}">${esc(cr)}</label><input type="text" id="g-${k}" data-gt="${k}" maxlength="120" autocomplete="off"></div>`;
     }).join('')}</div></div>`;
   }
   return h;
 }
+// Grelha mista compacta (Supervisão · existência): números numa tabela; os textos da linha abrem por baixo
+function htmlGradeMista(sec) {
+  const G = sec.grade, nums = G.colunas.filter((c) => c[2] === 'n'), txts = G.colunas.filter((c) => c[2] !== 'n');
+  const pre = G.totais ? G.totais + '_' : '';
+  const rotTxt = txts.map((c) => c[1].replace(/ \(.*\)$/, '').replace('Outras especialidades', 'Outras esp.')).join(' e ').toLowerCase();
+  let gAnt = null, corpo = '';
+  for (const [lc, lr, grupo] of G.linhas) {
+    // grupo de uma só linha com o mesmo nome (ex.: Ortopedia) não precisa de título
+    const soUma = G.linhas.filter((l) => l[2] === grupo).length === 1 && lr === grupo;
+    if (grupo && grupo !== gAnt && !soUma) { corpo += `<tr class="g-gr"><td colspan="${nums.length + 1}"><span>${esc(grupo)}</span></td></tr>`; }
+    gAnt = grupo;
+    const comTxt = txts.length && !(G.semTexto || []).includes(grupo);
+    corpo += `<tr data-gl="${lc}"><td><span class="gm-nome">${esc(lr)}</span>${comTxt ? `<button type="button" class="gm-mais" data-gm="${lc}" aria-expanded="false" title="${esc(rotTxt)}">+ Vagas…</button>` : ''}</td>${nums.map(([cc, cr]) => `<td><input type="number" id="g-${lc}_${cc}" data-g="${lc}_${cc}" inputmode="numeric" min="0" max="9999" placeholder="0" aria-label="${esc(lr + ' · ' + cr)}"></td>`).join('')}</tr>`;
+    if (comTxt) corpo += `<tr class="gm-txt" data-gm-de="${lc}" hidden><td colspan="${nums.length + 1}"><div class="gm-campos">${txts.map(([cc, cr]) => `<label>${esc(cr)}<input type="text" id="g-${lc}_${cc}" data-gt="${lc}_${cc}" maxlength="120" autocomplete="off"></label>`).join('')}</div></td></tr>`;
+  }
+  return `<div class="gtab-rolo"><table class="gtab gtab-mista"><thead><tr><th>Serviço</th>${nums.map(([, cr]) => `<th>${esc(cr)}</th>`).join('')}</tr></thead><tbody>${corpo}</tbody>
+    <tfoot><tr><td>Total</td>${nums.map(([cc]) => `<td data-gtot="${pre}${cc}" data-gcol="${cc}" data-gsec="${sec.id}">0</td>`).join('')}</tr></tfoot></table></div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-gm]'); if (!b) return;
+  const tr = document.querySelector(`tr[data-gm-de="${b.dataset.gm}"]`); if (!tr) return;
+  tr.hidden = !tr.hidden; b.setAttribute('aria-expanded', tr.hidden ? 'false' : 'true');
+  if (!tr.hidden) tr.querySelector('input').focus({ preventScroll: true });
+});
+// Linhas com texto já escrito ficam abertas (ex.: ao reabrir um registo)
+function abrirMistas() {
+  document.querySelectorAll('tr.gm-txt[hidden]').forEach((tr) => {
+    if ([...tr.querySelectorAll('input')].some((i) => i.value.trim())) { tr.hidden = false; const b = document.querySelector(`[data-gm="${tr.dataset.gmDe}"]`); if (b) b.setAttribute('aria-expanded', 'true'); }
+  });
+}
+// Grelha com botões (Imagiologia: Raio X / Ecografia / TAC): só as colunas da modalidade escolhida ficam visíveis
+const grupoCol = (G, c) => G.abas.findIndex(([p]) => c[1].startsWith(p + ' · '));
+function htmlGradeAbas(sec, corpo, pre) {
+  const G = sec.grade;
+  // marca cada célula com o n.º do grupo (botão) a que pertence
+  corpo = corpo.replace(/<td><input type="number" id="g-([a-z0-9_]+)"/g, (m, k) => {
+    const c = G.colunas.find(([cc]) => k.endsWith('_' + cc)); return `<td data-gcolg="${c ? grupoCol(G, c) : -1}"><input type="number" id="g-${k}"`;
+  });
+  const sub = (c) => { const s = c[1].split(' · ')[1] || c[1]; return s.charAt(0).toUpperCase() + s.slice(1); };
+  return `<div class="g-abas" role="group" aria-label="Escolha o tipo de exame">${G.abas.map(([, rot], i) => `<button type="button" class="g-aba${i ? '' : ' on'}" data-gaba="${i}" data-gaba-sec="${sec.id}" aria-pressed="${i ? 'false' : 'true'}">${esc(rot)}<i></i></button>`).join('')}</div>
+    <div class="gtab-rolo"><table class="gtab com-abas ga-0" id="gt-${sec.id}"><thead><tr><th>${G.linhas.length > 8 ? 'Serviço' : ''}</th>${G.colunas.map((c) => `<th data-gcolg="${grupoCol(G, c)}">${esc(sub(c))}</th>`).join('')}</tr></thead><tbody>${corpo}</tbody>
+      <tfoot><tr><td>Total</td>${G.colunas.map((c) => `<td data-gcolg="${grupoCol(G, c)}" data-gtot="${pre}${c[0]}" data-gcol="${c[0]}" data-gsec="${sec.id}">0</td>`).join('')}</tr></tfoot></table></div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-gaba]'); if (!b) return;
+  const t = $('gt-' + b.dataset.gabaSec); if (!t) return;
+  t.className = t.className.replace(/\bga-\d+\b/, 'ga-' + b.dataset.gaba);
+  b.parentNode.querySelectorAll('.g-aba').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+});
+// Ponto no botão quando a modalidade já tem números
+function marcarAbas() {
+  document.querySelectorAll('.g-abas').forEach((box) => {
+    const t = $('gt-' + box.querySelector('[data-gaba]').dataset.gabaSec); if (!t) return;
+    box.querySelectorAll('.g-aba').forEach((b) => b.classList.toggle('tem', [...t.querySelectorAll(`td[data-gcolg="${b.dataset.gaba}"] input`)].some((i) => parseInt(i.value, 10) > 0)));
+  });
+}
+// Linha extra de uma grelha («+ Outro exame»): nome escrito + uma caixa por coluna
+function htmlLinhaExtra(sec, r) {
+  r = r || {};
+  return `<tr class="gx" data-gx="${sec.id}"><td><div class="gx-nome"><input type="text" class="gx-txt" maxlength="60" autocomplete="off" placeholder="Nome do exame" aria-label="Nome do outro exame" value="${esc(r.exame || '')}"><button type="button" class="gx-del" aria-label="Remover este exame" title="Remover">×</button></div></td>${sec.grade.colunas.map(([cc, cr]) => `<td><input type="number" data-gxc="${cc}" inputmode="numeric" min="0" max="9999" placeholder="0" aria-label="${esc('Outro exame · ' + cr)}" value="${r[cc] ? Number(r[cc]) : ''}"></td>`).join('')}</tr>`;
+}
+function linhasExtra(sec) {
+  return [...document.querySelectorAll(`#sec-${sec.id} tr[data-gx]`)].map((tr) => {
+    const r = {}, nm = tr.querySelector('.gx-txt').value.trim();
+    if (nm) r.exame = nm.slice(0, 60);
+    tr.querySelectorAll('[data-gxc]').forEach((e) => { const n = parseInt(e.value, 10); if (n > 0) r[e.dataset.gxc] = Math.min(n, 9999); });
+    return r;
+  }).filter((r) => Object.keys(r).length);
+}
+function adicionarExtra(secId, r, focar) {
+  const sec = atual.secoes.find((x) => x.id === secId); if (!sec || !sec.grade.extra) return;
+  const tb = document.querySelector(`#sec-${secId} .gtab tbody`);
+  if (tb.querySelectorAll('tr[data-gx]').length >= (sec.grade.extra.max || 10)) { toast(`Máximo de ${sec.grade.extra.max || 10} exames extra nesta área.`); return; }
+  tb.insertAdjacentHTML('beforeend', htmlLinhaExtra(sec, r));
+  if (focar) { const i = tb.lastElementChild.querySelector('.gx-txt'); i.focus({ preventScroll: true }); tb.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-gx-add]'); if (a) { adicionarExtra(a.dataset.gxAdd, null, true); return; }
+  const d = e.target.closest('.gx-del'); if (d) { d.closest('tr').remove(); atualizarTotais(); guardarRascunho(); }
+});
 function htmlLista(sec) {
-  return `<div id="L-${sec.id}" data-lista="${sec.id}" data-vazio="Nenhum(a) ${esc(sec.lista.item)} registado(a). Se houver, toque em «Adicionar»."></div>
+  return `<div id="L-${sec.id}" data-lista="${sec.id}" data-vazio="Ainda sem registos. Se houver, toque em «Adicionar» aqui em baixo."></div>
     <button type="button" class="add" data-add="${sec.id}"><span class="mais">+</span>Adicionar ${esc(sec.lista.item)}</button>`;
 }
 const ICO = {
@@ -936,7 +1300,7 @@ function lerLinha(l) {
 function textoValor(sec, cod, v) {
   const col = sec.lista.colunas.find((c) => c[0] === cod); if (!col) return String(v);
   if (col[2] === 'genero') return v === 'm' ? 'Masculino' : v === 'f' ? 'Feminino' : v;
-  if (col[2] === 'escolha') { const o = (col[3] || []).find((x) => x[0] === v); return o ? o[1] : v; }
+  if (col[2] === 'escolha' || col[2] === 'seleccao') { const o = (col[3] || []).find((x) => x[0] === v); return o ? o[1] : v; }
   if (col[2] === 'idade') return v + (v === 1 ? ' ano' : ' anos');
   return String(v);
 }
@@ -945,15 +1309,25 @@ function htmlResumoLinha(sec, r) {
   if (!cols.length) return '<span class="lr-vazio">Sem dados</span>';
   const pr = cols.find((c) => ['diag', 'causa', 'desc', 'patologia', 'exame'].includes(c[0]));
   const nm = cols.find((c) => c[0] === 'nome' || c[0] === 'tecnico' || c[0] === 'medico');
-  const chips = cols.filter((c) => c !== pr && c !== nm).map((c) => `<span class="chip"><small>${esc(c[1])}</small>${esc(textoValor(sec, c[0], r[c[0]]))}</span>`).join('');
-  return `${nm ? `<p class="lr-nome">${esc(r[nm[0]])}</p>` : ''}${pr ? `<p class="lr-principal">${esc(r[pr[0]])}</p>` : ''}${chips ? `<div class="lr-chips">${chips}</div>` : ''}`;
+  // Resumo compacto: 1.ª linha nome · idade · género · …; 2.ª linha diagnóstico/causa
+  const resto = cols.filter((c) => c !== pr && c !== nm).map((c) => {
+    const v = r[c[0]];
+    if (c[2] === 'genero') return v === 'm' ? 'M' : v === 'f' ? 'F' : v;
+    if (c[2] === 'idade') return v + (v === 1 ? ' ano' : ' anos');
+    if (c[0] === 'nupe') return `NUPE ${v}`;
+    if (c[2] === 'numero' || c[2] === 'hora') return `${c[1]}: ${v}`;
+    return textoValor(sec, c[0], v);
+  });
+  // Nome · diagnóstico · dados pequenos (género, idade, NUPE) — cada um numa linha curta
+  const meta = resto.length ? `<div class="lr-l3">${esc(resto.join(' · '))}</div>` : '';
+  return (nm ? `<div class="lr-l1"><b>${esc(r[nm[0]])}</b></div>` : '') + (pr ? `<div class="lr-l2">${esc(r[pr[0]])}</div>` : '') + meta;
 }
 const nomeItem = (sec) => sec.lista.item.charAt(0).toUpperCase() + sec.lista.item.slice(1);
 function acoesLinha(l) {
   const aberta = l.classList.contains('aberta'), salva = !!l.dataset.salvo;
   l.classList.toggle('nova', aberta && !salva);
   l.querySelector('.estado').textContent = !aberta ? '✓ Guardado' : salva ? 'A editar' : 'Novo · por guardar';
-  const b = (acao, cls, txt) => `<button type="button" class="la ${cls}" data-la="${acao}">${ICO[acao]}${txt}</button>`;
+  const b = (acao, cls, txt) => `<button type="button" class="la ${cls}" data-la="${acao}" aria-label="${txt}" title="${txt}">${ICO[acao]}<span class="la-txt">${txt}</span></button>`;
   l.querySelector('.linha-acoes').innerHTML = !aberta
     ? b('editar', 'edit', 'Editar') + b('eliminar', 'del', 'Eliminar')
     : salva
@@ -966,6 +1340,18 @@ function toast(txt) {
   clearTimeout(tToast); tToast = setTimeout(() => t.classList.remove('on'), txt.length > 40 ? 4500 : 2200);
 }
 // Guardar / Atualizar uma linha: fecha-a e mostra o resumo
+// Campos obrigatórios em cada linha: idade, género e diagnóstico (ou causa / patologia), quando a lista os tem
+const OBRIG_DIAG = ['diag', 'causa', 'patologia'];
+function faltasLinha(sec, r) {
+  const f = [];
+  sec.lista.colunas.forEach(([c, rot, tipo]) => {
+    if (tipo === 'idade' && (r[c] === undefined || r[c] === '')) f.push('idade');
+    else if (tipo === 'genero' && !r[c]) f.push('género');
+    else if (OBRIG_DIAG.includes(c) && !String(r[c] || '').trim()) f.push(c === 'causa' ? 'causa' : c === 'patologia' ? 'patologia' : 'diagnóstico');
+    else if (tipo === 'hora' && !r[c]) f.push('hora');
+  });
+  return f;
+}
 function guardarLinha(l, avisar) {
   const sec = atual.secoes.find((x) => x.id === l.parentElement.dataset.lista);
   const r = lerLinha(l);
@@ -974,7 +1360,15 @@ function guardarLinha(l, avisar) {
     l.classList.remove('abana'); void l.offsetWidth; l.classList.add('abana');
     return false;
   }
+  const falta = sec.lista.colunas.find((c) => c[2] === 'seleccao' && !r[c[0]]);
+  const fob = faltasLinha(sec, r);
+  if (falta || fob.length) {
+    l.querySelector('.linha-erro').textContent = falta ? `Escolha: ${falta[1]}.` : `Obrigatório: ${fob.join(', ')}.`;
+    l.classList.remove('abana'); void l.offsetWidth; l.classList.add('abana');
+    return false;
+  }
   const eraSalva = !!l.dataset.salvo;
+  ['diag', 'causa', 'patologia'].forEach((c) => { if (r[c] && String(r[c]).trim().length > 2) lembrarDiag(String(r[c]).trim()); });
   l.dataset.salvo = JSON.stringify(r);
   l.querySelector('.linha-erro').textContent = '';
   l.querySelector('.linha-resumo').innerHTML = htmlResumoLinha(sec, r);
@@ -998,13 +1392,16 @@ function htmlLinha(sec, vals, aberta) {
   const id = 'ln' + (++nLinha);
   const campos = sec.lista.colunas.map(([cod, rot, tipo, opcoes]) => {
     const v = vals ? vals[cod] : undefined, nm = `${id}-${cod}`;
+    if (tipo === 'idade' || tipo === 'genero' || tipo === 'hora' || OBRIG_DIAG.includes(cod)) rot += ' *';  // obrigatório
     if (tipo === 'idade') return `<div><label for="${nm}">${esc(rot)}</label><input type="number" id="${nm}" data-col="${cod}" inputmode="numeric" min="0" max="130" placeholder="anos" value="${v ?? ''}"></div>`;
     if (tipo === 'numero') return `<div><label for="${nm}">${esc(rot)}</label><input type="number" id="${nm}" data-col="${cod}" inputmode="numeric" min="0" max="9999" placeholder="0" value="${v ?? ''}"></div>`;
     if (tipo === 'hora') return `<div><label for="${nm}">${esc(rot)}</label><input type="time" id="${nm}" data-col="${cod}" value="${esc(v || '')}"></div>`;
+    if (tipo === 'seleccao') return `<div class="larga"><label for="${nm}">${esc(rot)}</label><select id="${nm}" data-col="${cod}" class="sel-col"><option value="">Escolha…</option>${opcoes.map(([ov, ot]) => `<option value="${ov}"${v === ov ? ' selected' : ''}>${esc(ot)}</option>`).join('')}</select></div>`;
     if (tipo === 'genero') opcoes = [['m', 'M'], ['f', 'F']];
     if (tipo === 'genero' || tipo === 'escolha') return `<div class="${tipo === 'escolha' ? 'larga' : ''}"><label>${esc(rot)}</label><div class="opcoes" data-col="${cod}" data-escolha="1">${opcoes.map(([ov, ot]) => `<label><input type="radio" name="${nm}" value="${ov}"${v === ov ? ' checked' : ''}><span>${esc(ot)}</span></label>`).join('')}</div></div>`;
-    if (cod === 'diag' || cod === 'causa' || cod === 'patologia') return `<div class="larga"><div class="diag-cab"><label for="${nm}">${esc(rot)}</label><button type="button" class="cid-abrir" data-cid-para="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Lista CID-10</button></div><textarea id="${nm}" class="diag" data-col="${cod}" data-diag="1" rows="2" maxlength="200" placeholder="${cod === 'causa' ? 'Escreva a causa do óbito (código ou nome CID-10) ou toque em «Lista CID-10». Se não estiver na lista, escreva-a.' : cod === 'patologia' ? 'Escreva a patologia (código ou nome CID-10) ou toque em «Lista CID-10». Se não estiver na lista, escreva-a.' : 'Escreva o diagnóstico (código ou nome CID-10) ou toque em «Lista CID-10». Se não estiver na lista, escreva-o.'}">${esc(v || '')}</textarea></div>`;
-    return `<div class="larga"><label for="${nm}">${esc(rot)}</label><input type="text" id="${nm}" data-col="${cod}" maxlength="${cod === 'desc' ? 200 : 120}" autocomplete="off" value="${esc(v || '')}"></div>`;
+    if (cod === 'diag' || cod === 'causa' || cod === 'patologia') return `<div class="larga"><div class="diag-cab"><label for="${nm}">${esc(rot)}</label></div><textarea id="${nm}" class="diag" data-col="${cod}" data-diag="1" rows="2" maxlength="200" placeholder="${cod === 'causa' ? 'Preencher causa' : cod === 'patologia' ? 'Preencher patologia' : 'Preencher diagnóstico'}">${esc(v || '')}</textarea></div>`;
+    if (cod === 'desc') return `<div class="larga"><label for="${nm}">${esc(rot)}</label><textarea id="${nm}" class="desc-cir" data-col="${cod}" rows="5" maxlength="200" placeholder="Descrever a cirurgia">${esc(v || '')}</textarea><small class="desc-conta"></small></div>`;
+    return `<div class="larga"><label for="${nm}">${esc(rot)}</label><input type="text" id="${nm}" data-col="${cod}" maxlength="120" autocomplete="off" value="${esc(v || '')}"></div>`;
   }).join('');
   const tem = vals && Object.keys(vals).length;
   const modo = aberta || !tem ? 'aberta' : 'fechada';
@@ -1014,7 +1411,7 @@ function htmlLinha(sec, vals, aberta) {
 function renumerar(secId) {
   const sec = atual.secoes.find((x) => x.id === secId), box = $('L-' + secId);
   const linhas = box.querySelectorAll('.linha');
-  linhas.forEach((l, i) => { l.querySelector('.n').textContent = `${nomeItem(sec)} ${i + 1}`; acoesLinha(l); });
+  linhas.forEach((l, i) => { l.querySelector('.n').textContent = `${nomeItem(sec)} ${i + 1}`; l.dataset.num = i + 1; acoesLinha(l); });
   const st = $('st-' + secId); if (st) st.textContent = linhas.length;
   const add = document.querySelector(`[data-add="${secId}"]`);
   if (add) add.disabled = linhas.length >= (sec.lista.max || 40);
@@ -1032,7 +1429,7 @@ function htmlSecoes(s) {
     const corpo = sec.grupos ? htmlContadores(sec) : sec.textos ? htmlTextos(sec) : sec.grade ? htmlGrade(sec) : htmlLista(sec);
     return `<section class="cartao" data-sec="${sec.id}" id="sec-${sec.id}">
       <div class="sec-tit"><b><span>${i + 2}</span></b><h3>${esc(sec.titulo)}</h3>${temTotal ? `<span class="subtotal" id="st-${sec.id}">0</span>` : ''}</div>
-      ${sec.nota ? `<p class="nota">${esc(sec.nota)}</p>` : ''}${corpo}</section>`;
+      ${corpo}</section>`;
   }).join('');
 }
 
@@ -1046,6 +1443,7 @@ function recolher() {
   document.querySelectorAll('#secoes [data-g]').forEach((e) => { const n = parseInt(e.value, 10); if (n > 0) contagens[e.dataset.g] = Math.min(n, 9999); });
   document.querySelectorAll('#secoes [data-t], #secoes [data-gt]').forEach((e) => { const t = e.value.trim(); if (t) textos[e.dataset.t || e.dataset.gt] = t.slice(0, e.tagName === 'TEXTAREA' || e.dataset.diag ? 1000 : 120); });
   for (const sec of s.secoes) {
+    if (sec.grade && sec.grade.extra) { const ex = linhasExtra(sec); if (ex.length) listas[sec.id] = ex; continue; }
     if (!sec.lista) continue;
     const rows = [];
     $('L-' + sec.id).querySelectorAll('.linha').forEach((l) => {
@@ -1053,6 +1451,14 @@ function recolher() {
       if (Object.keys(r).length) rows.push(r);
     });
     if (rows.length) listas[sec.id] = rows;
+    if (sec.gradeOrig) {
+      // totais por especialidade, como na grelha antiga (para relatórios, admin e PDF)
+      const tot = {};
+      rows.forEach((r) => { if (!r.esp) return; const t = tot[r.esp] || (tot[r.esp] = { m: 0, f: 0, med: [] }); t.m += r.doentes_m || 0; t.f += r.doentes_f || 0; if (r.medico) t.med.push(r.medico); });
+      Object.entries(tot).forEach(([e, t]) => { if (t.m) contagens[e + '_m'] = Math.min(t.m, 9999); if (t.f) contagens[e + '_f'] = Math.min(t.f, 9999); if (t.med.length) textos[e + '_medico'] = t.med.join(' / ').slice(0, 120); });
+      const sm = rows.reduce((a, r) => a + (r.doentes_m || 0), 0), sf = rows.reduce((a, r) => a + (r.doentes_f || 0), 0);
+      if (sm) contagens.m = sm; if (sf) contagens.f = sf;
+    }
   }
   Object.assign(contagens, Object.fromEntries(Object.entries(window.urgDerivadas(s, contagens, listas, textos)).filter(([, n]) => n > 0)));
   return { contagens, textos, listas };
@@ -1078,12 +1484,15 @@ function estadoSecoes() {
   });
   $('prog-sec').style.width = Math.round(cheias * 100 / atual.secoes.length) + '%';
   $('prog-sec-txt').textContent = `${cheias} de ${atual.secoes.length} secções`;
+  $('bf-n').textContent = cheias; $('bf-txt').textContent = `de ${atual.secoes.length} secções preenchidas`;
 }
 const tituloCurto = (t) => t.replace(/^Exames realizados — /, '').replace(/^Pacientes que ficam em observação — /, '').replace(/ \(turno seguinte\)$/, '').replace(/^Total de observados no banco de urgência$/, 'Triagem (observados)');
+// Observações só nos serviços cuja ficha em papel as tem
+const temObs = (s) => !!(window.urgTemObservacoes && window.urgTemObservacoes(s));
 function desenharIndice(s) {
   $('indice').innerHTML = `<button type="button" class="ix" data-ir="turno"><b><i>1</i></b><span>Turno</span><em></em></button>` +
     s.secoes.map((sec, i) => `<button type="button" class="ix" data-ir="${sec.id}"><b><i>${i + 2}</i></b><span>${esc(tituloCurto(sec.titulo))}</span><em></em></button>`).join('') +
-    `<button type="button" class="ix" data-ir="fim"><b><i>${s.secoes.length + 2}</i></b><span>Para terminar</span><em></em></button>`;
+    (temObs(s) ? `<button type="button" class="ix" data-ir="fim"><b><i>${s.secoes.length + 2}</i></b><span>Observações</span><em></em></button>` : '');
   $('indice').scrollLeft = 0;
   observarSecoes();
 }
@@ -1133,9 +1542,11 @@ function atualizarTotais() {
   document.querySelectorAll('.cont').forEach((r) => r.classList.toggle('tem', val(r.id.slice(2)) > 0));
   document.querySelectorAll('.gcampos input, .gtab input').forEach((e) => e.classList.toggle('tem', !!e.value.trim() && e.value !== '0'));
   document.querySelectorAll('.gtab tr[data-gl]').forEach((tr) => tr.classList.toggle('tem', !!tr.querySelector('input.tem')));
+  marcarAbas(); abrirMistas();
   document.querySelectorAll('[data-gtot]').forEach((td) => {
     const sec = atual.secoes.find((x) => x.id === td.dataset.gsec);
-    td.textContent = sec.grade.linhas.reduce((a, l) => a + val(l[0] + '_' + td.dataset.gcol), 0);
+    td.textContent = sec.grade.linhas.reduce((a, l) => a + val(l[0] + '_' + td.dataset.gcol), 0)
+      + [...document.querySelectorAll(`#sec-${sec.id} [data-gxc="${td.dataset.gcol}"]`)].reduce((a, e) => a + (parseInt(e.value, 10) > 0 ? parseInt(e.value, 10) : 0), 0);
   });
   estadoSecoes();
   const R = recolher(), p = principalTxt(atual);
@@ -1144,6 +1555,7 @@ function atualizarTotais() {
   confirmarAvisos = false;
   $('enviar').classList.remove('confirmar');
   $('enviar').textContent = anterior && !anterior.deOutro ? 'Guardar correcção' : 'Guardar';
+  $('bf-guardar').textContent = $('enviar').textContent;
 }
 
 $('secoes').addEventListener('click', (e) => {
@@ -1184,6 +1596,8 @@ $('secoes').addEventListener('change', (e) => { const lin = e.target.closest && 
 
 function mostrar(ecra) {
   for (const id of ['ecra-areas', 'form', 'obrigado']) $(id).classList.toggle('oculto', id !== ecra);
+  $('barra-fixa').hidden = ecra !== 'form'; document.body.classList.toggle('com-barra', ecra === 'form');
+  if (ecra === 'ecra-areas' && typeof desenharAcolhimento === 'function') desenharAcolhimento();
   window.scrollTo(0, 0);
 }
 function mostrarAviso(txt) { const a = $('aviso'); a.textContent = txt; a.classList.toggle('on', !!txt); }
@@ -1193,7 +1607,6 @@ const marcar = (nome, v) => { const r = document.querySelector(`input[name="${no
 function limpar() {
   $('form').reset();
   $('nome').value = ls.get('urg24:nome') || '';
-  if (ls.get('urg24:categoria')) marcar('categoria', ls.get('urg24:categoria'));
   $('dia').min = diasAtras(7);
   $('dia').max = hoje();
   $('cont').textContent = '0';
@@ -1204,13 +1617,33 @@ function limpar() {
 function limparDados() {
   document.querySelectorAll('#secoes input[data-c], #secoes input[data-g], #secoes [data-t], #secoes [data-gt]').forEach((e) => { e.value = ''; });
   for (const sec of atual.secoes) if (sec.lista) { $('L-' + sec.id).innerHTML = ''; renumerar(sec.id); }
+  document.querySelectorAll('#secoes tr[data-gx]').forEach((tr) => tr.remove());
   document.querySelectorAll('input[name=classificacao]').forEach((e) => { e.checked = false; });
   $('observacoes').value = ''; $('cont').textContent = '0';
 }
 function preencher(r) {
   for (const [cod, n] of Object.entries(r.contagens || {})) { const e = $('n-' + cod) || $('g-' + cod); if (e) e.value = n || ''; }
   for (const [cod, t] of Object.entries(r.textos || {})) { const e = $('t-' + cod) || $('g-' + cod); if (e) e.value = t; }
-  for (const [secId, rows] of Object.entries(r.listas || {})) if ($('L-' + secId)) (rows || []).forEach((row) => adicionarLinha(secId, row, false));
+  // Fichas antigas: os médicos das caixas fixas entram na lista «Equipe médica em serviço»
+  for (const [lid, leg] of [['equipa', window.URG_EQUIPA_LEGADO || {}], ['equipa_entra', window.URG_EQUIPA_ENTRA_LEGADO || {}]]) {
+    if ($('L-' + lid) && !(r.listas && r.listas[lid]) && r.textos) {
+      const ant = Object.keys(leg).filter((k) => r.textos[k]).map((k) => ({ funcao: leg[k], nome: r.textos[k] }));
+      if (ant.length) r = Object.assign({}, r, { listas: Object.assign({ [lid]: ant }, r.listas || {}) });
+    }
+  }
+  // Fichas antigas da Consulta Externa (grelha): cada especialidade preenchida passa a uma linha «médico»
+  for (const sec of atual.secoes) {
+    if (!sec.gradeOrig || (r.listas && r.listas[sec.id])) continue;
+    const k = r.contagens || {}, t = r.textos || {};
+    const ant = sec.gradeOrig.linhas.filter(([c]) => k[c + '_m'] || k[c + '_f'] || t[c + '_medico']).map(([c]) => {
+      const o = { esp: c }; if (t[c + '_medico']) o.medico = t[c + '_medico']; if (k[c + '_m']) o.doentes_m = k[c + '_m']; if (k[c + '_f']) o.doentes_f = k[c + '_f']; return o;
+    });
+    if (ant.length) r = Object.assign({}, r, { listas: Object.assign({ [sec.id]: ant }, r.listas || {}) });
+  }
+  for (const [secId, rows] of Object.entries(r.listas || {})) {
+    if ($('L-' + secId)) (rows || []).forEach((row) => adicionarLinha(secId, row, false));
+    else if (document.querySelector(`[data-gx-add="${secId}"]`)) (rows || []).forEach((row) => adicionarExtra(secId, row, false));
+  }
   if (r.classificacao) marcar('classificacao', r.classificacao);
   if (r.observacoes) { $('observacoes').value = r.observacoes; $('cont').textContent = r.observacoes.length; }
 }
@@ -1238,7 +1671,7 @@ async function carregarExistente() {
     if (rasc.categoria) marcar('categoria', rasc.categoria);
     $('ja-existe').innerHTML = `✎ <span>Recuperado o rascunho de ${hora(rasc.ts)} (ainda não guardado no servidor). Reveja e toque em «Guardar».</span>`;
     $('ja-existe').classList.remove('oculto');
-    $('rascunho').textContent = `✎ Rascunho guardado neste telemóvel às ${hora(rasc.ts)} (ainda não enviado)`;
+    $('rascunho').textContent = `✎ Ainda não enviado`;
     atualizarTotais();
     return;
   }
@@ -1249,7 +1682,7 @@ async function carregarExistente() {
     $('ja-existe').classList.remove('oculto');
   } else if (meta) {
     anterior = { data: dia, criado: meta.criado, editado: meta.editado, deOutro: true };
-    $('ja-existe').innerHTML = `⚠ <span>Já existe registo de ${esc(s.nome)} para ${fmtData(dia)}, enviado por ${esc(meta.preenchidoPor || '—')} às ${hora(meta.ts)} noutro aparelho. Se enviar, o seu substitui esse registo.</span>`;
+    $('ja-existe').innerHTML = `⚠ <span>Já existe registo de ${esc(s.nome)} para ${fmtData(dia)}, enviado${meta.preenchidoPor && meta.preenchidoPor !== 'Não indicado' ? ' por ' + esc(meta.preenchidoPor) : ''} às ${hora(meta.ts)} noutro aparelho. Se enviar, o seu substitui esse registo.</span>`;
     $('ja-existe').classList.remove('oculto');
   }
   atualizarTotais();
@@ -1266,6 +1699,7 @@ function abrir(id, hist) {
   $('secoes').innerHTML = htmlSecoes(s);
   desenharIndice(s);
   $('num-fim').textContent = s.secoes.length + 2;
+  $('sec-fim').hidden = !temObs(s);
   limpar();
   $('dia').value = diaPorDefeito(s);
   mostrarDia();
@@ -1277,7 +1711,7 @@ function abrir(id, hist) {
 
 $('dia').addEventListener('change', () => { mostrarDia(); carregarExistente(); });
 $('observacoes').addEventListener('input', (e) => { $('cont').textContent = e.target.value.length; });
-function voltar() { history.pushState({}, '', location.pathname); atual = null; desenharServicos(); mostrar('ecra-areas'); }
+function voltar() { history.pushState({}, '', location.pathname); atual = null; desenharServicos(); mostrar('ecra-areas'); contarHistorico(); }
 $('mudar').addEventListener('click', voltar);
 $('inicio').addEventListener('click', voltar);
 $('editar').addEventListener('click', () => { if (atual) { const d = anterior && anterior.data; abrir(atual.id, false); if (d) { $('dia').value = d; carregarExistente(); } } });
@@ -1300,6 +1734,7 @@ function avisosCoerencia(R) {
   }
   for (const [secId, rows] of Object.entries(R.listas)) {
     const sec = atual.secoes.find((x) => x.id === secId);
+    if (!sec || !sec.lista) continue;
     const temIdade = sec.lista.colunas.some((c) => c[2] === 'idade'), temGen = sec.lista.colunas.some((c) => c[2] === 'genero');
     const inc = rows.filter((r) => (temIdade && r.idade === undefined) || (temGen && !r.genero)).length;
     if (inc) out.push(`em «${sec.titulo}» há ${inc} linha(s) sem idade ou género`);
@@ -1317,8 +1752,19 @@ $('form').addEventListener('submit', async (e) => {
   const faltas = [];
   const dia = $('dia').value;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || dia > hoje() || dia < diasAtras(7)) { faltas.push('o dia (até 7 dias atrás)'); $('c-dia').classList.add('falta'); }
-  const nome = $('nome').value.trim();
-  if (nome.length < 2) { faltas.push('quem preenche'); $('c-nome').classList.add('falta'); }
+  // «Quem preenche» foi retirado do formulário; o servidor exige o campo, por isso vai «Não indicado»
+  const nome = $('nome').value.trim().length >= 2 ? $('nome').value.trim() : 'Não indicado';
+  // linhas com idade, género ou diagnóstico em falta: abre a primeira e não guarda
+  let primeiraIncompleta = null;
+  for (const sec of s.secoes) {
+    if (!sec.lista || !$('L-' + sec.id)) continue;
+    const inc = [...$('L-' + sec.id).querySelectorAll('.linha')].filter((l) => { const r = lerLinha(l); return Object.keys(r).length && faltasLinha(sec, r).length; });
+    if (inc.length) { faltas.push(`${sec.lista.colunas.some((c) => c[2] === 'hora') ? 'idade, género, diagnóstico e hora' : 'idade, género e diagnóstico'} em «${sec.titulo}» (${inc.length} linha${inc.length > 1 ? 's' : ''})`); if (!primeiraIncompleta) primeiraIncompleta = [sec, inc[0]]; }
+  }
+  if (primeiraIncompleta) {
+    const [sec, l] = primeiraIncompleta;
+    editarLinha(l, false); l.querySelector('.linha-erro').textContent = `Obrigatório: ${faltasLinha(sec, lerLinha(l)).join(', ')}.`;
+  }
   if (faltas.length) {
     querPDF = false;
     fecharVer();
@@ -1363,12 +1809,18 @@ $('form').addEventListener('submit', async (e) => {
     if (!fb && !fbUrl) throw new Error('sem ligação ao servidor');
     const novo = !(mesmo && anterior.criado);
     await gravar(caminho(dia, s.id), { ...reg, ts: HORA_SERVIDOR, criado: novo ? HORA_SERVIDOR : reg.criado }, 10000);
-    try { await gravar(caminhoMeta(dia, s.id), { ...meta, ts: HORA_SERVIDOR, criado: novo ? HORA_SERVIDOR : meta.criado }, 6000); } catch (e) { console.warn('resumo público não guardado', e); }
+    let tsSrv = 0;
+    try {
+      await gravar(caminhoMeta(dia, s.id), { ...meta, ts: HORA_SERVIDOR, criado: novo ? HORA_SERVIDOR : meta.criado }, 6000);
+      // hora do servidor deste envio: a cópia na página não parece mais antiga que o resumo (relógios diferentes)
+      if (fb) { const sn = await comPrazo(fb.get(fb.ref(fb.db, caminhoMeta(dia, s.id))), 4000); if (sn.exists() && sn.val().ts > 0) tsSrv = sn.val().ts; }
+    } catch (e) { console.warn('resumo público não guardado', e); }
     anterior = reg;
-    ls.set(`urg24:${dia}:${s.id}`, JSON.stringify(reg));
-    try { localStorage.removeItem(`urg24:rasc:${dia}:${s.id}`); } catch (e) {}
+    ls.set(`urg24:${dia}:${s.id}`, JSON.stringify(tsSrv ? { ...reg, ts: Math.max(reg.ts, tsSrv) } : reg));
+    clearTimeout(tRasc); // um rascunho agendado (ao sair do campo) não volta a aparecer depois de enviado
+    ls.del(`urg24:rasc:${dia}:${s.id}`);
     $('rascunho').textContent = '';
-    ls.set('urg24:nome', reg.preenchidoPor);
+    if (reg.preenchidoPor !== 'Não indicado') ls.set('urg24:nome', reg.preenchidoPor);
     if (cat) ls.set('urg24:categoria', cat);
     $('obrigado-txt').textContent = `${s.nome} · ${s.diario ? 'dia' : 'turno de'} ${fmtData(dia)}${mesmo ? ' (corrigido)' : ''}`;
     const res = (s.resumo || []).slice(0, 8).map(([c, t]) => [t, R.contagens[c] || 0]);
@@ -1381,9 +1833,9 @@ $('form').addEventListener('submit', async (e) => {
     querPDF = false;
     const negado = ehRecusa(err), motivo = String((err && err.message) || err || '').slice(0, 90);
     const msg = negado
-      ? 'O servidor recusou a gravação (regras do Firebase). O rascunho ficou guardado neste telemóvel. Avise o administrador para publicar as regras da «Urgência 24 horas».'
-      : !fb ? 'Sem ligação ao servidor. O rascunho ficou guardado neste telemóvel — verifique a internet e toque outra vez em «Guardar».'
-        : 'Não foi possível guardar no servidor. O rascunho ficou guardado neste telemóvel — verifique a internet e toque outra vez em «Guardar».';
+      ? 'O servidor recusou a gravação (regras do Firebase). O que escreveu continua no ecrã (não feche a página). Avise o administrador para publicar as regras da «Urgência 24 horas».'
+      : !fb ? 'Sem ligação ao servidor. O que escreveu continua no ecrã (não feche a página) — verifique a internet e toque outra vez em «Guardar».'
+        : 'Não foi possível guardar no servidor. O que escreveu continua no ecrã (não feche a página) — verifique a internet e toque outra vez em «Guardar».';
     mostrarAviso(msg + (motivo ? ` (Motivo: ${motivo})` : ''));
     $('aviso').insertAdjacentHTML('beforeend', '<div class="diag-box"><button type="button" class="btn sec" id="testar-ligacao">Testar ligação ao servidor</button><div id="diag-res"></div></div>');
     toast(negado ? 'O servidor recusou a gravação' : 'Não foi possível guardar');
@@ -1434,14 +1886,11 @@ function mostrarDiag(el) {
   if (!dg) { dg = document.createElement('div'); dg.className = 'dg-lista'; dg.setAttribute('role', 'listbox'); document.body.appendChild(dg); }
   dgAlvo = el; dgAtivo = -1;
   const exato = dgItens.some((x) => norm(x[1]) === qn || norm(`${x[0]} – ${x[1]}`) === qn);
-  let h = exato ? '' : `<button type="button" class="dg-livre" data-livre="1">✎ Usar «${esc(q.slice(0, 60))}» — escrito por si (não está na lista CID-10)</button>`, gr = '';
-  const NOMES = { usado: 'Usados neste telemóvel', esp: `CID-10 · ${atual && atual.cid ? atual.nome : 'recomendados'}`, cid: 'CID-10 · outras especialidades' };
-  dgItens.forEach(([c, d, g], i) => {
-    if (g !== gr) { h += `<div class="dg-gr">${esc(NOMES[g])}</div>`; gr = g; }
+  let h = '';
+  dgItens.forEach(([c, d], i) => {
     h += `<button type="button" class="dg-it" data-i="${i}">${c ? `<code>${esc(c)}</code>` : ''}<span>${esc(d)}</span></button>`;
   });
   if (!dgItens.length && !window.ZeloCID) h += '<div class="dg-vz">A carregar a lista de diagnósticos…</div>';
-  h += '<button type="button" class="dg-todos" data-todos="1">📋 Ver todos os diagnósticos CID-10…</button>';
   dg.innerHTML = h;
   posicionarDiag();
 }
@@ -1453,6 +1902,8 @@ function escolherDiag(i) {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
 document.addEventListener('focusin', (e) => { if (e.target.dataset && e.target.dataset.diag) carregarCID(); });
+// Descrição da cirurgia: contador de caracteres (máx. 200)
+document.addEventListener('input', (e) => { const t = e.target; if (t.classList && t.classList.contains('desc-cir') && t.nextElementSibling) t.nextElementSibling.textContent = t.value.length + ' / 200'; });
 document.addEventListener('input', (e) => {
   const el = e.target;
   if (!el.dataset || !el.dataset.diag || e.isTrusted === false) return;
@@ -1489,14 +1940,14 @@ function indiceCID() {
 function desenharTabs() {
   const tabs = [];
   if (atual && atual.cid) tabs.push(['esp', atual.nome]);
-  tabs.push(['todos', 'Todos os CID-10'], ['usados', 'Usados']);
+  tabs.push(['todos', 'Todos os CID-10'], ['usados', 'Memorizados']);
   if (!tabs.some((t) => t[0] === cidTab)) cidTab = tabs[0][0];
   $('cid-tabs').innerHTML = tabs.map(([k, t]) => `<button type="button" data-tab="${k}" class="${k === cidTab ? 'on' : ''}">${esc(t)}</button>`).join('');
 }
 function filtrarCID() {
   const q = $('cid-q').value.trim(), qn = window.ZeloCID ? window.ZeloCID.normalizar(q) : norm(q);
   const livre = $('cid-livre');
-  if (q) { livre.hidden = false; livre.innerHTML = `✎ Usar «${esc(q.slice(0, 70))}» — diagnóstico fora do CID`; } else livre.hidden = true;
+  livre.hidden = true;
   if (cidTab === 'usados') {
     cidItens = usados().filter((t) => !qn || norm(t).includes(norm(q))).map((t) => ({ c: '', d: t }));
   } else {
@@ -1507,7 +1958,7 @@ function filtrarCID() {
       && (!pal.length || (codigo ? x.c.replace('.', '').startsWith(codigo.replace('.', '')) : pal.every((w) => x.n.includes(' ' + w) || x.n.includes(w)))));
   }
   $('cid-info').textContent = cidTab === 'usados'
-    ? `${cidItens.length} diagnóstico(s) usados neste telemóvel`
+    ? `${cidItens.length} diagnóstico(s) escritos antes e memorizados`
     : `${cidItens.length.toLocaleString('pt-PT')} diagnóstico(s) CID-10${cidTab === 'esp' ? ' recomendados para ' + atual.nome : ''}${q ? ' com «' + q + '»' : ''}`;
   cidMostrados = 0;
   $('cid-lista').innerHTML = '';
@@ -1566,8 +2017,11 @@ let verLeitura = false;
 function htmlVerTudo() {
   const sv = atual, R = recolher(), dia = $('dia').value;
   const cat = marcado('categoria'), catTxt = cat ? (window.URG_CATEGORIAS.find((c) => c[0] === cat) || [, cat])[1] : '';
-  let h = `<div class="vt-cab"><div><small>Serviço</small><b>${esc(sv.nome)}</b></div><div><small>${sv.diario ? 'Dia' : 'Turno de 24 h'}</small><b>${dia ? fmtData(dia) : '—'}</b></div><div><small>Preenchido por</small><b>${esc($('nome').value.trim() || '—')}${catTxt ? ` · ${esc(catTxt)}` : ''}</b></div></div>`;
-  const res = (sv.resumo || []).slice(0, 6);
+  let h = '';
+  // Registo enviado noutro aparelho: o conteúdo fica protegido no servidor (só a administração o lê)
+  if (anterior && anterior.deOutro) h += `<div class="vt-aviso">ℹ️ <span>O registo deste dia foi enviado <b>noutro aparelho</b>. Por segurança, o seu conteúdo só pode ser lido no aparelho onde foi preenchido ou pela administração. Abaixo está apenas o que foi preenchido <b>neste</b> aparelho.</span></div>`;
+  h += `<div class="vt-cab"><div><small>Serviço</small><b>${esc(sv.nome)}</b></div><div><small>${sv.diario ? 'Dia' : 'Turno de 24 h'}</small><b>${dia ? fmtData(dia) : '—'}</b></div></div>`;
+  const res = (sv.resumo || []).filter(([c]) => Number(R.contagens[c]) > 0).slice(0, 6);
   if (res.length) h += `<div class="vt-nums">${res.map(([c, t]) => `<div><b>${R.contagens[c] || 0}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
   const vazias = [];
   sv.secoes.forEach((sec, i) => {
@@ -1582,7 +2036,8 @@ function htmlVerTudo() {
       const G = sec.grade;
       const vl = (lc, cc) => (($('g-' + lc + '_' + cc) || {}).value || '').trim();
       const linhas = G.linhas.filter(([lc]) => G.colunas.some(([cc]) => { const v = vl(lc, cc); return v && v !== '0'; }));
-      if (linhas.length) corpo = `<div class="vt-rolo"><table class="vt-tab"><thead><tr><th></th>${G.colunas.map(([, cr]) => `<th>${esc(cr)}</th>`).join('')}</tr></thead><tbody>${linhas.map(([lc, lr, gr]) => `<tr><td>${esc((gr && gr !== 'Outros' && G.linhas.length > 10 ? gr + ' · ' : '') + lr)}</td>${G.colunas.map(([cc]) => `<td>${esc(vl(lc, cc) || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      const ext = G.extra ? linhasExtra(sec) : [];
+      if (linhas.length || ext.length) corpo = `<div class="vt-rolo"><table class="vt-tab"><thead><tr><th></th>${G.colunas.map(([, cr]) => `<th>${esc(cr)}</th>`).join('')}</tr></thead><tbody>${linhas.map(([lc, lr, gr]) => `<tr><td>${esc((gr && gr !== 'Outros' && G.linhas.length > 10 ? gr + ' · ' : '') + lr)}</td>${G.colunas.map(([cc]) => `<td>${esc(vl(lc, cc) || '')}</td>`).join('')}</tr>`).join('')}${ext.map((r) => `<tr><td>${esc(r.exame || 'Outro exame')}</td>${G.colunas.map(([cc]) => `<td>${r[cc] || ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     } else if (sec.lista) {
       const rows = [...$('L-' + sec.id).querySelectorAll('.linha')].map((l) => [l, lerLinha(l)]).filter(([, r]) => Object.keys(r).length);
       if (rows.length) corpo = rows.map(([l, r]) => `<div class="vt-item"><div class="vt-item-cab"><b>${esc(l.querySelector('.n').textContent)}</b>${verLeitura ? '' : `<span><button type="button" data-vt-editar="${l.id}">Editar</button><button type="button" class="del" data-vt-eliminar="${l.id}">Eliminar</button></span>`}</div>${htmlResumoLinha(sec, r)}</div>`).join('');
@@ -1596,7 +2051,7 @@ function htmlVerTudo() {
     const clTxt = cl ? (window.URG_CLASSIF.find((c) => c[0] === cl) || [, cl])[1] : '';
     h += `<section class="vt-sec"><h4><i>✓</i><span class="t">Para terminar</span></h4><dl class="vt-dl txt">${clTxt ? `<div><dt>Como foi o turno</dt><dd>${esc(clTxt)}</dd></div>` : ''}${obs ? `<div><dt>Observações</dt><dd>${esc(obs)}</dd></div>` : ''}</dl></section>`;
   }
-  if (vazias.length) h += `<div class="vt-vazias"><b>Secções sem dados (${vazias.length})</b>${vazias.map(esc).join(' · ')}</div>`;
+  if (!h.includes('class="vt-sec"') && !res.length) h += '<div class="vt-vazias">Ainda não há nada registado nesta ficha.</div>';
   return h;
 }
 function abrirVer(leitura) {
@@ -1605,7 +2060,10 @@ function abrirVer(leitura) {
   $('ver-titulo').textContent = leitura ? 'Registo completo' : 'Tudo o que foi registado';
   $('ver-lista').innerHTML = htmlVerTudo(); $('ver-lista').scrollTop = 0;
   $('toast').classList.remove('on');
-  $('ver-rodape').hidden = !!leitura;
+  // Leitura: só o botão «Fechar» em baixo; edição: Guardar / Guardar e gerar PDF
+  $('ver-rodape').hidden = false;
+  $('ver-rodape').querySelectorAll('[data-ver-guardar]').forEach((b) => { b.hidden = !!leitura; });
+  $('ver-fechar-rod').hidden = !leitura;
   $('ver-rodape').querySelector('[data-ver-guardar=""]').textContent = $('enviar').textContent;
   $('ver-sheet').hidden = false; document.body.classList.add('sem-scroll');
 }
@@ -1628,7 +2086,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ver-
 let regDia = { feitos: [], falta: [] }, regTab = 'feitos', regPedido = 0;
 function desenharRegDia() {
   const L = regDia[regTab];
-  $('reg-lista').innerHTML = L.length ? L.map(({ s, m, dia }) => `<button type="button" class="reg-it" style="--cor:${CORES[s.id] || '#0B62A8'}" data-reg-abrir="${s.id}"><i></i><span class="t"><b>${esc(s.nome)}</b><small>${m ? `${esc(m.preenchidoPor || '')} · ${fmtData(dia)} às ${hora(m.ts || m.criado)}${m.editado ? ' · corrigido' : ''}` : `${s.diario ? 'Dia' : 'Turno de'} ${fmtData(dia)} · ainda sem registo`}</small></span>${m ? '<span class="ok">✓ Registado</span>' : '<span class="pend">Em falta</span>'}</button>`).join('')
+  $('reg-lista').innerHTML = L.length ? L.map(({ s, m, dia }) => `<button type="button" class="reg-it" style="--cor:${CORES[s.id] || '#0B62A8'}" data-reg-abrir="${s.id}"><i></i><span class="t"><b>${esc(s.nome)}</b><small>${m ? `${m.preenchidoPor && m.preenchidoPor !== 'Não indicado' ? esc(m.preenchidoPor) + ' · ' : ''}${fmtData(dia)} às ${hora(m.ts || m.criado)}${m.editado ? ' · corrigido' : ''}` : `${s.diario ? 'Dia' : 'Turno de'} ${fmtData(dia)} · ainda sem registo`}</small></span>${m ? '<span class="ok">✓ Registado</span>' : '<span class="pend">Em falta</span>'}</button>`).join('')
     : `<div class="reg-vazio">${regTab === 'feitos' ? 'Ainda nenhum serviço registou.' : 'Todos os serviços já registaram. 🎉'}</div>`;
   document.querySelectorAll('[data-reg]').forEach((b) => { b.classList.toggle('on', b.dataset.reg === regTab); b.innerHTML = `${b.dataset.reg === 'feitos' ? 'Registados' : 'Em falta'} (${regDia[b.dataset.reg].length})`; });
 }
@@ -1647,10 +2105,12 @@ async function carregarRegDia() {
   $('reg-dia-txt').textContent = `${n} de ${out.length} serviços`;
   $('capa-reg').textContent = `${n}/${out.length}`;
   $('reg-prog').style.width = Math.round(n * 100 / out.length) + '%';
+  $('mn-prog').style.width = Math.round(n * 100 / out.length) + '%';
+  $('mn-progt').innerHTML = `<b>${n} de ${out.length}</b> serviços já registaram`;
   for (const { s: sv, m } of regDia.feitos) {
     const b = document.querySelector(`.area-btn[data-sv="${sv.id}"]`); if (!b) continue;
     const est = b.querySelector('.estado-sv');
-    if (est) { est.classList.add('feito-sv'); est.textContent = `✓ ${m.preenchidoPor || 'Registado'} · ${hora(m.ts || m.criado)}`; }
+    if (est) { est.classList.add('feito-sv'); est.textContent = '✓ Feito'; est.title = `Registado às ${hora(m.ts || m.criado)}`; }
   }
   if (n) $('legenda-feito').classList.remove('oculto');
   desenharRegDia();
@@ -1662,7 +2122,7 @@ $('reg-dia').addEventListener('click', (e) => {
 
 
 // ── Diagnóstico da gravação (corre no telemóvel e mostra o resultado) ──
-const VERSAO_PAGINA = 'urg24-2026-11-30a';
+const VERSAO_PAGINA = 'urg24-2026-12-16i';
 async function testarLigacao() {
   const out = [], add = (ok, t) => out.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mau' : ''}">${ok === true ? '✓' : ok === false ? '✗' : '•'} ${esc(t)}</li>`);
   const res = $('diag-res'); res.innerHTML = '<p>A testar…</p>';
@@ -1692,7 +2152,84 @@ async function testarLigacao() {
 }
 document.addEventListener('click', (e) => { if (e.target.closest('#testar-ligacao')) testarLigacao(); });
 
-// ── Rascunho automático neste telemóvel ──
+
+// ── Início acolhedor: saudação, dia a registar e rascunhos por enviar ──
+function desenharAcolhimento() {
+  const h = new Date().getHours(), nome = (ls.get('urg24:nome') || '').trim().replace(/^Não indicado$/, '');
+  $('ola').textContent = (h < 12 ? 'Bom dia' : h < 19 ? 'Boa tarde' : 'Boa noite') + (nome ? ', ' + nome.split(' ').slice(0, 2).join(' ') : '') + '!';
+  const ont = new Date(diaPorDefeito() + 'T12:00:00');
+  $('dia-reg').innerHTML = 'Vai registar <b>ontem, ' + esc(ont.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })) + '</b>.';
+  const rasc = [];
+  try {
+    for (const k of ls.chaves()) {
+      const m = /^urg24:rasc:(\d{4}-\d{2}-\d{2}):([a-z_]+)$/.exec(k || '');
+      if (!m || !PORID[m[2]]) continue;
+      let r = null; try { r = JSON.parse(ls.get(k)); } catch (e) {}
+      if (r) rasc.push({ dia: m[1], sv: PORID[m[2]], ts: r.ts || 0 });
+    }
+  } catch (e) {}
+  rasc.sort((a, b) => b.ts - a.ts);
+  $('continuar').classList.toggle('oculto', !rasc.length);
+  $('lista-rasc').innerHTML = rasc.slice(0, 5).map((r) => `<button type="button" class="rasc-it" style="--cor:${CORES[r.sv.id] || '#0B62A8'}" data-rasc="${r.sv.id}" data-dia="${r.dia}"><i></i><span class="t"><b>${esc(r.sv.nome)}</b><small>${fmtData(r.dia)}${r.ts ? ' · guardado às ' + hora(r.ts) : ''}</small></span><span class="ir">Continuar ›</span></button>`).join('');
+}
+$('lista-rasc').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rasc]'); if (!b) return;
+  abrir(b.dataset.rasc, true);
+  if ($('dia').value !== b.dataset.dia) { $('dia').value = b.dataset.dia; mostrarDia(); carregarExistente(); }
+});
+setTimeout(desenharAcolhimento, 0);
+
+// ── Histórico: só os registos enviados NESTE aparelho nas últimas 24 horas (só leitura).
+// Fica só na memória da página aberta (nada no aparelho); a administração vê tudo no servidor.
+// Registar de novo um dia já registado substitui o registo anterior desse serviço e dia.
+const H24 = 24 * 3600 * 1000;
+function historico24() {
+  const out = [], lim = Date.now() - H24;
+  try {
+    for (const k of ls.chaves()) {
+      const m = /^urg24:(\d{4}-\d{2}-\d{2}):([a-z_]+)$/.exec(k || '');
+      if (!m || !PORID[m[2]]) continue;
+      let r = null; try { r = JSON.parse(ls.get(k)); } catch (e) {}
+      if (r && Number(r.ts) >= lim) out.push({ dia: m[1], sv: PORID[m[2]], r });
+    }
+  } catch (e) {}
+  return out.sort((a, b) => b.r.ts - a.r.ts);
+}
+function resumoHist(sv, r) {
+  const k = r.contagens || {};
+  const it = (sv.resumo || []).filter(([c]) => k[c]).slice(0, 3).map(([c, t]) => `${t}: ${k[c]}`);
+  return it.length ? it.join(' · ') : 'Sem números registados';
+}
+function abrirHistorico() {
+  const l = historico24();
+  $('ver-titulo').textContent = 'Histórico — últimas 24 horas';
+  $('ver-lista').innerHTML = (l.length ? l.map((x) => `<div class="hist-it" style="--cor:${CORES[x.sv.id] || '#0B62A8'}"><i></i><div class="t"><b>${esc(x.sv.nome)}</b><small>${x.sv.diario ? 'Dia' : 'Turno de'} ${fmtData(x.dia)} · enviado às ${hora(x.r.ts)}${x.r.editado ? ' · corrigido' : ''}</small><small class="res">${esc(resumoHist(x.sv, x.r))}</small></div><button type="button" class="hist-ver" data-hist-ver="${x.sv.id}" data-dia="${x.dia}">Ler</button></div>`).join('')
+      : '<div class="vt-vazias">Nenhum registo enviado nas últimas 24 horas desde que abriu esta página.</div>');
+  $('ver-lista').scrollTop = 0;
+  $('ver-rodape').hidden = false;
+  $('ver-rodape').querySelectorAll('[data-ver-guardar]').forEach((b) => { b.hidden = true; });
+  $('ver-fechar-rod').hidden = false;
+  $('ver-sheet').hidden = false; document.body.classList.add('sem-scroll');
+}
+function contarHistorico() { const n = historico24().length; $('hist-n').textContent = n ? String(n) : ''; }
+$('hist-bt').addEventListener('click', abrirHistorico);
+$('ver-lista').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-hist-ver]'); if (!b) return;
+  fecharVer();
+  abrir(b.dataset.histVer, true);
+  if ($('dia').value !== b.dataset.dia) { $('dia').value = b.dataset.dia; mostrarDia(); }
+  await carregarExistente();
+  abrirVer(true);
+});
+setTimeout(contarHistorico, 0);
+
+// ── Barra fixa no fundo do formulário (some quando os botões do fim estão à vista) ──
+$('bf-guardar').addEventListener('click', () => { if ($('form').requestSubmit) $('form').requestSubmit($('enviar')); else $('enviar').click(); });
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver((ents) => ents.forEach((en) => $('barra-fixa').classList.toggle('esconde', en.isIntersecting)), { rootMargin: '0px 0px -40px 0px' }).observe($('barra-fundo'));
+}
+
+// ── Rascunho automático (só na memória da página; nada no aparelho) ──
 const chaveRasc = () => (atual ? `urg24:rasc:${$('dia').value}:${atual.id}` : null);
 let tRasc = null;
 function guardarRascunho() {
@@ -1701,10 +2238,26 @@ function guardarRascunho() {
   const tem = Object.keys(R.contagens).length || Object.keys(R.textos).length || Object.keys(R.listas).length || $('observacoes').value.trim();
   if (!tem) return;
   ls.set(k, JSON.stringify({ ...R, classificacao: marcado('classificacao'), observacoes: $('observacoes').value, preenchidoPor: $('nome').value.trim(), categoria: marcado('categoria'), ts: Date.now() }));
-  $('rascunho').textContent = `✎ Rascunho guardado neste telemóvel às ${hora(Date.now())} (ainda não enviado)`;
+  $('rascunho').textContent = `✎ Ainda não enviado — toque em «Guardar» antes de fechar a página`;
 }
 $('form').addEventListener('input', () => { clearTimeout(tRasc); tRasc = setTimeout(guardarRascunho, 700); });
+// Nada fica no aparelho: avisa antes de fechar a página com fichas por enviar
+window.addEventListener('beforeunload', (e) => { if (ls.chaves().some((k) => k.startsWith('urg24:rasc:'))) { e.preventDefault(); e.returnValue = ''; } });
 $('form').addEventListener('change', () => { clearTimeout(tRasc); tRasc = setTimeout(guardarRascunho, 700); });
+// Limpar o formulário todo (só o que está no ecrã e o rascunho deste aparelho; registos já enviados não são apagados)
+$('limpar-form').addEventListener('click', () => {
+  if (!atual) return;
+  if (!confirm('Limpar todo o formulário?\n\nApaga o que está escrito neste ecrã. Os registos já enviados não são apagados.')) return;
+  clearTimeout(tRasc);
+  limparDados();
+  ls.del(chaveRasc());
+  $('rascunho').textContent = '';
+  mostrarAviso('');
+  atualizarTotais();
+  if (typeof marcarAbas === 'function') marcarAbas();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  toast('Formulário limpo');
+});
 
 // ── PDF da ficha (como a ficha em papel) ──
 let pdfLib = null;
@@ -1720,80 +2273,9 @@ function logoDataURL() {
 }
 const limparPDF = (t) => String(t == null ? '' : t).replace(/[–—]/g, '-').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x00-\xFF]/g, '');
 async function gerarPDF(sv, reg) {
+  // PDF igual à ficha em papel do Serviço de Estatística (urgencia_pdf.js)
   await carregarPDF();
-  const logo = await logoDataURL();
-  const { jsPDF } = window.jspdf;
-  const d = new jsPDF({ unit: 'mm', format: 'a4' }), W = 210, M = 14, AZUL = [1, 70, 127];
-  const T = limparPDF;
-  // Cabeçalho
-  if (logo) { try { d.addImage(logo, 'JPEG', M, 10, 20, 20); } catch (e) {} }
-  d.setTextColor(30, 30, 30); d.setFont('helvetica', 'bold'); d.setFontSize(9); d.text('MINISTÉRIO DA SAÚDE', W / 2, 13, { align: 'center' });
-  d.setFontSize(14); d.text('HOSPITAL DO PRENDA', W / 2, 19.5, { align: 'center' });
-  d.setTextColor(...AZUL); d.setFontSize(12.5); d.text(T(sv.ficha || `${sv.nome} — ${sv.diario ? 'Movimento Diário' : 'Banco de Urgência'}`), W / 2, 26.5, { align: 'center' });
-  d.setTextColor(90, 90, 90); d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.text('FICHA DE RECOLHA DE DADOS · SERVIÇO DE ESTATÍSTICA', W / 2, 31.5, { align: 'center' });
-  d.setDrawColor(...AZUL); d.setLineWidth(0.6); d.line(M, 35, W - M, 35);
-  let y = 39;
-  const tab = (o) => { d.autoTable(Object.assign({ startY: y, margin: { left: M, right: M }, theme: 'grid',
-    styles: { fontSize: 9, cellPadding: 1.8, lineColor: [190, 200, 210], lineWidth: 0.2, textColor: [25, 25, 25], overflow: 'linebreak' },
-    headStyles: { fillColor: [228, 239, 249], textColor: AZUL, fontStyle: 'bold' } }, o)); y = d.lastAutoTable.finalY + 5; };
-  const secao = (n, t) => {
-    if (y > 265) { d.addPage(); y = 16; }
-    d.setFillColor(...AZUL); d.roundedRect(M, y, W - 2 * M, 7, 1.2, 1.2, 'F');
-    d.setTextColor(255, 255, 255); d.setFont('helvetica', 'bold'); d.setFontSize(9.5); d.text(T(`${n}. ${t.toUpperCase()}`), M + 3, y + 4.8);
-    y += 9;
-  };
-  tab({ body: [[{ content: 'DATA', styles: { fontStyle: 'bold' } }, fmtData(reg.data), { content: 'TURNO', styles: { fontStyle: 'bold' } }, sv.diario ? 'DIA' : '24 HORAS',
-    { content: 'PREENCHIDO POR', styles: { fontStyle: 'bold' } }, T(reg.preenchidoPor + (reg.categoria ? ` (${(window.URG_CATEGORIAS.find((c) => c[0] === reg.categoria) || [])[1] || ''})` : ''))]] });
-  let n = 0;
-  const k = reg.contagens || {}, tx = reg.textos || {}, ls2 = reg.listas || {};
-  for (const sec of sv.secoes) {
-    if (sec.textos) {
-      const linhas = sec.textos.map(([c, r]) => [T(r), T(tx[c] || '')]);
-      secao(++n, sec.titulo);
-      tab({ body: linhas, columnStyles: { 0: { cellWidth: 55, fontStyle: 'bold', fillColor: [246, 248, 251] } } });
-    } else if (sec.grupos) {
-      secao(++n, sec.titulo);
-      const linhas = []; sec.grupos.forEach((g) => g.campos.forEach(([c, r]) => linhas.push([T(r), k[c] || 0])));
-      const st = window.urgSubtotal(sec, (c) => k[c] || 0);
-      if (st !== null && linhas.length > 1) linhas.push([{ content: 'Total', styles: { fontStyle: 'bold' } }, { content: st, styles: { fontStyle: 'bold' } }]);
-      tab({ head: [['Categoria', 'Total']], body: linhas, columnStyles: { 1: { halign: 'center', cellWidth: 30 } } });
-    } else if (sec.lista) {
-      secao(++n, sec.titulo);
-      const rows = ls2[sec.id] || [];
-      const cols = sec.lista.colunas;
-      const corpo = rows.length ? rows.map((r, i) => [i + 1].concat(cols.map(([c, , tipo, ops]) => {
-        const v = r[c]; if (tipo === 'genero') return v === 'm' ? 'M' : v === 'f' ? 'F' : '';
-        if (ops) { const o = ops.find((x) => x[0] === v); return T(o ? o[1] : (v || '')); } return T(v === undefined ? '' : v);
-      }))) : [[{ content: 'Sem registos', colSpan: cols.length + 1, styles: { textColor: [140, 140, 140], halign: 'center' } }]];
-      tab({ head: [['N.º'].concat(cols.map((c) => T(c[1])))], body: corpo, styles: { fontSize: 8.5, cellPadding: 1.6, lineColor: [190, 200, 210], lineWidth: 0.2 }, columnStyles: { 0: { cellWidth: 10, halign: 'center' } } });
-    } else if (sec.grade) {
-      secao(++n, sec.titulo);
-      const G = sec.grade;
-      let corpo = G.linhas.map(([lc, lr, gr]) => [T((gr && gr !== 'Outros' && !sv.diario ? gr + ' · ' : '') + lr)].concat(G.colunas.map(([cc, , tp]) => (tp === 'n' ? (k[lc + '_' + cc] || '') : T(tx[lc + '_' + cc] || '')))));
-      if (G.linhas.length > 10) { const cheias = corpo.filter((r) => r.slice(1).some((x) => x !== '')); corpo = cheias.length ? cheias : [[{ content: 'Sem registos', colSpan: G.colunas.length + 1, styles: { textColor: [140, 140, 140], halign: 'center' } }]]; }
-      const nums = G.colunas.filter((c) => c[2] === 'n' && c[0] !== 'idade');
-      if (nums.length) corpo.push([{ content: 'TOTAL', styles: { fontStyle: 'bold' } }].concat(G.colunas.map(([cc, , tp]) => (tp === 'n' && cc !== 'idade' ? { content: k[(G.totais ? G.totais + '_' : '') + cc] || 0, styles: { fontStyle: 'bold' } } : ''))));
-      tab({ head: [[''].concat(G.colunas.map((c) => T(c[1])))], body: corpo, styles: { fontSize: 8, cellPadding: 1.4, halign: 'center', lineColor: [190, 200, 210], lineWidth: 0.2 }, columnStyles: { 0: { halign: 'left', cellWidth: 48 } } });
-    }
-  }
-  if (reg.classificacao || reg.observacoes) {
-    secao(++n, 'Observações');
-    const cl = window.URG_CLASSIF.find((c) => c[0] === reg.classificacao);
-    tab({ body: [['Como foi o turno', T(cl ? cl[1] : '')], ['Observações', T(reg.observacoes || '')]], columnStyles: { 0: { cellWidth: 55, fontStyle: 'bold', fillColor: [246, 248, 251] } } });
-  }
-  if (sv.resumo) {
-    secao(++n, 'Resumo do turno (uso do Serviço de Estatística)');
-    tab({ head: [sv.resumo.map((r) => T(r[1]))], body: [sv.resumo.map((r) => k[r[0]] || 0)], styles: { fontSize: 8, halign: 'center', cellPadding: 1.6, lineColor: [190, 200, 210], lineWidth: 0.2 }, headStyles: { fillColor: [228, 239, 249], textColor: AZUL, fontStyle: 'bold', halign: 'center', fontSize: 7.5 } });
-  }
-  const pags = d.getNumberOfPages();
-  for (let i = 1; i <= pags; i++) {
-    d.setPage(i); d.setDrawColor(...AZUL); d.setLineWidth(0.3); d.line(M, 286, W - M, 286);
-    d.setFont('helvetica', 'normal'); d.setFontSize(8); d.setTextColor(110, 110, 110);
-    d.text('Serviço de Estatística · Hospital do Prenda', M, 290.5);
-    d.text(T(`Enviado em ${new Date(reg.ts).toLocaleString('pt-PT')}${reg.editado ? ' (corrigido)' : ''}`), W / 2, 290.5, { align: 'center' });
-    d.text(`Página ${i} de ${pags}`, W - M, 290.5, { align: 'right' });
-  }
-  d.save(`Ficha_${sv.id}_${reg.data}.pdf`);
+  return window.urgGerarPDF(sv, reg);
 }
 async function pdfDoRegisto(btn) {
   if (!atual || !anterior || anterior.deOutro) return;
