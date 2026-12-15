@@ -10,7 +10,8 @@
 // doença e PDF (dia e período).
 // Guarda neste computador (IndexedDB) e sincroniza campo a campo (Firebase):
 //   registos/internamento_diario/<AAAA-MM-DD> = { savedAt, snapshot, camposTs, criadoPor }
-//   snapshot.serv.<serviço> = { ent: {id: {o,i,s,d,c,x}}, sai: {id: {o,i,s,d,c,t,x}}, vz }
+//   snapshot.serv.<serviço> = { ent: {id: {o,n,p,i,s,d,c,x}}, sai: {id: {o,n,p,i,s,d,c,t,e,x}}, vz }
+//   (n = nome do doente, p = NUP; e = «data|id» da entrada a que a saída corresponde — opcionais)
 // Nada é apagado: retirar uma linha só a marca (x = 1) e deixa de contar.
 (function () {
   'use strict';
@@ -85,7 +86,7 @@
   function lista(r, sk, g) {
     var s = r.serv[sk]; if (!s) return [];
     return Object.keys(s[g] || {}).map(function (id) { var x = s[g][id]; return Object.assign({ id: id }, x); })
-      .filter(function (x) { return !x.x && (x.d || x.i != null || x.s || x.t); })
+      .filter(function (x) { return !x.x && (x.d || x.i != null || x.s || x.t || x.n || x.p); })
       .sort(function (a, b) { return (a.o || 0) - (b.o || 0) || a.id.localeCompare(b.id); });
   }
   function temServ(r, sk) { return lista(r, sk, 'ent').length > 0 || lista(r, sk, 'sai').length > 0 || !!(r.serv[sk] && r.serv[sk].vz); }
@@ -163,43 +164,154 @@
     datasGuardadas().slice(-400).forEach(function (d) { var r = normalizar(lerRegisto(d).snapshot, d); SERV.forEach(function (s) { ['ent', 'sai'].forEach(function (g) { lista(r, s[0], g).forEach(function (x) { var k = kc(x.d); if (x.d && !vistos[k]) { vistos[k] = 1; h += '<option value="' + esc(x.d) + '">Registado antes' + (x.c ? ' · ' + esc(x.c) : '') + '</option>'; } }); }); }); });
     return '<datalist id="in-dl">' + h + '</datalist>';
   }
+  // ── Doentes internados (entradas sem saída) e ligação entrada → saída ──
+  function iniciais(n) { var q = String(n || '').trim().split(/\s+/).filter(Boolean); return q.length ? (q[0][0] + (q.length > 1 ? q[q.length - 1][0] : '')).toUpperCase() : ''; }
+  function diasEntre(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5); }
+  function fmtCurto(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : ''; }
+  function regDe(d) { if (d === dataAtual && cur) return cur; var rr = lerRegisto(d); return rr ? normalizar(rr.snapshot, d) : null; }
+  function datasComAtual() { var ds = datasGuardadas(); if (dataAtual && ds.indexOf(dataAtual) < 0) ds.push(dataAtual); return ds.sort(); }
+  // Saídas que indicam a entrada de onde vêm: «data|id» → { data, t, id }.
+  function saidasLigadas() {
+    var m = {};
+    datasComAtual().forEach(function (d) { var r = regDe(d); if (!r) return; SERV.forEach(function (sv) { lista(r, sv[0], 'sai').forEach(function (x) { if (x.e) m[x.e] = { data: d, t: x.t, id: x.id }; }); }); });
+    return m;
+  }
+  // Entradas do serviço (até ao dia aberto) que ainda não têm saída registada.
+  function internados(sk, lig) {
+    lig = lig || saidasLigadas(); var out = [];
+    datasComAtual().forEach(function (d) { if (d > dataAtual) return; var r = regDe(d); if (!r) return; lista(r, sk, 'ent').forEach(function (x) { var ref = d + '|' + x.id; if (!lig[ref]) out.push(Object.assign({ ref: ref, data: d }, x)); }); });
+    return out.sort(function (a, b) { return b.data.localeCompare(a.data) || (b.o || 0) - (a.o || 0); });
+  }
+  function entradaDe(ref) { var q = String(ref || '').split('|'), r = q.length === 2 ? regDe(q[0]) : null, s = r && r.serv[servAtual]; var x = s && s.ent[q[1]]; return x && !x.x ? Object.assign({ ref: ref, data: q[0], id: q[1] }, x) : null; }
+  function quemTxt(x) { return x.n ? esc(x.n) : '<i class="in-sn">Sem nome</i>'; }
+  function metaTxt(x) { var a = []; if (x.p) a.push('NUP ' + esc(x.p)); if (x.i != null) a.push(x.i + ' anos'); if (x.s) a.push(x.s === 'm' ? 'Masculino' : 'Feminino'); return a.join(' · '); }
+  var ICO_SAIR = '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>';
+  function seg(id, opcoes, v) {
+    return '<div class="in-seg" role="group" data-para="' + id + '">' + opcoes.map(function (o) { return '<button type="button" class="' + o[0] + (v === o[0] ? ' on' : '') + '" data-v="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
+  }
+  function campo(rot, html, cls) { return '<label class="in-c' + (cls ? ' ' + cls : '') + '"><span>' + rot + '</span>' + html + '</label>'; }
+  // O que está escrito nos formulários de adicionar não se perde quando a página se redesenha
+  // (ex.: chegou uma atualização de outro computador). Só se limpa ao adicionar ou ao mudar de serviço/dia.
+  var CAMPOS_FORM = ['in-e-n', 'in-e-p', 'in-e-i', 'in-e-s', 'in-e-d', 'in-e-c', 'in-s-n', 'in-s-p', 'in-s-i', 'in-s-s', 'in-s-d', 'in-s-c', 'in-s-t', 'in-s-e'];
+  var formGuardado = null;
+  function guardarForm() { var fm = $('fs-form'); if (!$('in-e-d') || !fm) return; var v = { _sk: fm.dataset.sk, _d: fm.dataset.d }; CAMPOS_FORM.forEach(function (id) { var el = $(id); if (el) v[id] = el.value; if (el && el.dataset.auto) v[id + '_a'] = 1; }); formGuardado = v; }
+  function reporForm() {
+    var v = formGuardado; formGuardado = null; if (!v || v._sk !== servAtual || v._d !== dataAtual) return;
+    CAMPOS_FORM.forEach(function (id) { var el = $(id); if (el && v[id] != null) { el.value = v[id]; if (v[id + '_a']) el.dataset.auto = '1'; } });
+    ['in-e-s', 'in-s-s', 'in-s-t'].forEach(marcarSeg); mostrarLig();
+  }
+  function limparForm(g) { var p = g === 'ent' ? 'in-e-' : 'in-s-'; CAMPOS_FORM.forEach(function (id) { if (id.indexOf(p) === 0 && $(id)) { $(id).value = ''; $(id).dataset.auto = ''; } }); }
   function desenharRegisto() {
+    guardarForm();
     var r = cur, sk = servAtual, nm = SNOME[sk], h = '';
     h += '<section class="fs-sec in-escolha"><header class="fs-sh"><i>' + svg('<path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/>') + '</i><h3>Serviço a preencher</h3><small>escolha o serviço · entradas / saídas do dia</small></header><div class="fs-corpo"><div class="in-servs" role="tablist" aria-label="Serviço">' +
       SERV.map(function (s) { var c = contar(r, s[0]), on = s[0] === sk, ok = temServ(r, s[0]); return '<button type="button" role="tab" aria-selected="' + on + '" class="in-sv' + (on ? ' on' : '') + (ok ? ' ok' : '') + '" data-serv="' + s[0] + '"><b>' + esc(s[1]) + '</b><small>' + (ok ? c.ent + ' entr. · ' + c.sai + ' saíd.' : 'por preencher') + '</small></button>'; }).join('') + '</div></div></section>';
-    var le = lista(r, sk, 'ent'), ls = lista(r, sk, 'sai');
+    var le = lista(r, sk, 'ent'), ls = lista(r, sk, 'sai'), lig = saidasLigadas(), inter = internados(sk, lig);
+    var SX = [['m', 'Masculino'], ['f', 'Feminino']];
     h += cartao(1, 'Entradas — <span class="in-nm">' + esc(nm) + '</span>',
-      '<div class="fs-add in-add" data-g="ent"><input type="number" min="0" max="130" inputmode="numeric" id="in-e-i" placeholder="Idade" aria-label="Idade em anos"><select id="in-e-s" aria-label="Género">' + optsSexo('') + '</select>' +
-      '<input type="text" id="in-e-d" list="in-dl" placeholder="Diagnóstico de entrada — escreva, escolha ou pesquise no CID-10…" autocomplete="off" data-cid-busca="nome"><input type="text" id="in-e-c" placeholder="CID-10" autocomplete="off" data-cid-busca="codigo">' +
-      '<button type="button" class="fs-btn" data-acao="add" data-g="ent">+ Adicionar entrada</button></div>' +
-      '<p class="fs-nota">Idade em anos (menos de 1 ano: escreva 0). Carregue em Enter para adicionar; os dados também se corrigem na tabela.</p>' + tabelaRegisto(le, 'ent'),
+      '<div class="in-fm" data-g="ent">' +
+      campo('Nome do doente', '<input type="text" id="in-e-n" placeholder="Nome completo (opcional)" autocomplete="off" maxlength="120">', 'in-c-n') +
+      campo('NUP', '<input type="text" id="in-e-p" placeholder="N.º do processo" autocomplete="off" maxlength="30">', 'in-c-p') +
+      campo('Idade', '<input type="number" min="0" max="130" inputmode="numeric" id="in-e-i" placeholder="Anos" aria-label="Idade em anos">', 'in-c-i') +
+      campo('Género', seg('in-e-s', SX, '') + '<select id="in-e-s" class="in-sr" aria-label="Género" tabindex="-1">' + optsSexo('') + '</select>', 'in-c-s') +
+      campo('Diagnóstico de entrada', '<input type="text" id="in-e-d" list="in-dl" placeholder="Escreva, escolha ou pesquise no CID-10…" autocomplete="off" data-cid-busca="nome">', 'in-c-d') +
+      campo('CID-10', '<input type="text" id="in-e-c" placeholder="Auto" autocomplete="off" data-cid-busca="codigo">', 'in-c-c') +
+      '<div class="in-c in-c-b"><button type="button" class="fs-btn" data-acao="add" data-g="ent">' + svg('<path d="M12 5v14M5 12h14"/>') + 'Adicionar entrada</button></div></div>' +
+      '<p class="fs-nota">Nome e NUP são opcionais, mas ajudam a dar a saída depois. Idade em anos (menos de 1 ano: 0). Enter adiciona; os dados também se corrigem na tabela.</p>' + tabelaRegisto(le, 'ent', lig),
       le.length + ' entrada(s)');
-    h += cartao(2, 'Saídas — <span class="in-nm">' + esc(nm) + '</span>',
-      '<div class="fs-add in-add in-add-s" data-g="sai"><input type="number" min="0" max="130" inputmode="numeric" id="in-s-i" placeholder="Idade" title="Opcional nas saídas" aria-label="Idade em anos (opcional)"><select id="in-s-s" aria-label="Género">' + optsSexo('') + '</select>' +
-      '<input type="text" id="in-s-d" list="in-dl" placeholder="Diagnóstico — escreva, escolha ou pesquise no CID-10…" autocomplete="off" data-cid-busca="nome"><input type="text" id="in-s-c" placeholder="CID-10" autocomplete="off" data-cid-busca="codigo">' +
-      '<select id="in-s-t" aria-label="Tipo de saída">' + optsTipo('') + '</select><button type="button" class="fs-btn" data-acao="add" data-g="sai">+ Adicionar saída</button></div>' +
-      '<p class="fs-nota">Tipo de saída: alta, transferência ou óbito. A idade é opcional nas saídas.</p>' + tabelaRegisto(ls, 'sai'),
+    h += cartao(2, 'Internados em <span class="in-nm">' + esc(nm) + '</span> — sem saída', listaInternados(inter), inter.length + ' doente(s)', 'in-sec-int');
+    h += cartao(3, 'Saídas — <span class="in-nm">' + esc(nm) + '</span>',
+      '<div class="in-fm in-fm-s" data-g="sai"><input type="hidden" id="in-s-e" value="">' +
+      campo('Nome do doente', '<input type="text" id="in-s-n" placeholder="Escreva o nome ou o NUP — sugere os internados" autocomplete="off" maxlength="120" aria-autocomplete="list" aria-controls="in-sug"><div class="in-sug" id="in-sug" role="listbox" hidden></div>', 'in-c-n') +
+      campo('NUP', '<input type="text" id="in-s-p" placeholder="N.º do processo" autocomplete="off" maxlength="30">', 'in-c-p') +
+      campo('Idade', '<input type="number" min="0" max="130" inputmode="numeric" id="in-s-i" placeholder="Opcional" title="Opcional nas saídas" aria-label="Idade em anos (opcional)">', 'in-c-i') +
+      campo('Género', seg('in-s-s', SX, '') + '<select id="in-s-s" class="in-sr" aria-label="Género" tabindex="-1">' + optsSexo('') + '</select>', 'in-c-s') +
+      campo('Diagnóstico de saída', '<input type="text" id="in-s-d" list="in-dl" placeholder="Escreva, escolha ou pesquise no CID-10…" autocomplete="off" data-cid-busca="nome">', 'in-c-d') +
+      campo('CID-10', '<input type="text" id="in-s-c" placeholder="Auto" autocomplete="off" data-cid-busca="codigo">', 'in-c-c') +
+      campo('Tipo de saída', seg('in-s-t', TIPOS, '') + '<select id="in-s-t" class="in-sr" aria-label="Tipo de saída" tabindex="-1">' + optsTipo('') + '</select>', 'in-c-t') +
+      '<div class="in-c in-c-b"><button type="button" class="fs-btn" data-acao="add" data-g="sai">' + svg('<path d="M12 5v14M5 12h14"/>') + 'Adicionar saída</button></div>' +
+      '<div class="in-lig" id="in-s-lig" hidden></div></div>' +
+      '<p class="fs-nota">Use «Dar saída» num doente internado, ou escreva o nome/NUP e escolha a sugestão: os dados da entrada são preenchidos. A idade é opcional nas saídas.</p>' + tabelaRegisto(ls, 'sai', lig),
       ls.length + ' saída(s)');
     var vz = !!(r.serv[sk] && r.serv[sk].vz);
     h += '<label class="in-vz"><input type="checkbox" id="in-vz"' + (vz ? ' checked' : '') + (le.length || ls.length ? ' disabled' : '') + '> <span><b>Sem entradas nem saídas</b> em ' + esc(nm) + ' neste dia (o dia conta como preenchido, com zero)</span></label>';
-    h += cartao(3, 'Resumo do dia — todos os serviços', tabelaResumoDia(r), 'clique num serviço para o preencher');
+    h += cartao(4, 'Resumo do dia — todos os serviços', tabelaResumoDia(r), 'clique num serviço para o preencher');
     h += datalistDiag();
     $('fs-form').innerHTML = h;
+    $('fs-form').dataset.sk = sk; $('fs-form').dataset.d = dataAtual;
+    reporForm();
     atualizarTopo();
   }
-  function tabelaRegisto(l, g) {
+  var INT_MAX = 12, intTodos = false;
+  function listaInternados(l, filtro) {
+    if (!l.length) return '<p class="fs-vazio">Não há doentes internados sem saída neste serviço (entradas registadas até ' + fmtD(dataAtual) + ').</p>';
+    var f = kc(filtro || ''), v = f ? l.filter(function (x) { return kc(x.n).indexOf(f) >= 0 || kc(x.p).indexOf(f) >= 0 || kc(x.d).indexOf(f) >= 0; }) : l;
+    var mostrar = intTodos || f ? v : v.slice(0, INT_MAX);
+    var h = l.length > 6 ? '<div class="in-int-f"><input type="search" id="in-int-f" placeholder="Procurar por nome, NUP ou diagnóstico…" value="' + esc(filtro || '') + '" aria-label="Procurar internado"></div>' : '';
+    h += '<div class="in-int" id="in-int-l">' + (mostrar.length ? mostrar.map(function (x) {
+      var dd = diasEntre(x.data, dataAtual), ini = iniciais(x.n);
+      return '<div class="in-row"><span class="in-av ' + (x.s || '') + '">' + (ini ? esc(ini) : svg('<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/>')) + '</span>' +
+        '<div class="in-who"><b>' + quemTxt(x) + '</b><small>' + metaTxt(x) + '</small></div>' +
+        '<div class="in-dx">' + esc(x.d || '—') + (x.c ? ' <code>' + esc(x.c) + '</code>' : '') + '</div>' +
+        '<div class="in-dt2"><b>' + (x.data === dataAtual ? 'Entrou hoje' : 'Entrou ' + fmtCurto(x.data)) + '</b><small>' + (dd === 0 ? 'neste dia' : dd + ' dia(s) internado') + '</small></div>' +
+        '<button type="button" class="in-bsai" data-darsaida="' + x.ref + '">' + svg(ICO_SAIR) + 'Dar saída</button></div>';
+    }).join('') : '<p class="fs-vazio">Nenhum internado corresponde à procura.</p>') + '</div>';
+    if (!f && !intTodos && v.length > INT_MAX) h += '<button type="button" class="in-mais" data-intodos="1">Mostrar todos os ' + v.length + ' internados</button>';
+    return h;
+  }
+  function tabelaRegisto(l, g, lig) {
     if (!l.length) return '<p class="fs-vazio">' + (g === 'ent' ? 'Ainda sem entradas' : 'Ainda sem saídas') + ' neste serviço e neste dia.</p>';
-    return '<div class="fs-wrap"><table class="fs-t in-reg"><thead><tr><th>N.º</th><th>Idade</th><th>Faixa</th><th>Género</th><th>Diagnóstico</th><th>CID-10</th>' + (g === 'sai' ? '<th>Tipo de saída</th>' : '') + '<th></th></tr></thead><tbody>' +
+    lig = lig || {};
+    return '<div class="fs-wrap"><table class="fs-t in-reg"><thead><tr><th>N.º</th><th>Doente / NUP</th><th>Idade</th><th>Faixa</th><th>Género</th><th>Diagnóstico</th><th>CID-10</th>' + (g === 'sai' ? '<th>Tipo de saída</th>' : '<th>Saída</th>') + '<th></th></tr></thead><tbody>' +
       l.map(function (x, i) {
-        var fx = faixa(x.i), falta = (g === 'ent' && x.i == null) || !x.s || !x.d || (g === 'sai' && !x.t);
-        return '<tr' + (falta ? ' class="falta"' : '') + '><td>' + (i + 1) + '</td><td><input type="number" min="0" max="130" inputmode="numeric" class="in-i" data-f="' + g + '|' + x.id + '|i" value="' + (x.i == null ? '' : x.i) + '" aria-label="Idade"></td><td class="in-fx">' + (fx < 0 ? '—' : FX[fx]) + '</td>' +
+        var fx = faixa(x.i), falta = (g === 'ent' && x.i == null) || !x.s || !x.d || (g === 'sai' && !x.t), extra = '';
+        if (g === 'sai' && x.e) { var dE = String(x.e).split('|')[0]; if (/^\d{4}-\d{2}-\d{2}$/.test(dE)) extra = '<small class="in-ent">entrou ' + fmtCurto(dE) + ' · ' + diasEntre(dE, dataAtual) + ' dia(s)</small>'; }
+        var acao = '';
+        if (g === 'ent') { var sl = lig[dataAtual + '|' + x.id]; acao = sl ? '<span class="in-pill ' + (sl.t || '') + '">' + (TNOME[sl.t] || 'Saída') + ' ' + fmtCurto(sl.data) + '</span>' : '<button type="button" class="in-bsai sm" data-darsaida="' + dataAtual + '|' + x.id + '">' + svg(ICO_SAIR) + 'Dar saída</button>'; }
+        return '<tr' + (falta ? ' class="falta"' : '') + '><td>' + (i + 1) + '</td>' +
+          '<td class="in-dn"><input type="text" class="in-n" data-f="' + g + '|' + x.id + '|n" value="' + esc(x.n || '') + '" placeholder="Nome" aria-label="Nome do doente"><input type="text" class="in-p" data-f="' + g + '|' + x.id + '|p" value="' + esc(x.p || '') + '" placeholder="NUP" aria-label="NUP">' + extra + '</td>' +
+          '<td><input type="number" min="0" max="130" inputmode="numeric" class="in-i" data-f="' + g + '|' + x.id + '|i" value="' + (x.i == null ? '' : x.i) + '" aria-label="Idade"></td><td class="in-fx">' + (fx < 0 ? '—' : FX[fx]) + '</td>' +
           '<td><select data-f="' + g + '|' + x.id + '|s" aria-label="Género" class="in-sx ' + (x.s || '') + '">' + optsSexo(x.s, '—') + '</select></td>' +
           '<td class="nm"><input type="text" class="in-d" list="in-dl" data-f="' + g + '|' + x.id + '|d" value="' + esc(x.d || '') + '" aria-label="Diagnóstico" data-cid-busca="nome"></td>' +
           '<td><input type="text" class="fs-cid" data-f="' + g + '|' + x.id + '|c" value="' + esc(x.c || '') + '" aria-label="CID-10" data-cid-busca="codigo"></td>' +
-          (g === 'sai' ? '<td><select data-f="sai|' + x.id + '|t" aria-label="Tipo de saída" class="in-tp ' + (x.t || '') + '">' + optsTipo(x.t, '—') + '</select></td>' : '') +
+          (g === 'sai' ? '<td><select data-f="sai|' + x.id + '|t" aria-label="Tipo de saída" class="in-tp ' + (x.t || '') + '">' + optsTipo(x.t, '—') + '</select></td>' : '<td class="in-ac2">' + acao + '</td>') +
           '<td class="ac"><button type="button" class="fs-x" data-rem="' + g + '|' + x.id + '" aria-label="Retirar" title="Retirar esta linha">' + svg('<path d="M18 6 6 18M6 6l12 12"/>') + '</button></td></tr>';
       }).join('') + '</tbody></table></div>' +
       (l.some(function (x) { return (g === 'ent' && x.i == null) || !x.s || !x.d || (g === 'sai' && !x.t); }) ? '<div class="fs-aviso">' + svg(ICO_AV) + 'Há linhas incompletas (a amarelo). Complete ' + (g === 'sai' ? 'o género, o diagnóstico e o tipo de saída' : 'a idade, o género e o diagnóstico') + '.</div>' : '');
+  }
+  // ── Botões de escolha (género, tipo de saída) ligados ao select escondido ──
+  function marcarSeg(id) { var sel = $(id), sg = document.querySelector('.in-seg[data-para="' + id + '"]'); if (!sel || !sg) return; sg.querySelectorAll('button').forEach(function (b) { var on = b.dataset.v === sel.value; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+  function porSeg(id, v) { var sel = $(id); if (!sel) return; sel.value = v; marcarSeg(id); }
+  // ── Dar saída a partir de uma entrada (preenche o formulário das saídas) ──
+  function mostrarLig() {
+    var el = $('in-s-lig'), ref = $('in-s-e') && $('in-s-e').value, x = ref ? entradaDe(ref) : null; if (!el) return;
+    if (!x) { el.hidden = true; el.innerHTML = ''; if ($('in-s-e')) $('in-s-e').value = ''; return; }
+    var dd = diasEntre(x.data, dataAtual);
+    el.hidden = false; el.innerHTML = svg('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>') + '<span>Saída da entrada de <b>' + fmtD(x.data) + '</b>' + (x.n ? ' — ' + esc(x.n) : '') + ' · ' + dd + ' dia(s) internado</span><button type="button" data-deslig="1">Desligar</button>';
+  }
+  function darSaida(ref) {
+    var x = entradaDe(ref); if (!x) { toast('Esta entrada já não está disponível.', 'erro'); return; }
+    if (saidasLigadas()[ref]) { toast('Este doente já tem saída registada.', 'erro'); return; }
+    fecharSug();
+    $('in-s-n').value = x.n || ''; $('in-s-p').value = x.p || ''; $('in-s-i').value = x.i == null ? '' : x.i;
+    porSeg('in-s-s', x.s || ''); $('in-s-d').value = x.d || ''; var c = $('in-s-c'); c.value = x.c || ''; c.dataset.auto = x.c ? '1' : '';
+    $('in-s-e').value = ref; mostrarLig();
+    var fm = document.querySelector('.in-fm-s'); if (fm) fm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    var t = document.querySelector('.in-seg[data-para="in-s-t"] button'); if (t) t.focus({ preventScroll: true });
+    toast('Dados da entrada preenchidos — escolha o tipo de saída.', 'ok');
+  }
+  var sugIdx = -1;
+  function fecharSug() { var b = $('in-sug'); if (b) { b.hidden = true; b.innerHTML = ''; } sugIdx = -1; }
+  function mostrarSug() {
+    var b = $('in-sug'); if (!b) return;
+    var q = kc($('in-s-n').value), qp = kc($('in-s-p').value);
+    var l = internados(servAtual).filter(function (x) { return (!q || kc(x.n).indexOf(q) >= 0 || kc(x.p).indexOf(q) >= 0) && (!qp || kc(x.p).indexOf(qp) >= 0); }).slice(0, 8);
+    if (!l.length) { fecharSug(); return; }
+    sugIdx = -1;
+    b.innerHTML = '<div class="in-sug-h">Internados em ' + esc(SNOME[servAtual]) + ' — entradas sem saída</div>' + l.map(function (x) {
+      return '<button type="button" role="option" data-sug="' + x.ref + '"><span class="in-av sm ' + (x.s || '') + '">' + esc(iniciais(x.n) || '—') + '</span><span class="in-sg-t"><b>' + quemTxt(x) + '</b><small>' + metaTxt(x) + (x.d ? ' · ' + esc(x.d) : '') + '</small></span><span class="in-sg-d">entrou ' + fmtCurto(x.data) + '</span></button>';
+    }).join('');
+    b.hidden = false;
   }
   function tabelaResumoDia(r) {
     var T = { ent: 0, entM: 0, entF: 0, sai: 0, alta: 0, transf: 0, obito: 0 };
@@ -217,19 +329,24 @@
   function adicionar(g) {
     var p = g === 'ent' ? 'in-e-' : 'in-s-', ii = $(p + 'i'), si = $(p + 's'), di = $(p + 'd'), ci = $(p + 'c'), ti = $(p + 't');
     var idade = idadeV(ii.value), sexo = si.value, nome = nomeDiag(di.value), cid = String(ci.value || '').trim().toUpperCase(), tipo = ti ? ti.value : '';
+    var doente = String(($(p + 'n') || {}).value || '').trim().replace(/\s+/g, ' '), nup = String(($(p + 'p') || {}).value || '').trim(), ref = g === 'sai' && $('in-s-e') ? $('in-s-e').value : '';
+    function foco(el) { var sg = el && el.classList.contains('in-sr') && document.querySelector('.in-seg[data-para="' + el.id + '"] button'); (sg || el).focus(); }
     if (!nome && cid && window.ZeloCID && window.ZeloCID.porCodigo) { var pc = window.ZeloCID.porCodigo(cid); if (pc) nome = nomeDiag(pc[1]); }
     if (idade == null && g === 'ent') { toast('Escreva a idade (em anos; menos de 1 ano: 0).', 'erro'); ii.focus(); return; }
-    if (!sexo) { toast('Escolha o género.', 'erro'); si.focus(); return; }
+    if (!sexo) { toast('Escolha o género.', 'erro'); foco(si); return; }
     if (!nome) { toast('Escreva o diagnóstico.', 'erro'); di.focus(); return; }
-    if (g === 'sai' && !tipo) { toast('Escolha o tipo de saída: alta, transferência ou óbito.', 'erro'); ti.focus(); return; }
+    if (g === 'sai' && !tipo) { toast('Escolha o tipo de saída: alta, transferência ou óbito.', 'erro'); foco(ti); return; }
+    if (ref && (!entradaDe(ref) || saidasLigadas()[ref])) ref = '';
     if (!cid) cid = cidDe(nome) || cidDe(di.value);
     var s = serv(cur, servAtual), id = novoId(), o = { o: Date.now(), i: idade, s: sexo, d: nome, c: cid || '' };
-    if (g === 'sai') o.t = tipo;
+    if (doente) o.n = doente;
+    if (nup) o.p = nup;
+    if (g === 'sai') { o.t = tipo; if (ref) o.e = ref; }
     s[g][id] = o; s.vz = null;
     if (_usados) _usados[kc(nome)] = cid || _usados[kc(nome)] || '';
-    desenharRegisto(); mudou();
-    toast('✓ ' + (g === 'ent' ? 'Entrada' : 'Saída (' + TNOME[tipo] + ')') + ' em ' + SNOME[servAtual] + ': ' + (sexo === 'm' ? 'M' : 'F') + (idade == null ? ', sem idade' : ', ' + idade + ' anos') + ' — ' + nome, 'ok');
-    var n2 = $(p + 'i'); if (n2) n2.focus();
+    limparForm(g); desenharRegisto(); mudou();
+    toast('✓ ' + (g === 'ent' ? 'Entrada' : 'Saída (' + TNOME[tipo] + ')') + ' em ' + SNOME[servAtual] + ': ' + (doente ? doente + ', ' : '') + (sexo === 'm' ? 'M' : 'F') + (idade == null ? ', sem idade' : ', ' + idade + ' anos') + ' — ' + nome, 'ok');
+    var n2 = $(p + 'n') || $(p + 'i'); if (n2) n2.focus();
   }
   function mudou() { sujo = true; estado('Alterações por guardar…', 'pend'); clearTimeout(tAuto); tAuto = setTimeout(function () { gravar(true); }, 1200); }
   function gravar(silencioso) {
@@ -583,15 +700,23 @@
     if (p[2] === 'i') { o.i = idadeV(v); var td = el.closest('tr').querySelector('.in-fx'); if (td) td.textContent = faixa(o.i) < 0 ? '—' : FX[faixa(o.i)]; }
     else if (p[2] === 'c') o.c = String(v || '').trim().toUpperCase();
     else if (p[2] === 'd') o.d = String(v || '').replace(/\s+/g, ' ').trimStart();
+    else if (p[2] === 'n' || p[2] === 'p') { o[p[2]] = String(v || '').replace(/\s+/g, ' ').trimStart().slice(0, p[2] === 'n' ? 120 : 30); }
     else { o[p[2]] = v; el.className = el.className.replace(/\b(m|f|alta|transf|obito)\b/g, '').trim() + ' ' + v; }
     var tr = el.closest('tr'); if (tr) tr.classList.toggle('falta', (p[0] === 'ent' && o.i == null) || !o.s || !o.d || (p[0] === 'sai' && !o.t));
     atualizarTopo(); mudou();
   }
   function ligar() {
     var f = $('fs-form');
-    f.addEventListener('input', function (e) { var el = e.target; if (el.dataset.f) campoMudou(el); else if (/^in-(e|s)-c$/.test(el.id)) el.dataset.auto = ''; });
+    f.addEventListener('input', function (e) {
+      var el = e.target; if (el.dataset.f) campoMudou(el); else if (/^in-(e|s)-c$/.test(el.id)) el.dataset.auto = '';
+      if (el.id === 'in-s-n' || el.id === 'in-s-p') { if ($('in-s-e').value) { $('in-s-e').value = ''; mostrarLig(); } mostrarSug(); }
+      if (el.id === 'in-int-f') { var li = $('in-int-l'), tmp = document.createElement('div'); tmp.innerHTML = listaInternados(internados(servAtual), el.value); var nl = tmp.querySelector('#in-int-l'); if (li && nl) li.replaceWith(nl); var mb = f.querySelector('[data-intodos]'); if (mb) mb.hidden = !!el.value; }
+    });
+    f.addEventListener('focusin', function (e) { if (e.target.id === 'in-s-n' && !$('in-s-e').value) mostrarSug(); });
+    f.addEventListener('focusout', function (e) { if (e.target.id === 'in-s-n' || e.target.id === 'in-s-p') setTimeout(function () { var a = document.activeElement; if (!a || !a.closest || !a.closest('#in-sug')) fecharSug(); }, 180); });
     f.addEventListener('change', function (e) {
       var el = e.target;
+      if (el.classList.contains('in-sr')) { marcarSeg(el.id); return; }
       if (el.id === 'in-vz') { var s = serv(cur, servAtual); s.vz = el.checked ? 1 : null; desenharRegisto(); mudou(); return; }
       if (el.dataset.f) {
         var p = el.dataset.f.split('|');
@@ -609,8 +734,15 @@
       }
     });
     f.addEventListener('keydown', function (e) {
+      var bx = $('in-sug');
+      if (bx && !bx.hidden && (e.target.id === 'in-s-n' || e.target.id === 'in-s-p')) {
+        var its = bx.querySelectorAll('[data-sug]');
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sugIdx = (sugIdx + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length; its.forEach(function (b, k) { b.classList.toggle('on', k === sugIdx); }); return; }
+        if (e.key === 'Escape') { fecharSug(); return; }
+        if (e.key === 'Enter' && sugIdx >= 0 && its[sugIdx]) { e.preventDefault(); darSaida(its[sugIdx].dataset.sug); return; }
+      }
       if (e.key !== 'Enter' || e.altKey || e.ctrlKey) return;
-      var m = /^in-(e|s)-(i|s|d|c|t)$/.exec(e.target.id);
+      var m = /^in-(e|s)-(n|p|i|s|d|c|t)$/.exec(e.target.id);
       if (m) { if (document.querySelector('.zcb-dd') && /^(d|c)$/.test(m[2]) && getComputedStyle(document.querySelector('.zcb-dd')).display !== 'none') return; e.preventDefault(); adicionar(m[1] === 'e' ? 'ent' : 'sai'); }
     });
     document.addEventListener('click', function (e) {
@@ -623,10 +755,15 @@
       var pn = e.target.closest('[data-painel]'); if (pn) { painelPer = pn.dataset.painel; try { sessionStorage.setItem('intdia_painel', painelPer); } catch (x) {} desenharInicio(); return; }
       var rp = e.target.closest('[data-per]'); if (rp) { $('fs-r-tipo').value = rp.dataset.per; document.querySelectorAll('[data-per]').forEach(function (b) { b.classList.toggle('on', b === rp); }); desenharRelatorio(); return; }
       var ab2 = e.target.closest('[data-aba]'); if (ab2 && ultimoR) { abaDiag = ab2.dataset.aba; $('in-estdiag').innerHTML = estudoDiag(ultimoR.R); return; }
+      var sgb = e.target.closest('#fs-form .in-seg button'); if (sgb) { porSeg(sgb.parentNode.dataset.para, sgb.dataset.v); return; }
+      var ds = e.target.closest('#fs-form [data-darsaida]'); if (ds) { darSaida(ds.dataset.darsaida); return; }
+      var su = e.target.closest('#fs-form [data-sug]'); if (su) { darSaida(su.dataset.sug); return; }
+      var dl2 = e.target.closest('#fs-form [data-deslig]'); if (dl2) { $('in-s-e').value = ''; mostrarLig(); return; }
+      var it = e.target.closest('#fs-form [data-intodos]'); if (it) { intTodos = true; var sec = it.closest('.fs-corpo'); if (sec) sec.innerHTML = listaInternados(internados(servAtual)); return; }
       var a = e.target.closest('#fs-form [data-acao="add"]'); if (a) { adicionar(a.dataset.g); return; }
       var rm = e.target.closest('#fs-form [data-rem]'); if (rm) {
         var q = rm.dataset.rem.split('|'), o = cur.serv[servAtual] && cur.serv[servAtual][q[0]][q[1]];
-        if (o && confirm('Retirar esta ' + (q[0] === 'ent' ? 'entrada' : 'saída') + ' (' + (o.d || 'sem diagnóstico') + ')?')) { o.x = 1; desenharRegisto(); mudou(); }
+        if (o && confirm('Retirar esta ' + (q[0] === 'ent' ? 'entrada' : 'saída') + ' (' + (o.n ? o.n + ' — ' : '') + (o.d || 'sem diagnóstico') + ')?')) { o.x = 1; desenharRegisto(); mudou(); }
         return;
       }
     });
