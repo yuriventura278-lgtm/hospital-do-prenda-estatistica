@@ -80,7 +80,19 @@
   var PREDEF = { medicina_interna: 60, cirurgia_geral: 38, maxilo_facial: 12, nefrologia: 20, neurocirurgia: 14, ortopedia: 54 };
   var PARTES_MED = ['medicina_homem', 'medicina_mulher'];
   function itemMov() { return slug(); }
+  // Nº de camas indicado no próprio Controlo de Pacientes (botão «Nº de camas»,
+  // zelo_cp_camas.js): quando existe, é o que conta aqui. O Movimento não muda
+  // nem é escrito — só serve de valor inicial enquanto ninguém indicou as camas.
   function capDe(s) {
+    var get = function (c) { return window.__fbGet(c).catch(function () { return null; }); };
+    return get('registos_sistemas_locais/cp_camas/' + s).then(function (v) {
+      var n = v && Number(v.camas);
+      if (n > 0) return n;
+      if (s === slug()) { try { var l = JSON.parse(localStorage.getItem('zelo_cp_camas_' + s) || 'null'); if (l && Number(l.camas) > 0 && l.pendente) return Number(l.camas); } catch (e) {} }
+      return capMov(s);
+    });
+  }
+  function capMov(s) {
     var get = function (c) { return window.__fbGet(c).catch(function () { return null; }); };
     if (PARTES_UCI[s]) return get('registos_movimento/' + s + '/snapshot/__capacity').then(function (v) { return Number(v) > 0 ? Number(v) : PARTES_UCI[s]; });
     if (s === 'medicina_interna') return Promise.all(PARTES_MED.map(function (p) { return get('registos_movimento/' + p + '/snapshot/__capacity'); })).then(function (v) {
@@ -518,5 +530,13 @@
     if ((a && s && o && esc_ok) || t > 120) { clearInterval(iv); lerCamas(); publicar(); }
   }, 250);
   // Camas do serviço (Movimento Hospitalar ou predefinidas) — usado no relatório (taxa de ocupação, substituição).
+  // Para o quadro «Leitos disponíveis» (zelo_cp_camas.js)
+  window.zeloCpLeitos = {
+    slug: slug,
+    ocupacao: function () { return ocupacao(); },
+    camas: function () { return camas[slug()] == null ? null : camas[slug()]; },
+    ler: function () { return lerCamas().then(function () { try { lotacao(); } catch (e) {} return camas[slug()]; }); },
+    definir: function (n) { camas[slug()] = n; try { lotacao(); } catch (e) {} }
+  };
   window.ZeloCpCamas = function () { return typeof window.__fbGet === 'function' ? capDe(slug()).catch(function () { return PREDEF[slug()] || null; }) : Promise.resolve(PREDEF[slug()] || PARTES_UCI[slug()] || null); };
 })();
