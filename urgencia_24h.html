@@ -885,7 +885,7 @@
     <div class="aviso" id="aviso" role="alert"></div>
 
     <div class="boas-vindas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-      <p><b>Preencha só o que aconteceu.</b> Por segurança, nada fica guardado no telemóvel: no fim toque em «Guardar» para enviar.</p></div>
+      <p><b>Preencha só o que aconteceu.</b> No fim toque em «Guardar» para enviar.</p></div>
     <section class="cartao" id="sec-turno">
       <div class="sec-tit"><b>1</b><h3>Turno</h3></div>
       <div class="campo" id="c-dia">
@@ -2247,7 +2247,7 @@ $('form').addEventListener('change', () => { clearTimeout(tRasc); tRasc = setTim
 // Limpar o formulário todo (só o que está no ecrã e o rascunho deste aparelho; registos já enviados não são apagados)
 $('limpar-form').addEventListener('click', () => {
   if (!atual) return;
-  if (!confirm('Limpar todo o formulário?\n\nApaga o que está escrito neste ecrã e o rascunho deste aparelho. Os registos já enviados não são apagados.')) return;
+  if (!confirm('Limpar todo o formulário?\n\nApaga o que está escrito neste ecrã. Os registos já enviados não são apagados.')) return;
   clearTimeout(tRasc);
   limparDados();
   ls.del(chaveRasc());
