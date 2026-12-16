@@ -64,8 +64,8 @@ const SERVICOS_MENU = [
       { label: 'Movimento Hospitalar Cuidados Intermédios', file: 'uci_intermedio_movimento.html', modulo: 'movimento_mensal', item: 'uci_intermedio' },
     ] },
   { nome: 'Banco de Urgência', categoria: 'urgencia', icon: 'shield', cor: '#059669',
-    relatorios: [{ label: 'Pequena Cirurgia · Controlo de Pacientes', file: 'controlo_pacientes_pequena_cirurgia.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_pequena_cirurgia' },
-      { label: 'Pequena Cirurgia · lista diária (modelo anterior)', file: 'pequena_cirurgia.html', modulo: 'servicos', item: 'pequena_cirurgia' }],
+    relatorios: [{ label: 'Pequena Cirurgia · Controlo de Pacientes', file: 'controlo_pacientes_pequena_cirurgia.html', modulo: 'sistemas_independentes', item: 'controlo_pacientes_pequena_cirurgia' }],
+      // { label: 'Pequena Cirurgia · lista diária (modelo anterior)', file: 'pequena_cirurgia.html', ... } — página apagada a pedido; os dias gravados estão em arquivo_registos_antigos.html
     procedimentos: [{ label: 'Procedimentos de Enfermagem · Banco Clínico', file: 'procedimentos_enfermagem_banco_urgencia.html', modulo: 'procedimentos_enfermagem', item: 'banco_urgencia' },
       { label: 'Procedimentos de Enfermagem · Banco de Trauma', file: 'procedimentos_enfermagem_banco_trauma.html', modulo: 'procedimentos_enfermagem', item: 'banco_trauma' }],
     movimento: [{ label: 'Movimento do Banco de Urgência', file: 'banco_urgencia_movimento.html', modulo: 'movimento_mensal', item: 'banco_urgencia' }] },
