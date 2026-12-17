@@ -1,33 +1,70 @@
 name: Grupo Kambas — manter a base de dados ativa
 
-# O plano gratuito do Supabase pausa o projeto depois de alguns dias sem uso.
-# Este pedido de 2 em 2 dias conta como uso e evita a pausa.
-# Só lê uma resposta (precisa_configurar): não altera dados.
+# O plano gratuito do Supabase pode pausar o projeto. Esta tarefa:
+#  1. faz um pedido só de leitura de 6 em 6 horas (conta como uso);
+#  2. se a base estiver pausada, reativa-a sozinha pela API do Supabase
+#     (precisa do segredo SUPABASE_ACCESS_TOKEN no GitHub; ver o README do grupo-kambas).
+# Não altera dados.
 on:
   schedule:
-    - cron: '17 6 */2 * *'
+    - cron: '23 */6 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: grupo-kambas-manter-ativo
+  cancel-in-progress: false
+
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: grupo-kambas/construir.py
           sparse-checkout-cone-mode: false
-      - name: Pedido à base de dados
+
+      - name: Pedido à base de dados (e reativar se estiver pausada)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           read URL CHAVE < <(python3 -c "import re;s=open('grupo-kambas/construir.py').read();print(re.search(r'\"url\": \"([^\"]+)\"',s)[1], re.search(r'\"chave\": \"([^\"]+)\"',s)[1])")
-          for i in 1 2 3; do
-            code=$(curl -s -o resp.txt -w '%{http_code}' -X POST "$URL/rest/v1/rpc/precisa_configurar" \
-              -H "apikey: $CHAVE" -H "Authorization: Bearer $CHAVE" -H "Content-Type: application/json" -d '{}')
-            echo "Tentativa $i: HTTP $code — $(cat resp.txt)"
-            [ "$code" = "200" ] && exit 0
+          REF=$(echo "$URL" | sed -E 's#https://([^.]+)\..*#\1#')
+
+          pedido() {
+            code=$(curl -s -m 30 -o resp.txt -w '%{http_code}' -X POST "$URL/rest/v1/rpc/precisa_configurar" \
+              -H "apikey: $CHAVE" -H "Authorization: Bearer $CHAVE" -H "Content-Type: application/json" -d '{}' || echo 000)
+            echo "Pedido: HTTP $code — $(cat resp.txt 2>/dev/null)"
+            [ "$code" = "200" ]
+          }
+          estado() {
+            curl -s -m 30 "https://api.supabase.com/v1/projects/$REF" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              | python3 -c "import sys,json; print(json.load(sys.stdin).get('status','?'))" 2>/dev/null || echo "?"
+          }
+
+          for i in 1 2 3; do pedido && exit 0; sleep 20; done
+
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::A base de dados não responde (provavelmente pausada) e falta o segredo SUPABASE_ACCESS_TOKEN para a reativar sozinha. Abra supabase.com e carregue em Restore."
+            exit 1
+          fi
+
+          st=$(estado); echo "Estado do projeto: $st"
+          if [ "$st" = "INACTIVE" ] || [ "$st" = "PAUSED" ]; then
+            echo "A reativar o projeto…"
+            curl -s -m 60 -X POST "https://api.supabase.com/v1/projects/$REF/restore" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d '{}'
+            echo
+          fi
+
+          for i in $(seq 1 36); do   # até ~18 minutos
             sleep 30
+            st=$(estado); echo "$(date -u +%H:%M) estado: $st"
+            if [ "$st" = "ACTIVE_HEALTHY" ]; then
+              for j in 1 2 3 4 5 6; do pedido && { echo "Reativada e a responder."; exit 0; }; sleep 20; done
+            fi
           done
-          echo "::error::A base de dados não respondeu. Pode estar pausada: abra supabase.com e carregue em Restore."
+          echo "::error::Não foi possível reativar a base de dados a tempo. Abra supabase.com e verifique o projeto."
           exit 1
