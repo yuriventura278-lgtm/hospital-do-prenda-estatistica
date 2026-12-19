@@ -95,7 +95,9 @@ utilizador e sincronização entre dispositivos.
 
 ## Base de dados sempre ativa e cópia de segurança (grátis)
 
-- **Supabase gratuito pausa por inatividade.** O workflow `.github/workflows/grupo-kambas-manter-ativo.yml` faz um pedido só de leitura de 2 em 2 dias para isso não acontecer. Se falhar (fica a vermelho em Actions), abrir supabase.com → projeto → **Restore**.
+- **Supabase gratuito pode pausar o projeto.** O workflow `.github/workflows/grupo-kambas-manter-ativo.yml` corre de 6 em 6 horas: faz um pedido só de leitura e, se a base estiver pausada, **reativa-a sozinha** pela API do Supabase.
+  - Para a reativação automática funcionar é preciso, uma vez, guardar um token: em supabase.com → Account → **Access Tokens** → *Generate new token*; depois no GitHub → repositório → **Settings → Secrets and variables → Actions → New repository secret**, nome `SUPABASE_ACCESS_TOKEN`, valor = o token.
+  - Sem esse segredo, quando a base estiver pausada o workflow fica a vermelho em Actions: abrir supabase.com → projeto → **Restore**.
 - **Cópia de segurança:** o plano gratuito não guarda cópias. Em **Definições → Cópia de segurança** (ou **Mais → Cópia de segurança**), o administrador descarrega um Excel com todas as folhas: Resumo, Documentos, Itens vendidos, Produtos, Clientes, Movimentos de stock, Saldos de recarga, Movimentos de saldo e Utilizadores. No telemóvel fica em Documentos › Grupo Kambas e abre a partilha (Drive, WhatsApp, e-mail).
 - Se passarem 7 dias sem cópia, o Início do administrador mostra o lembrete **Fazer cópia de segurança**.
 
