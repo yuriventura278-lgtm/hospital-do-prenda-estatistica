@@ -392,23 +392,33 @@
 
   // ── desenho ──
   var selMode = {};
+  function svg(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  var IC = {
+    mais: svg('<path d="M12 5v14M5 12h14"/>'), acima: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'), abaixo: svg('<path d="M12 5v14M5 12l7 7 7-7"/>'),
+    copiar: svg('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'), excel: svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>'),
+    pontos: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="19" r="1.7" fill="currentColor"/></svg>',
+    retirar: svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'), repor: svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'), sel: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/>'),
+    colar: svg('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V2h6v2"/>'), limpar: svg('<path d="M20 20H9L4 15l10-10 7 7-6 6"/>'), img: svg('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>'),
+    col: svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/>'), lapis: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>')
+  };
+  // gráficos do ecrã com o dobro da resolução (letras e barras nítidas)
+  function nitido(cfg) { cfg.options = cfg.options || {}; cfg.options.devicePixelRatio = Math.max(2, window.devicePixelRatio || 1); return cfg; }
   function editavel() { return per.tipo === 'mensal'; }
   function htmlTabela(t, ant, rot, rotA, dPer) {
     var h = '';
       var P = tabelaPeriodo(t, per), PA = tabelaPeriodo(t, ant), C = calcular(t, P.linhas, P.ctx), CA = PA.comDados ? calcular(t, PA.linhas, PA.ctx) : null;
       var vA = CA && P.comDados ? valoresPorRotulo(t, CA.L) : null, cP = colPrincipal(t), ed = editavel(), tb = per.tipo === 'mensal' ? dPer.tabelas[t.id] : null;
       var sm = selMode[t.id] && ed;
-      h += '<section class="rh-t' + (sm ? ' sel' : '') + '" id="rh-' + t.id + '" data-t="' + t.id + '"><header><span class="rh-num">Tabela ' + String(t.num).padStart(2, '0') + '</span><h3>' + esc(t.titulo) + '</h3><small>Hospital do Prenda · ' + esc(rot) + '</small></header>';
-      h += '<div class="rh-bar">' + (ed ? '<button type="button" data-a="sel">' + (sm ? 'Cancelar seleção' : 'Selecionar') + '</button>' + (sm ? '<button type="button" data-a="sel-tudo">Selecionar tudo</button><button type="button" data-a="sel-preench">Selecionar preenchidos</button><span class="rh-cont">0 selecionadas</span>' : '') : '') +
-        '<button type="button" data-a="copiar">Copiar</button>' + (ed ? '<button type="button" data-a="colar">Colar</button><button type="button" data-a="eliminar" class="perigo">Eliminar</button>' + (t.indicadores || t.fixo ? '' : '<button type="button" data-a="add">+ Linha</button><button type="button" data-a="remover" class="perigo">Retirar linhas</button>') + (tb && tb.removidas && tb.removidas.length ? '<button type="button" data-a="repor">Repor linhas retiradas (' + tb.removidas.length + ')</button>' : '') : '') +
-        '<button type="button" data-a="csv">Baixar tabela (Excel)</button></div>' +
-        (ed ? '<div class="rh-bar rh-est"><span>Estrutura:</span><button type="button" data-a="col-add">+ Coluna</button><button type="button" data-a="col-ren">Renomear coluna</button><button type="button" data-a="col-ret" class="perigo">Retirar coluna</button>' + (t.ocultas.length ? '<button type="button" data-a="col-repor">Repor colunas retiradas (' + t.ocultas.length + ')</button>' : '') + '<button type="button" data-a="tab-ren">Renomear tabela</button><button type="button" data-a="tab-ret" class="perigo">Retirar tabela</button></div>' : '');
-      h += '<div class="rh-wrap"><table class="rh-tab"><thead><tr>' + (sm ? '<th class="rh-ck"></th>' : '') + (t.ranking ? '<th class="n">#</th>' : '') + t.vis.map(function (i) { return '<th' + (i ? ' class="n"' : '') + '>' + esc(t.cols[i]) + '</th>'; }).join('') + (t.texto ? '' : '<th class="n rh-var">Variação</th>') + '</tr></thead><tbody>';
+      var ferr = ed && !t.indicadores && !t.fixo, nRem = tb && tb.removidas ? tb.removidas.length : 0;
+      h += '<section class="rh-t' + (sm ? ' sel' : '') + ((per.tipo === 'mensal' ? tb && ((tb.ts || 0) > 0 || tb.modelo) : P.comDados) ? ' cheia' : '') + '" id="rh-' + t.id + '" data-t="' + t.id + '"><header><span class="rh-num">Tabela ' + String(t.num).padStart(2, '0') + '</span><h3>' + esc(t.titulo) + '</h3><small>Hospital do Prenda · ' + esc(rot) + '</small>' +
+        '<span class="rh-t-acc"><button type="button" class="rh-ib" data-a="copiar" title="Copiar a tabela" aria-label="Copiar a tabela">' + IC.copiar + '</button><button type="button" class="rh-ib" data-a="csv" title="Baixar tabela (Excel)" aria-label="Baixar tabela (Excel)">' + IC.excel + '</button><button type="button" class="rh-ib" data-a="menu-tab" title="Mais opções da tabela" aria-label="Mais opções da tabela" aria-haspopup="menu">' + IC.pontos + '</button></span></header>';
+      if (sm) h += '<div class="rh-bar"><button type="button" data-a="sel-tudo">Selecionar tudo</button><button type="button" data-a="sel-preench">Selecionar preenchidos</button><span class="rh-cont">0 selecionadas</span><button type="button" data-a="copiar">Copiar</button><button type="button" data-a="colar">Colar</button><button type="button" data-a="eliminar" class="perigo">Limpar valores</button>' + (ferr ? '<button type="button" data-a="remover" class="perigo">Retirar linhas</button>' : '') + '<button type="button" data-a="sel">Cancelar seleção</button></div>';
+      h += '<div class="rh-wrap"><table class="rh-tab"><thead><tr>' + (ferr ? '<th class="rh-rt" aria-label="Inserir linha"></th>' : '') + (sm ? '<th class="rh-ck"></th>' : '') + (t.ranking ? '<th class="n">#</th>' : '') + t.vis.map(function (i) { return '<th' + (i ? ' class="n"' : '') + '>' + esc(t.cols[i]) + '</th>'; }).join('') + (t.texto ? '' : '<th class="n rh-var">Variação</th>') + (ferr ? '<th class="rh-rt" aria-label="Opções da linha"></th>' : '') + '</tr></thead><tbody>';
       var ord = 0;
       C.L.forEach(function (l, r) {
         var tot = isTotal(l[0]) || (t.totaisLinhas && t.totaisLinhas[l[0]]);
         var k = t.indicadores ? r + '|' + norm(l[0]) : norm(l[0]), atual = num(l[cP]), antes = vA ? vA[k] : null;
-        h += '<tr data-r="' + r + '"' + (tot ? ' class="tot"' : '') + '>' + (sm ? '<td class="rh-ck"><input type="checkbox" data-ck="' + r + '"></td>' : '') + (t.ranking ? '<td class="n rh-o">' + (tot ? '' : ++ord) + '</td>' : '');
+        h += '<tr data-r="' + r + '"' + (tot ? ' class="tot"' : '') + '>' + (ferr ? '<td class="rh-rt">' + (tot ? '' : '<button type="button" class="rh-mais" data-a="lin-abaixo" data-r="' + r + '" title="Inserir linha abaixo" aria-label="Inserir linha abaixo">' + IC.mais + '</button>') + '</td>' : '') + (sm ? '<td class="rh-ck"><input type="checkbox" data-ck="' + r + '"></td>' : '') + (t.ranking ? '<td class="n rh-o">' + (tot ? '' : ++ord) + '</td>' : '');
         t.vis.forEach(function (c) {
           var a = C.auto[r + ',' + c], v = l[c];
           if (c === 0) h += '<td>' + (ed && !t.indicadores ? '<input class="rh-in rh-lab" data-r="' + r + '" data-c="0" value="' + esc(v) + '">' : esc(v)) + '</td>';
@@ -416,13 +426,15 @@
           else h += '<td class="n' + (t.texto ? ' txt' : '') + '"><input class="rh-in' + (t.texto ? ' t' : '') + '" data-r="' + r + '" data-c="' + c + '" value="' + esc(typeof v === 'number' ? fmt(v) : v) + '"' + (t.texto ? '' : ' inputmode="decimal"') + '></td>';
         });
         if (!t.texto) h += '<td class="n rh-var" style="color:' + corVar(atual, antes) + '">' + esc(varTxt(atual, antes)) + '</td>';
+        if (ferr) h += '<td class="rh-rt">' + (tot ? '' : '<button type="button" class="rh-pt" data-a="menu-lin" data-r="' + r + '" title="Opções da linha" aria-label="Opções da linha" aria-haspopup="menu">' + IC.pontos + '</button>') + '</td>';
         h += '</tr>';
       });
       h += '</tbody></table></div>';
+      if (nRem) h += '<div class="rh-fonte">' + nRem + ' linha(s) retirada(s) neste mês — continuam guardadas · <button type="button" class="rh-ib" style="width:auto;height:26px;padding:0 9px;font:700 12px Inter,sans-serif;color:var(--azul)" data-a="repor">Repor</button></div>';
       h += '<div class="rh-fonte">Fonte: ' + (ed ? '<input class="rh-fo" value="' + esc(tb ? tb.fonte : t.fonte) + '" placeholder="Fonte dos dados">' : esc((tb && tb.fonte) || t.fonte || '—')) + '</div>';
       var tg = tipoGrafico(t), altB = Math.max(240, Math.min(15, C.L.length) * 26 + 70);
-      var gB = tg !== 'pizza' && window.ZeloPBI ? '<div class="rh-g1">' + window.ZeloPBI.marca(cfgGrafico(t, C.L), altB) + '</div>' : '';
-      var gP = tg !== 'barras' && pizzaFazSentido(t) && window.ZeloPBI ? '<div class="rh-g1">' + window.ZeloPBI.marca(cfgPizza(t, C.L), 300) + '</div>' : '';
+      var gB = tg !== 'pizza' && window.ZeloPBI ? '<div class="rh-g1">' + window.ZeloPBI.marca(nitido(cfgGrafico(t, C.L)), altB) + '</div>' : '';
+      var gP = tg !== 'barras' && pizzaFazSentido(t) && window.ZeloPBI ? '<div class="rh-g1">' + window.ZeloPBI.marca(nitido(cfgPizza(t, C.L)), 300) + '</div>' : '';
       h += '<div class="rh-graf"><div class="rh-graf-h"><b>Gráfico ' + String(t.num).padStart(2, '0') + ' — ' + esc(t.titulo) + '</b><span class="rh-graf-a">' +
         (pizzaFazSentido(t) && ed ? '<select data-tipo-graf aria-label="Tipo de gráfico"><option value="ambos"' + (tg === 'ambos' ? ' selected' : '') + '>Barras e pizza</option><option value="barras"' + (tg === 'barras' ? ' selected' : '') + '>Barras</option><option value="pizza"' + (tg === 'pizza' ? ' selected' : '') + '>Pizza</option></select>' : '') +
         '<button type="button" data-a="png">Baixar gráfico (PNG)</button></span></div><div class="rh-gs' + (gB && gP ? ' dois' : '') + '">' + gB + gP + '</div></div>';
@@ -445,11 +457,12 @@
     var ant = periodoAnterior(), rot = rotuloPeriodo(), rotA = rotuloPeriodo(ant), secAtual = '', h = '', ind = '';
     var dPer = per.tipo === 'mensal' ? docMes(per.mes) : (doc(idPeriodo()) || { analises: {} });
     $('rh-titulo-per').textContent = rot;
+    var pp = $('rh-papel-per'); if (pp) pp.textContent = 'Serviço de Estatística · ' + rot;
     var nCom = mesesDoPeriodo().filter(temDados).length;
     $('rh-info-per').textContent = per.tipo === 'mensal' ? (dPer.novo && per.mes !== MOD.mesModelo ? 'Mês ainda sem dados guardados — preencha as tabelas; grava sozinho.' : 'Editável · grava sozinho neste computador e no servidor') : 'Soma de ' + nCom + ' de ' + mesesDoPeriodo().length + ' mês(es) com dados · os valores editam-se no relatório mensal';
     tabelas().forEach(function (t) {
       if (t.sec !== secAtual) { secAtual = t.sec; h += '<h2 class="rh-sec">' + esc(t.sec) + (editavel() ? '<button type="button" class="rh-sec-b" data-nova-tab="' + esc(t.sec) + '">+ Tabela nesta secção</button>' : '') + '</h2>'; ind += '<div class="rh-ind-sec">' + esc(t.sec) + '</div>'; }
-      ind += '<a href="#rh-' + t.id + '"><b>' + String(t.num).padStart(2, '0') + '</b> ' + esc(t.titulo) + '</a>';
+      ind += '<a href="#rh-' + t.id + '"><span><b>' + String(t.num).padStart(2, '0') + '</b> ' + esc(t.titulo) + '</span><i class="rh-dot" aria-hidden="true"></i></a>';
       h += htmlTabela(t, ant, rot, rotA, dPer);
     });
     var ret = tabelas(true).filter(function (t) { return t.removida; });
@@ -546,22 +559,110 @@
     mudou(t.id); renderTabela(t.id);
     var r = iT >= 0 ? iT : x.linhas.length - 1, e = document.querySelector('[data-t="' + t.id + '"] .rh-in[data-r="' + r + '"][data-c="0"]'); if (e) e.focus();
   }
+  // ── menus (tabela e linha) — uma janela pequena junto ao botão ──
+  var menuAb = null;
+  function fecharMenu() { if (!menuAb) return; menuAb.el.remove(); if (menuAb.btn) { menuAb.btn.classList.remove('on'); menuAb.btn.setAttribute('aria-expanded', 'false'); } menuAb = null; }
+  function abrirMenu(btn, itens, aoEscolher) {
+    var era = menuAb && menuAb.btn === btn; fecharMenu(); if (era) return;
+    var m = document.createElement('div'); m.className = 'rh-menu'; m.setAttribute('role', 'menu');
+    m.innerHTML = itens.map(function (it) {
+      if (it === '-') return '<hr>';
+      if (it.titulo) return '<div class="rh-menu-t">' + esc(it.titulo) + '</div>';
+      return '<button type="button" role="menuitem" data-m="' + it.a + '"' + (it.perigo ? ' class="perigo"' : '') + (it.off ? ' disabled' : '') + '>' + (it.ic || '') + esc(it.txt) + '</button>';
+    }).join('');
+    document.body.appendChild(m);
+    menuAb = { el: m, btn: btn }; posMenu();
+    btn.classList.add('on'); btn.setAttribute('aria-expanded', 'true');
+    m.addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b || b.disabled) return; var a = b.dataset.m; fecharMenu(); aoEscolher(a); });
+    var pr = m.querySelector('button:not([disabled])'); if (pr) pr.focus();
+  }
+  document.addEventListener('mousedown', function (e) { if (menuAb && !menuAb.el.contains(e.target) && e.target.closest('[data-a="menu-tab"],[data-a="menu-lin"]') !== menuAb.btn) fecharMenu(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharMenu(); });
+  // a janela acompanha o botão quando a página se desloca; fecha se o botão sair do ecrã
+  function posMenu() {
+    if (!menuAb) return; var m = menuAb.el, r = menuAb.btn.getBoundingClientRect();
+    if (!menuAb.btn.isConnected || r.bottom < 0 || r.top > window.innerHeight) { fecharMenu(); return; }
+    var w = m.offsetWidth, h = m.offsetHeight, x = Math.min(r.right - w, window.innerWidth - w - 8), y = r.bottom + 4;
+    if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 4);
+    m.style.left = Math.max(8, x) + 'px'; m.style.top = y + 'px';
+  }
+  window.addEventListener('scroll', posMenu, true);
+  window.addEventListener('resize', fecharMenu);
+  function eTotal(t, l) { return !l || isTotal(l[0]) || !!(t.totaisLinhas && t.totaisLinhas[l[0]]); }
+  function menuLinha(t, r, btn) {
+    var L = tabelaMes(t.id).linhas, ant = L[r - 1], seg = L[r + 1];
+    abrirMenu(btn, [
+      { a: 'lin-abaixo', txt: 'Inserir linha abaixo', ic: IC.mais }, { a: 'lin-acima', txt: 'Inserir linha acima', ic: IC.acima },
+      { a: 'lin-dup', txt: 'Duplicar linha', ic: IC.copiar }, '-',
+      { a: 'lin-cima', txt: 'Mover para cima', ic: IC.acima, off: !ant || eTotal(t, ant) }, { a: 'lin-baixo', txt: 'Mover para baixo', ic: IC.abaixo, off: !seg || eTotal(t, seg) }, '-',
+      { a: 'lin-ret', txt: 'Retirar linha (fica guardada)', ic: IC.retirar, perigo: true }
+    ], function (a) { linhaOp(t, a, r); });
+  }
+  function menuTabela(t, btn) {
+    var ed = editavel(), ferr = ed && !t.indicadores && !t.fixo, tb = ed ? tabelaMes(t.id) : null, nRem = tb && tb.removidas ? tb.removidas.length : 0, it = [];
+    if (ed) {
+      it.push({ titulo: 'Linhas' });
+      if (ferr) it.push({ a: 'add', txt: 'Linha nova no fim', ic: IC.mais });
+      it.push({ a: 'sel', txt: selMode[t.id] ? 'Cancelar seleção' : 'Selecionar linhas', ic: IC.sel }, { a: 'colar', txt: 'Colar (do Excel ou de outro mês)', ic: IC.colar }, { a: 'eliminar', txt: 'Limpar valores (linhas selecionadas)', ic: IC.limpar, perigo: true });
+      if (ferr) it.push({ a: 'remover', txt: 'Retirar linhas selecionadas', ic: IC.retirar, perigo: true });
+      if (nRem) it.push({ a: 'repor', txt: 'Repor linhas retiradas (' + nRem + ')', ic: IC.repor });
+      it.push('-');
+    }
+    it.push({ titulo: 'Gráfico e tabela' }, { a: 'png', txt: 'Baixar gráfico (PNG, alta resolução)', ic: IC.img }, { a: 'csv', txt: 'Baixar tabela (Excel)', ic: IC.excel }, { a: 'copiar', txt: 'Copiar a tabela', ic: IC.copiar });
+    if (ed) {
+      it.push('-', { titulo: 'Estrutura (em todos os meses)' }, { a: 'col-add', txt: 'Acrescentar coluna', ic: IC.col }, { a: 'col-ren', txt: 'Renomear coluna', ic: IC.lapis }, { a: 'col-ret', txt: 'Retirar coluna', ic: IC.retirar, perigo: true });
+      if (t.ocultas.length) it.push({ a: 'col-repor', txt: 'Repor colunas retiradas (' + t.ocultas.length + ')', ic: IC.repor });
+      it.push({ a: 'tab-ren', txt: 'Renomear tabela', ic: IC.lapis }, { a: 'tab-ret', txt: 'Retirar tabela', ic: IC.retirar, perigo: true });
+    }
+    abrirMenu(btn, it, function (a) { acao(a, t, null, null); });
+  }
+  // Inserir / duplicar / mover / retirar uma linha (como no Word). Retirar guarda a linha — pode ser reposta.
+  function linhaOp(t, a, r) {
+    if (!editavel() || t.indicadores || t.fixo) return;
+    var x = tabelaMes(t.id), L = x.linhas; if (!L[r] || eTotal(t, L[r])) return;
+    L.forEach(function (l) { pad(l, t.cols.length); });
+    var vazia = function () { var n = ['']; for (var c = 1; c < t.cols.length; c++) n.push(''); return n; }, foco = r;
+    if (a === 'lin-abaixo') { L.splice(r + 1, 0, vazia()); foco = r + 1; }
+    else if (a === 'lin-acima') { L.splice(r, 0, vazia()); foco = r; }
+    else if (a === 'lin-dup') { L.splice(r + 1, 0, [String(L[r][0] || '') + ' (cópia)'].concat(clone(L[r].slice(1)))); foco = r + 1; }
+    else if (a === 'lin-cima') { if (!L[r - 1] || eTotal(t, L[r - 1])) return; var c1 = L[r - 1]; L[r - 1] = L[r]; L[r] = c1; foco = r - 1; }
+    else if (a === 'lin-baixo') { if (!L[r + 1] || eTotal(t, L[r + 1])) return; var c2 = L[r + 1]; L[r + 1] = L[r]; L[r] = c2; foco = r + 1; }
+    else if (a === 'lin-ret') {
+      if (!confirm('Retirar a linha «' + (L[r][0] || 'sem nome') + '» desta tabela neste mês?\nFica guardada e pode ser reposta.')) return;
+      x.removidas = x.removidas || []; x.removidas.push({ linha: L[r], pos: r, em: Date.now(), por: quem() }); L.splice(r, 1); foco = -1;
+    } else return;
+    clearTimeout(tRender); mudou(t.id); renderTabela(t.id);
+    if (a === 'lin-ret') { toast('Linha retirada — pode repô-la («Repor»)'); return; }
+    var e = document.querySelector('[data-t="' + t.id + '"] .rh-in[data-r="' + foco + '"][data-c="0"]'); if (e) { e.focus(); if (a === 'lin-dup') e.select(); }
+    if (a === 'lin-abaixo' || a === 'lin-acima') toast('Linha nova — escreva o nome e os valores');
+  }
   function csv(t) {
     var P = tabelaPeriodo(t, per), C = calcular(t, P.linhas, P.ctx);
     var linhas = [visCols(t)].concat(C.L.map(function (l) { return visLinha(t, l); }));
     var txt = '﻿' + linhas.map(function (l) { return l.map(function (v) { v = String(v == null ? '' : v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';'); }).join('\r\n');
     baixar(new Blob([txt], { type: 'text/csv;charset=utf-8' }), 'Tabela_' + String(t.num).padStart(2, '0') + '_' + idPeriodo() + '.csv');
   }
+  // PNG em alta resolução (3×): desenhado fora do ecrã, com o título por cima.
   function png(t, sec) {
-    var cvs = sec.querySelectorAll('.rh-graf canvas'); if (!cvs.length) { toast('O gráfico ainda não está pronto'); return; }
-    Array.prototype.forEach.call(cvs, function (cv, k) { pngUm(t, cv, cvs.length > 1 ? (k ? '_pizza' : '_barras') : ''); });
+    var P = tabelaPeriodo(t, per), C = calcular(t, P.linhas, P.ctx), tg = tipoGrafico(t), cfgs = [], suf = [];
+    if (tg !== 'pizza') { var cb = cfgGrafico(t, C.L); cb.__w = 1100; cb.__h = Math.max(320, Math.min(15, C.L.length) * 32 + 100); cfgs.push(cb); suf.push('_barras'); }
+    if (tg !== 'barras' && pizzaFazSentido(t)) { var cp = cfgPizza(t, C.L); cp.__w = 1100; cp.__h = 460; cfgs.push(cp); suf.push('_pizza'); }
+    if (!cfgs.length || !window.ZeloPBI || !window.ZeloPBI.imagens) { toast('O gráfico ainda não está pronto'); return; }
+    cfgs.forEach(function (c) { c.__dpr = 3; c.__png = true; });
+    window.ZeloPBI.imagens(cfgs, 1100, 400).then(function (r) {
+      r.forEach(function (im, k) { if (im && im.url) pngUm(t, im, cfgs.length > 1 ? suf[k] : ''); else toast('Não foi possível desenhar o gráfico'); });
+    });
   }
-  function pngUm(t, cv, suf) {
-    var c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height + 60;
-    var g = c2.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c2.width, c2.height);
-    g.fillStyle = '#0F172A'; g.font = 'bold ' + Math.round(c2.width / 55) + 'px Inter, Arial, sans-serif';
-    g.fillText('Gráfico ' + String(t.num).padStart(2, '0') + ' — ' + t.titulo + ' · ' + rotuloPeriodo(), 16, 36); g.drawImage(cv, 0, 60);
-    c2.toBlob(function (b) { baixar(b, 'Grafico_' + String(t.num).padStart(2, '0') + suf + '_' + idPeriodo() + '.png'); });
+  function pngUm(t, im, suf) {
+    var img = new Image();
+    img.onload = function () {
+      var esc3 = img.width / im.w, topo = Math.round(64 * esc3), c2 = document.createElement('canvas'); c2.width = img.width; c2.height = img.height + topo;
+      var g = c2.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c2.width, c2.height);
+      g.fillStyle = '#0F172A'; g.font = 'bold ' + Math.round(19 * esc3) + 'px Inter, Arial, sans-serif';
+      g.fillText('Gráfico ' + String(t.num).padStart(2, '0') + ' — ' + t.titulo + ' · ' + rotuloPeriodo(), Math.round(18 * esc3), Math.round(40 * esc3)); g.drawImage(img, 0, topo);
+      c2.toBlob(function (b) { baixar(b, 'Grafico_' + String(t.num).padStart(2, '0') + suf + '_' + idPeriodo() + '.png'); });
+    };
+    img.src = im.url;
   }
   function baixar(blob, nome) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 
@@ -671,6 +772,19 @@
       var rp = e.target.closest('[data-repor-tab]'); if (rp) return tabRepor(rp.dataset.reporTab);
       var b = e.target.closest('[data-a]'); if (!b) return;
       var sec = b.closest('[data-t]'), t = tab(sec.dataset.t), a = b.dataset.a;
+      if (a === 'menu-tab') return menuTabela(t, b);
+      if (a === 'menu-lin') return menuLinha(t, +b.dataset.r, b);
+      return acao(a, t, sec, b.dataset.r != null ? +b.dataset.r : null);
+    });
+    box.addEventListener('change', function (e) {
+      if (e.target.matches('[data-ck]')) contar(e.target.closest('[data-t]'));
+      if (e.target.matches('[data-tipo-graf]')) { var id = e.target.closest('[data-t]').dataset.t; eTab(id).grafico = e.target.value; estruturaMudou(id); renderTabela(id); }
+    });
+    ligarResto(box);
+  }
+  function acao(a, t, sec, r) {
+      if (!sec) sec = $('rh-' + t.id);
+      if (/^lin-/.test(a)) return linhaOp(t, a, r);
       if (a === 'sel') { selMode[t.id] = !selMode[t.id]; renderTabela(t.id); return; }
       if (a === 'sel-tudo') { sec.querySelectorAll('[data-ck]').forEach(function (c) { c.checked = true; }); contar(sec); return; }
       if (a === 'sel-preench') { sec.querySelectorAll('tbody tr').forEach(function (tr) { var ck = tr.querySelector('[data-ck]'); if (!ck) return; ck.checked = Array.prototype.some.call(tr.querySelectorAll('.rh-in:not(.rh-lab)'), function (i) { return i.value.trim() !== ''; }); }); contar(sec); return; }
@@ -688,11 +802,8 @@
       if (a === 'col-repor') return colRepor(t);
       if (a === 'tab-ren') return tabRen(t);
       if (a === 'tab-ret') return tabRet(t);
-    });
-    box.addEventListener('change', function (e) {
-      if (e.target.matches('[data-ck]')) contar(e.target.closest('[data-t]'));
-      if (e.target.matches('[data-tipo-graf]')) { var id = e.target.closest('[data-t]').dataset.t; eTab(id).grafico = e.target.value; estruturaMudou(id); renderTabela(id); }
-    });
+  }
+  function ligarResto(box) {
     box.addEventListener('input', function (e) {
       var el = e.target, sec = el.closest('[data-t]'); if (!sec || !editavel()) return;
       var t = tab(sec.dataset.t), x = tabelaMes(t.id);
@@ -799,12 +910,67 @@
       if (!window.ZeloPBI || !window.ZeloPBI.imagens) return go();
       var lista = [], chaves = [];
       tabelas().forEach(function (t) { var P = tabelaPeriodo(t, per), C = calcular(t, P.linhas, P.ctx), tg = tipoGrafico(t);
-        if (tg !== 'pizza') { var cfg = cfgGrafico(t, C.L); cfg.__w = 1000; cfg.__h = Math.max(300, Math.min(15, C.L.length) * 30 + 90); lista.push(cfg); chaves.push(t.id); }
-        if (tg !== 'barras' && pizzaFazSentido(t)) { var cp = cfgPizza(t, C.L); cp.__w = 1000; cp.__h = 420; lista.push(cp); chaves.push(t.id + '|p'); } });
+        if (tg !== 'pizza') { var cfg = cfgGrafico(t, C.L); cfg.__w = 1000; cfg.__h = Math.max(300, Math.min(15, C.L.length) * 30 + 90); cfg.__dpr = 2.5; cfg.__q = 0.92; lista.push(cfg); chaves.push(t.id); }
+        if (tg !== 'barras' && pizzaFazSentido(t)) { var cp = cfgPizza(t, C.L); cp.__w = 1000; cp.__h = 420; cp.__dpr = 2.5; cp.__q = 0.92; lista.push(cp); chaves.push(t.id + '|p'); } });
       window.ZeloPBI.imagens(lista, 1000, 380).then(function (r) { chaves.forEach(function (k, i) { imgs[k] = r[i]; }); go(); }, go);
     };
     toast('A preparar o PDF…');
     if (window.ZeloPdfTardio && !window.ZeloPdfTardio.pronto()) window.ZeloPdfTardio.carregar().then(comImagens); else comImagens();
+  }
+
+  // ── Word (.docx): o relatório completo, para editar no Word ──
+  function word() {
+    if (!window.ZeloDocx) { toast('O gerador de Word não carregou — recarregue a página'); return; }
+    toast('A preparar o Word…');
+    var rot = rotuloPeriodo(), ant = periodoAnterior(), rotA = rotuloPeriodo(ant), lista = [], chaves = [];
+    tabelas().forEach(function (t) {
+      var P = tabelaPeriodo(t, per), C = calcular(t, P.linhas, P.ctx), tg = tipoGrafico(t);
+      if (tg !== 'pizza') { var cb = cfgGrafico(t, C.L); cb.__w = 1000; cb.__h = Math.max(300, Math.min(15, C.L.length) * 30 + 90); lista.push(cb); chaves.push(t.id); }
+      if (tg !== 'barras' && pizzaFazSentido(t)) { var cp = cfgPizza(t, C.L); cp.__w = 1000; cp.__h = 420; lista.push(cp); chaves.push(t.id + '|p'); }
+    });
+    lista.forEach(function (c) { c.__dpr = 2.5; c.__png = true; });
+    var go = function (res) {
+      var imgs = {}; chaves.forEach(function (k, i) { imgs[k] = res && res[i]; });
+      var B = [], tipoNome = per.tipo === 'mensal' ? '' : ' — ' + ({ trimestral: 'Trimestral', semestral: 'Semestral', anual: 'Anual' })[per.tipo];
+      B.push({ t: 'titulo', texto: 'Relatório mensal do hospital' + tipoNome });
+      B.push({ t: 'p', texto: 'Hospital do Prenda · Serviço de Estatística · ' + rot, cor: '64748B', jc: 'left' });
+      var intro = $('rh-intro').value; if (intro.trim()) { B.push({ t: 'h1', texto: 'Introdução' }); intro.split(/\n\n+/).forEach(function (p) { B.push({ t: 'p', texto: p }); }); }
+      var secAt = '', ns = 0;
+      tabelas().forEach(function (t) {
+        if (t.sec !== secAt) { secAt = t.sec; B.push({ t: 'h1', texto: (++ns) + '. ' + t.sec }); }
+        var P = tabelaPeriodo(t, per), PA = tabelaPeriodo(t, ant), C = calcular(t, P.linhas, P.ctx), CA = PA.comDados ? calcular(t, PA.linhas, PA.ctx) : null, vA = CA ? valoresPorRotulo(t, CA.L) : null, cP = colPrincipal(t);
+        B.push({ t: 'h2', texto: 'Tabela ' + String(t.num).padStart(2, '0') + ' – ' + t.titulo + '. Hospital do Prenda, ' + rot + '.' });
+        var semVar = t.texto || t.indicadores, ord = 0, tot = [];
+        var head = (t.ranking ? ['#'] : []).concat(visCols(t)).concat(semVar ? [] : ['Variação']);
+        var body = C.L.map(function (l, r) {
+          var eT = eTotal(t, l), k = t.indicadores ? r + '|' + norm(l[0]) : norm(l[0]); if (eT) tot.push(r);
+          return (t.ranking ? [eT ? '' : String(++ord)] : []).concat(visLinha(t, l).map(String)).concat(semVar ? [] : [varTxt(num(l[cP]), vA ? vA[k] : null)]);
+        });
+        var o0 = t.ranking ? 1 : 0, nums = head.map(function (_, i) { return i; }).filter(function (i) { return i !== o0 && !t.texto; });
+        B.push({ t: 'tabela', head: head, body: body, tot: tot, num: nums, pequena: head.length > 7 });
+        [imgs[t.id], imgs[t.id + '|p']].forEach(function (im) { if (im && im.url) B.push({ t: 'img', url: im.url, w: im.w, h: im.h, legenda: 'Gráfico ' + String(t.num).padStart(2, '0') + ' – ' + t.titulo + '. ' + rot + '.' }); });
+        var tb = per.tipo === 'mensal' ? docMes(per.mes).tabelas[t.id] : null, fonte = (tb && tb.fonte) || t.fonte;
+        if (fonte) B.push({ t: 'p', texto: 'Fonte: ' + fonte, tam: 8.5, it: true, cor: '64748B', jc: 'left' });
+        B.push({ t: 'p', texto: analiseAuto(t, C.L, CA ? CA.L : null, rot, rotA) });
+        var an = per.tipo === 'mensal' ? (tb && tb.analise) : (((doc(idPeriodo()) || {}).analises || {})[t.id]);
+        if (an && an.trim()) B.push({ t: 'p', texto: an });
+      });
+      try {
+        var blob = window.ZeloDocx.criar(B, { rodape: 'Hospital do Prenda · Serviço de Estatística · Relatório ' + rot, titulo: 'Relatório mensal do hospital — ' + rot });
+        baixar(blob, ('Relatorio_mensal_do_hospital_' + rot).replace(/[^\wÀ-ÿ]+/g, '_') + '.docx'); toast('Word gerado — ' + rot);
+      } catch (e) { console.warn('ZELO RH: Word', e); toast('Não foi possível gerar o Word — tente outra vez'); }
+    };
+    if (window.ZeloPBI && window.ZeloPBI.imagens) window.ZeloPBI.imagens(lista, 1000, 380).then(go, function () { go(null); }); else go(null);
+  }
+  // ── Excel: todas as tabelas do período numa só folha (CSV) ──
+  function excelTudo() {
+    var out = [['Relatório mensal do hospital — ' + rotuloPeriodo()], []];
+    tabelas().forEach(function (t) {
+      var P = tabelaPeriodo(t, per), C = calcular(t, P.linhas, P.ctx);
+      out.push(['Tabela ' + String(t.num).padStart(2, '0') + ' — ' + t.titulo]); out.push(visCols(t)); C.L.forEach(function (l) { out.push(visLinha(t, l)); }); out.push([]);
+    });
+    var txt = '\ufeff' + out.map(function (l) { return l.map(function (v) { v = String(v == null ? '' : v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';'); }).join('\r\n');
+    baixar(new Blob([txt], { type: 'text/csv;charset=utf-8' }), 'Relatorio_hospital_' + idPeriodo() + '.csv'); toast('Excel gerado — todas as tabelas');
   }
 
   // ── arranque ──
@@ -815,6 +981,12 @@
     $('rh-mes').value = m; $('rh-ano').value = per.ano;
     ['rh-tipo', 'rh-mes', 'rh-ano', 'rh-n'].forEach(function (id) { $(id).addEventListener('change', lerSeletor); });
     $('rh-pdf').addEventListener('click', pdf);
+    var bw = $('rh-word'); if (bw) bw.addEventListener('click', word);
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rh-acao]'); if (!b) return; var a = b.dataset.rhAcao;
+      if (a === 'pdf') pdf(); else if (a === 'word') word(); else if (a === 'excel') excelTudo();
+      else if (a === 'nova') { if (!editavel()) { toast('As tabelas acrescentam-se no relatório Mensal'); return; } tabAdd(); }
+    });
     ligarEventos(); render();
     // dados de outros computadores
     var t0 = Date.now();
@@ -826,5 +998,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 
-  window.ZeloRH = { tabelas: tabelas, tab: tab, estrutura: estrutura, estruturaMudou: estruturaMudou, irPara: irPara, tabAdd: tabAdd, calcular: calcular, tabelaPeriodo: tabelaPeriodo, docMes: docMes, per: per, render: render, pdf: pdf, analiseAuto: analiseAuto, situacao: situacao, guardar: guardar, enviar: enviar, docs: docs, juntar: juntar };
+  window.ZeloRH = { tabelas: tabelas, tab: tab, estrutura: estrutura, estruturaMudou: estruturaMudou, irPara: irPara, tabAdd: tabAdd, calcular: calcular, tabelaPeriodo: tabelaPeriodo, docMes: docMes, per: per, render: render, pdf: pdf, word: word, excel: excelTudo, linhaOp: linhaOp, analiseAuto: analiseAuto, situacao: situacao, guardar: guardar, enviar: enviar, docs: docs, juntar: juntar };
 })();

@@ -166,6 +166,7 @@
       c.restore(); } };
   }
   // Desenha gráficos fora do ecrã e devolve imagens JPEG leves (para os PDF).
+  // Opcional em cada cfg: __dpr (resolução), __png (PNG sem perdas), __q (qualidade JPEG).
   // cfgs: lista de configurações Chart.js; w/h em px. Nunca falha: se o
   // Chart.js não carregar, devolve null para cada gráfico.
   function imagens(cfgs, w, h) {
@@ -181,9 +182,9 @@
           try {
             var cv = document.createElement('canvas'); cv.width = (cfg.__w || w || 900); cv.height = (cfg.__h || h || 380);
             cv.style.width = cv.width + 'px'; cv.style.height = cv.height + 'px'; caixa.appendChild(cv);
-            cfg.options = cfg.options || {}; cfg.options.animation = false; cfg.options.responsive = false; cfg.options.devicePixelRatio = 1.5;
+            cfg.options = cfg.options || {}; cfg.options.animation = false; cfg.options.responsive = false; cfg.options.devicePixelRatio = cfg.__dpr || 1.5;   // __dpr: mais nitidez quando a página pede (ex.: relatório do hospital)
             cfg.plugins = (cfg.plugins || []).concat([{ id: 'zeloFundoBranco', beforeDraw: function (ch) { var c = ch.ctx; c.save(); c.globalCompositeOperation = 'destination-over'; c.fillStyle = '#fff'; c.fillRect(0, 0, ch.width, ch.height); c.restore(); } }]);
-            var ch = new window.Chart(cv, cfg); var url = ch.toBase64Image('image/jpeg', 0.88); ch.destroy();
+            var ch = new window.Chart(cv, cfg); var url = cfg.__png ? ch.toBase64Image('image/png') : ch.toBase64Image('image/jpeg', cfg.__q || 0.88); ch.destroy();
             return { url: url, w: cv.width, h: cv.height };
           } catch (e) { console.warn('ZELO: imagem do gráfico', e); return null; }
         });

@@ -4,7 +4,7 @@
 <script src="zelo_ls_seguro.js?v=4"></script>
 <script src="zelo_consumo.js"></script>
 <script src="zelo_espera.js?v=31"></script>
-<script src="zelo_pbi.js?v=5"></script>
+<script src="zelo_pbi.js?v=6"></script>
 <script defer src="zelo_cabecalho.js?v=8"></script>
 <script src="zelo_pdf.js?v=5"></script>
 <script>document.documentElement.style.visibility='hidden';</script>
@@ -132,6 +132,59 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,'Segoe UI
 .rh-cab p{margin:0;color:var(--muted);font-size:13px}
 @media(max-width:900px){.rh-app{display:block}.rh-lado{position:static;height:auto;max-height:none;padding:6px 0;border-right:0;border-bottom:1px solid var(--border)}.rh-indice{max-height:220px;overflow:auto}.rh-main{padding:12px}.rh-kpis div{padding:4px 12px}}
 @media(max-width:560px){.rh-t{padding:10px}.rh-hero{padding:16px}.rh-kpis{width:100%;justify-content:space-between}.rh-kpis div{border-left:0;padding:4px 6px}}
+/* ── Proposta A · «Documento» ── */
+:root{--th:#0B5CAD;--zebra:#F8FAFC;--hov:#EEF5FD;--sombra:0 8px 30px rgba(15,23,42,.08)}
+html[data-zelo-theme="dark"]{--th:#1E4E8C;--zebra:#18242F;--hov:#1B2B44;--sombra:0 8px 30px rgba(0,0,0,.35)}
+.rh-hero{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:10px 14px;box-shadow:0 2px 8px rgba(15,23,42,.05);gap:10px 14px;position:sticky;top:var(--rh-topo-h,69px);z-index:20;margin-bottom:14px}
+.rh-hero-l{flex:1 1 300px}
+.rh-hero h1{margin:0;font:800 15px "Plus Jakarta Sans",Inter,sans-serif;color:var(--text);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rh-hero h1 svg{width:18px;height:18px;color:var(--azul);flex:none}
+.rh-hero h1 small{display:inline;font:600 12.5px Inter,sans-serif;letter-spacing:0;text-transform:none;color:var(--muted);opacity:1}
+.rh-kpis{gap:4px 12px;margin-top:3px}
+.rh-kpis div{flex-direction:row;align-items:baseline;gap:4px;padding:0;border:0}
+.rh-kpis b{font:800 13px Inter,sans-serif;color:var(--azul)}.rh-kpis small{font-size:11.5px;letter-spacing:0;color:var(--muted)}
+.rh-per label{color:var(--muted)}
+.rh-per select,.rh-per input{border:1px solid var(--border);background:var(--surface);color:var(--text);color-scheme:light dark;height:34px}
+.rh-acoes{display:flex;gap:6px;flex-wrap:wrap}
+.rh-acoes .rh-btn{display:inline-flex;align-items:center;gap:6px;height:34px}
+.rh-acoes .rh-btn svg{width:16px;height:16px}
+.rh-btn.o.w{color:#2B579A;border-color:#2B579A}html[data-zelo-theme="dark"] .rh-btn.o.w{color:#8AB4F8;border-color:#8AB4F8}
+.rh-papel{background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:var(--sombra);padding:30px 44px 36px;margin-bottom:16px}
+.rh-papel-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;border-bottom:3px solid var(--azul);padding-bottom:10px;margin-bottom:16px}
+.rh-papel-cab b{font:800 18px "Plus Jakarta Sans",Inter,sans-serif}.rh-papel-cab span{color:var(--muted);font-size:12px}
+.rh-papel .rh-cab{border:0;padding:0;background:none}
+.rh-papel .rh-t{border:0;border-radius:0;padding:0;margin-bottom:30px;background:none}
+.rh-t header{align-items:center}
+.rh-t-acc{margin-left:auto;display:flex;gap:4px}
+.rh-ib{width:32px;height:32px;border:1px solid var(--border);border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);background:var(--surface);cursor:pointer;padding:0}
+.rh-ib:hover{border-color:var(--azul);color:var(--azul)}.rh-ib svg{width:16px;height:16px}
+.rh-wrap{border-radius:6px}
+.rh-tab th{background:var(--th);color:#fff;border-bottom:0}
+.rh-tab tbody tr:nth-child(even) td{background:var(--zebra)}
+.rh-tab tbody tr:nth-child(even) td.auto{background:var(--auto)}
+.rh-tab tr.tot td,.rh-tab tbody tr.tot:nth-child(even) td{background:var(--azul2);border-top:2px solid var(--azul)}
+.rh-tab tbody tr:hover td{background:var(--hov)}
+.rh-tab th.rh-rt,.rh-tab td.rh-rt{width:30px;min-width:30px;padding:0 3px;text-align:center}
+.rh-mais,.rh-pt{opacity:0;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:opacity .12s}
+.rh-mais{width:22px;height:22px;border-radius:50%;background:var(--azul);color:#fff;box-shadow:0 2px 6px rgba(11,92,173,.35)}
+.rh-pt{width:24px;height:24px;border-radius:6px;background:var(--surface);color:var(--muted);border:1px solid var(--border)}
+.rh-mais svg{width:13px;height:13px}.rh-pt svg{width:14px;height:14px}
+.rh-tab tr:hover .rh-mais,.rh-tab tr:hover .rh-pt,.rh-mais:focus,.rh-pt:focus,.rh-pt.on{opacity:1}
+.rh-tab tr:has(.rh-mais:hover) td{box-shadow:inset 0 -2px 0 var(--azul)}
+@media(hover:none){.rh-mais,.rh-pt{opacity:.6}}
+.rh-menu{position:fixed;z-index:120;min-width:220px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:0 14px 34px rgba(15,23,42,.22);padding:6px;font:500 13px Inter,sans-serif}
+.rh-menu button{display:flex;width:100%;align-items:center;gap:9px;border:0;background:none;color:inherit;padding:8px 9px;border-radius:7px;font:inherit;cursor:pointer;text-align:left}
+.rh-menu button:hover,.rh-menu button:focus{background:var(--azul2);color:var(--azul);outline:none}
+.rh-menu button.perigo{color:var(--perigo)}.rh-menu button:disabled{opacity:.4;cursor:default;background:none;color:inherit}
+.rh-menu svg{width:15px;height:15px;flex:none}
+.rh-menu hr{border:0;border-top:1px solid var(--border);margin:5px 4px}
+.rh-menu .rh-menu-t{font:800 10px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:6px 9px 3px}
+.rh-indice a{display:flex;align-items:flex-start;gap:4px}.rh-indice a .rh-dot{margin-left:auto;margin-top:5px;width:8px;height:8px;border-radius:50%;background:#CBD5E1;flex:none}
+.rh-indice a.cheia .rh-dot{background:#1AAB40}
+.rh-graf{border-radius:10px}
+.rh-t,.rh-cab{scroll-margin-top:calc(var(--rh-topo-h,69px) + 130px)}
+@media(max-width:900px){.rh-hero{position:static}.rh-papel{padding:16px 12px}.rh-t,.rh-cab{scroll-margin-top:80px}}
+@media(max-width:560px){.rh-acoes{width:100%}.rh-acoes .rh-btn{flex:1 1 auto;justify-content:center;padding:0 8px}.rh-papel-cab b{font-size:15px}}
 </style>
 </head>
 <body>
@@ -150,6 +203,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,'Segoe UI
   <nav class="rh-nav">
     <button type="button" id="rh-importar" title="Preencher o mês a partir do relatório em Word (.docx)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Importar Word</button>
     <button type="button" id="rh-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6"/></svg>PDF do relatório</button>
+    <button type="button" id="rh-word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 12l1.5 6 2.5-5 2.5 5 1.5-6"/></svg>Word do relatório</button>
     <button type="button" id="rh-nova-tabela"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova tabela</button>
     <a href="Estatistica.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Estatística</a>
   </nav>
@@ -159,20 +213,25 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,'Segoe UI
 <main class="rh-main">
   <section class="rh-hero" id="rh-hero">
     <div class="rh-hero-l">
-      <small>Relatório mensal do hospital · Serviço de Estatística</small>
-      <h1>Relatório mensal do hospital — <span id="rh-titulo-per"></span></h1>
-      <div class="rh-per">
+      <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Relatório mensal do hospital <small>· <span id="rh-titulo-per"></span></small></h1>
+      <div class="rh-kpis" aria-label="Resumo do relatório">
+        <div><b id="rh-k-tab">0</b><small>tabelas</small></div>
+        <div><b id="rh-k-pre">0</b><small>preenchidas</small></div>
+        <div><b id="rh-k-sec">0</b><small>secções</small></div>
+        <div><b id="rh-k-mes">0</b><small>meses com dados</small></div>
+      </div>
+    </div>
+    <div class="rh-per">
         <label>Período <select id="rh-tipo" aria-label="Tipo de relatório"><option value="mensal">Mensal</option><option value="trimestral">Trimestral</option><option value="semestral">Semestral</option><option value="anual">Anual</option></select></label>
         <input type="month" id="rh-mes" aria-label="Mês">
         <input type="number" id="rh-ano" min="2020" max="2100" aria-label="Ano" hidden style="width:90px">
         <select id="rh-n" aria-label="Trimestre ou semestre" hidden></select>
       </div>
-    </div>
-    <div class="rh-kpis" aria-label="Resumo do relatório">
-      <div><b id="rh-k-tab">0</b><small>Tabelas</small></div>
-      <div><b id="rh-k-pre">0</b><small>Preenchidas</small></div>
-      <div><b id="rh-k-sec">0</b><small>Secções</small></div>
-      <div><b id="rh-k-mes">0</b><small>Meses com dados</small></div>
+    <div class="rh-acoes">
+      <button type="button" class="rh-btn o" data-rh-acao="pdf" title="Relatório completo em PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6"/></svg>PDF</button>
+      <button type="button" class="rh-btn o w" data-rh-acao="word" title="Relatório completo em Word, para editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 12l1.5 6 2.5-5 2.5 5 1.5-6"/></svg>Word (.docx)</button>
+      <button type="button" class="rh-btn o" data-rh-acao="excel" title="Todas as tabelas numa folha de Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Excel</button>
+      <button type="button" class="rh-btn" data-rh-acao="nova"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova tabela</button>
     </div>
   </section>
   <div class="rh-cab">
@@ -182,13 +241,17 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,'Segoe UI
   <div class="rh-cab" id="rh-arquivo">
     <div class="rh-arq-h"><b>Arquivo por anos</b><small>meses com dados marcados a verde · clique para abrir</small></div><div id="rh-anos"></div>
   </div>
-  <div class="rh-cab" id="rh-intro-box"><b style="font-size:13px">Introdução</b><textarea id="rh-intro" rows="3" placeholder="Introdução do relatório (opcional)"></textarea></div>
-  <div id="rh-tabelas"></div>
+  <div class="rh-papel">
+    <div class="rh-papel-cab"><b>Hospital do Prenda · Relatório mensal</b><span id="rh-papel-per">Serviço de Estatística</span></div>
+    <div class="rh-cab" id="rh-intro-box"><b style="font-size:13px">Introdução</b><textarea id="rh-intro" rows="3" placeholder="Introdução do relatório (opcional)"></textarea></div>
+    <div id="rh-tabelas"></div>
+  </div>
 </main>
 </div>
 <div class="rh-toast" id="rh-toast" role="status" aria-live="polite"></div>
 <script src="zelo_rh_modelo.js?v=3"></script>
-<script src="zelo_relatorio_hospital.js?v=7"></script>
+<script src="zelo_docx.js?v=1"></script>
+<script src="zelo_relatorio_hospital.js?v=8"></script>
 <script src="zelo_rh_importar.js?v=1"></script>
 <script src="zelo_pdf_tardio.js?v=2" data-j="lib/jspdf-2.5.2.min.js" data-a="lib/jspdf-autotable-3.8.4.min.js"></script>
 <script>
@@ -209,6 +272,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,'Segoe UI
       $('rh-k-tab').textContent = tabs.length; $('rh-k-pre').textContent = pre;
       $('rh-k-sec').textContent = document.querySelectorAll('#rh-tabelas .rh-sec').length;
       $('rh-k-mes').textContent = document.querySelectorAll('#rh-anos .rh-chip.tem[data-tipo="mensal"]').length;
+      tabs.forEach(function (x) { var a = document.querySelector('#rh-indice a[href="#' + x.id + '"]'); if (!a) return; var ch = x.classList.contains('cheia'); if (!ch) { var ins = x.querySelectorAll('.rh-tab input.rh-in:not(.rh-lab)'); for (var i = 0; i < ins.length; i++) if (String(ins[i].value).trim() !== '') { ch = true; break; } } a.classList.toggle('cheia', ch); });
     }, 150);
   }
   function altura() { var h = document.querySelector('.rh-topo'); if (h) document.documentElement.style.setProperty('--rh-topo-h', h.getBoundingClientRect().height + 'px'); }
