@@ -16,8 +16,11 @@
 //   registo, sem dados do doente) para um computador desatualizado não o
 //   fazer voltar. Um doente anulado é como se nunca tivesse sido internado:
 //   se for registado de novo, é o 1.º internamento.
-// • O arquivo antigo de registos anulados (de antes desta mudança) continua
-//   a poder ser consultado/restaurado como estava.
+// • Sem arquivo e sem cópias de anulados (a pedido do Serviço de Estatística):
+//   o arquivo antigo de registos anulados (de antes desta mudança) é apagado
+//   uma vez — no servidor e em cada computador — e os doentes anulados saem
+//   também das cópias diárias do Controlo de Pacientes deste computador.
+//   O arquivo das SAÍDAS antigas (zelo_cp_arquivo.js) é outra coisa e fica.
 // • Menu "Processo clínico": pesquisa por nome ou NUP, neste serviço ou em
 //   todos os serviços, com todos os internamentos de cada doente.
 // • Novo Paciente: pesquisa por nome ou NUP para reutilizar o processo de
@@ -47,11 +50,10 @@
   function hoje() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function chaveSegura(t) { return String(t).replace(/[.#$\[\]\/]/g, '_'); }
 
-  // ── Arquivo (registos anulados) ──
+  // ── Arquivo antigo de registos anulados: só para o apagar (ver limpeza abaixo) ──
   var LS_ARQ = function () { return 'cp_arquivo_' + slug(); };
+  var P_ARQ_ANUL = 'registos_sistemas_locais/controlo_pacientes_arquivo/';
   function arquivoLocal() { try { return JSON.parse(localStorage.getItem(LS_ARQ()) || '{}') || {}; } catch (e) { return {}; } }
-  var arquivoRemoto = {};
-  function arquivo() { var a = arquivoLocal(); Object.keys(arquivoRemoto).forEach(function (k) { if (!a[k]) a[k] = arquivoRemoto[k]; }); return a; }
   function quem() {
     var nome = '', role = '';
     try { nome = sessionStorage.getItem('zeloNome') || sessionStorage.getItem('zeloEmail') || ''; role = sessionStorage.getItem('zeloRole') || ''; } catch (e) {}
@@ -63,16 +65,8 @@
     if (nup) delete porNUP[nup];
     if (indice) indice = indice.filter(function (q) { return !(q.servico === slug() && nupN(q.nup) === nup && String(q.n) === String(p.n)); });
   };
-  window.zeloCpArquivar = function (p) {
-    if (!p) return;
-    var q = quem(), agora = new Date(), iso = agora.toISOString();
-    var copia = JSON.parse(JSON.stringify(p));
-    copia.anuladoPor = q.nome; copia.anuladoFuncao = q.funcao; copia.anuladoEm = iso; copia.servico = slug();
-    var chave = chaveSegura((p.nup ? 'nup_' + nupN(p.nup) : 'n_' + p.n) + '_ep' + (p.episodio || 1) + '_' + agora.getTime());
-    var a = arquivoLocal(); a[chave] = copia;
-    try { localStorage.setItem(LS_ARQ(), JSON.stringify(a)); } catch (e) {}
-    try { if (typeof window.zeloQueueWrite === 'function') window.zeloQueueWrite('registos_sistemas_locais/controlo_pacientes_arquivo/' + slug() + '/' + chave, copia); } catch (e) {}
-  };
+  // Já não se guarda cópia de registos anulados (eliminar de vez = sem arquivo).
+  window.zeloCpArquivar = function () {};
 
   // ── Índice do hospital (todos os serviços), lido só quando é preciso ──
   var indice = null, indiceTs = 0, aCarregar = null;
@@ -82,13 +76,10 @@
     if (typeof window.__fbGet !== 'function') return Promise.resolve(indice || []);
     aCarregar = Promise.all(SERVICOS.map(function (s) {
       return Promise.all([
-        window.__fbGet('registos_sistemas_locais/controlo_pacientes/' + s[0] + '/snapshot/pacientes').catch(function () { return null; }),
-        window.__fbGet('registos_sistemas_locais/controlo_pacientes_arquivo/' + s[0]).catch(function () { return null; })
+        window.__fbGet('registos_sistemas_locais/controlo_pacientes/' + s[0] + '/snapshot/pacientes').catch(function () { return null; })
       ]).then(function (r) {
         var l = [];
         Object.keys(r[0] || {}).forEach(function (k) { var p = r[0][k]; if (p && typeof p === 'object') l.push(Object.assign({}, p, { servico: s[0] })); });
-        // Eliminados: não entram no índice (não aparecem); só contam para a numeração deste serviço.
-        Object.keys(r[1] || {}).forEach(function (k) { var p = r[1][k]; if (p && typeof p === 'object' && s[0] === slug()) arquivoRemoto[k] = p; });
         return l;
       });
     })).then(function (ls) { indice = [].concat.apply([], ls); indiceTs = Date.now(); aCarregar = null; return indice; })
@@ -96,7 +87,7 @@
     return aCarregar;
   }
   // Todos os episódios conhecidos: os deste serviço (dados atuais, sempre
-  // frescos) + os dos outros serviços (índice) + arquivo.
+  // frescos) + os dos outros serviços (índice).
   function todos(incluirOutros) {
     var s = slug(), l = pacientes().map(function (p) { return Object.assign({}, p, { servico: s, _local: true }); });
     if (incluirOutros && indice) indice.forEach(function (p) { if (p.servico !== s) l.push(p); });
@@ -298,7 +289,6 @@
       else if (a === 'voltar') lista();
       else if (a === 'ep') { ov.classList.remove('on'); if (window.ZeloCpProcesso) window.ZeloCpProcesso.abrir(+b.dataset.n); }
       else if (a === 'regresso') { ov.classList.remove('on'); regresso(b.dataset.k); }
-      else if (a === 'restaurar') restaurar(b.dataset.arq);
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ov.classList.contains('on')) ov.classList.remove('on'); });
     return ov;
@@ -363,7 +353,7 @@
         '<div>Entrada ' + fmt(p.dataEntrada) + hora(p.dataEntrada) + (p.status === 'internado' ? ' · ainda internado' : ' · Saída ' + fmt(p.dataSaida) + hora(p.dataSaida) + (p.tipoSaida ? ' (' + esc(p.tipoSaida) + (p.subtipo ? ' — ' + esc(p.subtipo) : '') + ')' : '')) + (nd != null ? ' · ' + nd + ' dia(s)' : '') + '</div>' +
         (dg ? '<div>Diagnóstico: ' + esc(dg) + '</div>' : '') +
         (p.registadoPor ? '<div>Registado por ' + esc(p.registadoPor) + (p.saidaRegistadaPor ? ' · saída por ' + esc(p.saidaRegistadaPor) : '') + '</div>' : '') +
-        (p.anulado ? '<div style="color:#B91C1C;font-weight:700">Registo anulado' + (p.anuladoPor ? ' por ' + esc(p.anuladoPor) : '') + (p.anuladoEm ? ' em ' + fmt(p.anuladoEm) : '') + ' — guardado no arquivo</div>' : '') + '</div>' +
+        (p.anulado ? '<div style="color:#B91C1C;font-weight:700">Registo anulado</div>' : '') + '</div>' +
         (p._local && !p.anulado ? '<button type="button" class="cpn-bt" data-cpn="ep" data-n="' + p.n + '">Ver ficha</button>' : '') +
         '</div>';
     });
@@ -403,23 +393,6 @@
     try { openModal('novoModal'); } catch (e) {}
     setTimeout(function () { preencherNovo(x.ult); }, 60);
   }
-  function restaurar(k) {
-    var a = arquivo(), p = a[k]; if (!p) return;
-    if (!confirm('Restaurar este registo de ' + p.nome + ' para a lista do serviço?')) return;
-    var copia = JSON.parse(JSON.stringify(p));
-    ['anuladoPor', 'anuladoFuncao', 'anuladoEm', 'servico', 'anulado', '_arq', '_local'].forEach(function (c) { delete copia[c]; });
-    var v = window.zeloCpValidarNUP(copia.nup, copia.nome, null);
-    if (!v.ok && copia.status === 'internado') { alert(v.msg); return; }
-    if (pacientes().some(function (q) { return nupN(q.nup) === nupN(copia.nup) && (Number(q.episodio) || 1) === (Number(copia.episodio) || 1); })) copia.episodio = v.episodio || 2;
-    if (pacientes().some(function (q) { return q.n === copia.n; })) copia.n = data.nextN++;
-    copia.restauradoPor = quem().nome; copia.restauradoEm = new Date().toISOString();
-    data.patients.push(copia);
-    var la = arquivoLocal(); if (la[k]) { la[k].restaurado = true; try { localStorage.setItem(LS_ARQ(), JSON.stringify(la)); } catch (e) {} }
-    try { saveData(); updateStats(); renderInternados(); } catch (e) {}
-    if (typeof showFeedback === 'function') showFeedback('Registo restaurado', 'success');
-    lista();
-  }
-
   // ── Menu lateral: "Processo clínico" ──
   function menu() {
     var l = document.querySelector('.cpx-side .cpx-lista');
@@ -560,6 +533,109 @@
     };
     novo.__cpn = true; novo.__cpProc = f.__cpProc; window.openModal = novo; return true;
   }
+
+  // ── Limpeza única: sem arquivo e sem cópias dos registos anulados ──
+  // 1) Tira os doentes anulados das cópias diárias deste computador
+  //    (zelo_cp_copias_db) — os do arquivo antigo e os marcados como anulados.
+  //    Um doente que voltou à lista (restaurado) ou que está na lista atual
+  //    nunca é tirado das cópias.
+  // 2) Apaga o arquivo de anulados deste serviço no servidor e confirma
+  //    (lendo de volta); 3) apaga o arquivo deste computador (localStorage e
+  //    a cópia de segurança dele na IndexedDB). Só fica marcada como feita
+  //    depois de confirmada no servidor; senão tenta na próxima abertura.
+  var K_PURGA = function () { return 'cp_purga_anulados_v1_' + slug(); };
+  function idsDoArquivo(arq) {
+    var vivos = {};
+    pacientes().forEach(function (p) { vivos[String(p.registadoEm || '') + '|' + norm(p.nome)] = 1; });
+    return Object.keys(arq || {}).map(function (k) { return arq[k]; }).filter(function (p) {
+      return p && typeof p === 'object' && !p.restaurado && !p.restauradoEm && !vivos[String(p.registadoEm || '') + '|' + norm(p.nome)];
+    }).map(function (p) { return { r: String(p.registadoEm || ''), nome: norm(p.nome), n: String(p.n), nup: nupN(p.nup), e: String(p.dataEntrada || '') }; });
+  }
+  function eAnuladoNaCopia(p, ids, anulados) {
+    if (!p || typeof p !== 'object') return false;
+    try { if (typeof _cpAnulado === 'function' && _cpAnulado(p, anulados)) return true; } catch (e) {}
+    var r = String(p.registadoEm || ''), nm = norm(p.nome);
+    return ids.some(function (id) {
+      if (id.nome !== nm) return false;
+      if (id.r) return id.r === r;
+      return !r && id.n === String(p.n) && id.nup === nupN(p.nup) && id.e === String(p.dataEntrada || '');
+    });
+  }
+  function limparCopias(ids, anulados) {
+    var bd = null; try { bd = (typeof _CP_COPIAS_DB !== 'undefined') ? _CP_COPIAS_DB : null; } catch (e) {}
+    if (!bd || (!ids.length && !Object.keys(anulados || {}).length)) return Promise.resolve(0);
+    return bd.getAll('copias').then(function (todas) {
+      var mudar = [];
+      (todas || []).forEach(function (c) {
+        var d = c && c.data; if (!d || !d.patients) return;
+        var lista = Array.isArray(d.patients) ? d.patients : Object.values(d.patients);
+        var fica = lista.filter(function (p) { return !eAnuladoNaCopia(p, ids, anulados); });
+        if (fica.length !== lista.length) { d.patients = fica; mudar.push(c); }
+      });
+      return Promise.all(mudar.map(function (c) { return bd.put('copias', c); })).then(function () { return mudar.length; });
+    }).catch(function () { return 0; });
+  }
+  function apagarArquivoLocal() {
+    try { localStorage.removeItem(LS_ARQ()); } catch (e) {}
+    // A camada zelo_ls_seguro guarda uma cópia «apagada» na IndexedDB: apaga-a também.
+    setTimeout(function () {
+      try {
+        if (!window.indexedDB || !indexedDB.databases) return apagarEspelho();
+        indexedDB.databases().then(function (l) { if ((l || []).some(function (x) { return x.name === 'zelo_ls_seguro'; })) apagarEspelho(); }).catch(function () {});
+      } catch (e) {}
+    }, 1500);
+  }
+  function apagarEspelho() {
+    try {
+      var req = indexedDB.open('zelo_ls_seguro');
+      req.onsuccess = function () {
+        var d = req.result;
+        try { if (d.objectStoreNames.contains('kv')) d.transaction('kv', 'readwrite').objectStore('kv').delete(LS_ARQ()); } catch (e) {}
+        setTimeout(function () { try { d.close(); } catch (e) {} }, 500);
+      };
+    } catch (e) {}
+  }
+  // Corre só sem cliques/teclas recentes: assim o Histórico de registos (que
+  // anota as gravações feitas por uma pessoa) não fica com cópia do arquivo.
+  function gesto() { try { return !!(window.ZeloEspera && window.ZeloEspera.gestoRecente && window.ZeloEspera.gestoRecente(32000)); } catch (e) { return true; } }
+  var purgaFeita = false;
+  function purgarAnulados() {
+    if (purgaFeita) return true;
+    var s = slug(); if (!s) return false;
+    try { if (localStorage.getItem(K_PURGA()) === '1') { purgaFeita = true; return true; } } catch (e) {}
+    if (gesto()) return false;
+    if (!window.__fbReady || typeof window.__fbGet !== 'function' || typeof window.__fbSet !== 'function' || typeof data === 'undefined' || !data) return false;
+    purgaFeita = true;
+    var caminho = P_ARQ_ANUL + s;
+    window.__fbGet(caminho).catch(function () { return undefined; }).then(function (remoto) {
+      if (remoto === undefined) { purgaFeita = false; reiniciar(); return; }
+      var arq = Object.assign({}, remoto || {}, arquivoLocal());
+      return limparCopias(idsDoArquivo(arq), data.anulados || {}).then(function () {
+        if (remoto && gesto()) return 'esperar';
+        return (remoto ? window.__fbSet(caminho, null) : Promise.resolve()).then(function () { return window.__fbGet(caminho); });
+      }).then(function (depois) {
+        if (depois) { purgaFeita = false; reiniciar(); return; }
+        apagarArquivoLocal();
+        try { localStorage.setItem(K_PURGA(), '1'); } catch (e) {}
+      });
+    }).catch(function () { purgaFeita = false; reiniciar(); });
+    return true;
+  }
+  // Novas anulações: tiram também o doente das cópias diárias deste computador.
+  var anuladoAntes = window.zeloCpAnulado;
+  window.zeloCpAnulado = function (p) {
+    anuladoAntes(p);
+    try { if (p) limparCopias(idsDoArquivo({ x: p }), (typeof data !== 'undefined' && data && data.anulados) || {}); } catch (e) {}
+  };
+  var nPurga = 0, ivPurga = null;
+  function reiniciar() {
+    if (ivPurga) return;
+    ivPurga = setInterval(function () {
+      nPurga++;
+      if (purgarAnulados() || nPurga > 900) { clearInterval(ivPurga); ivPurga = null; }
+    }, 2000);
+  }
+  reiniciar();
 
   var n = 0, iv = setInterval(function () {
     n++;
