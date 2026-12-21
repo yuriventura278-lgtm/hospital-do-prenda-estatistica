@@ -1950,10 +1950,10 @@ function _normalizarDados(d) {
   d = d || {};
   let lista = d.patients;
   if (lista && !Array.isArray(lista)) lista = Object.values(lista);
-  lista = (lista || []).filter(Boolean).map(p => Object.assign(
+  lista = (lista || []).filter(p => p && !_cpAnulado(p, d.anulados)).map(p => Object.assign(
     { dataSaida: null, tipoSaida: null, subtipo: null, proveniencia: '', diagnostico: '' }, p));
   const maiorN = lista.reduce((m, p) => Math.max(m, Number(p.n) || 0), 0);
-  return { patients: lista, nextN: Math.max(Number(d.nextN) || 1, maiorN + 1), arquivoAte: d.arquivoAte || null, arquivados: d.arquivados || {} };
+  return { patients: lista, nextN: Math.max(Number(d.nextN) || 1, maiorN + 1), arquivoAte: d.arquivoAte || null, arquivados: d.arquivados || {}, anulados: d.anulados || {} };
 }
 
 function _fbSyncPacientes() { _cpSync().guardou(); }
@@ -1963,6 +1963,17 @@ function _fbSyncPacientes() { _cpSync().guardou(); }
 // de outro computador é aplicado sozinho.
 // Regresso do mesmo doente (mesmo NUP): cada novo internamento tem chave própria
 // (nup_<NUP>_e2, _e3…) — o primeiro mantém a chave de sempre, nada se sobrepõe.
+// Registos anulados: eliminados de vez. Guarda-se só a marca da anulação
+// (chave + hora do registo), sem nenhum dado do doente, para que um computador
+// desatualizado não o faça voltar à lista.
+function _cpAnuladoBate(a, reg, ent) {
+  if (!a || !a.em) return false;
+  if (a.r && reg != null && String(reg) !== String(a.r)) return false;      // outro registo (doente registado de novo)
+  if (!a.r && reg != null) return false;
+  if (a.e && ent != null && String(ent) !== String(a.e)) return false;
+  return true;
+}
+function _cpAnulado(p, anulados) { return !!(p && anulados && _cpAnuladoBate(anulados[_cpChave(p)], p.registadoEm, p.dataEntrada)); }
 function _cpChave(p) { return p.nup ? 'nup_' + String(p.nup).trim() + (Number(p.episodio) > 1 ? '_e' + Number(p.episodio) : '') : p.sid ? 'sem_' + p.sid : 'n_' + p.n; }
 function _cpSync() {
   if (window.__cpSync) return window.__cpSync;
@@ -1970,12 +1981,18 @@ function _cpSync() {
     caminho: FB_PACIENTES_PATH,
     chaveLocal: 'cp_' + FB_PACIENTES_PATH,
     // Valores de doentes arquivados (arquivados|<chave>): saem do bloco sincronizado.
-    esquecer: function (k, plano) { const m = /^pacientes\|([^|]+)\|/.exec(k); return !!(m && plano && plano['arquivados|' + m[1]]); },
+    esquecer: function (k, plano) {
+      const m = /^pacientes\|([^|]+)\|/.exec(k); if (!m || !plano) return false;
+      if (plano['arquivados|' + m[1]]) return true;
+      // Doente anulado: todos os seus valores saem (do aparelho e do servidor).
+      const b = 'anulados|' + m[1] + '|';
+      return _cpAnuladoBate({ em: plano[b + 'em'], r: plano[b + 'r'], e: plano[b + 'e'] }, plano['pacientes|' + m[1] + '|registadoEm'], plano['pacientes|' + m[1] + '|dataEntrada']);
+    },
     obter: function () {
       const pac = {};
       (data.patients || []).forEach(p => { if (p && !p._arquivo) pac[_cpChave(p)] = p; });
       // arquivoAte / arquivados: doentes com saída antiga guardados à parte (zelo_cp_arquivo.js).
-      return { pacientes: pac, nextN: data.nextN, arquivoAte: data.arquivoAte || null, arquivados: data.arquivados || {} };
+      return { pacientes: pac, nextN: data.nextN, arquivoAte: data.arquivoAte || null, arquivados: data.arquivados || {}, anulados: data.anulados || {} };
     },
     // Um paciente conta como um registo (proteção contra apagar em massa).
     grupo: function (k) { return k.split('|').slice(0, 2).join('|'); },
@@ -1992,6 +2009,8 @@ function _cpSync() {
       // data de entrada — ex.: um computador desatualizado alterou um campo
       // depois da eliminação): não é um doente, não volta a aparecer na lista.
       Object.keys(obj.pacientes || {}).forEach(k => { const p = obj.pacientes[k]; if (!p || typeof p !== 'object' || (!p.nome && !p.nup && !p.dataEntrada)) delete obj.pacientes[k]; });
+      // Doente anulado que um computador desatualizado voltou a enviar: não volta.
+      Object.keys(obj.pacientes || {}).forEach(k => { if (obj.anulados && _cpAnuladoBate(obj.anulados[k], obj.pacientes[k].registadoEm, obj.pacientes[k].dataEntrada)) delete obj.pacientes[k]; });
       // O mesmo número atribuído em dois computadores: fica com o número quem
       // entrou primeiro; os outros passam para o fim (igual em todos os aparelhos).
       const lista = Object.keys(obj.pacientes || {}).map(k => obj.pacientes[k]).filter(Boolean);
@@ -2012,7 +2031,7 @@ function _cpSync() {
     aplicar: function (obj) {
       const lista = Object.keys(obj.pacientes || {}).map(k => obj.pacientes[k]);
       const _arq = (data && data.patients || []).filter(p => p && p._arquivo);
-      data = _normalizarDados({ patients: lista, nextN: obj.nextN, arquivoAte: obj.arquivoAte, arquivados: obj.arquivados });
+      data = _normalizarDados({ patients: lista, nextN: obj.nextN, arquivoAte: obj.arquivoAte, arquivados: obj.arquivados, anulados: obj.anulados });
       _arq.forEach(p => { if (!data.patients.some(q => _cpChave(q) === _cpChave(p))) data.patients.push(p); });
       data.patients.sort((a, b) => (Number(a.n) || 0) - (Number(b.n) || 0));
       saveData({ semSync: true });
@@ -2746,15 +2765,16 @@ function cpRegistarSaidaDe(n) {
 }
 
 function deletePaciente(n) {
-  if (confirm('Anular este registo? O processo do doente não é apagado: fica guardado no arquivo do Processo clínico e pode ser restaurado.')) {
-    // Nunca apagar: guarda uma cópia no arquivo antes de tirar da lista.
+  if (confirm('Anular este registo?\n\nO doente é eliminado de vez: sai da lista de internados, do processo clínico e das estatísticas, e nada fica guardado. Não pode ser desfeito.')) {
     const _p = data.patients.find(p => p.n === n);
-    if (_p && window.zeloCpArquivar) window.zeloCpArquivar(_p);
+    // Fica só a marca da anulação (sem dados do doente) para nenhum computador o fazer voltar.
+    if (_p) { data.anulados = data.anulados || {}; data.anulados[_cpChave(_p)] = { em: Date.now(), r: _p.registadoEm || '', e: _p.dataEntrada || '' }; }
+    if (_p && window.zeloCpAnulado) window.zeloCpAnulado(_p);
     data.patients = data.patients.filter(p => p.n !== n);
     saveData();
     updateStats();
     renderInternados();
-    showFeedback('Registo anulado — fica no arquivo do Processo clínico', 'success');
+    showFeedback('Registo anulado — eliminado de vez', 'success');
   }
 }
 
@@ -3386,8 +3406,8 @@ function exportRelatorioPDF() {
 <script src="zelo_diag.js?v=3"></script>
 <script src="zelo_cp_relatorio.js?v=17"></script>
 <script src="zelo_cp_listas.js?v=9"></script>
-<script src="zelo_cp_processo.js?v=11"></script>
-<script src="zelo_cp_nup.js?v=15"></script>
+<script src="zelo_cp_processo.js?v=12"></script>
+<script src="zelo_cp_nup.js?v=16"></script>
 <script src="zelo_cp_alergias.js?v=4"></script>
 <script src="zelo_cp_dados_pessoais.js?v=5"></script>
 <script src="zelo_cp_arquivo.js?v=2"></script>
@@ -3402,6 +3422,6 @@ function exportRelatorioPDF() {
 <script src="zelo_assistente.js?v=21"></script>
 <script src="zelo_save_feedback.js"></script>
 <script src="zelo_video_movimento.js?v=18"></script>
-<script src="zelo_video_cp.js?v=3"></script>
+<script src="zelo_video_cp.js?v=4"></script>
 </body>
 </html>

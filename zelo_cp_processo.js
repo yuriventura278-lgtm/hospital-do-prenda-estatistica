@@ -318,7 +318,7 @@
     b.addEventListener('click', function () {
       var n; try { n = editingPacienteN; } catch (e) { n = null; }
       var p = porN(n); if (!p) return;
-      if (!confirm('Anular o registo de ' + p.nome + ' (NUP ' + (p.nup || '—') + ')?\n\nSai da lista e das estatísticas deste serviço, mas o processo NÃO é apagado: fica guardado no arquivo do Processo clínico e pode ser restaurado.')) return;
+      if (!confirm('Anular o registo de ' + p.nome + ' (NUP ' + (p.nup || '—') + ')?\n\nO registo é eliminado de vez: sai da lista de internados, do processo clínico e das estatísticas, e nada fica guardado. Não pode ser desfeito.')) return;
       var orig = window.confirm; window.confirm = function () { return true; };   // já confirmou acima
       try { deletePaciente(p.n); } finally { window.confirm = orig; }
       if (!porN(p.n)) { try { closeModal('editModal'); } catch (e) {} try { editingPacienteN = null; } catch (e) {} }

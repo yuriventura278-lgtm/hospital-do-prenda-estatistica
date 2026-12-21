@@ -10,11 +10,14 @@
 // • Cada internamento guarda o serviço onde foi feito. Se o doente sai e
 //   volta, pode ser internado noutro serviço, e o processo mostra todos os
 //   internamentos anteriores, de todos os serviços.
-// • Registos eliminados (anulados) não aparecem em lado nenhum — ficam só
-//   guardados no arquivo (nunca se apagam do servidor).
-// • Processos nunca se apagam: "Anular registo" guarda uma cópia no arquivo
-//   (registos_sistemas_locais/controlo_pacientes_arquivo/<serviço>) antes de
-//   o tirar das listas e estatísticas; pode ser restaurado.
+// • "Anular registo" elimina o registo de vez: sai da lista, do processo
+//   clínico e das estatísticas e não se guarda nenhuma cópia (a pedido do
+//   Serviço de Estatística). Fica só a marca da anulação (chave e hora do
+//   registo, sem dados do doente) para um computador desatualizado não o
+//   fazer voltar. Um doente anulado é como se nunca tivesse sido internado:
+//   se for registado de novo, é o 1.º internamento.
+// • O arquivo antigo de registos anulados (de antes desta mudança) continua
+//   a poder ser consultado/restaurado como estava.
 // • Menu "Processo clínico": pesquisa por nome ou NUP, neste serviço ou em
 //   todos os serviços, com todos os internamentos de cada doente.
 // • Novo Paciente: pesquisa por nome ou NUP para reutilizar o processo de
@@ -54,6 +57,12 @@
     try { nome = sessionStorage.getItem('zeloNome') || sessionStorage.getItem('zeloEmail') || ''; role = sessionStorage.getItem('zeloRole') || ''; } catch (e) {}
     return { nome: nome || 'Utilizador', funcao: FUNCOES[role] || role };
   }
+  // Anulação (eliminar de vez): esquece este registo nas memórias desta página.
+  window.zeloCpAnulado = function (p) {
+    if (!p) return; var nup = nupN(p.nup);
+    if (nup) delete porNUP[nup];
+    if (indice) indice = indice.filter(function (q) { return !(q.servico === slug() && nupN(q.nup) === nup && String(q.n) === String(p.n)); });
+  };
   window.zeloCpArquivar = function (p) {
     if (!p) return;
     var q = quem(), agora = new Date(), iso = agora.toISOString();
@@ -183,10 +192,10 @@
       var fora = indice.filter(function (p) { return p.servico !== slug() && !p.anulado && nupN(p.nup) === nup && !mesmoNome(p.nome, nome); })[0];
       if (fora) return { ok: false, msg: 'O NUP ' + nup + ' pertence a ' + fora.nome + ' (' + nomeServ(fora.servico) + '). Cada NUP é de um só doente.' };
     }
-    var arq = arquivo(), maxEp = 0;
+    var maxEp = 0;
     mesmos.forEach(function (p) { maxEp = Math.max(maxEp, Number(p.episodio) || 1); });
     ((porNUP[nup] && porNUP[nup].eps) || []).forEach(function (p) { maxEp = Math.max(maxEp, Number(p.episodio) || 1); });
-    Object.keys(arq).forEach(function (k) { var p = arq[k]; if (nupN(p.nup) === nup) maxEp = Math.max(maxEp, Number(p.episodio) || 1); });
+    // Registos anulados não contam: um doente anulado nunca foi internado.
     return { ok: true, episodio: maxEp ? maxEp + 1 : 1, processo: mesmos.length > 0 };
   };
 
