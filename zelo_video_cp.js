@@ -50,7 +50,7 @@
             '<rect x="14" y="106" width="172" height="28" rx="7" fill="#fff" stroke="#7C3AED"/>' + t(24, 125, '2.º internamento · Internado', { s: 11, w: 700, c: '#4C1D95' }) + '</g>') +
           a(3.0, '<rect x="250" y="110" width="246" height="46" rx="12" fill="#fff" stroke="#E3E8F0"/>' + t(264, 138, 'NUP único — sem repetições', { s: 13, w: 700, c: '#0F172A' })) +
           a(11, '<rect x="250" y="166" width="246" height="46" rx="12" fill="#fff" stroke="#E3E8F0"/>' + t(264, 194, 'Voltou? Novo internamento', { s: 13, w: 700, c: '#0F172A' })) +
-          a(14, '<rect x="250" y="222" width="246" height="46" rx="12" fill="#FEF2F2" stroke="#FECACA"/>' + t(264, 250, 'Anular = arquivar, nunca apagar', { s: 13, w: 700, c: '#991B1B' })));
+          a(14, '<rect x="250" y="222" width="246" height="46" rx="12" fill="#FEF2F2" stroke="#FECACA"/>' + t(264, 250, 'Anular = eliminar de vez', { s: 13, w: 700, c: '#991B1B' })));
       } },
     { dur: 21, cor: '#059669', titulo: 'Doentes no serviço',
       falas: ['A lista Internados mostra os doentes no serviço, com a cama, os dias de internamento e o diagnóstico.', 'Em cada doente pode Atualizar os dados ou Registar a saída.', 'Use os filtros por idade e a pesquisa para encontrar alguém depressa.'],
